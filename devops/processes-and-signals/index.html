@@ -1,0 +1,435 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Linux processes and signals — commands with examples · Learn Hub</title>
+    <meta name="description" content="Find a running program with ps and lsof, stop it properly with kill, and understand why kill -9 should be your last choice rather than your first." />
+    <link rel="canonical" href="https://programming-learning-hub.pages.dev/devops/processes-and-signals/" />
+    <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1" />
+    <meta property="og:type" content="article" />
+    <meta property="og:title" content="Linux processes and signals — commands with examples" />
+    <meta property="og:description" content="Find a running program with ps and lsof, stop it properly with kill, and understand why kill -9 should be your last choice rather than your first." />
+    <meta property="og:url" content="https://programming-learning-hub.pages.dev/devops/processes-and-signals/" />
+    <meta property="og:site_name" content="Learn Hub" />
+    <meta property="og:image" content="https://programming-learning-hub.pages.dev/assets/og-image.png" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:image" content="https://programming-learning-hub.pages.dev/assets/og-image.png" />
+    <link rel="icon" href="/assets/favicon.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="/assets/icon/apple-touch-icon.png" />
+    <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#0f1216" media="(prefers-color-scheme: dark)" />
+    <link rel="stylesheet" href="/assets/css/app.ece6fca0.css" />
+    <script src="/assets/js/theme.7c9479cf.js"></script>
+</head>
+<body class="page--lesson">
+<a class="skip" href="#main">Skip to content</a>
+<header class="site-head">
+  <a class="brand" href="/"><svg class="brand__mark" viewBox="0 0 64 64" width="26" height="26" aria-hidden="true" focusable="false"><rect width="64" height="64" rx="12" fill="currentColor"/><path d="M16 20 L26 32 L16 44" fill="none" stroke="var(--paper)" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/><rect x="32" y="38" width="18" height="6" rx="3" fill="var(--paper)"/><rect x="12" y="52" width="40" height="4" rx="2" fill="var(--accent)"/></svg><span class="brand__word">learn<span>hub</span></span></a>
+  <nav class="nav" aria-label="Sections"><a class="nav__link" href="/cpp/">C++</a><a class="nav__link" href="/csharp/">C#</a><a class="nav__link" href="/css/">CSS</a><a class="nav__link is-current" href="/devops/" aria-current="page">DevOps</a><a class="nav__link" href="/go/">Go</a><a class="nav__link" href="/html/">HTML</a><a class="nav__link" href="/java/">Java</a><a class="nav__link" href="/javascript/">JavaScript</a><a class="nav__link" href="/k6/">K6</a><a class="nav__link" href="/lld/">LLD</a><a class="nav__link" href="/nextjs/">Next.js</a><a class="nav__link" href="/numpy/">NumPy</a><a class="nav__link" href="/python/">Python</a><a class="nav__link" href="/react/">React</a><a class="nav__link" href="/rust/">Rust</a><a class="nav__link" href="/sql/">SQL</a><a class="nav__link" href="/typescript/">TypeScript</a></nav>
+  <button class="theme-toggle" type="button" data-theme-toggle aria-label="Switch theme">◐</button>
+</header>
+<div class="shell">
+<aside class="side" aria-label="In this track"><a class="side__track" href="/devops/">Learn DevOps, in order</a><p class="side__count" data-progress-for="devops">74 lessons</p><div class="side__bar"><i data-progress-bar="devops"></i></div><h3 class="side__block">A · Linux and networking</h3><ul class="side__list"><li><a href="/devops/files-and-permissions/" data-lesson="/devops/files-and-permissions/">Linux files and permissions — commands with examples</a></li><li class="is-current"><a href="/devops/processes-and-signals/" data-lesson="/devops/processes-and-signals/">Linux processes and signals — commands with examples</a></li><li><a href="/devops/ssh-and-keys/" data-lesson="/devops/ssh-and-keys/">SSH and keys — commands with examples</a></li><li><a href="/devops/bash-scripting-basics/" data-lesson="/devops/bash-scripting-basics/">Bash scripting basics — commands with examples</a></li><li><a href="/devops/cron-and-systemd/" data-lesson="/devops/cron-and-systemd/">Cron and systemd — commands with examples</a></li><li><a href="/devops/reading-logs/" data-lesson="/devops/reading-logs/">Reading logs on Linux — commands with examples</a></li><li><a href="/devops/ports-dns-and-curl/" data-lesson="/devops/ports-dns-and-curl/">Ports, DNS and curl — commands with examples</a></li><li><a href="/devops/environment-variables-and-secrets/" data-lesson="/devops/environment-variables-and-secrets/">Environment variables and secrets — commands with examples</a></li></ul><h3 class="side__block">B · Git</h3><ul class="side__list"><li><a href="/devops/commits-and-branches/" data-lesson="/devops/commits-and-branches/">Git commits and branches — commands with examples</a></li><li><a href="/devops/merge-vs-rebase/" data-lesson="/devops/merge-vs-rebase/">Git merge vs rebase — commands with examples</a></li><li><a href="/devops/resolving-conflicts/" data-lesson="/devops/resolving-conflicts/">Resolving Git merge conflicts — commands with examples</a></li><li><a href="/devops/reset-revert-restore/" data-lesson="/devops/reset-revert-restore/">Git reset vs revert vs restore — undo with examples</a></li><li><a href="/devops/pull-request-flow/" data-lesson="/devops/pull-request-flow/">The pull request flow — Git commands with examples</a></li><li><a href="/devops/tags-and-releases/" data-lesson="/devops/tags-and-releases/">Git tags and releases — commands with examples</a></li></ul><h3 class="side__block">C · Docker</h3><ul class="side__list"><li><a href="/devops/image-vs-container/" data-lesson="/devops/image-vs-container/">Docker image vs container — commands with examples</a></li><li><a href="/devops/writing-a-dockerfile/" data-lesson="/devops/writing-a-dockerfile/">Writing a Dockerfile — instructions with examples</a></li><li><a href="/devops/layers-and-build-cache/" data-lesson="/devops/layers-and-build-cache/">Docker layers and the build cache — with examples</a></li><li><a href="/devops/volumes-and-persistence/" data-lesson="/devops/volumes-and-persistence/">Docker volumes and persistence — commands with examples</a></li><li><a href="/devops/networks-and-port-mapping/" data-lesson="/devops/networks-and-port-mapping/">Docker networks and port mapping — commands with examples</a></li><li><a href="/devops/docker-compose/" data-lesson="/devops/docker-compose/">Docker Compose — commands and file reference with examples</a></li><li><a href="/devops/multi-stage-builds/" data-lesson="/devops/multi-stage-builds/">Docker multi-stage builds — with examples</a></li><li><a href="/devops/shrinking-an-image/" data-lesson="/devops/shrinking-an-image/">Shrinking a Docker image — techniques with examples</a></li><li><a href="/devops/containers-vs-virtual-machines/" data-lesson="/devops/containers-vs-virtual-machines/">Containers vs virtual machines — the real difference</a></li></ul><h3 class="side__block">D · CI/CD</h3><ul class="side__list"><li><a href="/devops/what-ci-actually-is/" data-lesson="/devops/what-ci-actually-is/">What continuous integration actually is</a></li><li><a href="/devops/first-github-actions-workflow/" data-lesson="/devops/first-github-actions-workflow/">A first GitHub Actions workflow — with examples</a></li><li><a href="/devops/build-test-deploy/" data-lesson="/devops/build-test-deploy/">Build, test and deploy — chaining jobs with examples</a></li><li><a href="/devops/secrets-in-ci/" data-lesson="/devops/secrets-in-ci/">Secrets in CI — commands and examples</a></li><li><a href="/devops/caching-dependencies-in-ci/" data-lesson="/devops/caching-dependencies-in-ci/">Caching dependencies in CI — with examples</a></li><li><a href="/devops/matrix-builds/" data-lesson="/devops/matrix-builds/">Matrix builds in GitHub Actions — with examples</a></li><li><a href="/devops/green-pipeline-nothing-ran/" data-lesson="/devops/green-pipeline-nothing-ran/">Why a green pipeline can mean nothing ran</a></li></ul><h3 class="side__block">E · Kubernetes</h3><ul class="side__list"><li><a href="/devops/why-kubernetes-and-when-not-to/" data-lesson="/devops/why-kubernetes-and-when-not-to/">Why Kubernetes, and when not to use it</a></li><li><a href="/devops/pods/" data-lesson="/devops/pods/">Kubernetes pods — manifest and commands with examples</a></li><li><a href="/devops/deployments-and-replicas/" data-lesson="/devops/deployments-and-replicas/">Kubernetes deployments and replicas — with examples</a></li><li><a href="/devops/services/" data-lesson="/devops/services/">Kubernetes services — manifest and commands with examples</a></li><li><a href="/devops/ingress/" data-lesson="/devops/ingress/">Kubernetes ingress — manifest and commands with examples</a></li><li><a href="/devops/configmaps-and-secrets/" data-lesson="/devops/configmaps-and-secrets/">Kubernetes ConfigMaps and Secrets — with examples</a></li><li><a href="/devops/liveness-and-readiness-probes/" data-lesson="/devops/liveness-and-readiness-probes/">Kubernetes liveness and readiness probes — with examples</a></li><li><a href="/devops/autoscaling/" data-lesson="/devops/autoscaling/">Kubernetes autoscaling — HPA manifest and commands</a></li><li><a href="/devops/init-containers-and-sidecars/" data-lesson="/devops/init-containers-and-sidecars/">Kubernetes init containers and sidecars — with examples</a></li><li><a href="/devops/taints-tolerations-and-node-selection/" data-lesson="/devops/taints-tolerations-and-node-selection/">Kubernetes taints, tolerations and node selection</a></li><li><a href="/devops/persistent-volumes-and-claims/" data-lesson="/devops/persistent-volumes-and-claims/">Kubernetes persistent volumes and claims — with examples</a></li><li><a href="/devops/jobs-and-cronjobs/" data-lesson="/devops/jobs-and-cronjobs/">Kubernetes Jobs and CronJobs — manifest and commands</a></li><li><a href="/devops/statefulsets-and-daemonsets/" data-lesson="/devops/statefulsets-and-daemonsets/">Kubernetes StatefulSets and DaemonSets — with examples</a></li><li><a href="/devops/namespaces-quotas-and-rbac/" data-lesson="/devops/namespaces-quotas-and-rbac/">Kubernetes namespaces, quotas and RBAC — with examples</a></li></ul><h3 class="side__block">F · Helm</h3><ul class="side__list"><li><a href="/devops/what-helm-is/" data-lesson="/devops/what-helm-is/">What Helm is — charts, releases and commands</a></li><li><a href="/devops/chart-structure-and-values/" data-lesson="/devops/chart-structure-and-values/">Helm chart structure and values — with examples</a></li><li><a href="/devops/writing-helm-templates/" data-lesson="/devops/writing-helm-templates/">Writing Helm templates — functions and examples</a></li><li><a href="/devops/helm-named-templates/" data-lesson="/devops/helm-named-templates/">Helm named templates and helpers — with examples</a></li><li><a href="/devops/helm-control-flow/" data-lesson="/devops/helm-control-flow/">Helm control flow — if, range and with, with examples</a></li><li><a href="/devops/helm-upgrades-and-rollbacks/" data-lesson="/devops/helm-upgrades-and-rollbacks/">Helm upgrades and rollbacks — commands with examples</a></li><li><a href="/devops/helm-dependencies-and-subcharts/" data-lesson="/devops/helm-dependencies-and-subcharts/">Helm dependencies and subcharts — with examples</a></li><li><a href="/devops/helm-hooks-and-debugging/" data-lesson="/devops/helm-hooks-and-debugging/">Helm hooks and debugging — commands with examples</a></li></ul><h3 class="side__block">G · Terraform</h3><ul class="side__list"><li><a href="/devops/why-infrastructure-as-code/" data-lesson="/devops/why-infrastructure-as-code/">Why infrastructure as code</a></li><li><a href="/devops/terraform-basics/" data-lesson="/devops/terraform-basics/">Terraform basics — commands with examples</a></li><li><a href="/devops/terraform-variables-and-outputs/" data-lesson="/devops/terraform-variables-and-outputs/">Terraform variables, outputs and expressions</a></li><li><a href="/devops/terraform-count-for-each-lifecycle/" data-lesson="/devops/terraform-count-for-each-lifecycle/">Terraform count, for_each and lifecycle</a></li><li><a href="/devops/terraform-state-and-locking/" data-lesson="/devops/terraform-state-and-locking/">Terraform state files and locking</a></li><li><a href="/devops/terraform-modules-and-reuse/" data-lesson="/devops/terraform-modules-and-reuse/">Terraform modules and reuse — with examples</a></li></ul><h3 class="side__block">H · Jenkins</h3><ul class="side__list"><li><a href="/devops/what-jenkins-is/" data-lesson="/devops/what-jenkins-is/">What Jenkins is — controller, agents and executors</a></li><li><a href="/devops/your-first-jenkinsfile/" data-lesson="/devops/your-first-jenkinsfile/">Your first Jenkinsfile — declarative pipeline basics</a></li><li><a href="/devops/jenkins-agents-and-labels/" data-lesson="/devops/jenkins-agents-and-labels/">Jenkins agents, labels and workspaces — with examples</a></li><li><a href="/devops/jenkins-stages-parallel-and-when/" data-lesson="/devops/jenkins-stages-parallel-and-when/">Jenkins parallel stages and when conditions</a></li><li><a href="/devops/jenkins-credentials/" data-lesson="/devops/jenkins-credentials/">Credentials in Jenkins — withCredentials and masking</a></li><li><a href="/devops/jenkins-post-and-build-result/" data-lesson="/devops/jenkins-post-and-build-result/">Jenkins post, retry, timeout and build result</a></li><li><a href="/devops/jenkins-triggers-and-cron/" data-lesson="/devops/jenkins-triggers-and-cron/">Jenkins triggers — webhooks, polling and the H in cron</a></li><li><a href="/devops/jenkins-shared-libraries/" data-lesson="/devops/jenkins-shared-libraries/">Jenkins shared libraries — reusing pipeline code</a></li></ul><h3 class="side__block">I · Ansible</h3><ul class="side__list"><li><a href="/devops/what-ansible-is/" data-lesson="/devops/what-ansible-is/">What Ansible is, and how the inventory picks hosts</a></li><li><a href="/devops/your-first-ansible-playbook/" data-lesson="/devops/your-first-ansible-playbook/">Your first Ansible playbook, and what idempotence means</a></li><li><a href="/devops/ansible-modules-you-actually-use/" data-lesson="/devops/ansible-modules-you-actually-use/">The Ansible modules you actually use</a></li><li><a href="/devops/ansible-variables-and-precedence/" data-lesson="/devops/ansible-variables-and-precedence/">Ansible variables and the precedence ladder</a></li><li><a href="/devops/ansible-facts-and-templates/" data-lesson="/devops/ansible-facts-and-templates/">Ansible facts and templates — with examples</a></li><li><a href="/devops/ansible-loops-conditions-handlers/" data-lesson="/devops/ansible-loops-conditions-handlers/">Ansible loops, conditions and handlers</a></li><li><a href="/devops/ansible-roles-and-reuse/" data-lesson="/devops/ansible-roles-and-reuse/">Ansible roles and reuse — structure and variables</a></li><li><a href="/devops/ansible-rolling-updates/" data-lesson="/devops/ansible-rolling-updates/">Ansible rolling updates — serial, forks and failure</a></li></ul></aside>
+<main class="main" id="main"><nav class="crumb" aria-label="Breadcrumb"><a href="/">Home</a><span class="crumb__sep" aria-hidden="true">›</span><a href="/devops/">Learn DevOps, in order</a><span class="crumb__sep" aria-hidden="true">›</span><span aria-current="page">Linux processes and signals — commands with examples</span></nav><h1>Linux processes and signals — commands with examples</h1>
+<p class="meta"><span class="meta__date">Last reviewed <time datetime="2026-12-27">27 December 2026</time></span></p>
+<div class="answer"><h2 class="answer__label" id="short-answer">Short answer</h2><p>A process is a running program with a number called a PID. Use ps or pgrep to find it and kill to stop it. Plain kill sends a polite request the program can clean up after; kill -9 removes it immediately with no chance to save anything, so try the polite one first.</p></div>
+<div class="prose"><p>A process is simply a running program. Linux gives each one a number, the
+<strong>PID</strong>, and almost everything you do with processes comes down to finding that
+number and sending the process a signal.</p>
+<div class="callout callout--note">
+<p class="callout__label">Note</p>
+<p>There is no captured output on this page. The machine these lessons were written
+on runs Windows, so <code>ps</code>, <code>/proc</code>, file modes, <code>systemctl</code> and the network are
+not Linux's and would not match what you see.</p>
+<p>The tables below are worked examples, and the commands are transcripts. The
+pages whose examples are pure shell — <code>set -e</code>, log processing, exit codes — do
+carry real captured output.</p>
+</div>
+<p>On this page you will learn how to:</p>
+<ul>
+<li>find a process by name or by the port it holds</li>
+<li>read the <code>STAT</code> column and know which states you cannot kill</li>
+<li>send the right signal, and why <code>-9</code> is the last one to reach for</li>
+<li>fix &quot;address already in use&quot;</li>
+</ul>
+<div class="callout callout--syntax">
+<p class="callout__label">Syntax</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">bash</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-bash"><span class="hljs-built_in">kill</span> &lt;pid&gt;                 <span class="hljs-comment"># SIGTERM — please stop</span>
+<span class="hljs-built_in">kill</span> <span class="hljs-attr">-9</span> &lt;pid&gt;              <span class="hljs-comment"># SIGKILL — stop now, no cleanup</span>
+<span class="hljs-built_in">kill</span> <span class="hljs-attr">-HUP</span> &lt;pid&gt;            <span class="hljs-comment"># reload configuration</span></code></pre></figure>
+<p>The signal comes before the PID. With no signal, <code>kill</code> sends SIGTERM.</p>
+</div>
+<h2 id="the-commands-at-a-glance">The commands at a glance</h2>
+<div class="table-wrap"><table><thead>
+<tr>
+<th>Command</th>
+<th>What it does</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>ps aux</code></td>
+<td>List every running process</td>
+</tr>
+<tr>
+<td><code>pgrep -a &lt;name&gt;</code></td>
+<td>Find processes by name, with their PID</td>
+</tr>
+<tr>
+<td><code>kill &lt;pid&gt;</code></td>
+<td>Ask a process to stop, politely</td>
+</tr>
+<tr>
+<td><code>kill -9 &lt;pid&gt;</code></td>
+<td>Stop it immediately, no cleanup</td>
+</tr>
+<tr>
+<td><code>pkill &lt;name&gt;</code></td>
+<td>Kill by name instead of PID</td>
+</tr>
+<tr>
+<td><code>lsof -i :&lt;port&gt;</code></td>
+<td>Find which process is holding a port</td>
+</tr>
+<tr>
+<td><code>top</code></td>
+<td>Watch processes live, sorted by CPU</td>
+</tr>
+</tbody>
+</table></div><h2 id="ps-aux-see-what-is-running">ps aux — see what is running</h2>
+<p><strong>What it does.</strong> Lists running processes. The letters are historical; <code>aux</code>
+means &quot;all processes, with the user, including ones with no terminal&quot;.</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">bash</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-bash">$ ps aux | <span class="hljs-built_in">head</span> <span class="hljs-attr">-5</span>
+USER   PID  %CPU %MEM    VSZ   RSS TTY   STAT START   TIME COMMAND
+root     1   0.0  0.1 168404 11208 ?     Ss   09:00   0:02 /sbin/init
+ada    842   0.0  0.3 712480 25160 ?     Sl   09:12   0:01 /usr/bin/node server.js
+ada    907  98.3  1.2 998120 98440 ?     Rl   09:14   3:21 /usr/bin/python report.py
+ada    931   0.0  0.0  14528  2104 pts/0 R+   09:15   0:00 ps aux</code></pre></figure>
+<aside class="ad ad--mid ad--house" data-ad-placement="mid"><span class="ad__mark">From our tools</span><a class="ad__house" href="https://qr.thetoolcove.com/" rel="noopener"><span class="ad__tile" aria-hidden="true">QR</span><span class="ad__text"><span class="ad__title">QR and barcode generator</span><span class="ad__blurb">Links, Wi-Fi and contact cards. PNG or SVG out.</span></span><span class="ad__cta" aria-hidden="true">Open</span></a></aside>
+
+<p>The columns that matter day to day:</p>
+<div class="table-wrap"><table><thead>
+<tr>
+<th>Column</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>PID</code></td>
+<td>The process number, which is what you pass to <code>kill</code></td>
+</tr>
+<tr>
+<td><code>%CPU</code></td>
+<td>Share of one CPU core, so 98.3 means one core is busy</td>
+</tr>
+<tr>
+<td><code>RSS</code></td>
+<td>Real memory used, in kilobytes</td>
+</tr>
+<tr>
+<td><code>STAT</code></td>
+<td>What the process is doing right now</td>
+</tr>
+<tr>
+<td><code>COMMAND</code></td>
+<td>What is running</td>
+</tr>
+</tbody>
+</table></div><p>In that listing, PID 907 is using a whole core — which is what you are usually
+looking for.</p>
+<p><strong>The <code>STAT</code> codes worth knowing:</strong></p>
+<div class="table-wrap"><table><thead>
+<tr>
+<th>Code</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>R</code></td>
+<td>Running, or ready to run</td>
+</tr>
+<tr>
+<td><code>S</code></td>
+<td>Sleeping, waiting for something — most processes, most of the time</td>
+</tr>
+<tr>
+<td><code>D</code></td>
+<td>Stuck waiting on disk or network, and <strong>cannot be killed</strong></td>
+</tr>
+<tr>
+<td><code>Z</code></td>
+<td>Zombie: finished, but nobody has collected its exit code</td>
+</tr>
+<tr>
+<td><code>+</code></td>
+<td>In the foreground</td>
+</tr>
+</tbody>
+</table></div><h2 id="pgrep-find-it-without-the-pipe">pgrep — find it without the pipe</h2>
+<p><strong>What it does.</strong> Searches for processes by name and prints the PIDs. It saves
+the <code>ps aux | grep name</code> dance, and it never matches the <code>grep</code> itself.</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">bash</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-bash">$ pgrep <span class="hljs-attr">-a</span> node
+842 /usr/bin/node server.js
+$ pgrep <span class="hljs-attr">-a</span> python
+907 /usr/bin/python report.py
+$ pgrep <span class="hljs-attr">-c</span> node
+1</code></pre></figure>
+<div class="table-wrap"><table><thead>
+<tr>
+<th>Option</th>
+<th>What it does</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>-a</code></td>
+<td>Show the full command, not just the number</td>
+</tr>
+<tr>
+<td><code>-c</code></td>
+<td>Count the matches</td>
+</tr>
+<tr>
+<td><code>-f</code></td>
+<td>Match against the whole command line, not just the program name</td>
+</tr>
+<tr>
+<td><code>-u ada</code></td>
+<td>Only processes belonging to one user</td>
+</tr>
+</tbody>
+</table></div><h2 id="kill-ask-a-process-to-stop">kill — ask a process to stop</h2>
+<p><strong>What it does.</strong> Sends a signal to a process. Despite the name, <code>kill</code> is
+normally a polite request.</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">bash</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-bash">$ pgrep <span class="hljs-attr">-a</span> node
+842 /usr/bin/node server.js
+$ <span class="hljs-built_in">kill</span> 842
+$ pgrep <span class="hljs-attr">-a</span> node
+$</code></pre></figure>
+<p>No output from the second <code>pgrep</code>, so it stopped. Plain <code>kill</code> sends
+<strong>SIGTERM</strong>, which means &quot;please stop&quot;. A well-written program catches it and
+uses the moment to finish the request it is handling, flush its logs and close
+its database connections.</p>
+<p>If it ignores you, escalate:</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">bash</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-bash">$ <span class="hljs-built_in">kill</span> 907
+$ pgrep <span class="hljs-attr">-a</span> python
+907 /usr/bin/python report.py
+$ <span class="hljs-built_in">kill</span> <span class="hljs-attr">-9</span> 907
+$ pgrep <span class="hljs-attr">-a</span> python
+$</code></pre></figure>
+<p><strong>SIGKILL</strong> (<code>-9</code>) cannot be caught, blocked or ignored. The kernel removes the
+process immediately. Nothing gets saved, nothing gets closed, and any work in
+progress is lost.</p>
+<h2 id="the-signals-you-will-actually-use">The signals you will actually use</h2>
+<p>There are around thirty signals. Four of them cover everyday work.</p>
+<div class="table-wrap"><table><thead>
+<tr>
+<th>Number</th>
+<th>Name</th>
+<th>What it means</th>
+<th>Can the program catch it?</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td>SIGHUP</td>
+<td>Reload your configuration</td>
+<td>Yes</td>
+</tr>
+<tr>
+<td>2</td>
+<td>SIGINT</td>
+<td>You pressed Ctrl+C</td>
+<td>Yes</td>
+</tr>
+<tr>
+<td>15</td>
+<td>SIGTERM</td>
+<td>Please stop (the default for <code>kill</code>)</td>
+<td>Yes</td>
+</tr>
+<tr>
+<td>9</td>
+<td>SIGKILL</td>
+<td>Stop now</td>
+<td><strong>No</strong></td>
+</tr>
+</tbody>
+</table></div><div class="callout callout--tip">
+<p class="callout__label">Tip</p>
+<p><code>SIGHUP</code> is the useful one nobody knows. Many servers reload their
+configuration on it without dropping a single connection.</p>
+</div>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">bash</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-bash">$ <span class="hljs-built_in">kill</span> <span class="hljs-attr">-HUP</span> 842</code></pre></figure>
+<p>You can use the name or the number — <code>kill -15</code>, <code>kill -TERM</code> and plain <code>kill</code>
+are all the same thing.</p>
+<h2 id="why-it-works-sigterm-is-a-request-sigkill-is-not">Why it works — SIGTERM is a request, SIGKILL is not</h2>
+<p>The difference is simply <strong>who does the stopping</strong>.</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">text</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-text">  kill (SIGTERM, 15)
+     the kernel delivers the signal -&gt; the PROGRAM decides what to do
+     it can: finish the current request, flush logs, close files, then exit
+     it can also: ignore you completely
+
+  kill -9 (SIGKILL)
+     the KERNEL removes the process. The program never sees it.
+     no cleanup, no save, no chance to object</code></pre></figure>
+<p>That is why <code>-9</code> should be your last resort rather than your first. Here is
+what the two actually cost, with a worked example of a server holding 40 open
+requests and a 2,000-row batch half written:</p>
+<p>The walk-through below is a worked example rather than captured output, for the
+reason given at the top of the page:</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">text</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-text">a server is shut down while busy
+
+kill  (SIGTERM) -- the program handles it:
+  40 in-flight requests  -&gt; finished and answered
+  the half-written batch -&gt; rolled back, so the next run can redo it
+  350 buffered log lines -&gt; written to disk
+  lost: nothing
+
+kill -9 (SIGKILL) -- the kernel removes it:
+  40 in-flight requests  -&gt; dropped, clients see a reset
+  the batch -&gt; left at row 1200 of 2000, 60% done and not marked
+  350 buffered log lines -&gt; gone, including any error
+  lost: 40 responses and the evidence of why it died
+
+and that last point is the real cost:
+  the log lines explaining the problem are usually the ones still
+  in the buffer when you reach for -9.</code></pre></figure>
+<p>The last line is the practical lesson. Reaching for <code>-9</code> on a misbehaving
+service very often destroys the log lines that would have told you what was
+wrong with it.</p>
+<div class="callout callout--warning">
+<p class="callout__label">Watch out</p>
+<p><code>-9</code> is genuinely right in two cases only: the process ignored SIGTERM for
+about thirty seconds, or it is wedged and serving nothing. Try the polite
+signal, wait, then escalate.</p>
+</div>
+<h2 id="lsof-find-what-is-holding-a-port">lsof — find what is holding a port</h2>
+<p><strong>What it does.</strong> Lists open files, and on Linux a network port counts as a
+file. This is the answer to &quot;address already in use&quot;.</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">bash</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-bash">$ node server.js
+Error: listen EADDRINUSE: address already <span class="hljs-keyword">in</span> use :::8080
+$ lsof <span class="hljs-attr">-i</span> :8080
+COMMAND  PID USER   FD   TYPE DEVICE SIZE/OFF NODE NAME
+node     842  ada   22u  IPv6  49281      0t0  TCP *:8080 (LISTEN)
+$ <span class="hljs-built_in">kill</span> 842
+$ node server.js
+Listening on 8080</code></pre></figure>
+<p>An old copy of the server was still running.</p>
+<div class="callout callout--note">
+<p class="callout__label">Note</p>
+<p><code>ss</code> does the same job and is installed more often than <code>lsof</code> on small
+container images.</p>
+</div>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">bash</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-bash">$ ss <span class="hljs-attr">-ltnp</span>
+State   Recv-Q  Send-Q  Local Address:Port   Peer Address:Port  Process
+LISTEN  0       511                *:8080              *:*      <span class="hljs-built_in">users</span>:((&quot;node&quot;,pid=<span class="hljs-number">842</span>,fd=<span class="hljs-number">22</span>))</code></pre></figure>
+<div class="table-wrap"><table><thead>
+<tr>
+<th>Option</th>
+<th>What it does</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>-l</code></td>
+<td>Only listening sockets</td>
+</tr>
+<tr>
+<td><code>-t</code></td>
+<td>TCP only</td>
+</tr>
+<tr>
+<td><code>-n</code></td>
+<td>Show port numbers, do not look up names</td>
+</tr>
+<tr>
+<td><code>-p</code></td>
+<td>Show which process owns the socket</td>
+</tr>
+</tbody>
+</table></div><h2 id="common-mistakes">Common mistakes</h2>
+<div class="table-wrap"><table><thead>
+<tr>
+<th>Mistake</th>
+<th>What happens</th>
+<th>The fix</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Starting with <code>kill -9</code></td>
+<td>No cleanup, dropped requests, and the buffered log lines explaining the fault are lost</td>
+<td>Plain <code>kill</code> first, wait a few seconds, then escalate</td>
+</tr>
+<tr>
+<td>Trying to kill a zombie</td>
+<td>Nothing happens — a <code>Z</code> process is already dead and uses nothing</td>
+<td>Restart or fix the <strong>parent</strong>, which has not collected the exit code</td>
+</tr>
+<tr>
+<td><code>kill -9</code> on a <code>D</code>-state process</td>
+<td>The signal queues and is never delivered</td>
+<td>Fix what it is waiting on — full disk, dead network mount</td>
+</tr>
+<tr>
+<td><code>pkill node</code> on a shared machine</td>
+<td>Every matching process dies, including other people's</td>
+<td>Check with <code>pgrep -a node</code>, then kill by PID</td>
+</tr>
+<tr>
+<td>Assuming the service is gone with the process</td>
+<td>systemd restarts it seconds later</td>
+<td><code>systemctl stop &lt;unit&gt;</code></td>
+</tr>
+</tbody>
+</table></div><h2 id="practice">Practice</h2>
+<p>A deployment hangs. You find this:</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">bash</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-bash">$ pgrep <span class="hljs-attr">-a</span> python
+4417 /usr/bin/python migrate.py
+$ ps <span class="hljs-attr">-o</span> pid,<span class="hljs-built_in">stat</span>,etime,<span class="hljs-built_in">comm</span> <span class="hljs-attr">-p</span> 4417
+  PID STAT     ELAPSED COMMAND
+ 4417 D       00:14:32 python</code></pre></figure>
+<p>Why will <code>kill -9 4417</code> not help, and what do you look at instead?</p>
+<p>The <code>D</code> state means the process is stuck in an uninterruptible wait inside the
+kernel — almost always disk or a network filesystem. Signals are only delivered
+when a process next runs, and this one is not running, so even SIGKILL simply
+queues up and nothing happens.</p>
+<p>Look at what it is waiting for rather than at the process. Check whether the
+disk is full with <code>df -h</code>, whether a network mount has stopped responding, and
+whether the database it is migrating is itself blocked. The process will exit
+on its own the moment the wait clears — and if the mount is dead, no command on
+the machine will free it until that is fixed.</p>
+<div class="callout callout--keypoints">
+<p class="callout__label">Key points</p>
+<ul>
+<li>A process is a running program with a PID; almost all work is &quot;find the PID, send a signal&quot;.</li>
+<li><code>pgrep -a &lt;name&gt;</code> beats <code>ps aux | grep</code>, and <code>lsof -i :&lt;port&gt;</code> answers &quot;address already in use&quot;.</li>
+<li>Plain <code>kill</code> is SIGTERM, a request the program can clean up after. <code>kill -9</code> is SIGKILL, which it never sees.</li>
+<li>Reaching for <code>-9</code> first usually destroys the buffered log lines that explain the fault.</li>
+<li><code>D</code> state cannot be killed at all; <code>Z</code> is already dead — fix the wait, or the parent.</li>
+<li>Anything under systemd gets restarted; stop it with <code>systemctl stop</code>, not <code>kill</code>.</li>
+</ul>
+</div></div>
+<section class="faq"><h2 id="questions-people-ask">Questions people ask</h2><details class="faq__item"><summary>What is the difference between kill and kill -9?</summary><p>Plain kill sends SIGTERM, which asks the program to stop and lets it close files and finish requests. kill -9 sends SIGKILL, which the program cannot catch, so it stops instantly with no cleanup at all.</p></details><details class="faq__item"><summary>Why will the process not die even with kill -9?</summary><p>It is probably stuck in the kernel waiting for hardware or a network filesystem, shown as state D in ps. SIGKILL is only delivered when the process next runs, and a process in that state is not running. Fix the underlying wait.</p></details><details class="faq__item"><summary>What is a zombie process?</summary><p>A process that has finished but whose exit code nobody has collected, shown as state Z. It uses no memory or CPU. You cannot kill it because it is already dead, so you restart or fix its parent instead.</p></details><details class="faq__item"><summary>How do I find which program is using a port?</summary><p>Run lsof -i :8080 or ss -ltnp. Both print the process holding the port, which is what you need when a server will not start because the address is already in use.</p></details></section>
+<aside class="ad ad--end ad--house" data-ad-placement="end"><span class="ad__mark">From our tools</span><a class="ad__house" href="https://text.thetoolcove.com/" rel="noopener"><span class="ad__tile" aria-hidden="true">TXT</span><span class="ad__text"><span class="ad__title">Text and copywriting toolkit</span><span class="ad__blurb">Case, counts, slugs and cleanup in one place.</span></span><span class="ad__cta" aria-hidden="true">Open</span></a></aside>
+<div class="trust"><p class="trust__who">Written by <strong>Vasanth M</strong></p><p class="trust__date">Last reviewed <time datetime="2026-12-27">27 December 2026</time></p><a class="trust__report" href="mailto:vasanthm996@gmail.com?subject=Correction%3A%20Linux%20processes%20and%20signals%20%E2%80%94%20commands%20with%20examples">Report an error on this page</a></div>
+<nav class="pn-row" aria-label="Lesson navigation"><a class="pn pn--prev" href="/devops/files-and-permissions/"><span>← Previous</span><strong>Linux files and permissions — commands with examples</strong></a><a class="pn pn--next" href="/devops/ssh-and-keys/"><span>Next lesson →</span><strong>SSH and keys — commands with examples</strong></a></nav></main>
+<aside class="rail"><div class="railbox"><h2 class="railbox__title">On this page</h2><nav class="toc"><a class="toc__link" href="#the-commands-at-a-glance">The commands at a glance</a><a class="toc__link" href="#ps-aux-see-what-is-running">ps aux — see what is running</a><a class="toc__link" href="#pgrep-find-it-without-the-pipe">pgrep — find it without the pipe</a><a class="toc__link" href="#kill-ask-a-process-to-stop">kill — ask a process to stop</a><a class="toc__link" href="#the-signals-you-will-actually-use">The signals you will actually use</a><a class="toc__link" href="#why-it-works-sigterm-is-a-request-sigkill-is-not">Why it works — SIGTERM is a request, SIGKILL is not</a><a class="toc__link" href="#lsof-find-what-is-holding-a-port">lsof — find what is holding a port</a><a class="toc__link" href="#common-mistakes">Common mistakes</a><a class="toc__link" href="#practice">Practice</a></nav></div><aside class="ad ad--rail ad--house" data-ad-placement="rail"><span class="ad__mark">From our tools</span><a class="ad__house" href="https://walink.thetoolcove.com/" rel="noopener"><span class="ad__tile" aria-hidden="true">CHAT</span><span class="ad__text"><span class="ad__title">WhatsApp link builder</span><span class="ad__blurb">A click-to-chat link with the message ready.</span></span><span class="ad__cta" aria-hidden="true">Open</span></a></aside></aside>
+</div>
+<footer class="site-foot">
+  <nav class="foot-links" aria-label="Site information">
+    <a href="/about/">About</a><a href="/contact/">Contact</a>
+    <a href="/privacy/">Privacy</a><a href="/terms/">Terms</a>
+  </nav>
+  <p class="foot-note">© <span data-year>2026</span> Vasanth M · English only, worldwide · every example run before publishing</p>
+</footer>
+<script src="/assets/js/year.046f87a0.js" defer></script>
+<script src="/assets/js/app.a444d18c.js" defer></script>
+<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"Person","@id":"https://programming-learning-hub.pages.dev/#publisher","name":"Vasanth M","url":"https://programming-learning-hub.pages.dev/","description":"Vasanth M writes and reviews every page on Learn Hub."},{"@type":"WebSite","@id":"https://programming-learning-hub.pages.dev/#website","name":"Learn Hub","url":"https://programming-learning-hub.pages.dev/","description":"Programming, SQL, system design, DevOps and interview practice. Every page explains why it works, runs in your browser, and shows when it was last checked.","publisher":{"@id":"https://programming-learning-hub.pages.dev/#publisher"},"inLanguage":"en"},{"@type":"ImageObject","@id":"https://programming-learning-hub.pages.dev/devops/processes-and-signals/#primaryimage","url":"https://programming-learning-hub.pages.dev/assets/og-image.png","contentUrl":"https://programming-learning-hub.pages.dev/assets/og-image.png","width":1200,"height":630,"caption":"Linux processes and signals — commands with examples"},{"@type":"WebPage","@id":"https://programming-learning-hub.pages.dev/devops/processes-and-signals/#webpage","url":"https://programming-learning-hub.pages.dev/devops/processes-and-signals/","name":"Linux processes and signals — commands with examples","description":"Find a running program with ps and lsof, stop it properly with kill, and understand why kill -9 should be your last choice rather than your first.","isPartOf":{"@id":"https://programming-learning-hub.pages.dev/#website"},"primaryImageOfPage":{"@id":"https://programming-learning-hub.pages.dev/devops/processes-and-signals/#primaryimage"},"image":{"@id":"https://programming-learning-hub.pages.dev/devops/processes-and-signals/#primaryimage"},"inLanguage":"en","dateModified":"2026-12-27","breadcrumb":{"@id":"https://programming-learning-hub.pages.dev/devops/processes-and-signals/#breadcrumb"}},{"@type":"BreadcrumbList","@id":"https://programming-learning-hub.pages.dev/devops/processes-and-signals/#breadcrumb","itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":"https://programming-learning-hub.pages.dev/"},{"@type":"ListItem","position":2,"name":"Learn DevOps, in order","item":"https://programming-learning-hub.pages.dev/devops/"},{"@type":"ListItem","position":3,"name":"Linux processes and signals — commands with examples","item":"https://programming-learning-hub.pages.dev/devops/processes-and-signals/"}]},{"@type":"FAQPage","@id":"https://programming-learning-hub.pages.dev/devops/processes-and-signals/#faq","mainEntityOfPage":{"@id":"https://programming-learning-hub.pages.dev/devops/processes-and-signals/#webpage"},"inLanguage":"en","mainEntity":[{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/devops/processes-and-signals/#faq-1","name":"What is the difference between kill and kill -9?","acceptedAnswer":{"@type":"Answer","text":"Plain kill sends SIGTERM, which asks the program to stop and lets it close files and finish requests. kill -9 sends SIGKILL, which the program cannot catch, so it stops instantly with no cleanup at all."}},{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/devops/processes-and-signals/#faq-2","name":"Why will the process not die even with kill -9?","acceptedAnswer":{"@type":"Answer","text":"It is probably stuck in the kernel waiting for hardware or a network filesystem, shown as state D in ps. SIGKILL is only delivered when the process next runs, and a process in that state is not running. Fix the underlying wait."}},{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/devops/processes-and-signals/#faq-3","name":"What is a zombie process?","acceptedAnswer":{"@type":"Answer","text":"A process that has finished but whose exit code nobody has collected, shown as state Z. It uses no memory or CPU. You cannot kill it because it is already dead, so you restart or fix its parent instead."}},{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/devops/processes-and-signals/#faq-4","name":"How do I find which program is using a port?","acceptedAnswer":{"@type":"Answer","text":"Run lsof -i :8080 or ss -ltnp. Both print the process holding the port, which is what you need when a server will not start because the address is already in use."}}]}]}</script>
+</body>
+</html>

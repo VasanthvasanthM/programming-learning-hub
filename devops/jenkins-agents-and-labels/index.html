@@ -1,0 +1,525 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Jenkins agents, labels and workspaces — with examples · Learn Hub</title>
+    <meta name="description" content="How agent and label pick a machine, why a label expression that matches nothing queues forever with no error, and what the workspace actually is." />
+    <link rel="canonical" href="https://programming-learning-hub.pages.dev/devops/jenkins-agents-and-labels/" />
+    <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1" />
+    <meta property="og:type" content="article" />
+    <meta property="og:title" content="Jenkins agents, labels and workspaces — with examples" />
+    <meta property="og:description" content="How agent and label pick a machine, why a label expression that matches nothing queues forever with no error, and what the workspace actually is." />
+    <meta property="og:url" content="https://programming-learning-hub.pages.dev/devops/jenkins-agents-and-labels/" />
+    <meta property="og:site_name" content="Learn Hub" />
+    <meta property="og:image" content="https://programming-learning-hub.pages.dev/assets/og-image.png" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:image" content="https://programming-learning-hub.pages.dev/assets/og-image.png" />
+    <link rel="icon" href="/assets/favicon.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="/assets/icon/apple-touch-icon.png" />
+    <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#0f1216" media="(prefers-color-scheme: dark)" />
+    <link rel="stylesheet" href="/assets/css/app.ece6fca0.css" />
+    <script src="/assets/js/theme.7c9479cf.js"></script>
+</head>
+<body class="page--lesson">
+<a class="skip" href="#main">Skip to content</a>
+<header class="site-head">
+  <a class="brand" href="/"><svg class="brand__mark" viewBox="0 0 64 64" width="26" height="26" aria-hidden="true" focusable="false"><rect width="64" height="64" rx="12" fill="currentColor"/><path d="M16 20 L26 32 L16 44" fill="none" stroke="var(--paper)" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/><rect x="32" y="38" width="18" height="6" rx="3" fill="var(--paper)"/><rect x="12" y="52" width="40" height="4" rx="2" fill="var(--accent)"/></svg><span class="brand__word">learn<span>hub</span></span></a>
+  <nav class="nav" aria-label="Sections"><a class="nav__link" href="/cpp/">C++</a><a class="nav__link" href="/csharp/">C#</a><a class="nav__link" href="/css/">CSS</a><a class="nav__link is-current" href="/devops/" aria-current="page">DevOps</a><a class="nav__link" href="/go/">Go</a><a class="nav__link" href="/html/">HTML</a><a class="nav__link" href="/java/">Java</a><a class="nav__link" href="/javascript/">JavaScript</a><a class="nav__link" href="/k6/">K6</a><a class="nav__link" href="/lld/">LLD</a><a class="nav__link" href="/nextjs/">Next.js</a><a class="nav__link" href="/numpy/">NumPy</a><a class="nav__link" href="/python/">Python</a><a class="nav__link" href="/react/">React</a><a class="nav__link" href="/rust/">Rust</a><a class="nav__link" href="/sql/">SQL</a><a class="nav__link" href="/typescript/">TypeScript</a></nav>
+  <button class="theme-toggle" type="button" data-theme-toggle aria-label="Switch theme">◐</button>
+</header>
+<div class="shell">
+<aside class="side" aria-label="In this track"><a class="side__track" href="/devops/">Learn DevOps, in order</a><p class="side__count" data-progress-for="devops">74 lessons</p><div class="side__bar"><i data-progress-bar="devops"></i></div><h3 class="side__block">A · Linux and networking</h3><ul class="side__list"><li><a href="/devops/files-and-permissions/" data-lesson="/devops/files-and-permissions/">Linux files and permissions — commands with examples</a></li><li><a href="/devops/processes-and-signals/" data-lesson="/devops/processes-and-signals/">Linux processes and signals — commands with examples</a></li><li><a href="/devops/ssh-and-keys/" data-lesson="/devops/ssh-and-keys/">SSH and keys — commands with examples</a></li><li><a href="/devops/bash-scripting-basics/" data-lesson="/devops/bash-scripting-basics/">Bash scripting basics — commands with examples</a></li><li><a href="/devops/cron-and-systemd/" data-lesson="/devops/cron-and-systemd/">Cron and systemd — commands with examples</a></li><li><a href="/devops/reading-logs/" data-lesson="/devops/reading-logs/">Reading logs on Linux — commands with examples</a></li><li><a href="/devops/ports-dns-and-curl/" data-lesson="/devops/ports-dns-and-curl/">Ports, DNS and curl — commands with examples</a></li><li><a href="/devops/environment-variables-and-secrets/" data-lesson="/devops/environment-variables-and-secrets/">Environment variables and secrets — commands with examples</a></li></ul><h3 class="side__block">B · Git</h3><ul class="side__list"><li><a href="/devops/commits-and-branches/" data-lesson="/devops/commits-and-branches/">Git commits and branches — commands with examples</a></li><li><a href="/devops/merge-vs-rebase/" data-lesson="/devops/merge-vs-rebase/">Git merge vs rebase — commands with examples</a></li><li><a href="/devops/resolving-conflicts/" data-lesson="/devops/resolving-conflicts/">Resolving Git merge conflicts — commands with examples</a></li><li><a href="/devops/reset-revert-restore/" data-lesson="/devops/reset-revert-restore/">Git reset vs revert vs restore — undo with examples</a></li><li><a href="/devops/pull-request-flow/" data-lesson="/devops/pull-request-flow/">The pull request flow — Git commands with examples</a></li><li><a href="/devops/tags-and-releases/" data-lesson="/devops/tags-and-releases/">Git tags and releases — commands with examples</a></li></ul><h3 class="side__block">C · Docker</h3><ul class="side__list"><li><a href="/devops/image-vs-container/" data-lesson="/devops/image-vs-container/">Docker image vs container — commands with examples</a></li><li><a href="/devops/writing-a-dockerfile/" data-lesson="/devops/writing-a-dockerfile/">Writing a Dockerfile — instructions with examples</a></li><li><a href="/devops/layers-and-build-cache/" data-lesson="/devops/layers-and-build-cache/">Docker layers and the build cache — with examples</a></li><li><a href="/devops/volumes-and-persistence/" data-lesson="/devops/volumes-and-persistence/">Docker volumes and persistence — commands with examples</a></li><li><a href="/devops/networks-and-port-mapping/" data-lesson="/devops/networks-and-port-mapping/">Docker networks and port mapping — commands with examples</a></li><li><a href="/devops/docker-compose/" data-lesson="/devops/docker-compose/">Docker Compose — commands and file reference with examples</a></li><li><a href="/devops/multi-stage-builds/" data-lesson="/devops/multi-stage-builds/">Docker multi-stage builds — with examples</a></li><li><a href="/devops/shrinking-an-image/" data-lesson="/devops/shrinking-an-image/">Shrinking a Docker image — techniques with examples</a></li><li><a href="/devops/containers-vs-virtual-machines/" data-lesson="/devops/containers-vs-virtual-machines/">Containers vs virtual machines — the real difference</a></li></ul><h3 class="side__block">D · CI/CD</h3><ul class="side__list"><li><a href="/devops/what-ci-actually-is/" data-lesson="/devops/what-ci-actually-is/">What continuous integration actually is</a></li><li><a href="/devops/first-github-actions-workflow/" data-lesson="/devops/first-github-actions-workflow/">A first GitHub Actions workflow — with examples</a></li><li><a href="/devops/build-test-deploy/" data-lesson="/devops/build-test-deploy/">Build, test and deploy — chaining jobs with examples</a></li><li><a href="/devops/secrets-in-ci/" data-lesson="/devops/secrets-in-ci/">Secrets in CI — commands and examples</a></li><li><a href="/devops/caching-dependencies-in-ci/" data-lesson="/devops/caching-dependencies-in-ci/">Caching dependencies in CI — with examples</a></li><li><a href="/devops/matrix-builds/" data-lesson="/devops/matrix-builds/">Matrix builds in GitHub Actions — with examples</a></li><li><a href="/devops/green-pipeline-nothing-ran/" data-lesson="/devops/green-pipeline-nothing-ran/">Why a green pipeline can mean nothing ran</a></li></ul><h3 class="side__block">E · Kubernetes</h3><ul class="side__list"><li><a href="/devops/why-kubernetes-and-when-not-to/" data-lesson="/devops/why-kubernetes-and-when-not-to/">Why Kubernetes, and when not to use it</a></li><li><a href="/devops/pods/" data-lesson="/devops/pods/">Kubernetes pods — manifest and commands with examples</a></li><li><a href="/devops/deployments-and-replicas/" data-lesson="/devops/deployments-and-replicas/">Kubernetes deployments and replicas — with examples</a></li><li><a href="/devops/services/" data-lesson="/devops/services/">Kubernetes services — manifest and commands with examples</a></li><li><a href="/devops/ingress/" data-lesson="/devops/ingress/">Kubernetes ingress — manifest and commands with examples</a></li><li><a href="/devops/configmaps-and-secrets/" data-lesson="/devops/configmaps-and-secrets/">Kubernetes ConfigMaps and Secrets — with examples</a></li><li><a href="/devops/liveness-and-readiness-probes/" data-lesson="/devops/liveness-and-readiness-probes/">Kubernetes liveness and readiness probes — with examples</a></li><li><a href="/devops/autoscaling/" data-lesson="/devops/autoscaling/">Kubernetes autoscaling — HPA manifest and commands</a></li><li><a href="/devops/init-containers-and-sidecars/" data-lesson="/devops/init-containers-and-sidecars/">Kubernetes init containers and sidecars — with examples</a></li><li><a href="/devops/taints-tolerations-and-node-selection/" data-lesson="/devops/taints-tolerations-and-node-selection/">Kubernetes taints, tolerations and node selection</a></li><li><a href="/devops/persistent-volumes-and-claims/" data-lesson="/devops/persistent-volumes-and-claims/">Kubernetes persistent volumes and claims — with examples</a></li><li><a href="/devops/jobs-and-cronjobs/" data-lesson="/devops/jobs-and-cronjobs/">Kubernetes Jobs and CronJobs — manifest and commands</a></li><li><a href="/devops/statefulsets-and-daemonsets/" data-lesson="/devops/statefulsets-and-daemonsets/">Kubernetes StatefulSets and DaemonSets — with examples</a></li><li><a href="/devops/namespaces-quotas-and-rbac/" data-lesson="/devops/namespaces-quotas-and-rbac/">Kubernetes namespaces, quotas and RBAC — with examples</a></li></ul><h3 class="side__block">F · Helm</h3><ul class="side__list"><li><a href="/devops/what-helm-is/" data-lesson="/devops/what-helm-is/">What Helm is — charts, releases and commands</a></li><li><a href="/devops/chart-structure-and-values/" data-lesson="/devops/chart-structure-and-values/">Helm chart structure and values — with examples</a></li><li><a href="/devops/writing-helm-templates/" data-lesson="/devops/writing-helm-templates/">Writing Helm templates — functions and examples</a></li><li><a href="/devops/helm-named-templates/" data-lesson="/devops/helm-named-templates/">Helm named templates and helpers — with examples</a></li><li><a href="/devops/helm-control-flow/" data-lesson="/devops/helm-control-flow/">Helm control flow — if, range and with, with examples</a></li><li><a href="/devops/helm-upgrades-and-rollbacks/" data-lesson="/devops/helm-upgrades-and-rollbacks/">Helm upgrades and rollbacks — commands with examples</a></li><li><a href="/devops/helm-dependencies-and-subcharts/" data-lesson="/devops/helm-dependencies-and-subcharts/">Helm dependencies and subcharts — with examples</a></li><li><a href="/devops/helm-hooks-and-debugging/" data-lesson="/devops/helm-hooks-and-debugging/">Helm hooks and debugging — commands with examples</a></li></ul><h3 class="side__block">G · Terraform</h3><ul class="side__list"><li><a href="/devops/why-infrastructure-as-code/" data-lesson="/devops/why-infrastructure-as-code/">Why infrastructure as code</a></li><li><a href="/devops/terraform-basics/" data-lesson="/devops/terraform-basics/">Terraform basics — commands with examples</a></li><li><a href="/devops/terraform-variables-and-outputs/" data-lesson="/devops/terraform-variables-and-outputs/">Terraform variables, outputs and expressions</a></li><li><a href="/devops/terraform-count-for-each-lifecycle/" data-lesson="/devops/terraform-count-for-each-lifecycle/">Terraform count, for_each and lifecycle</a></li><li><a href="/devops/terraform-state-and-locking/" data-lesson="/devops/terraform-state-and-locking/">Terraform state files and locking</a></li><li><a href="/devops/terraform-modules-and-reuse/" data-lesson="/devops/terraform-modules-and-reuse/">Terraform modules and reuse — with examples</a></li></ul><h3 class="side__block">H · Jenkins</h3><ul class="side__list"><li><a href="/devops/what-jenkins-is/" data-lesson="/devops/what-jenkins-is/">What Jenkins is — controller, agents and executors</a></li><li><a href="/devops/your-first-jenkinsfile/" data-lesson="/devops/your-first-jenkinsfile/">Your first Jenkinsfile — declarative pipeline basics</a></li><li class="is-current"><a href="/devops/jenkins-agents-and-labels/" data-lesson="/devops/jenkins-agents-and-labels/">Jenkins agents, labels and workspaces — with examples</a></li><li><a href="/devops/jenkins-stages-parallel-and-when/" data-lesson="/devops/jenkins-stages-parallel-and-when/">Jenkins parallel stages and when conditions</a></li><li><a href="/devops/jenkins-credentials/" data-lesson="/devops/jenkins-credentials/">Credentials in Jenkins — withCredentials and masking</a></li><li><a href="/devops/jenkins-post-and-build-result/" data-lesson="/devops/jenkins-post-and-build-result/">Jenkins post, retry, timeout and build result</a></li><li><a href="/devops/jenkins-triggers-and-cron/" data-lesson="/devops/jenkins-triggers-and-cron/">Jenkins triggers — webhooks, polling and the H in cron</a></li><li><a href="/devops/jenkins-shared-libraries/" data-lesson="/devops/jenkins-shared-libraries/">Jenkins shared libraries — reusing pipeline code</a></li></ul><h3 class="side__block">I · Ansible</h3><ul class="side__list"><li><a href="/devops/what-ansible-is/" data-lesson="/devops/what-ansible-is/">What Ansible is, and how the inventory picks hosts</a></li><li><a href="/devops/your-first-ansible-playbook/" data-lesson="/devops/your-first-ansible-playbook/">Your first Ansible playbook, and what idempotence means</a></li><li><a href="/devops/ansible-modules-you-actually-use/" data-lesson="/devops/ansible-modules-you-actually-use/">The Ansible modules you actually use</a></li><li><a href="/devops/ansible-variables-and-precedence/" data-lesson="/devops/ansible-variables-and-precedence/">Ansible variables and the precedence ladder</a></li><li><a href="/devops/ansible-facts-and-templates/" data-lesson="/devops/ansible-facts-and-templates/">Ansible facts and templates — with examples</a></li><li><a href="/devops/ansible-loops-conditions-handlers/" data-lesson="/devops/ansible-loops-conditions-handlers/">Ansible loops, conditions and handlers</a></li><li><a href="/devops/ansible-roles-and-reuse/" data-lesson="/devops/ansible-roles-and-reuse/">Ansible roles and reuse — structure and variables</a></li><li><a href="/devops/ansible-rolling-updates/" data-lesson="/devops/ansible-rolling-updates/">Ansible rolling updates — serial, forks and failure</a></li></ul></aside>
+<main class="main" id="main"><nav class="crumb" aria-label="Breadcrumb"><a href="/">Home</a><span class="crumb__sep" aria-hidden="true">›</span><a href="/devops/">Learn DevOps, in order</a><span class="crumb__sep" aria-hidden="true">›</span><span aria-current="page">Jenkins agents, labels and workspaces — with examples</span></nav><h1>Jenkins agents, labels and workspaces — with examples</h1>
+<p class="meta"><span class="meta__date">Last reviewed <time datetime="2026-12-27">27 December 2026</time></span></p>
+<div class="answer"><h2 class="answer__label" id="short-answer">Short answer</h2><p>A label expression is boolean algebra over the labels your agents carry, and Jenkins runs the build on any agent that satisfies it. An expression matching no agent is not an error — the build simply waits in the queue forever, which is the single most confusing failure in Jenkins.</p></div>
+<div class="prose"><p>Every build runs somewhere. <code>agent</code> says where.</p>
+<p>Get it wrong one way and your build runs on a machine without the right tools.</p>
+<p>Get it wrong the other way and your build waits in the queue <strong>forever</strong>, with no
+error at all.</p>
+<p>That second one is why this page exists.</p>
+<div class="callout callout--note">
+<p class="callout__label">Note</p>
+<p>Nothing on this page can be run here, so there is no captured output. Jenkins
+needs a running server to validate a Jenkinsfile, and the service here cannot be
+started without elevation.</p>
+<p>The tables below are worked examples, and the commands are transcripts.</p>
+</div>
+<p>On this page you will learn how to:</p>
+<ul>
+<li>pick between the five forms of <code>agent</code></li>
+<li>write a label expression, and see how fast <code>&amp;&amp;</code> shrinks the pool</li>
+<li>find out why a build has been queued with no error at all</li>
+<li>give one stage its own agent, and move files between them</li>
+<li>work with a reused workspace instead of against it</li>
+</ul>
+<div class="callout callout--syntax">
+<p class="callout__label">Syntax</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">groovy</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-groovy">agent { label <span class="hljs-string">&#x27;linux &amp;&amp; docker &amp;&amp; !slow&#x27;</span> }</code></pre></figure>
+<p>A shopping list, not a machine name: needs Linux, needs Docker, not the slow box.</p>
+</div>
+<h2 id="the-forms-of-agent">The forms of <code>agent</code></h2>
+<div class="table-wrap"><table><thead>
+<tr>
+<th>Form</th>
+<th>Where the build runs</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>agent any</code></td>
+<td>Any agent with a free executor</td>
+</tr>
+<tr>
+<td><code>agent { label 'linux' }</code></td>
+<td>Any agent with the <code>linux</code> label</td>
+</tr>
+<tr>
+<td><code>agent none</code></td>
+<td>Nowhere — each stage picks its own</td>
+</tr>
+<tr>
+<td><code>agent { docker { image 'node:20' } }</code></td>
+<td>In a container</td>
+</tr>
+<tr>
+<td><code>agent { dockerfile true }</code></td>
+<td>In a container built from your Dockerfile</td>
+</tr>
+</tbody>
+</table></div><h2 id="labels">Labels</h2>
+<p>A label is just a word you attach to an agent. An agent can carry many.</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">text</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-text">build-1    linux  docker  fast
+build-2    linux  docker  fast
+build-3    linux  slow
+mac-1      macos  fast
+win-1      windows  fast
+gpu-1      linux  docker  gpu  slow</code></pre></figure>
+<aside class="ad ad--mid ad--house" data-ad-placement="mid"><span class="ad__mark">From our tools</span><a class="ad__house" href="https://bgremover.thetoolcove.com/" rel="noopener"><span class="ad__tile" aria-hidden="true">CUT</span><span class="ad__text"><span class="ad__title">Remove a background</span><span class="ad__blurb">Runs on your machine, so the photo never leaves.</span></span><span class="ad__cta" aria-hidden="true">Open</span></a></aside>
+
+<p>A label expression combines those words:</p>
+<div class="table-wrap"><table><thead>
+<tr>
+<th>Operator</th>
+<th>Means</th>
+<th>Example</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>&amp;&amp;</code></td>
+<td>both</td>
+<td><code>linux &amp;&amp; docker</code></td>
+</tr>
+<tr>
+<td><code>||</code></td>
+<td>either</td>
+<td><code>macos || windows</code></td>
+</tr>
+<tr>
+<td><code>!</code></td>
+<td>not</td>
+<td><code>linux &amp;&amp; !slow</code></td>
+</tr>
+<tr>
+<td><code>( )</code></td>
+<td>grouping</td>
+<td><code>(linux || macos) &amp;&amp; fast</code></td>
+</tr>
+</tbody>
+</table></div><figure class="code"><figcaption class="code__bar"><span class="code__name">groovy</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-groovy">pipeline {
+    agent { label <span class="hljs-string">&#x27;linux &amp;&amp; docker &amp;&amp; !slow&#x27;</span> }
+    stages {
+        stage(<span class="hljs-string">&#x27;Build&#x27;</span>) {
+            steps {
+                sh <span class="hljs-string">&#x27;docker build -t shop-api:${BUILD_NUMBER} .&#x27;</span>
+            }
+        }
+    }
+}</code></pre></figure>
+<p>Read that as a shopping list: needs Linux, needs Docker, must not be the slow
+machine.</p>
+<h2 id="why-it-works">Why it works</h2>
+<p>Here is the part that trips everyone.</p>
+<p>Jenkins never checks whether your expression <em>can</em> be satisfied. It compares the
+expression against each agent, and if none match it queues the build and waits —
+because a suitable agent might connect later.</p>
+<div class="callout callout--warning">
+<p class="callout__label">Watch out</p>
+<p>That assumption is reasonable and it means a typo produces no error. It produces
+silence. There is no log to read, because the build never started.</p>
+</div>
+<p>The walk-through below is a worked example rather than captured output, for the
+reason given at the top of the page:</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">text</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-text">expression                   agents  which ones
+------------------------------------------------------------------------
+linux                             4  build-1, build-2, build-3, gpu-1
+linux &amp;&amp; docker                   3  build-1, build-2, gpu-1
+linux &amp;&amp; docker &amp;&amp; !slow          2  build-1, build-2
+macos || windows                  2  mac-1, win-1
+(linux || macos) &amp;&amp; fast          3  build-1, build-2, mac-1
+linux &amp;&amp; gpu &amp;&amp; fast              0  NONE -- queues forever
+docker &amp;&amp; windows                 0  NONE -- queues forever
+linux &amp;&amp; dcoker                   0  NONE -- queues forever
+
+3 of 8 expressions match no agent.
+Jenkins reports none of them as an error. Each one is a build
+that sits in the queue until somebody notices.
+
+each requirement you add removes agents:
+  linux                              -&gt; 4 agent(s)
+  linux &amp;&amp; docker                    -&gt; 3 agent(s)
+  linux &amp;&amp; docker &amp;&amp; fast            -&gt; 2 agent(s)
+  linux &amp;&amp; docker &amp;&amp; fast &amp;&amp; gpu     -&gt; 0 agent(s)</code></pre></figure>
+<p><strong>Three of the eight match nothing.</strong></p>
+<p>Two are genuinely impossible — no fast GPU machine, no Windows agent with Docker.</p>
+<p>The third is a typo: <code>dcoker</code>.</p>
+<p>All three behave identically. The build is accepted, queued, and never runs.</p>
+<div class="callout callout--note">
+<p class="callout__label">Note</p>
+<p>The typo matters most, because it is the one you will write. Jenkins has no list
+of valid labels — a label is just a word. <code>dcoker</code> is as valid a word as <code>docker</code>;
+the only difference is whether an agent carries it.</p>
+</div>
+<h3 id="each-removes-agents">Each <code>&amp;&amp;</code> removes agents</h3>
+<div class="table-wrap"><table><thead>
+<tr>
+<th>Expression</th>
+<th>Agents left</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>linux</code></td>
+<td>4</td>
+</tr>
+<tr>
+<td><code>linux &amp;&amp; docker</code></td>
+<td>3</td>
+</tr>
+<tr>
+<td><code>linux &amp;&amp; docker &amp;&amp; fast</code></td>
+<td>2</td>
+</tr>
+<tr>
+<td><code>linux &amp;&amp; docker &amp;&amp; fast &amp;&amp; gpu</code></td>
+<td><strong>0</strong></td>
+</tr>
+</tbody>
+</table></div><p>You run out of machines faster than you expect — especially on a Monday when
+somebody has taken an agent down for maintenance.</p>
+<h2 id="finding-out-why-a-build-is-stuck">Finding out why a build is stuck</h2>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">bash</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-bash">$ curl <span class="hljs-attr">-s</span> <span class="hljs-attr">-u</span> bhargav:<span class="hljs-variable">$TOKEN</span> <span class="hljs-string">&quot;<span class="hljs-variable">$JENKINS_URL</span>/queue/api/json?pretty=true&quot;</span> \
+    | grep <span class="hljs-attr">-E</span> <span class="hljs-string">&#x27;&quot;why&quot;|&quot;name&quot;&#x27;</span>
+      <span class="hljs-string">&quot;why&quot;</span> : <span class="hljs-string">&quot;There are no nodes with the label &#x27;linux &amp;&amp; dcoker&#x27;&quot;</span>,
+      <span class="hljs-string">&quot;name&quot;</span> : <span class="hljs-string">&quot;shop-api/main&quot;</span>,</code></pre></figure>
+<div class="callout callout--tip">
+<p class="callout__label">Tip</p>
+<p>That <code>why</code> field is the answer every time. Jenkins knows exactly what it is
+waiting for and says so — it just does not shout about it. Hovering the queued
+item in the web page shows the same text.</p>
+</div>
+<p>Check which labels actually exist:</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">bash</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-bash">$ curl <span class="hljs-attr">-s</span> <span class="hljs-attr">-u</span> bhargav:<span class="hljs-variable">$TOKEN</span> \
+    <span class="hljs-string">&quot;<span class="hljs-variable">$JENKINS_URL</span>/computer/api/json?tree=computer[displayName,assignedLabels[name]]&quot;</span></code></pre></figure>
+<h2 id="per-stage-agents">Per-stage agents</h2>
+<p>Most pipelines need one machine. Some need several — a Linux build, a Windows
+test, a signing step on a specific box.</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">groovy</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-groovy">pipeline {
+    agent none
+
+    stages {
+        stage(<span class="hljs-string">&#x27;Build on Linux&#x27;</span>) {
+            agent { label <span class="hljs-string">&#x27;linux &amp;&amp; docker&#x27;</span> }
+            steps {
+                sh <span class="hljs-string">&#x27;npm ci &amp;&amp; npm run build&#x27;</span>
+                stash <span class="hljs-attr">name:</span> <span class="hljs-string">&#x27;dist&#x27;</span>, <span class="hljs-attr">includes:</span> <span class="hljs-string">&#x27;dist/**&#x27;</span>
+            }
+        }
+
+        stage(<span class="hljs-string">&#x27;Test on Windows&#x27;</span>) {
+            agent { label <span class="hljs-string">&#x27;windows&#x27;</span> }
+            steps {
+                unstash <span class="hljs-string">&#x27;dist&#x27;</span>
+                bat <span class="hljs-string">&#x27;npm test&#x27;</span>
+            }
+        }
+    }
+}</code></pre></figure>
+<div class="callout callout--note">
+<p class="callout__label">Note</p>
+<p><code>agent none</code> does not mean &quot;no agent ever&quot;. It means the pipeline itself does not
+hold an executor while it waits. Without it, a pipeline whose stages each pick
+their own agent wastes one executor for the whole run — on a small Jenkins, most
+of your capacity.</p>
+</div>
+<div class="callout callout--warning">
+<p class="callout__label">Watch out</p>
+<p>Files do not travel between agents. Each <code>agent</code> block gets its own workspace on
+its own machine, so the <code>dist/</code> folder built on Linux simply does not exist on the
+Windows agent. Nothing warns you; the next step just cannot find the files.</p>
+</div>
+<div class="table-wrap"><table><thead>
+<tr>
+<th>For</th>
+<th>Use</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Small files between stages</td>
+<td><code>stash</code> / <code>unstash</code></td>
+</tr>
+<tr>
+<td>Anything large, or needed after the build</td>
+<td><code>archiveArtifacts</code></td>
+</tr>
+<tr>
+<td>Outputs other jobs consume</td>
+<td>An artifact repository</td>
+</tr>
+</tbody>
+</table></div><div class="callout callout--warning">
+<p class="callout__label">Watch out</p>
+<p>Do not <code>stash</code> large files. It copies through the controller, putting that traffic
+and disk usage on the one machine you least want to load.</p>
+</div>
+<h2 id="container-agents">Container agents</h2>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">groovy</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-groovy">        stage(<span class="hljs-string">&#x27;Test&#x27;</span>) {
+            agent {
+                docker {
+                    image <span class="hljs-string">&#x27;node:20&#x27;</span>
+                    args  <span class="hljs-string">&#x27;-v $HOME/.npm:/root/.npm&#x27;</span>
+                    reuseNode <span class="hljs-literal">true</span>
+                }
+            }
+            steps {
+                sh <span class="hljs-string">&#x27;npm ci &amp;&amp; npm test&#x27;</span>
+            }
+        }</code></pre></figure>
+<div class="table-wrap"><table><thead>
+<tr>
+<th>Setting</th>
+<th>What it does</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>image</code></td>
+<td>Which image to run in</td>
+</tr>
+<tr>
+<td><code>args</code></td>
+<td>Extra <code>docker run</code> arguments, usually a cache mount</td>
+</tr>
+<tr>
+<td><code>reuseNode true</code></td>
+<td>Use the <strong>same</strong> agent and workspace as the stage before</td>
+</tr>
+<tr>
+<td><code>label</code></td>
+<td>Which agents may host the container</td>
+</tr>
+</tbody>
+</table></div><div class="callout callout--warning">
+<p class="callout__label">Watch out</p>
+<p>Remember <code>reuseNode true</code>. Without it the container stage can land on a different
+agent with an empty workspace, and your checked-out source is not there.</p>
+</div>
+<div class="callout callout--note">
+<p class="callout__label">Note</p>
+<p>A container agent still needs an agent underneath, so those machines still need
+labels. A container does not rescue you from an expression that matches nothing.</p>
+</div>
+<h2 id="the-workspace">The workspace</h2>
+<p>The workspace is a folder on the agent where your build runs. Something like
+<code>/var/lib/jenkins/workspace/shop-api_main</code>.</p>
+<p>Two things surprise people.</p>
+<div class="table-wrap"><table><thead>
+<tr>
+<th>Property</th>
+<th>What it means</th>
+<th>What it causes</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Reused</strong></td>
+<td>The next build of the same job on the same agent gets the same folder, with whatever the last build left in it</td>
+<td>Warm caches — and a build that passes because of a file no longer in the repository</td>
+</tr>
+<tr>
+<td><strong>Per job and per agent</strong></td>
+<td>The same job on a different agent gets a different, possibly empty folder</td>
+<td>&quot;It works on build-2 and fails on build-3&quot;</td>
+</tr>
+</tbody>
+</table></div><div class="callout callout--note">
+<p class="callout__label">Note</p>
+<p>The reuse is deliberate. It is what makes a cached <code>node_modules</code> or a warm Maven
+repository possible, and it is why a clean build is the exception rather than the
+default.</p>
+</div>
+<div class="table-wrap"><table><thead>
+<tr>
+<th>Step</th>
+<th>What it does</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>deleteDir()</code></td>
+<td>Empty the current workspace</td>
+</tr>
+<tr>
+<td><code>cleanWs()</code></td>
+<td>The same, with more options</td>
+</tr>
+<tr>
+<td><code>dir('subdir') { }</code></td>
+<td>Run the steps inside a subfolder</td>
+</tr>
+<tr>
+<td><code>ws('/tmp/other') { }</code></td>
+<td>Run them somewhere else entirely</td>
+</tr>
+</tbody>
+</table></div><figure class="code"><figcaption class="code__bar"><span class="code__name">groovy</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-groovy">        stage(<span class="hljs-string">&#x27;Build&#x27;</span>) {
+            steps {
+                deleteDir()                  <span class="hljs-comment">// start from nothing</span>
+                checkout scm
+                sh <span class="hljs-string">&#x27;npm ci &amp;&amp; npm run build&#x27;</span>
+            }
+        }</code></pre></figure>
+<div class="callout callout--warning">
+<p class="callout__label">Watch out</p>
+<p>Do not use <code>deleteDir()</code> by default. It throws away every cache and makes every
+build slower. Add it when you have a real contamination problem, or in
+<code>post { cleanup { } }</code> to free disk <strong>after</strong> the build.</p>
+</div>
+<h2 id="real-world-scenarios">Real-world scenarios</h2>
+<p><strong>&quot;My build has been queued for an hour with no error.&quot;</strong></p>
+<p>A label expression matching no agent. Check <code>/queue/api/json</code>. Look for a typo
+first — it is usually a typo.</p>
+<p><strong>&quot;It worked until we took an agent down.&quot;</strong></p>
+<p>Your expression was satisfied by exactly one agent. Three requirements on a
+six-agent pool often leaves one machine, and one machine is not redundancy.</p>
+<p><strong>&quot;The build runs on Windows and the <code>sh</code> step fails.&quot;</strong></p>
+<p><code>agent any</code> picked it. Any pipeline with <code>sh</code> steps needs a label.</p>
+<p><strong>&quot;Files from the build stage are missing in the test stage.&quot;</strong></p>
+<p>Different agents, different workspaces. Use <code>stash</code> and <code>unstash</code>.</p>
+<p><strong>&quot;This test passes on one agent and fails on another.&quot;</strong></p>
+<p>The workspaces differ — a leftover file, a cached dependency, a different tool
+version. Reproduce with <code>deleteDir()</code> before the checkout.</p>
+<p><strong>&quot;Our container stage cannot find the source code.&quot;</strong></p>
+<p><code>reuseNode true</code> is missing.</p>
+<h2 id="common-mistakes">Common mistakes</h2>
+<div class="table-wrap"><table><thead>
+<tr>
+<th>Mistake</th>
+<th>What happens</th>
+<th>The fix</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Assuming a bad label is an error</td>
+<td>The build is accepted and queued forever, with no log</td>
+<td>Read the <code>why</code> field in <code>/queue/api/json</code></td>
+</tr>
+<tr>
+<td>A typo in a label</td>
+<td>Legal expression, matches nothing, silent queue</td>
+<td>Compare against <code>/computer/api/json</code> for the labels that exist</td>
+</tr>
+<tr>
+<td><code>agent any</code> with more than one kind of machine</td>
+<td>An <code>sh</code> step eventually lands on Windows</td>
+<td>Pin the platform with a label</td>
+</tr>
+<tr>
+<td>Narrowing with <code>&amp;&amp;</code> until one agent qualifies</td>
+<td>A single point of failure that nothing warns you about</td>
+<td>Keep at least two agents able to satisfy every expression</td>
+</tr>
+<tr>
+<td>Expecting files to follow the build across agents</td>
+<td>The next stage cannot find them, with no warning</td>
+<td><code>stash</code> / <code>unstash</code>, or <code>archiveArtifacts</code></td>
+</tr>
+<tr>
+<td><code>stash</code> for large files</td>
+<td>The copy routes through the controller and loads the one machine you least want to load</td>
+<td><code>archiveArtifacts</code>, or an artifact repository</td>
+</tr>
+<tr>
+<td>Forgetting <code>reuseNode true</code> on a container stage</td>
+<td>The container lands elsewhere with an empty workspace</td>
+<td>Add <code>reuseNode true</code></td>
+</tr>
+<tr>
+<td>Stage agents without <code>agent none</code></td>
+<td>The pipeline holds an executor for the whole run while doing nothing</td>
+<td><code>agent none</code> at the top</td>
+</tr>
+<tr>
+<td><code>deleteDir()</code> everywhere</td>
+<td>Every cache is thrown away and every build is slower</td>
+<td>Use it only for a real contamination problem, or in <code>post { cleanup { } }</code></td>
+</tr>
+</tbody>
+</table></div><h2 id="practice">Practice</h2>
+<p>A pipeline uses <code>agent { label 'linux &amp;&amp; docker &amp;&amp; gpu' }</code>.</p>
+<p>It ran fine for months. One morning every build sits in the queue. Nobody touched
+the Jenkinsfile.</p>
+<p>What happened?</p>
+<p><strong>An agent went away.</strong></p>
+<p>The expression did not change. What changed is the set of agents that satisfies it.</p>
+<p>Check it against the pool above: it matches exactly <strong>one</strong> machine, <code>gpu-1</code>,
+because <code>gpu</code> is the only label a single agent carries.</p>
+<p>The moment <code>gpu-1</code> goes offline, reboots, loses its Docker daemon, or has a label
+edited by mistake, the expression matches nothing — and every build queues
+silently.</p>
+<p>Confirm from the queue, not the logs. There are no logs — the build never started:</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">bash</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-bash">$ curl <span class="hljs-attr">-s</span> <span class="hljs-attr">-u</span> bhargav:<span class="hljs-variable">$TOKEN</span> <span class="hljs-string">&quot;<span class="hljs-variable">$JENKINS_URL</span>/queue/api/json&quot;</span> | grep <span class="hljs-string">&#x27;&quot;why&quot;&#x27;</span></code></pre></figure>
+<p><strong>Bringing the agent back is not the fix.</strong> It restores service, and leaves you one
+machine away from the same outage tomorrow.</p>
+<p>Notice you also cannot fix this by relaxing the expression. Drop <code>docker</code> and
+<code>linux &amp;&amp; gpu</code> is still the same one machine. <code>gpu</code> is the scarce label, and no
+rewriting conjures a second graphics card.</p>
+<p>The honest answer: this pipeline needs a second GPU agent, or it needs to accept
+that GPU builds stop when that machine does.</p>
+<p><strong>The general lesson:</strong> an expression only one machine can satisfy is a single
+point of failure, and <strong>nothing in Jenkins will warn you about it</strong>. Not when you
+write it. Not when it finally matches nothing.</p>
+<div class="callout callout--keypoints">
+<p class="callout__label">Key points</p>
+<ul>
+<li>A label is just a word on an agent. Jenkins has no list of valid labels, so a typo is a legal expression.</li>
+<li>An expression that matches nothing is not an error — the build queues silently and waits.</li>
+<li><code>/queue/api/json</code> carries a <code>why</code> field that names the reason every time.</li>
+<li>Each <code>&amp;&amp;</code> shrinks the pool; an expression only one machine satisfies is a single point of failure.</li>
+<li>Files do not travel between agents. Use <code>stash</code>/<code>unstash</code> for small ones, <code>archiveArtifacts</code> for the rest.</li>
+<li><code>agent none</code> stops the pipeline holding an executor while its stages pick their own.</li>
+<li>A workspace is reused per job and per agent, which is both the warm cache and the &quot;works on build-2&quot; bug.</li>
+</ul>
+</div></div>
+<section class="faq"><h2 id="questions-people-ask">Questions people ask</h2><details class="faq__item"><summary>Why is my build stuck in the queue with no error?</summary><p>Almost always a label expression that matches no agent. Jenkins treats this as &quot;wait until a suitable agent appears&quot; rather than an error, so the build waits indefinitely. Hover the queued item and Jenkins names the label it cannot satisfy.</p></details><details class="faq__item"><summary>What is a workspace?</summary><p>A directory on the agent where your build runs, named after the job. It is reused between builds of the same job on the same agent, which is why a stale file from a previous build can affect the next one.</p></details><details class="faq__item"><summary>Should I use agent any?</summary><p>Only while you have one kind of agent. As soon as you add a machine with a different operating system or toolset, agent any will eventually pick the wrong one and the failure will look like a broken build rather than a scheduling mistake.</p></details><details class="faq__item"><summary>What does agent none do?</summary><p>It says the pipeline as a whole claims no executor, and each stage must declare its own agent. Use it when stages need different machines, so a long pipeline does not hold an executor it is not using.</p></details><details class="faq__item"><summary>Why did my files disappear between stages?</summary><p>Because each agent block gets its own workspace on a possibly different machine. Files do not travel between agents. Use stash and unstash for small files, or an artifact repository for anything large.</p></details></section>
+<aside class="ad ad--end ad--house" data-ad-placement="end"><span class="ad__mark">From our tools</span><a class="ad__house" href="https://fba.thetoolcove.com/" rel="noopener"><span class="ad__tile" aria-hidden="true">FBA</span><span class="ad__text"><span class="ad__title">Marketplace margin calculator</span><span class="ad__blurb">Fees, shipping and the number you keep.</span></span><span class="ad__cta" aria-hidden="true">Open</span></a></aside>
+<div class="trust"><p class="trust__who">Written by <strong>Vasanth M</strong></p><p class="trust__date">Last reviewed <time datetime="2026-12-27">27 December 2026</time></p><a class="trust__report" href="mailto:vasanthm996@gmail.com?subject=Correction%3A%20Jenkins%20agents%2C%20labels%20and%20workspaces%20%E2%80%94%20with%20examples">Report an error on this page</a></div>
+<nav class="pn-row" aria-label="Lesson navigation"><a class="pn pn--prev" href="/devops/your-first-jenkinsfile/"><span>← Previous</span><strong>Your first Jenkinsfile — declarative pipeline basics</strong></a><a class="pn pn--next" href="/devops/jenkins-stages-parallel-and-when/"><span>Next lesson →</span><strong>Jenkins parallel stages and when conditions</strong></a></nav></main>
+<aside class="rail"><div class="railbox"><h2 class="railbox__title">On this page</h2><nav class="toc"><a class="toc__link" href="#the-forms-of-agent">The forms of `agent`</a><a class="toc__link" href="#labels">Labels</a><a class="toc__link" href="#why-it-works">Why it works</a><a class="toc__link" href="#finding-out-why-a-build-is-stuck">Finding out why a build is stuck</a><a class="toc__link" href="#per-stage-agents">Per-stage agents</a><a class="toc__link" href="#container-agents">Container agents</a><a class="toc__link" href="#the-workspace">The workspace</a><a class="toc__link" href="#real-world-scenarios">Real-world scenarios</a><a class="toc__link" href="#common-mistakes">Common mistakes</a><a class="toc__link" href="#practice">Practice</a></nav></div><aside class="ad ad--rail ad--house" data-ad-placement="rail"><span class="ad__mark">From our tools</span><a class="ad__house" href="https://guess.thetoolcove.com/" rel="noopener"><span class="ad__tile" aria-hidden="true">PRICE</span><span class="ad__text"><span class="ad__title">Price Guessr</span><span class="ad__blurb">Guess the price. Harder than it sounds.</span></span><span class="ad__cta" aria-hidden="true">Open</span></a></aside></aside>
+</div>
+<footer class="site-foot">
+  <nav class="foot-links" aria-label="Site information">
+    <a href="/about/">About</a><a href="/contact/">Contact</a>
+    <a href="/privacy/">Privacy</a><a href="/terms/">Terms</a>
+  </nav>
+  <p class="foot-note">© <span data-year>2026</span> Vasanth M · English only, worldwide · every example run before publishing</p>
+</footer>
+<script src="/assets/js/year.046f87a0.js" defer></script>
+<script src="/assets/js/app.a444d18c.js" defer></script>
+<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"Person","@id":"https://programming-learning-hub.pages.dev/#publisher","name":"Vasanth M","url":"https://programming-learning-hub.pages.dev/","description":"Vasanth M writes and reviews every page on Learn Hub."},{"@type":"WebSite","@id":"https://programming-learning-hub.pages.dev/#website","name":"Learn Hub","url":"https://programming-learning-hub.pages.dev/","description":"Programming, SQL, system design, DevOps and interview practice. Every page explains why it works, runs in your browser, and shows when it was last checked.","publisher":{"@id":"https://programming-learning-hub.pages.dev/#publisher"},"inLanguage":"en"},{"@type":"ImageObject","@id":"https://programming-learning-hub.pages.dev/devops/jenkins-agents-and-labels/#primaryimage","url":"https://programming-learning-hub.pages.dev/assets/og-image.png","contentUrl":"https://programming-learning-hub.pages.dev/assets/og-image.png","width":1200,"height":630,"caption":"Jenkins agents, labels and workspaces — with examples"},{"@type":"WebPage","@id":"https://programming-learning-hub.pages.dev/devops/jenkins-agents-and-labels/#webpage","url":"https://programming-learning-hub.pages.dev/devops/jenkins-agents-and-labels/","name":"Jenkins agents, labels and workspaces — with examples","description":"How agent and label pick a machine, why a label expression that matches nothing queues forever with no error, and what the workspace actually is.","isPartOf":{"@id":"https://programming-learning-hub.pages.dev/#website"},"primaryImageOfPage":{"@id":"https://programming-learning-hub.pages.dev/devops/jenkins-agents-and-labels/#primaryimage"},"image":{"@id":"https://programming-learning-hub.pages.dev/devops/jenkins-agents-and-labels/#primaryimage"},"inLanguage":"en","dateModified":"2026-12-27","breadcrumb":{"@id":"https://programming-learning-hub.pages.dev/devops/jenkins-agents-and-labels/#breadcrumb"}},{"@type":"BreadcrumbList","@id":"https://programming-learning-hub.pages.dev/devops/jenkins-agents-and-labels/#breadcrumb","itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":"https://programming-learning-hub.pages.dev/"},{"@type":"ListItem","position":2,"name":"Learn DevOps, in order","item":"https://programming-learning-hub.pages.dev/devops/"},{"@type":"ListItem","position":3,"name":"Jenkins agents, labels and workspaces — with examples","item":"https://programming-learning-hub.pages.dev/devops/jenkins-agents-and-labels/"}]},{"@type":"FAQPage","@id":"https://programming-learning-hub.pages.dev/devops/jenkins-agents-and-labels/#faq","mainEntityOfPage":{"@id":"https://programming-learning-hub.pages.dev/devops/jenkins-agents-and-labels/#webpage"},"inLanguage":"en","mainEntity":[{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/devops/jenkins-agents-and-labels/#faq-1","name":"Why is my build stuck in the queue with no error?","acceptedAnswer":{"@type":"Answer","text":"Almost always a label expression that matches no agent. Jenkins treats this as \"wait until a suitable agent appears\" rather than an error, so the build waits indefinitely. Hover the queued item and Jenkins names the label it cannot satisfy."}},{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/devops/jenkins-agents-and-labels/#faq-2","name":"What is a workspace?","acceptedAnswer":{"@type":"Answer","text":"A directory on the agent where your build runs, named after the job. It is reused between builds of the same job on the same agent, which is why a stale file from a previous build can affect the next one."}},{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/devops/jenkins-agents-and-labels/#faq-3","name":"Should I use agent any?","acceptedAnswer":{"@type":"Answer","text":"Only while you have one kind of agent. As soon as you add a machine with a different operating system or toolset, agent any will eventually pick the wrong one and the failure will look like a broken build rather than a scheduling mistake."}},{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/devops/jenkins-agents-and-labels/#faq-4","name":"What does agent none do?","acceptedAnswer":{"@type":"Answer","text":"It says the pipeline as a whole claims no executor, and each stage must declare its own agent. Use it when stages need different machines, so a long pipeline does not hold an executor it is not using."}},{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/devops/jenkins-agents-and-labels/#faq-5","name":"Why did my files disappear between stages?","acceptedAnswer":{"@type":"Answer","text":"Because each agent block gets its own workspace on a possibly different machine. Files do not travel between agents. Use stash and unstash for small files, or an artifact repository for anything large."}}]}]}</script>
+</body>
+</html>

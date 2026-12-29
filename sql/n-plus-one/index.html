@@ -1,0 +1,466 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>The N+1 query problem · Learn Hub</title>
+    <meta name="description" content="Why a loop that looks innocent sends a thousand queries, how to spot it in an ORM, and four fixes: a join, a batched IN, an aggregate, or a window function." />
+    <link rel="canonical" href="https://programming-learning-hub.pages.dev/sql/n-plus-one/" />
+    <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1" />
+    <meta property="og:type" content="article" />
+    <meta property="og:title" content="The N+1 query problem" />
+    <meta property="og:description" content="Why a loop that looks innocent sends a thousand queries, how to spot it in an ORM, and four fixes: a join, a batched IN, an aggregate, or a window function." />
+    <meta property="og:url" content="https://programming-learning-hub.pages.dev/sql/n-plus-one/" />
+    <meta property="og:site_name" content="Learn Hub" />
+    <meta property="og:image" content="https://programming-learning-hub.pages.dev/assets/og-image.png" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:image" content="https://programming-learning-hub.pages.dev/assets/og-image.png" />
+    <link rel="icon" href="/assets/favicon.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="/assets/icon/apple-touch-icon.png" />
+    <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#0f1216" media="(prefers-color-scheme: dark)" />
+    <link rel="stylesheet" href="/assets/css/app.ece6fca0.css" />
+    <script src="/assets/js/theme.7c9479cf.js"></script>
+</head>
+<body class="page--lesson">
+<a class="skip" href="#main">Skip to content</a>
+<header class="site-head">
+  <a class="brand" href="/"><svg class="brand__mark" viewBox="0 0 64 64" width="26" height="26" aria-hidden="true" focusable="false"><rect width="64" height="64" rx="12" fill="currentColor"/><path d="M16 20 L26 32 L16 44" fill="none" stroke="var(--paper)" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/><rect x="32" y="38" width="18" height="6" rx="3" fill="var(--paper)"/><rect x="12" y="52" width="40" height="4" rx="2" fill="var(--accent)"/></svg><span class="brand__word">learn<span>hub</span></span></a>
+  <nav class="nav" aria-label="Sections"><a class="nav__link" href="/cpp/">C++</a><a class="nav__link" href="/csharp/">C#</a><a class="nav__link" href="/css/">CSS</a><a class="nav__link" href="/devops/">DevOps</a><a class="nav__link" href="/go/">Go</a><a class="nav__link" href="/html/">HTML</a><a class="nav__link" href="/java/">Java</a><a class="nav__link" href="/javascript/">JavaScript</a><a class="nav__link" href="/k6/">K6</a><a class="nav__link" href="/lld/">LLD</a><a class="nav__link" href="/nextjs/">Next.js</a><a class="nav__link" href="/numpy/">NumPy</a><a class="nav__link" href="/python/">Python</a><a class="nav__link" href="/react/">React</a><a class="nav__link" href="/rust/">Rust</a><a class="nav__link is-current" href="/sql/" aria-current="page">SQL</a><a class="nav__link" href="/typescript/">TypeScript</a></nav>
+  <button class="theme-toggle" type="button" data-theme-toggle aria-label="Switch theme">◐</button>
+</header>
+<div class="shell">
+<aside class="side" aria-label="In this track"><a class="side__track" href="/sql/">Learn SQL, in order</a><p class="side__count" data-progress-for="sql">82 lessons</p><div class="side__bar"><i data-progress-bar="sql"></i></div><h3 class="side__block">A · Getting started</h3><ul class="side__list"><li><a href="/sql/what-a-table-is/" data-lesson="/sql/what-a-table-is/">What a table really is</a></li><li><a href="/sql/select/" data-lesson="/sql/select/">SELECT — choosing columns</a></li><li><a href="/sql/where/" data-lesson="/sql/where/">WHERE — choosing rows</a></li><li><a href="/sql/order-by/" data-lesson="/sql/order-by/">ORDER BY — putting rows in order</a></li><li><a href="/sql/limit/" data-lesson="/sql/limit/">LIMIT and OFFSET — taking a few rows</a></li><li><a href="/sql/distinct/" data-lesson="/sql/distinct/">DISTINCT — removing duplicate rows</a></li><li><a href="/sql/aliases/" data-lesson="/sql/aliases/">Aliases — naming columns and tables</a></li></ul><h3 class="side__block">B · Filtering</h3><ul class="side__list"><li><a href="/sql/comparison-operators/" data-lesson="/sql/comparison-operators/">Comparison operators</a></li><li><a href="/sql/in-operator/" data-lesson="/sql/in-operator/">IN and NOT IN</a></li><li><a href="/sql/between/" data-lesson="/sql/between/">BETWEEN — matching a range</a></li><li><a href="/sql/like-and-wildcards/" data-lesson="/sql/like-and-wildcards/">LIKE and wildcards</a></li><li><a href="/sql/null-and-is-null/" data-lesson="/sql/null-and-is-null/">NULL and IS NULL</a></li><li><a href="/sql/case-when/" data-lesson="/sql/case-when/">CASE WHEN — conditions inside a query</a></li></ul><h3 class="side__block">C · Aggregation</h3><ul class="side__list"><li><a href="/sql/aggregate-functions/" data-lesson="/sql/aggregate-functions/">COUNT, SUM, AVG, MIN and MAX</a></li><li><a href="/sql/group-by/" data-lesson="/sql/group-by/">GROUP BY — one row per group</a></li><li><a href="/sql/having/" data-lesson="/sql/having/">HAVING — filtering groups</a></li><li><a href="/sql/where-vs-having/" data-lesson="/sql/where-vs-having/">WHERE vs HAVING</a></li><li><a href="/sql/conditional-counts/" data-lesson="/sql/conditional-counts/">Counting with a condition</a></li></ul><h3 class="side__block">D · Joins</h3><ul class="side__list"><li><a href="/sql/what-a-join-is/" data-lesson="/sql/what-a-join-is/">What a join really is</a></li><li><a href="/sql/inner-join/" data-lesson="/sql/inner-join/">INNER JOIN</a></li><li><a href="/sql/left-join/" data-lesson="/sql/left-join/">LEFT JOIN</a></li><li><a href="/sql/right-and-full-outer-join/" data-lesson="/sql/right-and-full-outer-join/">RIGHT JOIN and FULL OUTER JOIN</a></li><li><a href="/sql/cross-join/" data-lesson="/sql/cross-join/">CROSS JOIN</a></li><li><a href="/sql/self-join/" data-lesson="/sql/self-join/">Self join — joining a table to itself</a></li><li><a href="/sql/joining-three-tables/" data-lesson="/sql/joining-three-tables/">Joining three or more tables</a></li><li><a href="/sql/join-vs-subquery/" data-lesson="/sql/join-vs-subquery/">Join vs subquery</a></li></ul><h3 class="side__block">E · Subqueries and CTEs</h3><ul class="side__list"><li><a href="/sql/scalar-subquery/" data-lesson="/sql/scalar-subquery/">Scalar subqueries</a></li><li><a href="/sql/subquery-in-where/" data-lesson="/sql/subquery-in-where/">Subqueries in WHERE</a></li><li><a href="/sql/correlated-subquery/" data-lesson="/sql/correlated-subquery/">Correlated subqueries</a></li><li><a href="/sql/exists-vs-in/" data-lesson="/sql/exists-vs-in/">EXISTS vs IN</a></li><li><a href="/sql/common-table-expressions/" data-lesson="/sql/common-table-expressions/">Common table expressions (WITH)</a></li><li><a href="/sql/recursive-cte/" data-lesson="/sql/recursive-cte/">Recursive CTEs</a></li></ul><h3 class="side__block">F · Window functions</h3><ul class="side__list"><li><a href="/sql/what-a-window-is/" data-lesson="/sql/what-a-window-is/">What a window function is</a></li><li><a href="/sql/row-number/" data-lesson="/sql/row-number/">ROW_NUMBER</a></li><li><a href="/sql/rank-vs-dense-rank/" data-lesson="/sql/rank-vs-dense-rank/">RANK vs DENSE_RANK</a></li><li><a href="/sql/partition-by/" data-lesson="/sql/partition-by/">PARTITION BY</a></li><li><a href="/sql/lag-and-lead/" data-lesson="/sql/lag-and-lead/">LAG and LEAD</a></li><li><a href="/sql/running-total/" data-lesson="/sql/running-total/">Running totals and the frame clause</a></li><li><a href="/sql/window-vs-group-by/" data-lesson="/sql/window-vs-group-by/">Window functions vs GROUP BY</a></li></ul><h3 class="side__block">G · Changing data</h3><ul class="side__list"><li><a href="/sql/insert/" data-lesson="/sql/insert/">INSERT — adding rows</a></li><li><a href="/sql/update/" data-lesson="/sql/update/">UPDATE — changing rows</a></li><li><a href="/sql/delete/" data-lesson="/sql/delete/">DELETE — removing rows</a></li><li><a href="/sql/upsert/" data-lesson="/sql/upsert/">UPSERT — insert or update</a></li><li><a href="/sql/transactions/" data-lesson="/sql/transactions/">Transactions — BEGIN, COMMIT, ROLLBACK</a></li><li><a href="/sql/acid/" data-lesson="/sql/acid/">ACID — what the guarantees actually mean</a></li></ul><h3 class="side__block">H · Schema and keys</h3><ul class="side__list"><li><a href="/sql/create-table/" data-lesson="/sql/create-table/">CREATE TABLE</a></li><li><a href="/sql/data-types/" data-lesson="/sql/data-types/">Data types — picking the right column</a></li><li><a href="/sql/primary-key/" data-lesson="/sql/primary-key/">Primary keys</a></li><li><a href="/sql/foreign-key/" data-lesson="/sql/foreign-key/">Foreign keys</a></li><li><a href="/sql/unique-and-not-null/" data-lesson="/sql/unique-and-not-null/">UNIQUE and NOT NULL</a></li><li><a href="/sql/indexes/" data-lesson="/sql/indexes/">Indexes</a></li><li><a href="/sql/normalisation/" data-lesson="/sql/normalisation/">Normalisation</a></li><li><a href="/sql/denormalisation/" data-lesson="/sql/denormalisation/">Denormalisation</a></li></ul><h3 class="side__block">I · Performance</h3><ul class="side__list"><li><a href="/sql/reading-explain/" data-lesson="/sql/reading-explain/">Reading EXPLAIN</a></li><li><a href="/sql/when-an-index-is-ignored/" data-lesson="/sql/when-an-index-is-ignored/">When an index is ignored</a></li><li class="is-current"><a href="/sql/n-plus-one/" data-lesson="/sql/n-plus-one/">The N+1 query problem</a></li><li><a href="/sql/select-star/" data-lesson="/sql/select-star/">Why SELECT * is a problem</a></li></ul><h3 class="side__block">J · Interview queries</h3><ul class="side__list"><li><a href="/sql/second-highest-salary/" data-lesson="/sql/second-highest-salary/">Second-highest salary</a></li><li><a href="/sql/nth-highest-salary/" data-lesson="/sql/nth-highest-salary/">Nth-highest salary</a></li><li><a href="/sql/find-duplicates/" data-lesson="/sql/find-duplicates/">Find duplicates</a></li><li><a href="/sql/delete-duplicates/" data-lesson="/sql/delete-duplicates/">Deleting duplicates</a></li><li><a href="/sql/employees-earning-more-than-manager/" data-lesson="/sql/employees-earning-more-than-manager/">Employees earning more than their manager</a></li><li><a href="/sql/department-top-earner/" data-lesson="/sql/department-top-earner/">Department top earner</a></li><li><a href="/sql/running-total-per-group/" data-lesson="/sql/running-total-per-group/">Running total per group</a></li><li><a href="/sql/month-over-month-growth/" data-lesson="/sql/month-over-month-growth/">Month-over-month growth</a></li><li><a href="/sql/gaps-and-islands/" data-lesson="/sql/gaps-and-islands/">Gaps and islands</a></li><li><a href="/sql/consecutive-login-days/" data-lesson="/sql/consecutive-login-days/">Consecutive-day streaks</a></li><li><a href="/sql/pivot-rows-to-columns/" data-lesson="/sql/pivot-rows-to-columns/">Pivoting rows into columns</a></li><li><a href="/sql/median-without-median/" data-lesson="/sql/median-without-median/">Median without a median function</a></li><li><a href="/sql/first-and-last-event/" data-lesson="/sql/first-and-last-event/">First and last event per group</a></li><li><a href="/sql/customers-with-no-orders/" data-lesson="/sql/customers-with-no-orders/">Customers with no orders</a></li><li><a href="/sql/self-join-pairs/" data-lesson="/sql/self-join-pairs/">Pairing rows with a self join</a></li><li><a href="/sql/percentage-of-total/" data-lesson="/sql/percentage-of-total/">Percentage of total</a></li><li><a href="/sql/rank-with-ties/" data-lesson="/sql/rank-with-ties/">Ranking with ties</a></li><li><a href="/sql/date-range-overlap/" data-lesson="/sql/date-range-overlap/">Finding overlapping date ranges</a></li><li><a href="/sql/cumulative-distinct-count/" data-lesson="/sql/cumulative-distinct-count/">Cumulative distinct count</a></li><li><a href="/sql/top-n-per-category/" data-lesson="/sql/top-n-per-category/">Top N per category</a></li><li><a href="/sql/dedupe-by-latest-timestamp/" data-lesson="/sql/dedupe-by-latest-timestamp/">The latest row per key</a></li><li><a href="/sql/funnel-conversion/" data-lesson="/sql/funnel-conversion/">Funnel conversion rates</a></li><li><a href="/sql/hierarchical-manager-chain/" data-lesson="/sql/hierarchical-manager-chain/">Walking a manager chain</a></li><li><a href="/sql/retention-cohort/" data-lesson="/sql/retention-cohort/">Retention cohorts</a></li><li><a href="/sql/sessionising-events-by-gap/" data-lesson="/sql/sessionising-events-by-gap/">Grouping events into sessions</a></li></ul></aside>
+<main class="main" id="main"><nav class="crumb" aria-label="Breadcrumb"><a href="/">Home</a><span class="crumb__sep" aria-hidden="true">›</span><a href="/sql/">Learn SQL, in order</a><span class="crumb__sep" aria-hidden="true">›</span><span aria-current="page">The N+1 query problem</span></nav><h1>The N+1 query problem</h1>
+<p class="meta"><span class="badge badge--ok">✓ code tested</span><span class="badge badge--ver">SQLite 3</span><span class="meta__date">Last reviewed <time datetime="2026-12-23">23 December 2026</time></span></p>
+<div class="answer"><h2 class="answer__label" id="short-answer">Short answer</h2><p>N+1 is one query to fetch a list and then one more per item in it. Replace the loop with a single join, a batched WHERE id IN (...), or your ORM&#39;s prefetch, so the number of round trips does not grow with the result.</p></div>
+<div class="prose"><p>The most expensive query is the one you ran a thousand times. N+1 is not a
+slow query — every individual query is fast — it is <strong>too many</strong> queries.</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">SQL</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-sql"><span class="hljs-keyword">CREATE TABLE</span> authors (
+    id   <span class="hljs-type">INTEGER</span> <span class="hljs-keyword">PRIMARY KEY</span>,
+    name TEXT <span class="hljs-keyword">NOT NULL</span>
+) STRICT;
+
+<span class="hljs-keyword">CREATE TABLE</span> books (
+    id        <span class="hljs-type">INTEGER</span> <span class="hljs-keyword">PRIMARY KEY</span>,
+    author_id <span class="hljs-type">INTEGER</span> <span class="hljs-keyword">NOT NULL</span> <span class="hljs-keyword">REFERENCES</span> authors(id),
+    title     TEXT    <span class="hljs-keyword">NOT NULL</span>,
+    <span class="hljs-keyword">year</span>      <span class="hljs-type">INTEGER</span> <span class="hljs-keyword">NOT NULL</span>
+) STRICT;
+
+<span class="hljs-keyword">CREATE</span> INDEX idx_books_author <span class="hljs-keyword">ON</span> books(author_id);
+
+<span class="hljs-keyword">INSERT INTO</span> authors (id, name) <span class="hljs-keyword">VALUES</span>
+    (<span class="hljs-number">1</span>, <span class="hljs-string">&#x27;Ada Okoye&#x27;</span>), (<span class="hljs-number">2</span>, <span class="hljs-string">&#x27;Bruno Sato&#x27;</span>), (<span class="hljs-number">3</span>, <span class="hljs-string">&#x27;Chen Yu&#x27;</span>), (<span class="hljs-number">4</span>, <span class="hljs-string">&#x27;Dalia Haddad&#x27;</span>);
+
+<span class="hljs-keyword">INSERT INTO</span> books (id, author_id, title, <span class="hljs-keyword">year</span>) <span class="hljs-keyword">VALUES</span>
+    (<span class="hljs-number">1</span>, <span class="hljs-number">1</span>, <span class="hljs-string">&#x27;Indexes explained&#x27;</span>,  <span class="hljs-number">2024</span>),
+    (<span class="hljs-number">2</span>, <span class="hljs-number">1</span>, <span class="hljs-string">&#x27;Query plans&#x27;</span>,        <span class="hljs-number">2025</span>),
+    (<span class="hljs-number">3</span>, <span class="hljs-number">2</span>, <span class="hljs-string">&#x27;Window functions&#x27;</span>,   <span class="hljs-number">2024</span>),
+    (<span class="hljs-number">4</span>, <span class="hljs-number">2</span>, <span class="hljs-string">&#x27;Normalisation&#x27;</span>,      <span class="hljs-number">2026</span>),
+    (<span class="hljs-number">5</span>, <span class="hljs-number">2</span>, <span class="hljs-string">&#x27;Transactions&#x27;</span>,       <span class="hljs-number">2026</span>),
+    (<span class="hljs-number">6</span>, <span class="hljs-number">3</span>, <span class="hljs-string">&#x27;Joins in depth&#x27;</span>,     <span class="hljs-number">2025</span>);</code></pre></figure>
+<aside class="ad ad--mid ad--house" data-ad-placement="mid"><span class="ad__mark">From our tools</span><a class="ad__house" href="https://rental.thetoolcove.com/" rel="noopener"><span class="ad__tile" aria-hidden="true">ROI</span><span class="ad__text"><span class="ad__title">Rental yield calculator</span><span class="ad__blurb">Gross and net yield, and the break-even rent.</span></span><span class="ad__cta" aria-hidden="true">Open</span></a></aside>
+
+<p><strong>N+1</strong> is one query for the list, then one more <strong>per row</strong> — 101 queries for
+100 posts. Each one is fast; the count is the problem.</p>
+<div class="table-wrap"><table><thead>
+<tr>
+<th>Fix</th>
+<th>Right when</th>
+<th>Jump to</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>A join</td>
+<td>You need one child collection</td>
+<td><a href="#fix-1-a-join">Fix 1</a></td>
+</tr>
+<tr>
+<td>Two queries with <code>IN</code></td>
+<td>You need <strong>several</strong> child collections</td>
+<td><a href="#fix-2-two-queries-with-in">Fix 2</a></td>
+</tr>
+<tr>
+<td>One aggregated query</td>
+<td>You only need counts or totals</td>
+<td><a href="#fix-3-one-query-aggregated">Fix 3</a></td>
+</tr>
+<tr>
+<td>Window functions</td>
+<td>You need the top N per group</td>
+<td><a href="#fix-4-window-functions-for-top-n-per-group">Fix 4</a></td>
+</tr>
+</tbody>
+</table></div><div class="callout callout--tip">
+<p class="callout__label">Tip</p>
+<p>Count the queries, not the milliseconds. The count is what reveals the growth.</p>
+</div>
+<h2 id="what-the-code-does">What the code does</h2>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">text</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-text">authors = SELECT id, name FROM authors            &lt;- 1 query
+for author in authors:                               
+    books = SELECT * FROM books
+            WHERE author_id = author.id           &lt;- N queries
+    print(author.name, len(books))</code></pre></figure>
+<p>That is 1 + 4 queries here, and 1 + 10,000 on a table of ten thousand
+authors. The loop is the bug and it is nowhere in the SQL.</p>
+<p>Here is what the database actually receives:</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">SQL</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-sql"><span class="hljs-keyword">SELECT</span> id, name <span class="hljs-keyword">FROM</span> authors <span class="hljs-keyword">ORDER</span> <span class="hljs-keyword">BY</span> id;
+
+<span class="hljs-keyword">SELECT</span> <span class="hljs-operator">*</span> <span class="hljs-keyword">FROM</span> books <span class="hljs-keyword">WHERE</span> author_id <span class="hljs-operator">=</span> <span class="hljs-number">1</span>;
+<span class="hljs-keyword">SELECT</span> <span class="hljs-operator">*</span> <span class="hljs-keyword">FROM</span> books <span class="hljs-keyword">WHERE</span> author_id <span class="hljs-operator">=</span> <span class="hljs-number">2</span>;
+<span class="hljs-keyword">SELECT</span> <span class="hljs-operator">*</span> <span class="hljs-keyword">FROM</span> books <span class="hljs-keyword">WHERE</span> author_id <span class="hljs-operator">=</span> <span class="hljs-number">3</span>;
+<span class="hljs-keyword">SELECT</span> <span class="hljs-operator">*</span> <span class="hljs-keyword">FROM</span> books <span class="hljs-keyword">WHERE</span> author_id <span class="hljs-operator">=</span> <span class="hljs-number">4</span>;</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>id | name
+---+-------------
+1  | Ada Okoye
+2  | Bruno Sato
+3  | Chen Yu
+4  | Dalia Haddad
+(4 rows)
+
+id | author_id | title             | year
+---+-----------+-------------------+-----
+1  | 1         | Indexes explained | 2024
+2  | 1         | Query plans       | 2025
+(2 rows)
+
+id | author_id | title            | year
+---+-----------+------------------+-----
+3  | 2         | Window functions | 2024
+4  | 2         | Normalisation    | 2026
+5  | 2         | Transactions     | 2026
+(3 rows)
+
+id | author_id | title          | year
+---+-----------+----------------+-----
+6  | 3         | Joins in depth | 2025
+(1 row)
+
+id | author_id | title | year
+---+-----------+-------+-----
+(0 rows)</pre></div>
+<p>Five result sets. Note the last one: author 4 has no books, so that round
+trip bought nothing at all — which is typical, and is why N+1 gets worse as
+your data gets sparser.</p>
+<p>Every one of those queries uses the index and returns in microseconds. That
+is precisely what makes the problem hard to see in a slow-query log: <strong>no
+individual query is slow enough to appear in it.</strong></p>
+<h2 id="why-it-costs-what-it-costs">Why it costs what it costs</h2>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">text</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-text">one query                 network round trip + parse + plan + execute
+                          ~0.3 ms on a local network, ~2 ms across a region
+
+1 + 1,000 queries         1,000 round trips  = 300 ms to 2 s
+1 query with a join       1 round trip       = a few ms</code></pre></figure>
+<p>The database work is almost identical in both cases — the same rows are
+found by the same index. What differs is 1,000 units of <strong>latency</strong>, and
+latency is the one cost you cannot index away.</p>
+<p>This is also why N+1 is so often invisible in development: against a local
+database with 20 rows of seed data, 21 queries take 6 ms and nobody notices.
+In production it is 10,001 queries across a network.</p>
+<h2 id="fix-1-a-join">Fix 1: a join</h2>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">SQL</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-sql"><span class="hljs-keyword">SELECT</span> a.id, a.name, b.title, b.year
+<span class="hljs-keyword">FROM</span> authors <span class="hljs-keyword">AS</span> a
+<span class="hljs-keyword">LEFT</span> <span class="hljs-keyword">JOIN</span> books <span class="hljs-keyword">AS</span> b <span class="hljs-keyword">ON</span> b.author_id <span class="hljs-operator">=</span> a.id
+<span class="hljs-keyword">ORDER</span> <span class="hljs-keyword">BY</span> a.id, b.id;</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>id | name         | title             | year
+---+--------------+-------------------+-----
+1  | Ada Okoye    | Indexes explained | 2024
+1  | Ada Okoye    | Query plans       | 2025
+2  | Bruno Sato   | Window functions  | 2024
+2  | Bruno Sato   | Normalisation     | 2026
+2  | Bruno Sato   | Transactions      | 2026
+3  | Chen Yu      | Joins in depth    | 2025
+4  | Dalia Haddad | NULL              | NULL
+(7 rows)</pre></div>
+<p>One query, one round trip, every row you needed. The <code>LEFT JOIN</code> is doing
+real work: author 4 appears with a null title rather than vanishing, which is
+what the loop version produced too.</p>
+<p>The cost of a join is <strong>duplication</strong>. The author's name is repeated once per
+book, and with two child collections it gets worse:</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">SQL</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-sql"><span class="hljs-keyword">SELECT</span> a.name, b.title, <span class="hljs-string">&#x27;book&#x27;</span> <span class="hljs-keyword">AS</span> kind <span class="hljs-keyword">FROM</span> authors a <span class="hljs-keyword">JOIN</span> books b <span class="hljs-keyword">ON</span> b.author_id <span class="hljs-operator">=</span> a.id
+<span class="hljs-keyword">WHERE</span> a.id <span class="hljs-operator">=</span> <span class="hljs-number">2</span>;</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>name       | title            | kind
+-----------+------------------+-----
+Bruno Sato | Window functions | book
+Bruno Sato | Normalisation    | book
+Bruno Sato | Transactions     | book
+(3 rows)</pre></div>
+<p>Three rows for one author. Add a second collection — say reviews — and you
+get a <strong>cross product</strong>: three books × four reviews is twelve rows to carry
+seven facts. That is when the join stops being the right answer.</p>
+<h2 id="fix-2-two-queries-with-in">Fix 2: two queries with IN</h2>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">SQL</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-sql"><span class="hljs-keyword">SELECT</span> id, name <span class="hljs-keyword">FROM</span> authors <span class="hljs-keyword">ORDER</span> <span class="hljs-keyword">BY</span> id;
+
+<span class="hljs-keyword">SELECT</span> author_id, id, title <span class="hljs-keyword">FROM</span> books
+<span class="hljs-keyword">WHERE</span> author_id <span class="hljs-keyword">IN</span> (<span class="hljs-number">1</span>, <span class="hljs-number">2</span>, <span class="hljs-number">3</span>, <span class="hljs-number">4</span>)
+<span class="hljs-keyword">ORDER</span> <span class="hljs-keyword">BY</span> author_id, id;</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>id | name
+---+-------------
+1  | Ada Okoye
+2  | Bruno Sato
+3  | Chen Yu
+4  | Dalia Haddad
+(4 rows)
+
+author_id | id | title
+----------+----+------------------
+1         | 1  | Indexes explained
+1         | 2  | Query plans
+2         | 3  | Window functions
+2         | 4  | Normalisation
+2         | 5  | Transactions
+3         | 6  | Joins in depth
+(6 rows)</pre></div>
+<p>Two queries regardless of how many authors there are. The application groups
+the second result by <code>author_id</code> and attaches each list to its author — which
+is exactly what every ORM's prefetch does internally.</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">text</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-text">N+1            1 + N queries      grows with the data
+join           1 query            duplicates the parent row
+IN batch       2 queries          no duplication, grouping in the app</code></pre></figure>
+<p>Two caveats on the <code>IN</code> list:</p>
+<p>Databases have a parameter limit — 32,766 on PostgreSQL, 999 by default on
+older SQLite builds — so a batch of 50,000 ids has to be chunked. Chunking
+into 1,000s turns 50,000 queries into 50, which is still the whole win.</p>
+<p>And a very long <code>IN</code> list defeats the plan cache, because each distinct list
+length is a different query text. That is a real cost on hot paths, and the
+usual answer is a temporary table or a fixed-size padded list.</p>
+<h2 id="fix-3-one-query-aggregated">Fix 3: one query, aggregated</h2>
+<p>Often the loop only needed a count or a total, in which case neither fix
+above is necessary.</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">SQL</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-sql"><span class="hljs-keyword">SELECT</span> a.id, a.name, <span class="hljs-built_in">COUNT</span>(b.id) <span class="hljs-keyword">AS</span> books, <span class="hljs-built_in">MAX</span>(b.year) <span class="hljs-keyword">AS</span> latest
+<span class="hljs-keyword">FROM</span> authors <span class="hljs-keyword">AS</span> a
+<span class="hljs-keyword">LEFT</span> <span class="hljs-keyword">JOIN</span> books <span class="hljs-keyword">AS</span> b <span class="hljs-keyword">ON</span> b.author_id <span class="hljs-operator">=</span> a.id
+<span class="hljs-keyword">GROUP</span> <span class="hljs-keyword">BY</span> a.id, a.name
+<span class="hljs-keyword">ORDER</span> <span class="hljs-keyword">BY</span> a.id;</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>id | name         | books | latest
+---+--------------+-------+-------
+1  | Ada Okoye    | 2     | 2025
+2  | Bruno Sato   | 3     | 2026
+3  | Chen Yu      | 1     | 2025
+4  | Dalia Haddad | 0     | NULL
+(4 rows)</pre></div>
+<p>The original loop printed <code>author.name, len(books)</code> — so it never needed the
+book rows at all. It fetched six rows across four round trips to produce four
+numbers.</p>
+<p><strong>Check what the loop actually uses before reaching for a prefetch.</strong> A
+surprising share of N+1 problems are really &quot;we fetched a collection to call
+<code>.length</code> on it&quot;.</p>
+<h2 id="fix-4-window-functions-for-top-n-per-group">Fix 4: window functions, for top-N-per-group</h2>
+<p>The hardest N+1 to spot is the one where the loop fetches &quot;the latest 2 books
+per author&quot;, because there is no single-query version using <code>LIMIT</code>.</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">SQL</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-sql"><span class="hljs-keyword">SELECT</span> author_id, title, <span class="hljs-keyword">year</span>
+<span class="hljs-keyword">FROM</span> (
+    <span class="hljs-keyword">SELECT</span> author_id, title, <span class="hljs-keyword">year</span>,
+           <span class="hljs-built_in">ROW_NUMBER</span>() <span class="hljs-keyword">OVER</span> (<span class="hljs-keyword">PARTITION</span> <span class="hljs-keyword">BY</span> author_id <span class="hljs-keyword">ORDER</span> <span class="hljs-keyword">BY</span> <span class="hljs-keyword">year</span> <span class="hljs-keyword">DESC</span>, id <span class="hljs-keyword">DESC</span>) <span class="hljs-keyword">AS</span> rn
+    <span class="hljs-keyword">FROM</span> books
+)
+<span class="hljs-keyword">WHERE</span> rn <span class="hljs-operator">&lt;=</span> <span class="hljs-number">2</span>
+<span class="hljs-keyword">ORDER</span> <span class="hljs-keyword">BY</span> author_id, rn;</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>author_id | title             | year
+----------+-------------------+-----
+1         | Query plans       | 2025
+1         | Indexes explained | 2024
+2         | Transactions      | 2026
+2         | Normalisation     | 2026
+3         | Joins in depth    | 2025
+(5 rows)</pre></div>
+<p>One query for a result that otherwise needs one <code>LIMIT 2</code> query per author.
+This is the single most useful thing window functions do for performance, and
+it is covered in full in block F.</p>
+<h2 id="spotting-it">Spotting it</h2>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">text</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-text">Log the query COUNT per request, not just the total time.
+
+  /authors                 5 queries   with 4 authors
+  /authors                41 queries   with 40 authors    &lt;- N+1
+
+A count that scales with the data is the signature. Total time will not
+show it until production.</code></pre></figure>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">text</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-text">ORM                 what to look for          the fix
+------------------  ------------------------  -----------------------------
+Django              a loop over a related set  select_related / prefetch_related
+Rails               N queries in the log       includes(:books)
+SQLAlchemy          lazy=&#x27;select&#x27; relations    selectinload / joinedload
+Hibernate           FetchType.LAZY in a loop   JOIN FETCH / @BatchSize</code></pre></figure>
+<p>Note the two kinds of fix in that column. <code>select_related</code> and <code>joinedload</code>
+emit a <strong>join</strong>; <code>prefetch_related</code> and <code>selectinload</code> emit a <strong>second query
+with <code>IN</code></strong>. They are fixes 1 and 2 from this page, and the choice between
+them is the same choice: one collection or several.</p>
+<h2 id="why-it-works">Why it works</h2>
+<p>A query has two costs, and they do not scale together. The <strong>work</strong> is
+finding and returning rows, which is proportional to how many rows you want.
+The <strong>overhead</strong> is a round trip, a parse, a plan lookup and a result
+assembly, which is a fixed charge per statement no matter how small it is.</p>
+<p>N+1 holds the work constant and multiplies the overhead by N. That is why no
+amount of indexing helps: the index makes each query's work smaller, and the
+work was never the problem. It is also why the problem is invisible locally —
+overhead is dominated by network latency, and there is no network.</p>
+<p>The fixes all do the same thing, which is to make the number of statements
+independent of the number of rows. A join does it by expressing the
+relationship in the query. A batched <code>IN</code> does it by asking one question
+about many keys. An aggregate does it by moving the computation to where the
+data is.</p>
+<p>And that reveals the shape of the general rule, which outlives any particular
+ORM: <strong>a loop containing a query is a query whose cost you do not control.</strong>
+Each iteration looks cheap because it is cheap; the loop is the expensive
+part, and nothing in the SQL says so.</p>
+<h2 id="common-mistakes">Common mistakes</h2>
+<div class="table-wrap"><table><thead>
+<tr>
+<th>Mistake</th>
+<th>What happens</th>
+<th>The fix</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Adding an index to fix N+1</td>
+<td>Each query gets faster; there are still N of them</td>
+<td>Reduce the <strong>number</strong> of queries</td>
+</tr>
+<tr>
+<td>Joining to fix every case</td>
+<td>Several child collections give a cross product</td>
+<td>Separate batched queries</td>
+</tr>
+<tr>
+<td>Fetching a collection to count it</td>
+<td>All the rows, to produce one number</td>
+<td>An aggregate, or a counter cache</td>
+</tr>
+<tr>
+<td>Chunking an <code>IN</code> list one row at a time</td>
+<td>N+1 wearing a hat</td>
+<td>Chunk into thousands</td>
+</tr>
+<tr>
+<td>Measuring total request time only</td>
+<td>Hides the growth pattern</td>
+<td>Count the queries</td>
+</tr>
+<tr>
+<td>Fixing the one your profiler found</td>
+<td>They come in clusters — a nested loop is N×M</td>
+<td>Look for the others</td>
+</tr>
+</tbody>
+</table></div><h2 id="practice">Practice</h2>
+<details><summary>Turn a three-level N+1 into two queries.</summary>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">SQL</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-sql"><span class="hljs-keyword">CREATE TABLE</span> teams (
+    id   <span class="hljs-type">INTEGER</span> <span class="hljs-keyword">PRIMARY KEY</span>,
+    name TEXT <span class="hljs-keyword">NOT NULL</span>
+) STRICT;
+
+<span class="hljs-keyword">CREATE TABLE</span> members (
+    id      <span class="hljs-type">INTEGER</span> <span class="hljs-keyword">PRIMARY KEY</span>,
+    team_id <span class="hljs-type">INTEGER</span> <span class="hljs-keyword">NOT NULL</span> <span class="hljs-keyword">REFERENCES</span> teams(id),
+    name    TEXT    <span class="hljs-keyword">NOT NULL</span>
+) STRICT;
+
+<span class="hljs-keyword">CREATE TABLE</span> commits_made (
+    id        <span class="hljs-type">INTEGER</span> <span class="hljs-keyword">PRIMARY KEY</span>,
+    member_id <span class="hljs-type">INTEGER</span> <span class="hljs-keyword">NOT NULL</span> <span class="hljs-keyword">REFERENCES</span> members(id),
+    sha       TEXT    <span class="hljs-keyword">NOT NULL</span>,
+    added     <span class="hljs-type">INTEGER</span> <span class="hljs-keyword">NOT NULL</span>
+) STRICT;
+
+<span class="hljs-keyword">CREATE</span> INDEX idx_members_team    <span class="hljs-keyword">ON</span> members(team_id);
+<span class="hljs-keyword">CREATE</span> INDEX idx_commits_member  <span class="hljs-keyword">ON</span> commits_made(member_id);
+
+<span class="hljs-keyword">INSERT INTO</span> teams (id, name) <span class="hljs-keyword">VALUES</span> (<span class="hljs-number">1</span>, <span class="hljs-string">&#x27;Platform&#x27;</span>), (<span class="hljs-number">2</span>, <span class="hljs-string">&#x27;Design&#x27;</span>);
+<span class="hljs-keyword">INSERT INTO</span> members (id, team_id, name) <span class="hljs-keyword">VALUES</span>
+    (<span class="hljs-number">1</span>, <span class="hljs-number">1</span>, <span class="hljs-string">&#x27;Ada&#x27;</span>), (<span class="hljs-number">2</span>, <span class="hljs-number">1</span>, <span class="hljs-string">&#x27;Bruno&#x27;</span>), (<span class="hljs-number">3</span>, <span class="hljs-number">2</span>, <span class="hljs-string">&#x27;Chen&#x27;</span>), (<span class="hljs-number">4</span>, <span class="hljs-number">2</span>, <span class="hljs-string">&#x27;Dalia&#x27;</span>);
+<span class="hljs-keyword">INSERT INTO</span> commits_made (id, member_id, sha, added) <span class="hljs-keyword">VALUES</span>
+    (<span class="hljs-number">1</span>, <span class="hljs-number">1</span>, <span class="hljs-string">&#x27;a1&#x27;</span>, <span class="hljs-number">40</span>), (<span class="hljs-number">2</span>, <span class="hljs-number">1</span>, <span class="hljs-string">&#x27;a2&#x27;</span>, <span class="hljs-number">12</span>), (<span class="hljs-number">3</span>, <span class="hljs-number">2</span>, <span class="hljs-string">&#x27;b1&#x27;</span>, <span class="hljs-number">88</span>),
+    (<span class="hljs-number">4</span>, <span class="hljs-number">3</span>, <span class="hljs-string">&#x27;c1&#x27;</span>, <span class="hljs-number">5</span>),  (<span class="hljs-number">5</span>, <span class="hljs-number">3</span>, <span class="hljs-string">&#x27;c2&#x27;</span>, <span class="hljs-number">61</span>), (<span class="hljs-number">6</span>, <span class="hljs-number">3</span>, <span class="hljs-string">&#x27;c3&#x27;</span>, <span class="hljs-number">7</span>);</code></pre></figure>
+<p>The naive code is a nested loop — 1 + 2 + 4 = 7 queries for a page showing
+two teams:</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">text</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-text">teams = SELECT * FROM teams                              1
+for team in teams:
+    members = SELECT * FROM members WHERE team_id = ?     2
+    for member in members:
+        commits = SELECT * FROM commits_made
+                  WHERE member_id = ?                    4</code></pre></figure>
+<p>With 50 teams of 10 people that is 1 + 50 + 500 = 551 queries. The
+report it produces is lines added per team, which is one number per team.</p>
+<p>So the first question is what the loops actually need — and the answer is an
+aggregate across all three tables:</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">SQL</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-sql"><span class="hljs-keyword">SELECT</span> t.id, t.name,
+       <span class="hljs-built_in">COUNT</span>(<span class="hljs-keyword">DISTINCT</span> m.id) <span class="hljs-keyword">AS</span> people,
+       <span class="hljs-built_in">COUNT</span>(c.id)          <span class="hljs-keyword">AS</span> commits,
+       <span class="hljs-built_in">COALESCE</span>(<span class="hljs-built_in">SUM</span>(c.added), <span class="hljs-number">0</span>) <span class="hljs-keyword">AS</span> lines_added
+<span class="hljs-keyword">FROM</span> teams <span class="hljs-keyword">AS</span> t
+<span class="hljs-keyword">LEFT</span> <span class="hljs-keyword">JOIN</span> members      <span class="hljs-keyword">AS</span> m <span class="hljs-keyword">ON</span> m.team_id <span class="hljs-operator">=</span> t.id
+<span class="hljs-keyword">LEFT</span> <span class="hljs-keyword">JOIN</span> commits_made <span class="hljs-keyword">AS</span> c <span class="hljs-keyword">ON</span> c.member_id <span class="hljs-operator">=</span> m.id
+<span class="hljs-keyword">GROUP</span> <span class="hljs-keyword">BY</span> t.id, t.name
+<span class="hljs-keyword">ORDER</span> <span class="hljs-keyword">BY</span> lines_added <span class="hljs-keyword">DESC</span>;</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>id | name     | people | commits | lines_added
+---+----------+--------+---------+------------
+1  | Platform | 2      | 3       | 140
+2  | Design   | 2      | 3       | 73
+(2 rows)</pre></div>
+<p>551 queries down to 1. Note <code>COUNT(DISTINCT m.id)</code> rather than <code>COUNT(m.id)</code>:
+the join duplicates each member once per commit, so a plain count reports 3
+and 4 people on two teams that have 2 each.</p>
+<p>That is the tax a join charges for collapsing the loops, and <code>DISTINCT</code> is
+how you pay it. Miss it and you get a plausible, wrong number — the kind that
+survives review because nobody counts the staff by hand.</p>
+<p>If the page genuinely needs the detail rows, the two-query form:</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">SQL</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-sql"><span class="hljs-keyword">SELECT</span> id, name <span class="hljs-keyword">FROM</span> teams <span class="hljs-keyword">ORDER</span> <span class="hljs-keyword">BY</span> id;
+
+<span class="hljs-keyword">SELECT</span> m.team_id, m.id <span class="hljs-keyword">AS</span> member_id, m.name,
+       <span class="hljs-built_in">COUNT</span>(c.id)               <span class="hljs-keyword">AS</span> commits,
+       <span class="hljs-built_in">COALESCE</span>(<span class="hljs-built_in">SUM</span>(c.added), <span class="hljs-number">0</span>) <span class="hljs-keyword">AS</span> lines_added
+<span class="hljs-keyword">FROM</span> members <span class="hljs-keyword">AS</span> m
+<span class="hljs-keyword">LEFT</span> <span class="hljs-keyword">JOIN</span> commits_made <span class="hljs-keyword">AS</span> c <span class="hljs-keyword">ON</span> c.member_id <span class="hljs-operator">=</span> m.id
+<span class="hljs-keyword">WHERE</span> m.team_id <span class="hljs-keyword">IN</span> (<span class="hljs-number">1</span>, <span class="hljs-number">2</span>)
+<span class="hljs-keyword">GROUP</span> <span class="hljs-keyword">BY</span> m.team_id, m.id, m.name
+<span class="hljs-keyword">ORDER</span> <span class="hljs-keyword">BY</span> m.team_id, m.id;</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>id | name
+---+---------
+1  | Platform
+2  | Design
+(2 rows)
+
+team_id | member_id | name  | commits | lines_added
+--------+-----------+-------+---------+------------
+1       | 1         | Ada   | 2       | 52
+1       | 2         | Bruno | 1       | 88
+2       | 3         | Chen  | 3       | 73
+2       | 4         | Dalia | 0       | 0
+(4 rows)</pre></div>
+<p>Two queries, and two is the number whatever the data does. The application
+groups the second result by <code>team_id</code>.</p>
+<p>The deeper point is in the first fix rather than the second. The nested loop
+was fetching 6 commit rows to produce 2 numbers, and the real saving came
+from noticing that — not from making the 551 queries faster.</p>
+</details>
+<div class="callout callout--keypoints">
+<p class="callout__label">Key points</p>
+<ul>
+<li>N+1 is a query count problem, not a query speed problem.</li>
+<li>Indexes make each query faster and leave the count untouched.</li>
+<li>One child collection: join. Several: separate queries batched with <code>IN</code>.</li>
+<li>Counts and totals should be aggregated in SQL, never by fetching rows.</li>
+<li>Count queries per request in development; the number is the symptom.</li>
+</ul>
+</div></div>
+<section class="faq"><h2 id="questions-people-ask">Questions people ask</h2><details class="faq__item"><summary>Why is N+1 so slow when each query is fast?</summary><p>Because latency dominates. A thousand 0.3 ms queries is 300 ms of round trips, and the database barely did any work — the time is in the back and forth.</p></details><details class="faq__item"><summary>How do I find N+1 in my application?</summary><p>Log the query count per request. A page whose query count grows when the data grows has an N+1, and the count is a far better signal than total time.</p></details><details class="faq__item"><summary>Is a join always the fix?</summary><p>No. A join duplicates the parent row once per child, which is wasteful for several child collections. Two queries with WHERE IN is often better than one join with a cross product.</p></details><details class="faq__item"><summary>Does an index fix N+1?</summary><p>It makes each of the N queries fast, which hides the problem until the N grows. The fix is fewer queries, not faster ones.</p></details></section>
+<aside class="ad ad--end ad--house" data-ad-placement="end"><span class="ad__mark">From our tools</span><a class="ad__house" href="https://legal.thetoolcove.com/" rel="noopener"><span class="ad__tile" aria-hidden="true">DOC</span><span class="ad__text"><span class="ad__title">Privacy policy generator</span><span class="ad__blurb">Answer the questions, get the page.</span></span><span class="ad__cta" aria-hidden="true">Open</span></a></aside>
+<div class="trust"><p class="trust__who">Written by <strong>Vasanth M</strong> · checked against SQLite 3</p><p class="trust__date">Last reviewed <time datetime="2026-12-23">23 December 2026</time></p><a class="trust__report" href="mailto:vasanthm996@gmail.com?subject=Correction%3A%20The%20N%2B1%20query%20problem">Report an error on this page</a></div>
+<nav class="pn-row" aria-label="Lesson navigation"><a class="pn pn--prev" href="/sql/when-an-index-is-ignored/"><span>← Previous</span><strong>When an index is ignored</strong></a><a class="pn pn--next" href="/sql/select-star/"><span>Next lesson →</span><strong>Why SELECT * is a problem</strong></a></nav></main>
+<aside class="rail"><div class="railbox"><h2 class="railbox__title">On this page</h2><nav class="toc"><a class="toc__link" href="#what-the-code-does">What the code does</a><a class="toc__link" href="#why-it-costs-what-it-costs">Why it costs what it costs</a><a class="toc__link" href="#fix-1-a-join">Fix 1: a join</a><a class="toc__link" href="#fix-2-two-queries-with-in">Fix 2: two queries with IN</a><a class="toc__link" href="#fix-3-one-query-aggregated">Fix 3: one query, aggregated</a><a class="toc__link" href="#fix-4-window-functions-for-top-n-per-group">Fix 4: window functions, for top-N-per-group</a><a class="toc__link" href="#spotting-it">Spotting it</a><a class="toc__link" href="#why-it-works">Why it works</a><a class="toc__link" href="#common-mistakes">Common mistakes</a><a class="toc__link" href="#practice">Practice</a></nav></div><aside class="ad ad--rail ad--house" data-ad-placement="rail"><span class="ad__mark">From our tools</span><a class="ad__house" href="https://image.thetoolcove.com/" rel="noopener"><span class="ad__tile" aria-hidden="true">IMG</span><span class="ad__text"><span class="ad__title">Convert HEIC, WebP and PNG</span><span class="ad__blurb">Drag a photo in, pick a format, download it.</span></span><span class="ad__cta" aria-hidden="true">Open</span></a></aside></aside>
+</div>
+<footer class="site-foot">
+  <nav class="foot-links" aria-label="Site information">
+    <a href="/about/">About</a><a href="/contact/">Contact</a>
+    <a href="/privacy/">Privacy</a><a href="/terms/">Terms</a>
+  </nav>
+  <p class="foot-note">© <span data-year>2026</span> Vasanth M · English only, worldwide · every example run before publishing</p>
+</footer>
+<script src="/assets/js/year.046f87a0.js" defer></script>
+<script src="/assets/js/app.a444d18c.js" defer></script>
+<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"Person","@id":"https://programming-learning-hub.pages.dev/#publisher","name":"Vasanth M","url":"https://programming-learning-hub.pages.dev/","description":"Vasanth M writes and reviews every page on Learn Hub."},{"@type":"WebSite","@id":"https://programming-learning-hub.pages.dev/#website","name":"Learn Hub","url":"https://programming-learning-hub.pages.dev/","description":"Programming, SQL, system design, DevOps and interview practice. Every page explains why it works, runs in your browser, and shows when it was last checked.","publisher":{"@id":"https://programming-learning-hub.pages.dev/#publisher"},"inLanguage":"en"},{"@type":"ImageObject","@id":"https://programming-learning-hub.pages.dev/sql/n-plus-one/#primaryimage","url":"https://programming-learning-hub.pages.dev/assets/og-image.png","contentUrl":"https://programming-learning-hub.pages.dev/assets/og-image.png","width":1200,"height":630,"caption":"The N+1 query problem"},{"@type":"WebPage","@id":"https://programming-learning-hub.pages.dev/sql/n-plus-one/#webpage","url":"https://programming-learning-hub.pages.dev/sql/n-plus-one/","name":"The N+1 query problem","description":"Why a loop that looks innocent sends a thousand queries, how to spot it in an ORM, and four fixes: a join, a batched IN, an aggregate, or a window function.","isPartOf":{"@id":"https://programming-learning-hub.pages.dev/#website"},"primaryImageOfPage":{"@id":"https://programming-learning-hub.pages.dev/sql/n-plus-one/#primaryimage"},"image":{"@id":"https://programming-learning-hub.pages.dev/sql/n-plus-one/#primaryimage"},"inLanguage":"en","dateModified":"2026-12-23","breadcrumb":{"@id":"https://programming-learning-hub.pages.dev/sql/n-plus-one/#breadcrumb"}},{"@type":"BreadcrumbList","@id":"https://programming-learning-hub.pages.dev/sql/n-plus-one/#breadcrumb","itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":"https://programming-learning-hub.pages.dev/"},{"@type":"ListItem","position":2,"name":"Learn SQL, in order","item":"https://programming-learning-hub.pages.dev/sql/"},{"@type":"ListItem","position":3,"name":"The N+1 query problem","item":"https://programming-learning-hub.pages.dev/sql/n-plus-one/"}]},{"@type":"FAQPage","@id":"https://programming-learning-hub.pages.dev/sql/n-plus-one/#faq","mainEntityOfPage":{"@id":"https://programming-learning-hub.pages.dev/sql/n-plus-one/#webpage"},"inLanguage":"en","mainEntity":[{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/sql/n-plus-one/#faq-1","name":"Why is N+1 so slow when each query is fast?","acceptedAnswer":{"@type":"Answer","text":"Because latency dominates. A thousand 0.3 ms queries is 300 ms of round trips, and the database barely did any work — the time is in the back and forth."}},{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/sql/n-plus-one/#faq-2","name":"How do I find N+1 in my application?","acceptedAnswer":{"@type":"Answer","text":"Log the query count per request. A page whose query count grows when the data grows has an N+1, and the count is a far better signal than total time."}},{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/sql/n-plus-one/#faq-3","name":"Is a join always the fix?","acceptedAnswer":{"@type":"Answer","text":"No. A join duplicates the parent row once per child, which is wasteful for several child collections. Two queries with WHERE IN is often better than one join with a cross product."}},{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/sql/n-plus-one/#faq-4","name":"Does an index fix N+1?","acceptedAnswer":{"@type":"Answer","text":"It makes each of the N queries fast, which hides the problem until the N grows. The fix is fewer queries, not faster ones."}}]}]}</script>
+</body>
+</html>

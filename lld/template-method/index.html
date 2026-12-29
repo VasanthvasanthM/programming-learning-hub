@@ -1,0 +1,431 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Template method: an algorithm with holes in it · Learn Hub</title>
+    <meta name="description" content="The base class fixes the order and subclasses fill the gaps. The three kinds of method a template has, and why the template itself must be sealed." />
+    <link rel="canonical" href="https://programming-learning-hub.pages.dev/lld/template-method/" />
+    <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1" />
+    <meta property="og:type" content="article" />
+    <meta property="og:title" content="Template method: an algorithm with holes in it" />
+    <meta property="og:description" content="The base class fixes the order and subclasses fill the gaps. The three kinds of method a template has, and why the template itself must be sealed." />
+    <meta property="og:url" content="https://programming-learning-hub.pages.dev/lld/template-method/" />
+    <meta property="og:site_name" content="Learn Hub" />
+    <meta property="og:image" content="https://programming-learning-hub.pages.dev/assets/og-image.png" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:image" content="https://programming-learning-hub.pages.dev/assets/og-image.png" />
+    <link rel="icon" href="/assets/favicon.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="/assets/icon/apple-touch-icon.png" />
+    <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#0f1216" media="(prefers-color-scheme: dark)" />
+    <link rel="stylesheet" href="/assets/css/app.ece6fca0.css" />
+    <script src="/assets/js/theme.7c9479cf.js"></script>
+</head>
+<body class="page--lesson">
+<a class="skip" href="#main">Skip to content</a>
+<header class="site-head">
+  <a class="brand" href="/"><svg class="brand__mark" viewBox="0 0 64 64" width="26" height="26" aria-hidden="true" focusable="false"><rect width="64" height="64" rx="12" fill="currentColor"/><path d="M16 20 L26 32 L16 44" fill="none" stroke="var(--paper)" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/><rect x="32" y="38" width="18" height="6" rx="3" fill="var(--paper)"/><rect x="12" y="52" width="40" height="4" rx="2" fill="var(--accent)"/></svg><span class="brand__word">learn<span>hub</span></span></a>
+  <nav class="nav" aria-label="Sections"><a class="nav__link" href="/cpp/">C++</a><a class="nav__link" href="/csharp/">C#</a><a class="nav__link" href="/css/">CSS</a><a class="nav__link" href="/devops/">DevOps</a><a class="nav__link" href="/go/">Go</a><a class="nav__link" href="/html/">HTML</a><a class="nav__link" href="/java/">Java</a><a class="nav__link" href="/javascript/">JavaScript</a><a class="nav__link" href="/k6/">K6</a><a class="nav__link is-current" href="/lld/" aria-current="page">LLD</a><a class="nav__link" href="/nextjs/">Next.js</a><a class="nav__link" href="/numpy/">NumPy</a><a class="nav__link" href="/python/">Python</a><a class="nav__link" href="/react/">React</a><a class="nav__link" href="/rust/">Rust</a><a class="nav__link" href="/sql/">SQL</a><a class="nav__link" href="/typescript/">TypeScript</a></nav>
+  <button class="theme-toggle" type="button" data-theme-toggle aria-label="Switch theme">◐</button>
+</header>
+<div class="shell">
+<aside class="side" aria-label="In this track"><a class="side__track" href="/lld/">Low-level design, in order</a><p class="side__count" data-progress-for="lld">43 lessons</p><div class="side__bar"><i data-progress-bar="lld"></i></div><h3 class="side__block">Principles</h3><ul class="side__list"><li><a href="/lld/single-responsibility/" data-lesson="/lld/single-responsibility/">Single responsibility: one reason to change</a></li><li><a href="/lld/open-closed/" data-lesson="/lld/open-closed/">Open for extension, closed for modification</a></li><li><a href="/lld/liskov-substitution/" data-lesson="/lld/liskov-substitution/">Liskov substitution: when a subclass lies</a></li><li><a href="/lld/interface-segregation/" data-lesson="/lld/interface-segregation/">Interface segregation: methods a client cannot use</a></li><li><a href="/lld/dependency-inversion/" data-lesson="/lld/dependency-inversion/">Dependency inversion: who owns the interface</a></li><li><a href="/lld/dry-kiss-yagni/" data-lesson="/lld/dry-kiss-yagni/">DRY, KISS and YAGNI, and when each one is wrong</a></li><li><a href="/lld/composition-over-inheritance/" data-lesson="/lld/composition-over-inheritance/">Composition over inheritance, and when to still inherit</a></li><li><a href="/lld/coupling-and-cohesion/" data-lesson="/lld/coupling-and-cohesion/">Coupling and cohesion, measured not felt</a></li><li><a href="/lld/reading-a-class-diagram/" data-lesson="/lld/reading-a-class-diagram/">Reading a class diagram, and drawing one fast</a></li><li><a href="/lld/sequence-diagrams/" data-lesson="/lld/sequence-diagrams/">Sequence diagrams: proving the objects can talk</a></li></ul><h3 class="side__block">Patterns</h3><ul class="side__list"><li><a href="/lld/strategy/" data-lesson="/lld/strategy/">Strategy: swapping an algorithm at run time</a></li><li><a href="/lld/factory-method/" data-lesson="/lld/factory-method/">Factory method: letting a subclass choose the class</a></li><li><a href="/lld/abstract-factory/" data-lesson="/lld/abstract-factory/">Abstract factory: families that must match</a></li><li><a href="/lld/builder/" data-lesson="/lld/builder/">Builder: assembling something with many parts</a></li><li><a href="/lld/singleton/" data-lesson="/lld/singleton/">Singleton, and why interviewers dislike it</a></li><li><a href="/lld/observer/" data-lesson="/lld/observer/">Observer: telling others without knowing who</a></li><li><a href="/lld/decorator/" data-lesson="/lld/decorator/">Decorator: adding behaviour by wrapping</a></li><li><a href="/lld/adapter/" data-lesson="/lld/adapter/">Adapter: making a foreign interface fit</a></li><li><a href="/lld/facade/" data-lesson="/lld/facade/">Facade: one door into a complicated subsystem</a></li><li><a href="/lld/command/" data-lesson="/lld/command/">Command: a request you can store, queue and undo</a></li><li><a href="/lld/state/" data-lesson="/lld/state/">State: when behaviour depends on the state</a></li><li class="is-current"><a href="/lld/template-method/" data-lesson="/lld/template-method/">Template method: an algorithm with holes in it</a></li><li><a href="/lld/chain-of-responsibility/" data-lesson="/lld/chain-of-responsibility/">Chain of responsibility: pass it on until handled</a></li><li><a href="/lld/proxy/" data-lesson="/lld/proxy/">Proxy: standing in for the real object</a></li><li><a href="/lld/repository/" data-lesson="/lld/repository/">Repository: a collection that hides a database</a></li><li><a href="/lld/dependency-injection/" data-lesson="/lld/dependency-injection/">Dependency injection: three ways to pass a collaborator</a></li><li><a href="/lld/null-object/" data-lesson="/lld/null-object/">Null object: a do-nothing that removes the checks</a></li><li><a href="/lld/iterator/" data-lesson="/lld/iterator/">Iterator: walking a collection without exposing it</a></li></ul><h3 class="side__block">Design problems</h3><ul class="side__list"><li><a href="/lld/parking-lot/" data-lesson="/lld/parking-lot/">Design a parking lot</a></li><li><a href="/lld/elevator-bank/" data-lesson="/lld/elevator-bank/">Design an elevator bank</a></li><li><a href="/lld/atm/" data-lesson="/lld/atm/">Design an ATM</a></li><li><a href="/lld/vending-machine/" data-lesson="/lld/vending-machine/">Design a vending machine</a></li><li><a href="/lld/library/" data-lesson="/lld/library/">Design a library system</a></li><li><a href="/lld/movie-ticket-booking/" data-lesson="/lld/movie-ticket-booking/">Design movie ticket booking</a></li><li><a href="/lld/expense-splitting/" data-lesson="/lld/expense-splitting/">Design an expense splitting app</a></li><li><a href="/lld/tic-tac-toe/" data-lesson="/lld/tic-tac-toe/">Design tic-tac-toe</a></li><li><a href="/lld/chess/" data-lesson="/lld/chess/">Design chess</a></li><li><a href="/lld/snakes-and-ladders/" data-lesson="/lld/snakes-and-ladders/">Design snakes and ladders</a></li><li><a href="/lld/food-ordering/" data-lesson="/lld/food-ordering/">Design a food ordering system</a></li><li><a href="/lld/car-rental/" data-lesson="/lld/car-rental/">Design a car rental system</a></li><li><a href="/lld/hotel-booking/" data-lesson="/lld/hotel-booking/">Design a hotel booking system</a></li><li><a href="/lld/lru-cache/" data-lesson="/lld/lru-cache/">Design an LRU cache</a></li><li><a href="/lld/key-value-store/" data-lesson="/lld/key-value-store/">Design an in-memory key-value store</a></li></ul></aside>
+<main class="main" id="main"><nav class="crumb" aria-label="Breadcrumb"><a href="/">Home</a><span class="crumb__sep" aria-hidden="true">›</span><a href="/lld/">Low-level design, in order</a><span class="crumb__sep" aria-hidden="true">›</span><span aria-current="page">Template method: an algorithm with holes in it</span></nav><h1>Template method: an algorithm with holes in it</h1>
+<p class="meta"><span class="badge badge--ok">✓ code tested</span><span class="badge badge--ver">Python 3.13</span><span class="meta__date">Last reviewed <time datetime="2026-12-20">20 December 2026</time></span></p>
+<div class="answer"><h2 class="answer__label" id="short-answer">Short answer</h2><p>A template method fixes the order of an algorithm in a base class and leaves named holes for subclasses to fill. It has three kinds of method — abstract steps that must be filled, hooks with a default that may be overridden, and the template itself, which must not be.</p></div>
+<div class="prose"><p>The base class fixes the order of an algorithm and leaves named holes for
+subclasses to fill.</p>
+<p>On this page you will learn:</p>
+<ul>
+<li>the three kinds of method a template has, and which distinction earns marks</li>
+<li>why the template itself must be sealed</li>
+<li>what the Hollywood principle has to do with it</li>
+<li>when a concern wants a wrapper rather than a hook</li>
+</ul>
+<div class="callout callout--syntax">
+<p class="callout__label">Syntax</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">Python</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-python"><span class="hljs-keyword">class</span> <span class="hljs-title class_">Importer</span>(<span class="hljs-title class_ inherited__">ABC</span>):
+    <span class="hljs-keyword">def</span> <span class="hljs-title function_">run</span>(<span class="hljs-params">self, raw: <span class="hljs-built_in">str</span></span>) -&gt; <span class="hljs-built_in">str</span>:       <span class="hljs-comment"># the template — must NOT be overridden</span>
+        rows = <span class="hljs-variable language_">self</span>.<span class="hljs-title function_ invoke__">parse</span>(raw)            <span class="hljs-comment"># abstract step — must be implemented</span>
+        good = [r <span class="hljs-keyword">for</span> r <span class="hljs-keyword">in</span> rows <span class="hljs-keyword">if</span> <span class="hljs-variable language_">self</span>.<span class="hljs-title function_ invoke__">is_valid</span>(r)]   <span class="hljs-comment"># hook — has a default</span>
+        <span class="hljs-variable language_">self</span>.<span class="hljs-title function_ invoke__">before_save</span>(good)            <span class="hljs-comment"># empty hook — usually ignored</span>
+        <span class="hljs-keyword">return</span> ...</code></pre></figure>
+<p>The order lives in <code>run</code> and nowhere else. The subclass does not call the base
+class; the base class calls the subclass.</p>
+</div>
+<div class="table-wrap"><table><thead>
+<tr>
+<th>Problem it solves</th>
+<th>When to use it</th>
+<th>When not to</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>The same four-step order rewritten per format, with one of the four eventually wrong — saving before validating writes bad rows to the database</td>
+<td>The order is the valuable part and only one or two steps differ</td>
+<td>More than three or four holes, or steps that vary independently of each other</td>
+</tr>
+</tbody>
+</table></div><div class="table-wrap"><table><thead>
+<tr>
+<th>The step</th>
+<th>An abstract step</th>
+<th>A hook</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>What it says to a subclass</td>
+<td>&quot;This algorithm is incomplete without you&quot;</td>
+<td>&quot;There is an extension point here, and ignoring it is normal&quot;</td>
+</tr>
+<tr>
+<td>Default implementation</td>
+<td>None</td>
+<td>Yes, often empty</td>
+</tr>
+<tr>
+<td>Making everything this kind</td>
+<td>Every subclass carries methods it does not care about — the fat interface, arriving through inheritance</td>
+<td>Nothing forces a subclass to supply the part that genuinely varies</td>
+</tr>
+</tbody>
+</table></div><h2 id="one-order-two-file-formats">One order, two file formats</h2>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">Python</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-python"><span class="hljs-keyword">from</span> abc <span class="hljs-keyword">import</span> ABC, abstractmethod
+
+
+<span class="hljs-keyword">class</span> <span class="hljs-title class_">Importer</span>(<span class="hljs-title class_ inherited__">ABC</span>):
+    <span class="hljs-string">&quot;&quot;&quot;The template. The ORDER lives here and nowhere else.&quot;&quot;&quot;</span>
+
+    <span class="hljs-keyword">def</span> <span class="hljs-title function_">run</span>(<span class="hljs-params">self, raw: <span class="hljs-built_in">str</span></span>) -&gt; <span class="hljs-built_in">str</span>:
+        rows = <span class="hljs-variable language_">self</span>.<span class="hljs-title function_ invoke__">parse</span>(raw)
+        good = [row <span class="hljs-keyword">for</span> row <span class="hljs-keyword">in</span> rows <span class="hljs-keyword">if</span> <span class="hljs-variable language_">self</span>.<span class="hljs-title function_ invoke__">is_valid</span>(row)]
+        skipped = <span class="hljs-built_in">len</span>(rows) - <span class="hljs-built_in">len</span>(good)
+        <span class="hljs-variable language_">self</span>.<span class="hljs-title function_ invoke__">before_save</span>(good)
+        saved = <span class="hljs-variable language_">self</span>.<span class="hljs-title function_ invoke__">save</span>(good)
+        <span class="hljs-keyword">return</span> <span class="hljs-string">f&quot;<span class="hljs-subst">{<span class="hljs-built_in">type</span>(self).__name__}</span>: parsed <span class="hljs-subst">{<span class="hljs-built_in">len</span>(rows)}</span>, saved <span class="hljs-subst">{saved}</span>, skipped <span class="hljs-subst">{skipped}</span>&quot;</span>
+
+<span class="hljs-meta">    @abstractmethod</span>
+    <span class="hljs-keyword">def</span> <span class="hljs-title function_">parse</span>(<span class="hljs-params">self, raw: <span class="hljs-built_in">str</span></span>) -&gt; <span class="hljs-built_in">list</span>[<span class="hljs-built_in">dict</span>[<span class="hljs-built_in">str</span>, <span class="hljs-built_in">str</span>]]:
+        <span class="hljs-string">&quot;&quot;&quot;A required step. Every format parses differently.&quot;&quot;&quot;</span>
+
+    <span class="hljs-keyword">def</span> <span class="hljs-title function_">is_valid</span>(<span class="hljs-params">self, row: <span class="hljs-built_in">dict</span>[<span class="hljs-built_in">str</span>, <span class="hljs-built_in">str</span>]</span>) -&gt; <span class="hljs-built_in">bool</span>:
+        <span class="hljs-string">&quot;&quot;&quot;A hook with a useful default.&quot;&quot;&quot;</span>
+        <span class="hljs-keyword">return</span> <span class="hljs-built_in">bool</span>(row.<span class="hljs-title function_ invoke__">get</span>(<span class="hljs-string">&quot;name&quot;</span>))
+
+    <span class="hljs-keyword">def</span> <span class="hljs-title function_">before_save</span>(<span class="hljs-params">self, rows: <span class="hljs-built_in">list</span>[<span class="hljs-built_in">dict</span>[<span class="hljs-built_in">str</span>, <span class="hljs-built_in">str</span>]]</span>) -&gt; <span class="hljs-literal">None</span>:
+        <span class="hljs-string">&quot;&quot;&quot;An empty hook. Most subclasses ignore it.&quot;&quot;&quot;</span>
+
+    <span class="hljs-keyword">def</span> <span class="hljs-title function_">save</span>(<span class="hljs-params">self, rows: <span class="hljs-built_in">list</span>[<span class="hljs-built_in">dict</span>[<span class="hljs-built_in">str</span>, <span class="hljs-built_in">str</span>]]</span>) -&gt; <span class="hljs-built_in">int</span>:
+        <span class="hljs-keyword">return</span> <span class="hljs-built_in">len</span>(rows)
+
+
+<span class="hljs-keyword">class</span> <span class="hljs-title class_">CsvImporter</span>(<span class="hljs-title class_ inherited__">Importer</span>):
+    <span class="hljs-keyword">def</span> <span class="hljs-title function_">parse</span>(<span class="hljs-params">self, raw: <span class="hljs-built_in">str</span></span>) -&gt; <span class="hljs-built_in">list</span>[<span class="hljs-built_in">dict</span>[<span class="hljs-built_in">str</span>, <span class="hljs-built_in">str</span>]]:
+        lines = [line <span class="hljs-keyword">for</span> line <span class="hljs-keyword">in</span> raw.<span class="hljs-title function_ invoke__">strip</span>().<span class="hljs-title function_ invoke__">split</span>(<span class="hljs-string">&quot;\n&quot;</span>) <span class="hljs-keyword">if</span> line]
+        header = lines[<span class="hljs-number">0</span>].<span class="hljs-title function_ invoke__">split</span>(<span class="hljs-string">&quot;,&quot;</span>)
+        <span class="hljs-keyword">return</span> [<span class="hljs-built_in">dict</span>(<span class="hljs-built_in">zip</span>(header, line.<span class="hljs-title function_ invoke__">split</span>(<span class="hljs-string">&quot;,&quot;</span>))) <span class="hljs-keyword">for</span> line <span class="hljs-keyword">in</span> lines[<span class="hljs-number">1</span>:]]
+
+
+<span class="hljs-keyword">class</span> <span class="hljs-title class_">PipeImporter</span>(<span class="hljs-title class_ inherited__">Importer</span>):
+    <span class="hljs-keyword">def</span> <span class="hljs-title function_">parse</span>(<span class="hljs-params">self, raw: <span class="hljs-built_in">str</span></span>) -&gt; <span class="hljs-built_in">list</span>[<span class="hljs-built_in">dict</span>[<span class="hljs-built_in">str</span>, <span class="hljs-built_in">str</span>]]:
+        lines = [line <span class="hljs-keyword">for</span> line <span class="hljs-keyword">in</span> raw.<span class="hljs-title function_ invoke__">strip</span>().<span class="hljs-title function_ invoke__">split</span>(<span class="hljs-string">&quot;\n&quot;</span>) <span class="hljs-keyword">if</span> line]
+        header = [part.<span class="hljs-title function_ invoke__">strip</span>() <span class="hljs-keyword">for</span> part <span class="hljs-keyword">in</span> lines[<span class="hljs-number">0</span>].<span class="hljs-title function_ invoke__">split</span>(<span class="hljs-string">&quot;|&quot;</span>)]
+        <span class="hljs-keyword">return</span> [
+            <span class="hljs-built_in">dict</span>(<span class="hljs-built_in">zip</span>(header, [part.<span class="hljs-title function_ invoke__">strip</span>() <span class="hljs-keyword">for</span> part <span class="hljs-keyword">in</span> line.<span class="hljs-title function_ invoke__">split</span>(<span class="hljs-string">&quot;|&quot;</span>)]))
+            <span class="hljs-keyword">for</span> line <span class="hljs-keyword">in</span> lines[<span class="hljs-number">1</span>:]
+        ]
+
+    <span class="hljs-keyword">def</span> <span class="hljs-title function_">is_valid</span>(<span class="hljs-params">self, row: <span class="hljs-built_in">dict</span>[<span class="hljs-built_in">str</span>, <span class="hljs-built_in">str</span>]</span>) -&gt; <span class="hljs-built_in">bool</span>:
+        <span class="hljs-string">&quot;&quot;&quot;This feed also requires an amount.&quot;&quot;&quot;</span>
+        <span class="hljs-keyword">return</span> <span class="hljs-built_in">super</span>().<span class="hljs-title function_ invoke__">is_valid</span>(row) <span class="hljs-keyword">and</span> <span class="hljs-built_in">bool</span>(row.<span class="hljs-title function_ invoke__">get</span>(<span class="hljs-string">&quot;amount&quot;</span>))
+
+    <span class="hljs-keyword">def</span> <span class="hljs-title function_">before_save</span>(<span class="hljs-params">self, rows: <span class="hljs-built_in">list</span>[<span class="hljs-built_in">dict</span>[<span class="hljs-built_in">str</span>, <span class="hljs-built_in">str</span>]]</span>) -&gt; <span class="hljs-literal">None</span>:
+        <span class="hljs-variable language_">self</span>.<span class="hljs-property">audited</span> = <span class="hljs-built_in">len</span>(rows)
+
+
+csv_raw = <span class="hljs-string">&quot;name,amount\ncable,450\n,900\nadapter,1200\n&quot;</span>
+pipe_raw = <span class="hljs-string">&quot;name | amount\ncable | 450\nadapter |\nlamp | 700\n&quot;</span>
+
+<span class="hljs-built_in">print</span>(CsvImporter().<span class="hljs-title function_ invoke__">run</span>(csv_raw))
+pipe = PipeImporter()
+<span class="hljs-built_in">print</span>(pipe.<span class="hljs-title function_ invoke__">run</span>(pipe_raw))
+<span class="hljs-built_in">print</span>(<span class="hljs-string">&quot;audited:&quot;</span>, pipe.<span class="hljs-property">audited</span>)</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>CsvImporter: parsed 3, saved 2, skipped 1
+PipeImporter: parsed 3, saved 2, skipped 1
+audited: 2</pre></div>
+<aside class="ad ad--mid ad--house" data-ad-placement="mid"><span class="ad__mark">From our tools</span><a class="ad__house" href="https://time.thetoolcove.com/" rel="noopener"><span class="ad__tile" aria-hidden="true">TIME</span><span class="ad__text"><span class="ad__title">Time, date and age tools</span><span class="ad__blurb">Differences, timezones and working days.</span></span><span class="ad__cta" aria-hidden="true">Open</span></a></aside>
+
+<p><code>run</code> is written once. Neither subclass can change the order, neither repeats the
+counting, and <code>PipeImporter</code> tightened validation by calling <code>super()</code> rather
+than by reimplementing it.</p>
+<h2 id="why-it-works-the-order-is-the-asset-and-it-is-protected">Why it works — the order is the asset, and it is protected</h2>
+<p>Every import in this system must parse, then validate, then save, then report.
+Get that order wrong — save before validate — and you have written bad rows to
+the database. The template method makes the order <strong>unavailable for a subclass to
+get wrong</strong>, which is a different and stronger property than merely writing it
+down once.</p>
+<p>Three kinds of method make that work, and naming them is the quickest way to show
+you understand the pattern rather than having seen it:</p>
+<div class="table-wrap"><table><thead>
+<tr>
+<th>Kind</th>
+<th>Example above</th>
+<th>Contract</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>The template</td>
+<td><code>run</code></td>
+<td>Must not be overridden</td>
+</tr>
+<tr>
+<td>Abstract step</td>
+<td><code>parse</code></td>
+<td>Must be implemented</td>
+</tr>
+<tr>
+<td>Hook</td>
+<td><code>is_valid</code>, <code>before_save</code>, <code>save</code></td>
+<td>May be overridden; has a default</td>
+</tr>
+</tbody>
+</table></div><p>The distinction that earns marks is between an <strong>abstract step</strong> and a <strong>hook</strong>.
+An abstract step says &quot;this algorithm is incomplete without you&quot;. A hook says
+&quot;there is an extension point here and ignoring it is normal&quot;. Make everything
+abstract and every subclass carries methods it does not care about — the
+fat-interface mistake arriving through inheritance. Make everything a hook and
+nothing forces a subclass to supply the part that genuinely varies.</p>
+<p>The inversion is the other half: <strong>the subclass does not call the base class, the
+base class calls the subclass.</strong> Sometimes called the Hollywood principle — do not
+call us, we will call you. That is what makes the ordering enforceable, and it is
+also the risk, because this is the fragile base class mechanism from the
+composition page, used on purpose. The protection is that the overridable points
+are named and documented rather than being whichever internal method happened to
+call which.</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">text</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-text">   +----------------------------+
+   |      &lt;&lt;abstract&gt;&gt;          |
+   |        Importer            |
+   +----------------------------+
+   | run(raw)        &lt;- FINAL   |----+  calls, in a fixed order:
+   | parse(raw)      &lt;- abstract|    |    parse -&gt; is_valid -&gt; before_save -&gt; save
+   | is_valid(row)   &lt;- hook    |&lt;---+
+   | before_save()   &lt;- hook    |
+   | save(rows)      &lt;- hook    |
+   +----------------------------+
+            ^              ^
+            |              |
+   +-------------+   +--------------+
+   | CsvImporter |   | PipeImporter |
+   | parse       |   | parse        |
+   +-------------+   | is_valid     |
+                     | before_save  |
+                     +--------------+</code></pre></figure>
+<h2 id="the-same-pattern-in-java-where-the-seal-is-real">The same pattern in Java, where the seal is real</h2>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">Java</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-java"><span class="hljs-keyword">import</span> java.util.ArrayList;
+<span class="hljs-keyword">import</span> java.util.Arrays;
+<span class="hljs-keyword">import</span> java.util.HashMap;
+<span class="hljs-keyword">import</span> java.util.List;
+<span class="hljs-keyword">import</span> java.util.Map;
+
+<span class="hljs-keyword">public</span> <span class="hljs-keyword">class</span> <span class="hljs-title class_">Importers</span> {
+
+    <span class="hljs-keyword">abstract</span> <span class="hljs-keyword">static</span> <span class="hljs-keyword">class</span> <span class="hljs-title class_">Importer</span> {
+
+        <span class="hljs-comment">/** final: a subclass cannot discard the ordering. */</span>
+        <span class="hljs-keyword">final</span> <span class="hljs-type">String</span> <span class="hljs-title function_">run</span><span class="hljs-params">(String raw)</span> {
+            <span class="hljs-type">List</span>&lt;Map&lt;String, String&gt;&gt; <span class="hljs-variable">rows</span> <span class="hljs-operator">=</span> parse(raw);
+            <span class="hljs-type">List</span>&lt;Map&lt;String, String&gt;&gt; <span class="hljs-variable">good</span> <span class="hljs-operator">=</span> <span class="hljs-keyword">new</span> <span class="hljs-title class_">ArrayList</span>&lt;&gt;();
+            <span class="hljs-keyword">for</span> (Map&lt;String, String&gt; row : rows) {
+                <span class="hljs-keyword">if</span> (isValid(row)) { good.add(row); }
+            }
+            <span class="hljs-type">int</span> <span class="hljs-variable">skipped</span> <span class="hljs-operator">=</span> rows.size() - good.size();
+            beforeSave(good);
+            <span class="hljs-type">int</span> <span class="hljs-variable">saved</span> <span class="hljs-operator">=</span> save(good);
+            <span class="hljs-keyword">return</span> getClass().getSimpleName()
+                + <span class="hljs-string">&quot;: parsed &quot;</span> + rows.size() + <span class="hljs-string">&quot;, saved &quot;</span> + saved + <span class="hljs-string">&quot;, skipped &quot;</span> + skipped;
+        }
+
+        <span class="hljs-keyword">protected</span> <span class="hljs-keyword">abstract</span> <span class="hljs-type">List</span>&lt;Map&lt;String, String&gt;&gt; <span class="hljs-title function_">parse</span><span class="hljs-params">(String raw)</span>;
+
+        <span class="hljs-keyword">protected</span> <span class="hljs-type">boolean</span> <span class="hljs-title function_">isValid</span><span class="hljs-params">(Map&lt;String, String&gt; row)</span> {
+            <span class="hljs-type">String</span> <span class="hljs-variable">name</span> <span class="hljs-operator">=</span> row.get(<span class="hljs-string">&quot;name&quot;</span>);
+            <span class="hljs-keyword">return</span> name != <span class="hljs-literal">null</span> &amp;&amp; !name.isEmpty();
+        }
+
+        <span class="hljs-keyword">protected</span> <span class="hljs-type">void</span> <span class="hljs-title function_">beforeSave</span><span class="hljs-params">(List&lt;Map&lt;String, String&gt;&gt; rows)</span> { }
+
+        <span class="hljs-keyword">protected</span> <span class="hljs-type">int</span> <span class="hljs-title function_">save</span><span class="hljs-params">(List&lt;Map&lt;String, String&gt;&gt; rows)</span> { <span class="hljs-keyword">return</span> rows.size(); }
+
+        <span class="hljs-comment">/** Shared helper: split a delimited document into maps. */</span>
+        <span class="hljs-keyword">protected</span> <span class="hljs-keyword">static</span> <span class="hljs-type">List</span>&lt;Map&lt;String, String&gt;&gt; <span class="hljs-title function_">split</span><span class="hljs-params">(String raw, String delimiter)</span> {
+            <span class="hljs-type">List</span>&lt;Map&lt;String, String&gt;&gt; <span class="hljs-variable">out</span> <span class="hljs-operator">=</span> <span class="hljs-keyword">new</span> <span class="hljs-title class_">ArrayList</span>&lt;&gt;();
+            <span class="hljs-type">String</span>[] <span class="hljs-variable">lines</span> <span class="hljs-operator">=</span> raw.strip().split(<span class="hljs-string">&quot;\n&quot;</span>);
+            <span class="hljs-type">String</span>[] <span class="hljs-variable">header</span> <span class="hljs-operator">=</span> Arrays.stream(lines[<span class="hljs-number">0</span>].split(delimiter, -<span class="hljs-number">1</span>))
+                .map(String::strip).toArray(String[]::<span class="hljs-keyword">new</span>);
+            <span class="hljs-keyword">for</span> (<span class="hljs-type">int</span> <span class="hljs-variable">i</span> <span class="hljs-operator">=</span> <span class="hljs-number">1</span>; i &lt; lines.length; i++) {
+                <span class="hljs-type">String</span>[] <span class="hljs-variable">cells</span> <span class="hljs-operator">=</span> lines[i].split(delimiter, -<span class="hljs-number">1</span>);
+                <span class="hljs-type">Map</span>&lt;String, String&gt; <span class="hljs-variable">row</span> <span class="hljs-operator">=</span> <span class="hljs-keyword">new</span> <span class="hljs-title class_">HashMap</span>&lt;&gt;();
+                <span class="hljs-keyword">for</span> (<span class="hljs-type">int</span> <span class="hljs-variable">c</span> <span class="hljs-operator">=</span> <span class="hljs-number">0</span>; c &lt; header.length; c++) {
+                    row.put(header[c], c &lt; cells.length ? cells[c].strip() : <span class="hljs-string">&quot;&quot;</span>);
+                }
+                out.add(row);
+            }
+            <span class="hljs-keyword">return</span> out;
+        }
+    }
+
+    <span class="hljs-keyword">static</span> <span class="hljs-keyword">final</span> <span class="hljs-keyword">class</span> <span class="hljs-title class_">CsvImporter</span> <span class="hljs-keyword">extends</span> <span class="hljs-title class_">Importer</span> {
+        <span class="hljs-keyword">protected</span> <span class="hljs-type">List</span>&lt;Map&lt;String, String&gt;&gt; <span class="hljs-title function_">parse</span><span class="hljs-params">(String raw)</span> { <span class="hljs-keyword">return</span> split(raw, <span class="hljs-string">&quot;,&quot;</span>); }
+    }
+
+    <span class="hljs-keyword">static</span> <span class="hljs-keyword">final</span> <span class="hljs-keyword">class</span> <span class="hljs-title class_">PipeImporter</span> <span class="hljs-keyword">extends</span> <span class="hljs-title class_">Importer</span> {
+        <span class="hljs-keyword">private</span> <span class="hljs-type">int</span> <span class="hljs-variable">audited</span> <span class="hljs-operator">=</span> -<span class="hljs-number">1</span>;
+
+        <span class="hljs-keyword">protected</span> <span class="hljs-type">List</span>&lt;Map&lt;String, String&gt;&gt; <span class="hljs-title function_">parse</span><span class="hljs-params">(String raw)</span> {
+            <span class="hljs-keyword">return</span> split(raw, <span class="hljs-string">&quot;\\|&quot;</span>);
+        }
+
+        <span class="hljs-meta">@Override</span>
+        <span class="hljs-keyword">protected</span> <span class="hljs-type">boolean</span> <span class="hljs-title function_">isValid</span><span class="hljs-params">(Map&lt;String, String&gt; row)</span> {
+            <span class="hljs-type">String</span> <span class="hljs-variable">amount</span> <span class="hljs-operator">=</span> row.get(<span class="hljs-string">&quot;amount&quot;</span>);
+            <span class="hljs-keyword">return</span> <span class="hljs-built_in">super</span>.isValid(row) &amp;&amp; amount != <span class="hljs-literal">null</span> &amp;&amp; !amount.isEmpty();
+        }
+
+        <span class="hljs-meta">@Override</span>
+        <span class="hljs-keyword">protected</span> <span class="hljs-type">void</span> <span class="hljs-title function_">beforeSave</span><span class="hljs-params">(List&lt;Map&lt;String, String&gt;&gt; rows)</span> { audited = rows.size(); }
+
+        <span class="hljs-type">int</span> <span class="hljs-title function_">audited</span><span class="hljs-params">()</span> { <span class="hljs-keyword">return</span> audited; }
+    }
+
+    <span class="hljs-keyword">public</span> <span class="hljs-keyword">static</span> <span class="hljs-type">void</span> <span class="hljs-title function_">main</span><span class="hljs-params">(String[] args)</span> {
+        System.out.println(<span class="hljs-keyword">new</span> <span class="hljs-title class_">CsvImporter</span>().run(<span class="hljs-string">&quot;name,amount\ncable,450\n,900\nadapter,1200\n&quot;</span>));
+        <span class="hljs-type">PipeImporter</span> <span class="hljs-variable">pipe</span> <span class="hljs-operator">=</span> <span class="hljs-keyword">new</span> <span class="hljs-title class_">PipeImporter</span>();
+        System.out.println(pipe.run(<span class="hljs-string">&quot;name | amount\ncable | 450\nadapter |\nlamp | 700\n&quot;</span>));
+        System.out.println(<span class="hljs-string">&quot;audited: &quot;</span> + pipe.audited());
+    }
+}</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>CsvImporter: parsed 3, saved 2, skipped 1
+PipeImporter: parsed 3, saved 2, skipped 1
+audited: 2</pre></div>
+<p>Three Java details carry real weight here.</p>
+<p><strong><code>final String run(...)</code></strong> is the enforcement Python cannot offer. The ordering
+is not a convention, it is a compile error to change.</p>
+<p><strong><code>protected</code>, not <code>public</code></strong> on the steps. They are an interface for subclasses,
+not for callers. Making them public would let anyone skip <code>run</code> and call <code>save</code>
+directly, which is the ordering escaping again through a different door.</p>
+<p><strong><code>split(raw, delimiter, -1)</code></strong> — the <code>-1</code> limit keeps trailing empty fields.
+Without it, <code>&quot;adapter |&quot;</code> splits to one element, the amount key is never set, and
+the row passes validation for the wrong reason. Java's default <code>split</code> silently
+discards trailing empties, which is one of the most common quiet bugs in
+file-parsing code.</p>
+<p>Which pattern the varying thing actually wants:</p>
+<div class="table-wrap"><table><thead>
+<tr>
+<th>The thing that varies</th>
+<th>Use</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>One or two steps inside a fixed order</td>
+<td>Template method — an abstract step, or a hook</td>
+</tr>
+<tr>
+<td>The whole algorithm</td>
+<td>Strategy — pass an object in</td>
+</tr>
+<tr>
+<td>Something wrapping the whole of <code>run</code>: a transaction, a retry, an audit</td>
+<td>A decorator around the importer, not a hook inside it</td>
+</tr>
+<tr>
+<td>Two steps that vary independently</td>
+<td>Two injected collaborators — otherwise you get a class per combination</td>
+</tr>
+</tbody>
+</table></div><div class="callout callout--warning">
+<p class="callout__label">Watch out</p>
+<p>Never call a hook from a constructor. The base constructor runs before the
+subclass's fields are set, so the hook reads uninitialised state — and <code>final</code> on
+the template does not protect you from this.</p>
+</div>
+<h2 id="common-mistakes">Common mistakes</h2>
+<div class="table-wrap"><table><thead>
+<tr>
+<th>Mistake</th>
+<th>What happens</th>
+<th>The fix</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Overriding the template</td>
+<td>The order is discarded and nothing reports it</td>
+<td>Seal it where the language allows — <code>final</code> in Java — and say so in a comment where it does not</td>
+</tr>
+<tr>
+<td>Steps that need different data</td>
+<td><code>parse</code> wants a file handle for one format and a URL for another, so the signature grows parameters nobody uses</td>
+<td>Pass that to the subclass's constructor instead</td>
+</tr>
+<tr>
+<td>Too many holes</td>
+<td>Nine abstract steps is not an algorithm, it is an interface with a loop</td>
+<td>Past three or four, switch to strategy and pass objects in</td>
+</tr>
+<tr>
+<td>Hooks called in the constructor</td>
+<td>The hook reads fields the subclass has not set yet</td>
+<td>Call hooks from the template method, never from <code>__init__</code></td>
+</tr>
+<tr>
+<td>Using inheritance when the steps are independent</td>
+<td><code>parse</code> and <code>save</code> varying separately forces one class per combination</td>
+<td>Two injected collaborators handle it with none</td>
+</tr>
+</tbody>
+</table></div><h2 id="practice">Practice</h2>
+<p>Two importers share the whole algorithm, but one must run inside a database
+transaction and the other must not. Hook, abstract step, or something else?</p>
+<h3 id="answer">Answer</h3>
+<p>Something else — this is the signal to stop subclassing. A transaction wraps the
+whole of <code>run</code>, not one step inside it, so a hook cannot express it: you would
+need <code>before_run</code> and <code>after_run</code> hooks plus error handling in between, which is
+reimplementing a decorator badly. Wrap the importer instead:
+<code>Transactional(CsvImporter(), connection)</code> implementing the same interface, so
+the transaction composes with any importer and applies to the whole algorithm.
+Recognising that a cross-cutting concern wants a wrapper while a varying step
+wants a hook is most of the skill in choosing between these two patterns.</p>
+<div class="callout callout--keypoints">
+<p class="callout__label">Key points</p>
+<ul>
+<li>The template fixes the order and makes it unavailable for a subclass to get wrong — a stronger property than writing it down once.</li>
+<li>Three kinds of method: the template (must not be overridden), abstract steps (must be implemented), hooks (may be).</li>
+<li>The distinction that earns marks is abstract step versus hook — required versus optional.</li>
+<li>The base class calls the subclass, not the other way round, which is what makes the ordering enforceable.</li>
+<li>This is the fragile base class mechanism used deliberately: the difference is that the overridable points are named and documented.</li>
+<li>A concern that wraps the whole algorithm wants a decorator; only a varying step wants a hook.</li>
+</ul>
+</div></div>
+<section class="faq"><h2 id="questions-people-ask">Questions people ask</h2><details class="faq__item"><summary>How is this different from strategy?</summary><p>Template method varies steps by inheritance and keeps the order in the base class. Strategy varies whole algorithms by composition. Template method is the right shape when the order is the valuable part and only one or two steps differ.</p></details><details class="faq__item"><summary>What is a hook?</summary><p>A step with a default implementation, often empty, that subclasses may override but usually do not. It is how a template offers an optional extension point without forcing every subclass to implement something it does not need.</p></details><details class="faq__item"><summary>Why must the template method be final?</summary><p>Because overriding it discards the ordering that was the whole point, usually by accident, and no error is reported. Java can enforce this with final; Python cannot, so the convention is a comment and a code review.</p></details><details class="faq__item"><summary>Is this not the fragile base class problem?</summary><p>It is exactly that mechanism, used deliberately. The difference is that the overridable steps are declared, documented and named, rather than being an accident of which internal method happened to call which.</p></details></section>
+<aside class="ad ad--end ad--house" data-ad-placement="end"><span class="ad__mark">From our tools</span><a class="ad__house" href="https://legal.thetoolcove.com/" rel="noopener"><span class="ad__tile" aria-hidden="true">DOC</span><span class="ad__text"><span class="ad__title">Privacy policy generator</span><span class="ad__blurb">Answer the questions, get the page.</span></span><span class="ad__cta" aria-hidden="true">Open</span></a></aside>
+<div class="trust"><p class="trust__who">Written by <strong>Vasanth M</strong> · checked against Python 3.13</p><p class="trust__date">Last reviewed <time datetime="2026-12-20">20 December 2026</time></p><a class="trust__report" href="mailto:vasanthm996@gmail.com?subject=Correction%3A%20Template%20method%3A%20an%20algorithm%20with%20holes%20in%20it">Report an error on this page</a></div>
+<nav class="pn-row" aria-label="Lesson navigation"><a class="pn pn--prev" href="/lld/state/"><span>← Previous</span><strong>State: when behaviour depends on the state</strong></a><a class="pn pn--next" href="/lld/chain-of-responsibility/"><span>Next lesson →</span><strong>Chain of responsibility: pass it on until handled</strong></a></nav></main>
+<aside class="rail"><div class="railbox"><h2 class="railbox__title">On this page</h2><nav class="toc"><a class="toc__link" href="#one-order-two-file-formats">One order, two file formats</a><a class="toc__link" href="#why-it-works-the-order-is-the-asset-and-it-is-protected">Why it works — the order is the asset, and it is protected</a><a class="toc__link" href="#the-same-pattern-in-java-where-the-seal-is-real">The same pattern in Java, where the seal is real</a><a class="toc__link" href="#common-mistakes">Common mistakes</a><a class="toc__link" href="#practice">Practice</a></nav></div><aside class="ad ad--rail ad--house" data-ad-placement="rail"><span class="ad__mark">From our tools</span><a class="ad__house" href="https://social.thetoolcove.com/" rel="noopener"><span class="ad__tile" aria-hidden="true">CROP</span><span class="ad__text"><span class="ad__title">Aspect ratio and crop sizes</span><span class="ad__blurb">Every platform, current sizes, one table.</span></span><span class="ad__cta" aria-hidden="true">Open</span></a></aside></aside>
+</div>
+<footer class="site-foot">
+  <nav class="foot-links" aria-label="Site information">
+    <a href="/about/">About</a><a href="/contact/">Contact</a>
+    <a href="/privacy/">Privacy</a><a href="/terms/">Terms</a>
+  </nav>
+  <p class="foot-note">© <span data-year>2026</span> Vasanth M · English only, worldwide · every example run before publishing</p>
+</footer>
+<script src="/assets/js/year.046f87a0.js" defer></script>
+<script src="/assets/js/app.a444d18c.js" defer></script>
+<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"Person","@id":"https://programming-learning-hub.pages.dev/#publisher","name":"Vasanth M","url":"https://programming-learning-hub.pages.dev/","description":"Vasanth M writes and reviews every page on Learn Hub."},{"@type":"WebSite","@id":"https://programming-learning-hub.pages.dev/#website","name":"Learn Hub","url":"https://programming-learning-hub.pages.dev/","description":"Programming, SQL, system design, DevOps and interview practice. Every page explains why it works, runs in your browser, and shows when it was last checked.","publisher":{"@id":"https://programming-learning-hub.pages.dev/#publisher"},"inLanguage":"en"},{"@type":"ImageObject","@id":"https://programming-learning-hub.pages.dev/lld/template-method/#primaryimage","url":"https://programming-learning-hub.pages.dev/assets/og-image.png","contentUrl":"https://programming-learning-hub.pages.dev/assets/og-image.png","width":1200,"height":630,"caption":"Template method: an algorithm with holes in it"},{"@type":"WebPage","@id":"https://programming-learning-hub.pages.dev/lld/template-method/#webpage","url":"https://programming-learning-hub.pages.dev/lld/template-method/","name":"Template method: an algorithm with holes in it","description":"The base class fixes the order and subclasses fill the gaps. The three kinds of method a template has, and why the template itself must be sealed.","isPartOf":{"@id":"https://programming-learning-hub.pages.dev/#website"},"primaryImageOfPage":{"@id":"https://programming-learning-hub.pages.dev/lld/template-method/#primaryimage"},"image":{"@id":"https://programming-learning-hub.pages.dev/lld/template-method/#primaryimage"},"inLanguage":"en","dateModified":"2026-12-20","breadcrumb":{"@id":"https://programming-learning-hub.pages.dev/lld/template-method/#breadcrumb"}},{"@type":"BreadcrumbList","@id":"https://programming-learning-hub.pages.dev/lld/template-method/#breadcrumb","itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":"https://programming-learning-hub.pages.dev/"},{"@type":"ListItem","position":2,"name":"Low-level design, in order","item":"https://programming-learning-hub.pages.dev/lld/"},{"@type":"ListItem","position":3,"name":"Template method: an algorithm with holes in it","item":"https://programming-learning-hub.pages.dev/lld/template-method/"}]},{"@type":"FAQPage","@id":"https://programming-learning-hub.pages.dev/lld/template-method/#faq","mainEntityOfPage":{"@id":"https://programming-learning-hub.pages.dev/lld/template-method/#webpage"},"inLanguage":"en","mainEntity":[{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/lld/template-method/#faq-1","name":"How is this different from strategy?","acceptedAnswer":{"@type":"Answer","text":"Template method varies steps by inheritance and keeps the order in the base class. Strategy varies whole algorithms by composition. Template method is the right shape when the order is the valuable part and only one or two steps differ."}},{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/lld/template-method/#faq-2","name":"What is a hook?","acceptedAnswer":{"@type":"Answer","text":"A step with a default implementation, often empty, that subclasses may override but usually do not. It is how a template offers an optional extension point without forcing every subclass to implement something it does not need."}},{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/lld/template-method/#faq-3","name":"Why must the template method be final?","acceptedAnswer":{"@type":"Answer","text":"Because overriding it discards the ordering that was the whole point, usually by accident, and no error is reported. Java can enforce this with final; Python cannot, so the convention is a comment and a code review."}},{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/lld/template-method/#faq-4","name":"Is this not the fragile base class problem?","acceptedAnswer":{"@type":"Answer","text":"It is exactly that mechanism, used deliberately. The difference is that the overridable steps are declared, documented and named, rather than being an accident of which internal method happened to call which."}}]}]}</script>
+</body>
+</html>

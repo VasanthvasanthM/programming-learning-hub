@@ -1,0 +1,277 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>The tsconfig options that actually matter · Learn Hub</title>
+    <meta name="description" content="Most of tsconfig is noise. These are the options that decide which errors exist at all, what strict really turns on, and the useful one it leaves off." />
+    <link rel="canonical" href="https://programming-learning-hub.pages.dev/typescript/tsconfig-that-matters/" />
+    <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1" />
+    <meta property="og:type" content="article" />
+    <meta property="og:title" content="The tsconfig options that actually matter" />
+    <meta property="og:description" content="Most of tsconfig is noise. These are the options that decide which errors exist at all, what strict really turns on, and the useful one it leaves off." />
+    <meta property="og:url" content="https://programming-learning-hub.pages.dev/typescript/tsconfig-that-matters/" />
+    <meta property="og:site_name" content="Learn Hub" />
+    <meta property="og:image" content="https://programming-learning-hub.pages.dev/assets/og-image.png" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:image" content="https://programming-learning-hub.pages.dev/assets/og-image.png" />
+    <link rel="icon" href="/assets/favicon.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="/assets/icon/apple-touch-icon.png" />
+    <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#0f1216" media="(prefers-color-scheme: dark)" />
+    <link rel="stylesheet" href="/assets/css/app.ece6fca0.css" />
+    <script src="/assets/js/theme.7c9479cf.js"></script>
+</head>
+<body class="page--lesson">
+<a class="skip" href="#main">Skip to content</a>
+<header class="site-head">
+  <a class="brand" href="/"><svg class="brand__mark" viewBox="0 0 64 64" width="26" height="26" aria-hidden="true" focusable="false"><rect width="64" height="64" rx="12" fill="currentColor"/><path d="M16 20 L26 32 L16 44" fill="none" stroke="var(--paper)" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/><rect x="32" y="38" width="18" height="6" rx="3" fill="var(--paper)"/><rect x="12" y="52" width="40" height="4" rx="2" fill="var(--accent)"/></svg><span class="brand__word">learn<span>hub</span></span></a>
+  <nav class="nav" aria-label="Sections"><a class="nav__link" href="/cpp/">C++</a><a class="nav__link" href="/csharp/">C#</a><a class="nav__link" href="/css/">CSS</a><a class="nav__link" href="/devops/">DevOps</a><a class="nav__link" href="/go/">Go</a><a class="nav__link" href="/html/">HTML</a><a class="nav__link" href="/java/">Java</a><a class="nav__link" href="/javascript/">JavaScript</a><a class="nav__link" href="/k6/">K6</a><a class="nav__link" href="/lld/">LLD</a><a class="nav__link" href="/nextjs/">Next.js</a><a class="nav__link" href="/numpy/">NumPy</a><a class="nav__link" href="/python/">Python</a><a class="nav__link" href="/react/">React</a><a class="nav__link" href="/rust/">Rust</a><a class="nav__link" href="/sql/">SQL</a><a class="nav__link is-current" href="/typescript/" aria-current="page">TypeScript</a></nav>
+  <button class="theme-toggle" type="button" data-theme-toggle aria-label="Switch theme">◐</button>
+</header>
+<div class="shell">
+<aside class="side" aria-label="In this track"><a class="side__track" href="/typescript/">Learn TypeScript</a><p class="side__count" data-progress-for="typescript">12 lessons</p><div class="side__bar"><i data-progress-bar="typescript"></i></div><h3 class="side__block">A · Why types</h3><ul class="side__list"><li><a href="/typescript/what-typescript-is/" data-lesson="/typescript/what-typescript-is/">What TypeScript is, and what it is not</a></li><li><a href="/typescript/tsc-vs-node/" data-lesson="/typescript/tsc-vs-node/">tsc vs Node — why running it proves nothing</a></li><li><a href="/typescript/structural-typing/" data-lesson="/typescript/structural-typing/">Structural typing — why shape is the only thing that counts</a></li><li class="is-current"><a href="/typescript/tsconfig-that-matters/" data-lesson="/typescript/tsconfig-that-matters/">The tsconfig options that actually matter</a></li></ul><h3 class="side__block">B · The type system</h3><ul class="side__list"><li><a href="/typescript/literal-types/" data-lesson="/typescript/literal-types/">Primitives and literal types</a></li><li><a href="/typescript/unions-and-narrowing/" data-lesson="/typescript/unions-and-narrowing/">Unions and narrowing</a></li><li><a href="/typescript/interface-vs-type/" data-lesson="/typescript/interface-vs-type/">interface vs type — the differences that matter</a></li><li><a href="/typescript/unknown-any-never/" data-lesson="/typescript/unknown-any-never/">unknown vs any vs never</a></li></ul><h3 class="side__block">C · Generics</h3><ul class="side__list"><li><a href="/typescript/generics-and-constraints/" data-lesson="/typescript/generics-and-constraints/">Generics and constraints</a></li><li><a href="/typescript/generic-inference/" data-lesson="/typescript/generic-inference/">How TypeScript infers a generic</a></li><li><a href="/typescript/utility-types/" data-lesson="/typescript/utility-types/">Utility types</a></li></ul><h3 class="side__block">D · The boundary</h3><ul class="side__list"><li><a href="/typescript/parsing-at-the-boundary/" data-lesson="/typescript/parsing-at-the-boundary/">Parsing at the boundary</a></li></ul></aside>
+<main class="main" id="main"><nav class="crumb" aria-label="Breadcrumb"><a href="/">Home</a><span class="crumb__sep" aria-hidden="true">›</span><a href="/typescript/">Learn TypeScript</a><span class="crumb__sep" aria-hidden="true">›</span><span aria-current="page">The tsconfig options that actually matter</span></nav><h1>The tsconfig options that actually matter</h1>
+<p class="meta"><span class="badge badge--ok">✓ code tested</span><span class="badge badge--ver">TypeScript 7.1.2</span><span class="meta__date">Last reviewed <time datetime="2026-12-23">23 December 2026</time></span></p>
+<div class="answer"><h2 class="answer__label" id="short-answer">Short answer</h2><p>Four options decide almost everything: `strict`, `target`, `module` and `moduleResolution`. `strict` is a bundle of eight flags, and turning it off removes about half the errors TypeScript can report. Several useful checks sit outside it and must be named.</p></div>
+<div class="prose"><p>A generated <code>tsconfig.json</code> has over a hundred options. Four of them decide
+almost everything.</p>
+<div class="table-wrap"><table><thead>
+<tr>
+<th>Option</th>
+<th>Decides</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>strict</code></td>
+<td>Whether this is a type system or decorative annotations</td>
+</tr>
+<tr>
+<td><code>target</code></td>
+<td>The output syntax <strong>and</strong> which built-in types exist</td>
+</tr>
+<tr>
+<td><code>module</code></td>
+<td>How <code>import</code> is emitted</td>
+</tr>
+<tr>
+<td><code>moduleResolution</code></td>
+<td>How a specifier is looked up</td>
+</tr>
+</tbody>
+</table></div><p>The rest are adjustments. <code>strict</code> is the one that decides whether your code
+compiles.</p>
+<h2 id="what-strict-is">What strict is</h2>
+<p><code>strict: true</code> is not a check. It is a bundle that turns on eight others.</p>
+<p>Here is a file that compiles perfectly with <code>strict: false</code>:</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">loose.ts</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-ts"><span class="hljs-comment">// tsconfig: loose</span>
+<span class="hljs-keyword">function</span> <span class="hljs-title function_">greet</span>(<span class="hljs-params">name</span>) {
+  <span class="hljs-keyword">return</span> <span class="hljs-string">&#x27;hello, &#x27;</span> + name.<span class="hljs-title function_">toUpperCase</span>();
+}
+
+<span class="hljs-keyword">function</span> <span class="hljs-title function_">firstWord</span>(<span class="hljs-params"><span class="hljs-attr">sentence</span>: <span class="hljs-built_in">string</span></span>) {
+  <span class="hljs-keyword">const</span> words = sentence.<span class="hljs-title function_">split</span>(<span class="hljs-string">&#x27; &#x27;</span>);
+  <span class="hljs-keyword">return</span> words[<span class="hljs-number">0</span>].<span class="hljs-title function_">toLowerCase</span>();
+}
+
+<span class="hljs-keyword">let</span> user = <span class="hljs-literal">null</span>;
+user = { <span class="hljs-attr">name</span>: <span class="hljs-string">&#x27;Ada&#x27;</span> };
+
+<span class="hljs-variable language_">console</span>.<span class="hljs-title function_">log</span>(<span class="hljs-title function_">greet</span>(<span class="hljs-string">&#x27;ada&#x27;</span>));
+<span class="hljs-variable language_">console</span>.<span class="hljs-title function_">log</span>(<span class="hljs-title function_">firstWord</span>(<span class="hljs-string">&#x27;Hello world&#x27;</span>));
+<span class="hljs-variable language_">console</span>.<span class="hljs-title function_">log</span>(user.<span class="hljs-property">name</span>);</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>hello, ADA
+hello
+Ada</pre></div>
+<aside class="ad ad--mid ad--house" data-ad-placement="mid"><span class="ad__mark">From our tools</span><a class="ad__house" href="https://pdf.thetoolcove.com/" rel="noopener"><span class="ad__tile" aria-hidden="true">PDF</span><span class="ad__text"><span class="ad__title">Compress and merge PDFs</span><span class="ad__blurb">Runs in your browser. Nothing is uploaded.</span></span><span class="ad__cta" aria-hidden="true">Open</span></a></aside>
+
+<p>Three functions, no errors, correct output. Now the identical file under
+<code>strict: true</code>:</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">strict.ts</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-ts-errors"><span class="hljs-comment">// file: strict.ts</span>
+<span class="hljs-keyword">function</span> <span class="hljs-title function_">greet</span>(<span class="hljs-params">name</span>) {
+  <span class="hljs-keyword">return</span> <span class="hljs-string">&#x27;hello, &#x27;</span> + name.<span class="hljs-title function_">toUpperCase</span>();
+}
+
+<span class="hljs-keyword">function</span> <span class="hljs-title function_">firstWord</span>(<span class="hljs-params"><span class="hljs-attr">sentence</span>: <span class="hljs-built_in">string</span></span>) {
+  <span class="hljs-keyword">const</span> words = sentence.<span class="hljs-title function_">split</span>(<span class="hljs-string">&#x27; &#x27;</span>);
+  <span class="hljs-keyword">return</span> words[<span class="hljs-number">0</span>].<span class="hljs-title function_">toLowerCase</span>();
+}
+
+<span class="hljs-keyword">let</span> user = <span class="hljs-literal">null</span>;
+user = { <span class="hljs-attr">name</span>: <span class="hljs-string">&#x27;Ada&#x27;</span> };
+
+<span class="hljs-variable language_">console</span>.<span class="hljs-title function_">log</span>(<span class="hljs-title function_">greet</span>(<span class="hljs-string">&#x27;ada&#x27;</span>));
+<span class="hljs-variable language_">console</span>.<span class="hljs-title function_">log</span>(<span class="hljs-title function_">firstWord</span>(<span class="hljs-string">&#x27;Hello world&#x27;</span>));
+<span class="hljs-variable language_">console</span>.<span class="hljs-title function_">log</span>(user.<span class="hljs-property">name</span>);</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>strict.ts(2,16): error TS7006: Parameter &#39;name&#39; implicitly has an &#39;any&#39; type.</pre></div>
+<p>Same bytes, different verdict. This is why every page here names its compiler
+options. Without them, &quot;this is an error in TypeScript&quot; is not a complete
+sentence.</p>
+<p>Now look at how little was flagged. <strong>One</strong> error from six suspicious lines.
+The two that passed are more interesting than the one that failed.</p>
+<p><code>words[0]</code> could be <code>undefined</code> if the string were empty. <code>strict</code> says nothing
+about it. That needs a flag of its own, below.</p>
+<p><code>let user = null</code> then <code>user = { name: 'Ada' }</code> is the stranger one. Assigning
+an object to something that was <code>null</code> looks exactly like what
+<code>strictNullChecks</code> should stop. It compiles.</p>
+<p>The reason: a <code>let</code> started as <code>null</code> or <code>undefined</code> <strong>with no annotation</strong> gets
+an <em>evolving</em> <code>any</code>. TypeScript tracks what it becomes instead of fixing its
+type at the declaration.</p>
+<p>Add the annotation and the same two lines are rejected:</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">evolving.ts</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-ts-errors"><span class="hljs-comment">// file: evolving.ts</span>
+<span class="hljs-comment">// Annotated, so the type is fixed at `null` and cannot evolve.</span>
+<span class="hljs-keyword">let</span> <span class="hljs-attr">user</span>: <span class="hljs-literal">null</span> = <span class="hljs-literal">null</span>;
+user = { <span class="hljs-attr">name</span>: <span class="hljs-string">&#x27;Ada&#x27;</span> };</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>evolving.ts(4,1): error TS2322: Type &#39;{ name: string; }&#39; is not assignable to type &#39;null&#39;.</pre></div>
+<p>So an error's absence is not proof the code is sound. Sometimes it just means
+the type was wider than you thought.</p>
+<h2 id="the-flags-inside-strict">The flags inside strict</h2>
+<p><strong><code>noImplicitAny</code></strong> — a parameter with no annotation and nothing to infer from
+is an error instead of a silent <code>any</code>.</p>
+<p><strong><code>strictNullChecks</code></strong> — the big one. Without it, <code>null</code> and <code>undefined</code> belong
+to <em>every</em> type, so <code>string</code> already includes <code>null</code> and nothing can warn you.</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">nullchecks.ts</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-ts-errors"><span class="hljs-comment">// file: nullchecks.ts</span>
+<span class="hljs-keyword">interface</span> <span class="hljs-title class_">User</span> {
+  <span class="hljs-attr">name</span>: <span class="hljs-built_in">string</span>;
+  <span class="hljs-attr">manager</span>?: <span class="hljs-title class_">User</span>;
+}
+
+<span class="hljs-keyword">function</span> <span class="hljs-title function_">managerName</span>(<span class="hljs-params"><span class="hljs-attr">user</span>: <span class="hljs-title class_">User</span></span>): <span class="hljs-built_in">string</span> {
+  <span class="hljs-comment">// manager is User | undefined, so .name may not be there.</span>
+  <span class="hljs-keyword">return</span> user.<span class="hljs-property">manager</span>.<span class="hljs-property">name</span>;
+}
+
+<span class="hljs-keyword">const</span> <span class="hljs-attr">found</span>: <span class="hljs-title class_">User</span> | <span class="hljs-literal">undefined</span> = <span class="hljs-literal">undefined</span>;
+
+<span class="hljs-comment">// A value that might not exist, used as though it does.</span>
+<span class="hljs-variable language_">console</span>.<span class="hljs-title function_">log</span>(found.<span class="hljs-property">name</span>);</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>nullchecks.ts(9,10): error TS18048: &#39;user.manager&#39; is possibly &#39;undefined&#39;.
+nullchecks.ts(15,13): error TS18048: &#39;found&#39; is possibly &#39;undefined&#39;.</pre></div>
+<p>Both errors are the same mistake: a value that might be missing, used as
+though it is there.</p>
+<p>Under <code>strict: false</code> neither error exists. That is why <code>strictNullChecks</code>
+finds real bugs in old code. It is also why it produces the most errors on the
+day you switch it on.</p>
+<h2 id="the-useful-one-strict-leaves-off">The useful one strict leaves off</h2>
+<p><code>noUncheckedIndexedAccess</code> is not in the bundle, and most people have never
+turned it on.</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">indexed.ts</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-ts-errors"><span class="hljs-comment">// file: indexed.ts</span>
+<span class="hljs-comment">// tsconfig: pedantic</span>
+<span class="hljs-keyword">const</span> <span class="hljs-attr">products</span>: <span class="hljs-title class_">Array</span>&lt;{ <span class="hljs-attr">sku</span>: <span class="hljs-built_in">string</span> }&gt; = [{ <span class="hljs-attr">sku</span>: <span class="hljs-string">&#x27;A&#x27;</span> }];
+
+<span class="hljs-comment">// products[99] is typed Product under `strict`, and Product | undefined here.</span>
+<span class="hljs-variable language_">console</span>.<span class="hljs-title function_">log</span>(products[<span class="hljs-number">99</span>].<span class="hljs-property">sku</span>);
+
+<span class="hljs-keyword">const</span> <span class="hljs-attr">lookup</span>: <span class="hljs-title class_">Record</span>&lt;<span class="hljs-built_in">string</span>, <span class="hljs-built_in">number</span>&gt; = { <span class="hljs-attr">a</span>: <span class="hljs-number">1</span> };
+<span class="hljs-keyword">const</span> <span class="hljs-attr">value</span>: <span class="hljs-built_in">number</span> = lookup.<span class="hljs-property">missing</span>;</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>indexed.ts(6,13): error TS2532: Object is possibly &#39;undefined&#39;.
+indexed.ts(9,7): error TS2322: Type &#39;number | undefined&#39; is not assignable to type &#39;number&#39;.
+  Type &#39;undefined&#39; is not assignable to type &#39;number&#39;.
+indexed.ts(9,30): error TS4111: Property &#39;missing&#39; comes from an index signature, so it must be accessed with [&#39;missing&#39;].</pre></div>
+<p>Three errors, from <strong>two</strong> different flags. Worth separating.</p>
+<p>The first two are <code>noUncheckedIndexedAccess</code>. It makes every index access
+return <code>T | undefined</code>, which is simply the truth. TypeScript cannot know that
+index 99 exists, or that <code>lookup</code> has a <code>missing</code> key. Under plain <code>strict</code>,
+both lines compile and both misbehave at runtime.</p>
+<p>The third is <code>noPropertyAccessFromIndexSignature</code>, a different flag. It is not
+about missing values at all. It insists that <code>lookup.missing</code> be written
+<code>lookup['missing']</code>, because dot notation should mean a property somebody
+declared. That stops a typo quietly resolving through an index signature.</p>
+<h2 id="why-it-works">Why it works</h2>
+<p>The flags are not severity levels. Each one changes <strong>what types mean</strong>.</p>
+<p>Take <code>strictNullChecks</code>. With it off, the type <code>string</code> really means &quot;string,
+or null, or undefined&quot;, because those two values live in every type. So
+calling <code>.toUpperCase()</code> on a <code>string</code> raises nothing. As far as the checker
+is concerned, nothing is wrong.</p>
+<p>Turning the flag on does not make the checker fussier about the same types. It
+makes <code>string</code> mean <code>string</code>.</p>
+<p>Same with <code>noUncheckedIndexedAccess</code>. It does not add a warning to
+<code>products[99]</code>. It changes that expression's type from <code>Product</code> to
+<code>Product | undefined</code>. The error follows from the type.</p>
+<p>That is also why you enable flags one at a time. Each one re-types a whole
+category of expression. The errors land wherever your code does that most.</p>
+<h2 id="common-mistakes">Common mistakes</h2>
+<div class="table-wrap"><table><thead>
+<tr>
+<th>Mistake</th>
+<th>What it costs</th>
+<th>The fix</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Shipping without <code>strict</code></td>
+<td>Annotations that check almost nothing</td>
+<td>Turn it on</td>
+</tr>
+<tr>
+<td>Assuming <code>strict</code> is everything</td>
+<td>Three of the most useful checks sit outside it</td>
+<td>Add them explicitly</td>
+</tr>
+<tr>
+<td>Setting <code>target</code> low out of caution</td>
+<td>It also picks the built-in types, so <code>Array.prototype.at</code> stops typechecking</td>
+<td>Match your actual runtime</td>
+</tr>
+<tr>
+<td>Copying a tsconfig between projects</td>
+<td><code>module</code> and <code>moduleResolution</code> must match how code is loaded</td>
+<td>Set those two deliberately</td>
+</tr>
+</tbody>
+</table></div><h2 id="practice">Practice</h2>
+<details><summary>A colleague says "it compiles on my machine". What are the three things that could explain it?</summary>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">mine.ts</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-ts-errors"><span class="hljs-comment">// file: mine.ts</span>
+<span class="hljs-comment">// tsconfig: pedantic</span>
+<span class="hljs-keyword">const</span> <span class="hljs-attr">env</span>: <span class="hljs-title class_">Record</span>&lt;<span class="hljs-built_in">string</span>, <span class="hljs-built_in">string</span>&gt; = { <span class="hljs-attr">MODE</span>: <span class="hljs-string">&#x27;production&#x27;</span> };
+
+<span class="hljs-keyword">const</span> mode = env.<span class="hljs-property">MODE</span>;
+<span class="hljs-variable language_">console</span>.<span class="hljs-title function_">log</span>(mode.<span class="hljs-title function_">toUpperCase</span>());</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>mine.ts(5,18): error TS4111: Property &#39;MODE&#39; comes from an index signature, so it must be accessed with [&#39;MODE&#39;].
+mine.ts(6,13): error TS18048: &#39;mode&#39; is possibly &#39;undefined&#39;.</pre></div>
+<p>Two errors from five lines, each pointing at a different setting.</p>
+<p>The first is <code>noPropertyAccessFromIndexSignature</code>: with an index signature,
+<code>env.MODE</code> must be written <code>env['MODE']</code>.</p>
+<p>The second is <code>noUncheckedIndexedAccess</code>: the lookup might miss, so <code>mode</code> is
+<code>string | undefined</code> and <code>.toUpperCase()</code> is not safe.</p>
+<p>Under plain <code>strict</code> both lines compile. Under <code>strict: false</code> so does a great
+deal more. So the three candidates are:</p>
+<ol>
+<li><strong><code>strict</code> itself</strong> — on for one of you and off for the other.</li>
+<li><strong>The flags outside <code>strict</code></strong> — set in one project and not the other.</li>
+<li><strong>A different tsconfig entirely</strong> — the editor reading a root config while
+the build uses one in a subfolder. This is the version that wastes an
+afternoon.</li>
+</ol>
+<p>Do not argue about it. Run <code>tsc --showConfig</code> in both places and compare.</p>
+</details>
+<div class="callout callout--keypoints">
+<p class="callout__label">Key points</p>
+<ul>
+<li><code>strict</code> is the difference between a type system and decoration — always on.</li>
+<li>It is eight flags, and useful checks such as unchecked index access are not among them.</li>
+<li><code>target</code> controls the emitted syntax <strong>and</strong> the built-in type definitions.</li>
+<li><code>module</code> and <code>moduleResolution</code> must match how the code is really loaded.</li>
+<li>Do not copy a tsconfig between projects without reading those two.</li>
+</ul>
+</div></div>
+<section class="faq"><h2 id="questions-people-ask">Questions people ask</h2><details class="faq__item"><summary>What does strict actually turn on?</summary><p>Eight flags, including noImplicitAny and strictNullChecks. strictNullChecks changes the most, because without it null and undefined belong to every type.</p></details><details class="faq__item"><summary>Should I enable strict on an existing project?</summary><p>Yes, but one flag at a time. Turning on the whole bundle at once can produce thousands of errors. Start with noImplicitAny, fix, then strictNullChecks.</p></details><details class="faq__item"><summary>Is strict enough?</summary><p>No. noUncheckedIndexedAccess, exactOptionalPropertyTypes and noPropertyAccessFromIndexSignature are all useful and all outside strict. You have to name them.</p></details><details class="faq__item"><summary>Why does the same code give different errors on my machine?</summary><p>Almost always a different tsconfig. The flags decide which errors exist at all, so code without its options is not reproducible.</p></details><details class="faq__item"><summary>Does target affect typechecking or only output?</summary><p>Both. It picks the built-in type definitions too, so an old target hides types for methods your runtime actually has.</p></details></section>
+<aside class="ad ad--end ad--house" data-ad-placement="end"><span class="ad__mark">From our tools</span><a class="ad__house" href="https://time.thetoolcove.com/" rel="noopener"><span class="ad__tile" aria-hidden="true">TIME</span><span class="ad__text"><span class="ad__title">Time, date and age tools</span><span class="ad__blurb">Differences, timezones and working days.</span></span><span class="ad__cta" aria-hidden="true">Open</span></a></aside>
+<div class="trust"><p class="trust__who">Written by <strong>Vasanth M</strong> · checked against TypeScript 7.1.2</p><p class="trust__date">Last reviewed <time datetime="2026-12-23">23 December 2026</time></p><a class="trust__report" href="mailto:vasanthm996@gmail.com?subject=Correction%3A%20The%20tsconfig%20options%20that%20actually%20matter">Report an error on this page</a></div>
+<nav class="pn-row" aria-label="Lesson navigation"><a class="pn pn--prev" href="/typescript/structural-typing/"><span>← Previous</span><strong>Structural typing — why shape is the only thing that counts</strong></a><a class="pn pn--next" href="/typescript/literal-types/"><span>Next lesson →</span><strong>Primitives and literal types</strong></a></nav></main>
+<aside class="rail"><div class="railbox"><h2 class="railbox__title">On this page</h2><nav class="toc"><a class="toc__link" href="#what-strict-is">What strict is</a><a class="toc__link" href="#the-flags-inside-strict">The flags inside strict</a><a class="toc__link" href="#the-useful-one-strict-leaves-off">The useful one strict leaves off</a><a class="toc__link" href="#why-it-works">Why it works</a><a class="toc__link" href="#common-mistakes">Common mistakes</a><a class="toc__link" href="#practice">Practice</a></nav></div><aside class="ad ad--rail ad--house" data-ad-placement="rail"><span class="ad__mark">From our tools</span><a class="ad__house" href="https://text.thetoolcove.com/" rel="noopener"><span class="ad__tile" aria-hidden="true">TXT</span><span class="ad__text"><span class="ad__title">Text and copywriting toolkit</span><span class="ad__blurb">Case, counts, slugs and cleanup in one place.</span></span><span class="ad__cta" aria-hidden="true">Open</span></a></aside></aside>
+</div>
+<footer class="site-foot">
+  <nav class="foot-links" aria-label="Site information">
+    <a href="/about/">About</a><a href="/contact/">Contact</a>
+    <a href="/privacy/">Privacy</a><a href="/terms/">Terms</a>
+  </nav>
+  <p class="foot-note">© <span data-year>2026</span> Vasanth M · English only, worldwide · every example run before publishing</p>
+</footer>
+<script src="/assets/js/year.046f87a0.js" defer></script>
+<script src="/assets/js/app.a444d18c.js" defer></script>
+<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"Person","@id":"https://programming-learning-hub.pages.dev/#publisher","name":"Vasanth M","url":"https://programming-learning-hub.pages.dev/","description":"Vasanth M writes and reviews every page on Learn Hub."},{"@type":"WebSite","@id":"https://programming-learning-hub.pages.dev/#website","name":"Learn Hub","url":"https://programming-learning-hub.pages.dev/","description":"Programming, SQL, system design, DevOps and interview practice. Every page explains why it works, runs in your browser, and shows when it was last checked.","publisher":{"@id":"https://programming-learning-hub.pages.dev/#publisher"},"inLanguage":"en"},{"@type":"ImageObject","@id":"https://programming-learning-hub.pages.dev/typescript/tsconfig-that-matters/#primaryimage","url":"https://programming-learning-hub.pages.dev/assets/og-image.png","contentUrl":"https://programming-learning-hub.pages.dev/assets/og-image.png","width":1200,"height":630,"caption":"The tsconfig options that actually matter"},{"@type":"WebPage","@id":"https://programming-learning-hub.pages.dev/typescript/tsconfig-that-matters/#webpage","url":"https://programming-learning-hub.pages.dev/typescript/tsconfig-that-matters/","name":"The tsconfig options that actually matter","description":"Most of tsconfig is noise. These are the options that decide which errors exist at all, what strict really turns on, and the useful one it leaves off.","isPartOf":{"@id":"https://programming-learning-hub.pages.dev/#website"},"primaryImageOfPage":{"@id":"https://programming-learning-hub.pages.dev/typescript/tsconfig-that-matters/#primaryimage"},"image":{"@id":"https://programming-learning-hub.pages.dev/typescript/tsconfig-that-matters/#primaryimage"},"inLanguage":"en","dateModified":"2026-12-23","breadcrumb":{"@id":"https://programming-learning-hub.pages.dev/typescript/tsconfig-that-matters/#breadcrumb"}},{"@type":"BreadcrumbList","@id":"https://programming-learning-hub.pages.dev/typescript/tsconfig-that-matters/#breadcrumb","itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":"https://programming-learning-hub.pages.dev/"},{"@type":"ListItem","position":2,"name":"Learn TypeScript","item":"https://programming-learning-hub.pages.dev/typescript/"},{"@type":"ListItem","position":3,"name":"The tsconfig options that actually matter","item":"https://programming-learning-hub.pages.dev/typescript/tsconfig-that-matters/"}]},{"@type":"FAQPage","@id":"https://programming-learning-hub.pages.dev/typescript/tsconfig-that-matters/#faq","mainEntityOfPage":{"@id":"https://programming-learning-hub.pages.dev/typescript/tsconfig-that-matters/#webpage"},"inLanguage":"en","mainEntity":[{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/typescript/tsconfig-that-matters/#faq-1","name":"What does strict actually turn on?","acceptedAnswer":{"@type":"Answer","text":"Eight flags, including noImplicitAny and strictNullChecks. strictNullChecks changes the most, because without it null and undefined belong to every type."}},{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/typescript/tsconfig-that-matters/#faq-2","name":"Should I enable strict on an existing project?","acceptedAnswer":{"@type":"Answer","text":"Yes, but one flag at a time. Turning on the whole bundle at once can produce thousands of errors. Start with noImplicitAny, fix, then strictNullChecks."}},{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/typescript/tsconfig-that-matters/#faq-3","name":"Is strict enough?","acceptedAnswer":{"@type":"Answer","text":"No. noUncheckedIndexedAccess, exactOptionalPropertyTypes and noPropertyAccessFromIndexSignature are all useful and all outside strict. You have to name them."}},{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/typescript/tsconfig-that-matters/#faq-4","name":"Why does the same code give different errors on my machine?","acceptedAnswer":{"@type":"Answer","text":"Almost always a different tsconfig. The flags decide which errors exist at all, so code without its options is not reproducible."}},{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/typescript/tsconfig-that-matters/#faq-5","name":"Does target affect typechecking or only output?","acceptedAnswer":{"@type":"Answer","text":"Both. It picks the built-in type definitions too, so an old target hides types for methods your runtime actually has."}}]}]}</script>
+</body>
+</html>

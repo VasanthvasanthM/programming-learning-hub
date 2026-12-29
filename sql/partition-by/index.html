@@ -1,0 +1,358 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>PARTITION BY · Learn Hub</title>
+    <meta name="description" content="Splitting a window into independent groups, how it differs from GROUP BY, partitioning on several columns, and what happens to nulls." />
+    <link rel="canonical" href="https://programming-learning-hub.pages.dev/sql/partition-by/" />
+    <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1" />
+    <meta property="og:type" content="article" />
+    <meta property="og:title" content="PARTITION BY" />
+    <meta property="og:description" content="Splitting a window into independent groups, how it differs from GROUP BY, partitioning on several columns, and what happens to nulls." />
+    <meta property="og:url" content="https://programming-learning-hub.pages.dev/sql/partition-by/" />
+    <meta property="og:site_name" content="Learn Hub" />
+    <meta property="og:image" content="https://programming-learning-hub.pages.dev/assets/og-image.png" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:image" content="https://programming-learning-hub.pages.dev/assets/og-image.png" />
+    <link rel="icon" href="/assets/favicon.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="/assets/icon/apple-touch-icon.png" />
+    <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#0f1216" media="(prefers-color-scheme: dark)" />
+    <link rel="stylesheet" href="/assets/css/app.ece6fca0.css" />
+    <script src="/assets/js/theme.7c9479cf.js"></script>
+</head>
+<body class="page--lesson">
+<a class="skip" href="#main">Skip to content</a>
+<header class="site-head">
+  <a class="brand" href="/"><svg class="brand__mark" viewBox="0 0 64 64" width="26" height="26" aria-hidden="true" focusable="false"><rect width="64" height="64" rx="12" fill="currentColor"/><path d="M16 20 L26 32 L16 44" fill="none" stroke="var(--paper)" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/><rect x="32" y="38" width="18" height="6" rx="3" fill="var(--paper)"/><rect x="12" y="52" width="40" height="4" rx="2" fill="var(--accent)"/></svg><span class="brand__word">learn<span>hub</span></span></a>
+  <nav class="nav" aria-label="Sections"><a class="nav__link" href="/cpp/">C++</a><a class="nav__link" href="/csharp/">C#</a><a class="nav__link" href="/css/">CSS</a><a class="nav__link" href="/devops/">DevOps</a><a class="nav__link" href="/go/">Go</a><a class="nav__link" href="/html/">HTML</a><a class="nav__link" href="/java/">Java</a><a class="nav__link" href="/javascript/">JavaScript</a><a class="nav__link" href="/k6/">K6</a><a class="nav__link" href="/lld/">LLD</a><a class="nav__link" href="/nextjs/">Next.js</a><a class="nav__link" href="/numpy/">NumPy</a><a class="nav__link" href="/python/">Python</a><a class="nav__link" href="/react/">React</a><a class="nav__link" href="/rust/">Rust</a><a class="nav__link is-current" href="/sql/" aria-current="page">SQL</a><a class="nav__link" href="/typescript/">TypeScript</a></nav>
+  <button class="theme-toggle" type="button" data-theme-toggle aria-label="Switch theme">◐</button>
+</header>
+<div class="shell">
+<aside class="side" aria-label="In this track"><a class="side__track" href="/sql/">Learn SQL, in order</a><p class="side__count" data-progress-for="sql">82 lessons</p><div class="side__bar"><i data-progress-bar="sql"></i></div><h3 class="side__block">A · Getting started</h3><ul class="side__list"><li><a href="/sql/what-a-table-is/" data-lesson="/sql/what-a-table-is/">What a table really is</a></li><li><a href="/sql/select/" data-lesson="/sql/select/">SELECT — choosing columns</a></li><li><a href="/sql/where/" data-lesson="/sql/where/">WHERE — choosing rows</a></li><li><a href="/sql/order-by/" data-lesson="/sql/order-by/">ORDER BY — putting rows in order</a></li><li><a href="/sql/limit/" data-lesson="/sql/limit/">LIMIT and OFFSET — taking a few rows</a></li><li><a href="/sql/distinct/" data-lesson="/sql/distinct/">DISTINCT — removing duplicate rows</a></li><li><a href="/sql/aliases/" data-lesson="/sql/aliases/">Aliases — naming columns and tables</a></li></ul><h3 class="side__block">B · Filtering</h3><ul class="side__list"><li><a href="/sql/comparison-operators/" data-lesson="/sql/comparison-operators/">Comparison operators</a></li><li><a href="/sql/in-operator/" data-lesson="/sql/in-operator/">IN and NOT IN</a></li><li><a href="/sql/between/" data-lesson="/sql/between/">BETWEEN — matching a range</a></li><li><a href="/sql/like-and-wildcards/" data-lesson="/sql/like-and-wildcards/">LIKE and wildcards</a></li><li><a href="/sql/null-and-is-null/" data-lesson="/sql/null-and-is-null/">NULL and IS NULL</a></li><li><a href="/sql/case-when/" data-lesson="/sql/case-when/">CASE WHEN — conditions inside a query</a></li></ul><h3 class="side__block">C · Aggregation</h3><ul class="side__list"><li><a href="/sql/aggregate-functions/" data-lesson="/sql/aggregate-functions/">COUNT, SUM, AVG, MIN and MAX</a></li><li><a href="/sql/group-by/" data-lesson="/sql/group-by/">GROUP BY — one row per group</a></li><li><a href="/sql/having/" data-lesson="/sql/having/">HAVING — filtering groups</a></li><li><a href="/sql/where-vs-having/" data-lesson="/sql/where-vs-having/">WHERE vs HAVING</a></li><li><a href="/sql/conditional-counts/" data-lesson="/sql/conditional-counts/">Counting with a condition</a></li></ul><h3 class="side__block">D · Joins</h3><ul class="side__list"><li><a href="/sql/what-a-join-is/" data-lesson="/sql/what-a-join-is/">What a join really is</a></li><li><a href="/sql/inner-join/" data-lesson="/sql/inner-join/">INNER JOIN</a></li><li><a href="/sql/left-join/" data-lesson="/sql/left-join/">LEFT JOIN</a></li><li><a href="/sql/right-and-full-outer-join/" data-lesson="/sql/right-and-full-outer-join/">RIGHT JOIN and FULL OUTER JOIN</a></li><li><a href="/sql/cross-join/" data-lesson="/sql/cross-join/">CROSS JOIN</a></li><li><a href="/sql/self-join/" data-lesson="/sql/self-join/">Self join — joining a table to itself</a></li><li><a href="/sql/joining-three-tables/" data-lesson="/sql/joining-three-tables/">Joining three or more tables</a></li><li><a href="/sql/join-vs-subquery/" data-lesson="/sql/join-vs-subquery/">Join vs subquery</a></li></ul><h3 class="side__block">E · Subqueries and CTEs</h3><ul class="side__list"><li><a href="/sql/scalar-subquery/" data-lesson="/sql/scalar-subquery/">Scalar subqueries</a></li><li><a href="/sql/subquery-in-where/" data-lesson="/sql/subquery-in-where/">Subqueries in WHERE</a></li><li><a href="/sql/correlated-subquery/" data-lesson="/sql/correlated-subquery/">Correlated subqueries</a></li><li><a href="/sql/exists-vs-in/" data-lesson="/sql/exists-vs-in/">EXISTS vs IN</a></li><li><a href="/sql/common-table-expressions/" data-lesson="/sql/common-table-expressions/">Common table expressions (WITH)</a></li><li><a href="/sql/recursive-cte/" data-lesson="/sql/recursive-cte/">Recursive CTEs</a></li></ul><h3 class="side__block">F · Window functions</h3><ul class="side__list"><li><a href="/sql/what-a-window-is/" data-lesson="/sql/what-a-window-is/">What a window function is</a></li><li><a href="/sql/row-number/" data-lesson="/sql/row-number/">ROW_NUMBER</a></li><li><a href="/sql/rank-vs-dense-rank/" data-lesson="/sql/rank-vs-dense-rank/">RANK vs DENSE_RANK</a></li><li class="is-current"><a href="/sql/partition-by/" data-lesson="/sql/partition-by/">PARTITION BY</a></li><li><a href="/sql/lag-and-lead/" data-lesson="/sql/lag-and-lead/">LAG and LEAD</a></li><li><a href="/sql/running-total/" data-lesson="/sql/running-total/">Running totals and the frame clause</a></li><li><a href="/sql/window-vs-group-by/" data-lesson="/sql/window-vs-group-by/">Window functions vs GROUP BY</a></li></ul><h3 class="side__block">G · Changing data</h3><ul class="side__list"><li><a href="/sql/insert/" data-lesson="/sql/insert/">INSERT — adding rows</a></li><li><a href="/sql/update/" data-lesson="/sql/update/">UPDATE — changing rows</a></li><li><a href="/sql/delete/" data-lesson="/sql/delete/">DELETE — removing rows</a></li><li><a href="/sql/upsert/" data-lesson="/sql/upsert/">UPSERT — insert or update</a></li><li><a href="/sql/transactions/" data-lesson="/sql/transactions/">Transactions — BEGIN, COMMIT, ROLLBACK</a></li><li><a href="/sql/acid/" data-lesson="/sql/acid/">ACID — what the guarantees actually mean</a></li></ul><h3 class="side__block">H · Schema and keys</h3><ul class="side__list"><li><a href="/sql/create-table/" data-lesson="/sql/create-table/">CREATE TABLE</a></li><li><a href="/sql/data-types/" data-lesson="/sql/data-types/">Data types — picking the right column</a></li><li><a href="/sql/primary-key/" data-lesson="/sql/primary-key/">Primary keys</a></li><li><a href="/sql/foreign-key/" data-lesson="/sql/foreign-key/">Foreign keys</a></li><li><a href="/sql/unique-and-not-null/" data-lesson="/sql/unique-and-not-null/">UNIQUE and NOT NULL</a></li><li><a href="/sql/indexes/" data-lesson="/sql/indexes/">Indexes</a></li><li><a href="/sql/normalisation/" data-lesson="/sql/normalisation/">Normalisation</a></li><li><a href="/sql/denormalisation/" data-lesson="/sql/denormalisation/">Denormalisation</a></li></ul><h3 class="side__block">I · Performance</h3><ul class="side__list"><li><a href="/sql/reading-explain/" data-lesson="/sql/reading-explain/">Reading EXPLAIN</a></li><li><a href="/sql/when-an-index-is-ignored/" data-lesson="/sql/when-an-index-is-ignored/">When an index is ignored</a></li><li><a href="/sql/n-plus-one/" data-lesson="/sql/n-plus-one/">The N+1 query problem</a></li><li><a href="/sql/select-star/" data-lesson="/sql/select-star/">Why SELECT * is a problem</a></li></ul><h3 class="side__block">J · Interview queries</h3><ul class="side__list"><li><a href="/sql/second-highest-salary/" data-lesson="/sql/second-highest-salary/">Second-highest salary</a></li><li><a href="/sql/nth-highest-salary/" data-lesson="/sql/nth-highest-salary/">Nth-highest salary</a></li><li><a href="/sql/find-duplicates/" data-lesson="/sql/find-duplicates/">Find duplicates</a></li><li><a href="/sql/delete-duplicates/" data-lesson="/sql/delete-duplicates/">Deleting duplicates</a></li><li><a href="/sql/employees-earning-more-than-manager/" data-lesson="/sql/employees-earning-more-than-manager/">Employees earning more than their manager</a></li><li><a href="/sql/department-top-earner/" data-lesson="/sql/department-top-earner/">Department top earner</a></li><li><a href="/sql/running-total-per-group/" data-lesson="/sql/running-total-per-group/">Running total per group</a></li><li><a href="/sql/month-over-month-growth/" data-lesson="/sql/month-over-month-growth/">Month-over-month growth</a></li><li><a href="/sql/gaps-and-islands/" data-lesson="/sql/gaps-and-islands/">Gaps and islands</a></li><li><a href="/sql/consecutive-login-days/" data-lesson="/sql/consecutive-login-days/">Consecutive-day streaks</a></li><li><a href="/sql/pivot-rows-to-columns/" data-lesson="/sql/pivot-rows-to-columns/">Pivoting rows into columns</a></li><li><a href="/sql/median-without-median/" data-lesson="/sql/median-without-median/">Median without a median function</a></li><li><a href="/sql/first-and-last-event/" data-lesson="/sql/first-and-last-event/">First and last event per group</a></li><li><a href="/sql/customers-with-no-orders/" data-lesson="/sql/customers-with-no-orders/">Customers with no orders</a></li><li><a href="/sql/self-join-pairs/" data-lesson="/sql/self-join-pairs/">Pairing rows with a self join</a></li><li><a href="/sql/percentage-of-total/" data-lesson="/sql/percentage-of-total/">Percentage of total</a></li><li><a href="/sql/rank-with-ties/" data-lesson="/sql/rank-with-ties/">Ranking with ties</a></li><li><a href="/sql/date-range-overlap/" data-lesson="/sql/date-range-overlap/">Finding overlapping date ranges</a></li><li><a href="/sql/cumulative-distinct-count/" data-lesson="/sql/cumulative-distinct-count/">Cumulative distinct count</a></li><li><a href="/sql/top-n-per-category/" data-lesson="/sql/top-n-per-category/">Top N per category</a></li><li><a href="/sql/dedupe-by-latest-timestamp/" data-lesson="/sql/dedupe-by-latest-timestamp/">The latest row per key</a></li><li><a href="/sql/funnel-conversion/" data-lesson="/sql/funnel-conversion/">Funnel conversion rates</a></li><li><a href="/sql/hierarchical-manager-chain/" data-lesson="/sql/hierarchical-manager-chain/">Walking a manager chain</a></li><li><a href="/sql/retention-cohort/" data-lesson="/sql/retention-cohort/">Retention cohorts</a></li><li><a href="/sql/sessionising-events-by-gap/" data-lesson="/sql/sessionising-events-by-gap/">Grouping events into sessions</a></li></ul></aside>
+<main class="main" id="main"><nav class="crumb" aria-label="Breadcrumb"><a href="/">Home</a><span class="crumb__sep" aria-hidden="true">›</span><a href="/sql/">Learn SQL, in order</a><span class="crumb__sep" aria-hidden="true">›</span><span aria-current="page">PARTITION BY</span></nav><h1>PARTITION BY</h1>
+<p class="meta"><span class="badge badge--ok">✓ code tested</span><span class="badge badge--ver">SQLite 3</span><span class="meta__date">Last reviewed <time datetime="2026-12-21">21 December 2026</time></span></p>
+<div class="answer"><h2 class="answer__label" id="short-answer">Short answer</h2><p>PARTITION BY divides the rows into groups and restarts the window function in each one. It is GROUP BY&#39;s partitioning without GROUP BY&#39;s collapsing — the rows all survive, each carrying a value computed over its own group.</p></div>
+<div class="prose"><figure class="code"><figcaption class="code__bar"><span class="code__name">SQL</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-sql"><span class="hljs-keyword">SELECT</span>
+    name,
+    department,
+    salary,
+    <span class="hljs-built_in">COUNT</span>(<span class="hljs-operator">*</span>)    <span class="hljs-keyword">OVER</span> (<span class="hljs-keyword">PARTITION</span> <span class="hljs-keyword">BY</span> department) <span class="hljs-keyword">AS</span> people_in_dept,
+    <span class="hljs-built_in">SUM</span>(salary) <span class="hljs-keyword">OVER</span> (<span class="hljs-keyword">PARTITION</span> <span class="hljs-keyword">BY</span> department) <span class="hljs-keyword">AS</span> dept_payroll
+<span class="hljs-keyword">FROM</span> employees
+<span class="hljs-keyword">ORDER</span> <span class="hljs-keyword">BY</span> department, salary <span class="hljs-keyword">DESC</span>;</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>name           | department  | salary | people_in_dept | dept_payroll
+---------------+-------------+--------+----------------+-------------
+Mei Chen       | Engineering | 140000 | 4              | 481000
+Sara Lindqvist | Engineering | 128000 | 4              | 481000
+Arjun Nair     | Engineering | 115000 | 4              | 481000
+Tariq Aziz     | Engineering | 98000  | 4              | 481000
+Dana Reed      | Executive   | 185000 | 1              | 185000
+Paul Mensah    | Sales       | 120000 | 3              | 304000
+Ines Costa     | Sales       | 92000  | 3              | 304000
+Jon Alvarez    | Sales       | 92000  | 3              | 304000
+Nia Mwangi     | Support     | 67000  | 2              | 134000
+Leo Fischer    | Support     | 67000  | 2              | 134000
+(10 rows)</pre></div>
+<aside class="ad ad--mid ad--house" data-ad-placement="mid"><span class="ad__mark">From our tools</span><a class="ad__house" href="https://rental.thetoolcove.com/" rel="noopener"><span class="ad__tile" aria-hidden="true">ROI</span><span class="ad__text"><span class="ad__title">Rental yield calculator</span><span class="ad__blurb">Gross and net yield, and the break-even rent.</span></span><span class="ad__cta" aria-hidden="true">Open</span></a></aside>
+
+<p>Ten rows, each carrying two facts about its own department. The window
+function restarted for each distinct <code>department</code> value.</p>
+<p><code>PARTITION BY</code> restarts a window calculation for each group — and <strong>never</strong>
+reduces the row count.</p>
+<div class="table-wrap"><table><thead>
+<tr>
+<th></th>
+<th><code>GROUP BY country</code></th>
+<th><code>PARTITION BY country</code></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Rows out</td>
+<td>One per country</td>
+<td>One per <strong>original row</strong></td>
+</tr>
+<tr>
+<td>Detail kept</td>
+<td>No</td>
+<td>Yes</td>
+</tr>
+</tbody>
+</table></div><div class="table-wrap"><table><thead>
+<tr>
+<th>Detail</th>
+<th>Behaviour</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Nulls</td>
+<td>Share <strong>one</strong> partition</td>
+</tr>
+<tr>
+<td>No <code>PARTITION BY</code></td>
+<td>The whole result is one partition</td>
+</tr>
+<tr>
+<td>Adding <code>ORDER BY</code></td>
+<td>Makes the frame <strong>cumulative</strong>, not a group total</td>
+</tr>
+</tbody>
+</table></div><h2 id="partitioning-and-grouping-are-the-same-split">Partitioning and grouping are the same split</h2>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">SQL</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-sql"><span class="hljs-keyword">SELECT</span> department, <span class="hljs-built_in">COUNT</span>(<span class="hljs-operator">*</span>) <span class="hljs-keyword">AS</span> people, <span class="hljs-built_in">SUM</span>(salary) <span class="hljs-keyword">AS</span> payroll
+<span class="hljs-keyword">FROM</span> employees
+<span class="hljs-keyword">GROUP</span> <span class="hljs-keyword">BY</span> department
+<span class="hljs-keyword">ORDER</span> <span class="hljs-keyword">BY</span> department;</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>department  | people | payroll
+------------+--------+--------
+Engineering | 4      | 481000
+Executive   | 1      | 185000
+Sales       | 3      | 304000
+Support     | 2      | 134000
+(4 rows)</pre></div>
+<p>The numbers are identical to the previous query's — the same four groups,
+computed the same way. The only difference is that <code>GROUP BY</code> returned four
+rows and the window returned ten.</p>
+<p>That is the whole relationship: <strong>same partitioning, different survivors.</strong></p>
+<h2 id="several-windows-several-partitions">Several windows, several partitions</h2>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">SQL</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-sql"><span class="hljs-keyword">SELECT</span>
+    name,
+    department,
+    salary,
+    ROUND(<span class="hljs-built_in">AVG</span>(salary) <span class="hljs-keyword">OVER</span> (<span class="hljs-keyword">PARTITION</span> <span class="hljs-keyword">BY</span> department)) <span class="hljs-keyword">AS</span> dept_avg,
+    ROUND(<span class="hljs-built_in">AVG</span>(salary) <span class="hljs-keyword">OVER</span> ())                        <span class="hljs-keyword">AS</span> company_avg,
+    ROUND(salary <span class="hljs-operator">-</span> <span class="hljs-built_in">AVG</span>(salary) <span class="hljs-keyword">OVER</span> (<span class="hljs-keyword">PARTITION</span> <span class="hljs-keyword">BY</span> department)) <span class="hljs-keyword">AS</span> vs_dept,
+    ROUND(salary <span class="hljs-operator">-</span> <span class="hljs-built_in">AVG</span>(salary) <span class="hljs-keyword">OVER</span> ())                        <span class="hljs-keyword">AS</span> vs_company
+<span class="hljs-keyword">FROM</span> employees
+<span class="hljs-keyword">ORDER</span> <span class="hljs-keyword">BY</span> department, salary <span class="hljs-keyword">DESC</span>;</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>name           | department  | salary | dept_avg | company_avg | vs_dept  | vs_company
+---------------+-------------+--------+----------+-------------+----------+-----------
+Mei Chen       | Engineering | 140000 | 120250.0 | 110400.0    | 19750.0  | 29600.0
+Sara Lindqvist | Engineering | 128000 | 120250.0 | 110400.0    | 7750.0   | 17600.0
+Arjun Nair     | Engineering | 115000 | 120250.0 | 110400.0    | -5250.0  | 4600.0
+Tariq Aziz     | Engineering | 98000  | 120250.0 | 110400.0    | -22250.0 | -12400.0
+Dana Reed      | Executive   | 185000 | 185000.0 | 110400.0    | 0.0      | 74600.0
+Paul Mensah    | Sales       | 120000 | 101333.0 | 110400.0    | 18667.0  | 9600.0
+Ines Costa     | Sales       | 92000  | 101333.0 | 110400.0    | -9333.0  | -18400.0
+Jon Alvarez    | Sales       | 92000  | 101333.0 | 110400.0    | -9333.0  | -18400.0
+Nia Mwangi     | Support     | 67000  | 67000.0  | 110400.0    | 0.0      | -43400.0
+Leo Fischer    | Support     | 67000  | 67000.0  | 110400.0    | 0.0      | -43400.0
+(10 rows)</pre></div>
+<p>Four windows in one query, two of them partitioned and two not. Each <code>OVER</code>
+clause is independent, so a single row can be compared against its department
+<strong>and</strong> against everyone at once.</p>
+<p><code>GROUP BY</code> cannot do this at all — it has one grouping per query.</p>
+<h2 id="partitioning-on-several-columns">Partitioning on several columns</h2>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">SQL</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-sql"><span class="hljs-keyword">SELECT</span>
+    o.status,
+    p.category,
+    oi.quantity,
+    <span class="hljs-built_in">SUM</span>(oi.quantity) <span class="hljs-keyword">OVER</span> (<span class="hljs-keyword">PARTITION</span> <span class="hljs-keyword">BY</span> o.status)             <span class="hljs-keyword">AS</span> per_status,
+    <span class="hljs-built_in">SUM</span>(oi.quantity) <span class="hljs-keyword">OVER</span> (<span class="hljs-keyword">PARTITION</span> <span class="hljs-keyword">BY</span> p.category)           <span class="hljs-keyword">AS</span> per_category,
+    <span class="hljs-built_in">SUM</span>(oi.quantity) <span class="hljs-keyword">OVER</span> (<span class="hljs-keyword">PARTITION</span> <span class="hljs-keyword">BY</span> o.status, p.category) <span class="hljs-keyword">AS</span> per_combination
+<span class="hljs-keyword">FROM</span> order_items <span class="hljs-keyword">AS</span> oi
+<span class="hljs-keyword">JOIN</span> orders      <span class="hljs-keyword">AS</span> o <span class="hljs-keyword">ON</span> o.id <span class="hljs-operator">=</span> oi.order_id
+<span class="hljs-keyword">JOIN</span> products    <span class="hljs-keyword">AS</span> p <span class="hljs-keyword">ON</span> p.id <span class="hljs-operator">=</span> oi.product_id
+<span class="hljs-keyword">WHERE</span> o.status <span class="hljs-operator">&lt;&gt;</span> <span class="hljs-string">&#x27;shipped&#x27;</span>
+<span class="hljs-keyword">ORDER</span> <span class="hljs-keyword">BY</span> o.status, p.category, oi.quantity;</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>status    | category    | quantity | per_status | per_category | per_combination
+----------+-------------+----------+------------+--------------+----------------
+cancelled | Displays    | 2        | 3          | 3            | 2
+cancelled | Furniture   | 1        | 3          | 1            | 1
+pending   | Displays    | 1        | 2          | 3            | 1
+pending   | Peripherals | 1        | 2          | 1            | 1
+(4 rows)</pre></div>
+<p>Three different partitionings of the same rows, side by side. The third
+creates one partition per <strong>combination</strong> that occurs, exactly as a two-column
+<code>GROUP BY</code> would.</p>
+<h2 id="nulls-form-one-partition">Nulls form one partition</h2>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">SQL</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-sql"><span class="hljs-keyword">SELECT</span>
+    name,
+    <span class="hljs-built_in">COALESCE</span>(country, <span class="hljs-string">&#x27;(none)&#x27;</span>) <span class="hljs-keyword">AS</span> country,
+    <span class="hljs-built_in">COUNT</span>(<span class="hljs-operator">*</span>) <span class="hljs-keyword">OVER</span> (<span class="hljs-keyword">PARTITION</span> <span class="hljs-keyword">BY</span> country) <span class="hljs-keyword">AS</span> customers_in_country
+<span class="hljs-keyword">FROM</span> customers
+<span class="hljs-keyword">ORDER</span> <span class="hljs-keyword">BY</span> (country <span class="hljs-keyword">IS</span> <span class="hljs-keyword">NULL</span>), country, name;</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>name          | country   | customers_in_country
+--------------+-----------+---------------------
+Omar Haddad   | Egypt     | 1
+Ravi Kumar    | India     | 1
+Yuki Tanaka   | Japan     | 1
+Sam Okafor    | Nigeria   | 1
+Ana Silva     | Portugal  | 1
+Lin Wei       | Singapore | 1
+Mia Johansson | Sweden    | 1
+Tom Becker    | (none)    | 1
+(8 rows)</pre></div>
+<p>Tom Becker's null country is its own partition of one. With two null rows
+they would share a partition — <code>PARTITION BY</code> groups nulls together, the same
+as <code>GROUP BY</code> and <code>DISTINCT</code>, and unlike <code>=</code>.</p>
+<h2 id="partition-plus-order">Partition plus order</h2>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">SQL</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-sql"><span class="hljs-keyword">SELECT</span>
+    department,
+    name,
+    salary,
+    <span class="hljs-built_in">ROW_NUMBER</span>() <span class="hljs-keyword">OVER</span> (<span class="hljs-keyword">PARTITION</span> <span class="hljs-keyword">BY</span> department <span class="hljs-keyword">ORDER</span> <span class="hljs-keyword">BY</span> salary <span class="hljs-keyword">DESC</span>, id) <span class="hljs-keyword">AS</span> rank_in_dept,
+    <span class="hljs-built_in">SUM</span>(salary)  <span class="hljs-keyword">OVER</span> (<span class="hljs-keyword">PARTITION</span> <span class="hljs-keyword">BY</span> department <span class="hljs-keyword">ORDER</span> <span class="hljs-keyword">BY</span> salary <span class="hljs-keyword">DESC</span>, id) <span class="hljs-keyword">AS</span> running_in_dept,
+    <span class="hljs-built_in">SUM</span>(salary)  <span class="hljs-keyword">OVER</span> (<span class="hljs-keyword">PARTITION</span> <span class="hljs-keyword">BY</span> department)                          <span class="hljs-keyword">AS</span> dept_total
+<span class="hljs-keyword">FROM</span> employees
+<span class="hljs-keyword">ORDER</span> <span class="hljs-keyword">BY</span> department, rank_in_dept;</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>department  | name           | salary | rank_in_dept | running_in_dept | dept_total
+------------+----------------+--------+--------------+-----------------+-----------
+Engineering | Mei Chen       | 140000 | 1            | 140000          | 481000
+Engineering | Sara Lindqvist | 128000 | 2            | 268000          | 481000
+Engineering | Arjun Nair     | 115000 | 3            | 383000          | 481000
+Engineering | Tariq Aziz     | 98000  | 4            | 481000          | 481000
+Executive   | Dana Reed      | 185000 | 1            | 185000          | 185000
+Sales       | Paul Mensah    | 120000 | 1            | 120000          | 304000
+Sales       | Ines Costa     | 92000  | 2            | 212000          | 304000
+Sales       | Jon Alvarez    | 92000  | 3            | 304000          | 304000
+Support     | Nia Mwangi     | 67000  | 1            | 67000           | 134000
+Support     | Leo Fischer    | 67000  | 2            | 134000          | 134000
+(10 rows)</pre></div>
+<p>Both clauses together. <code>PARTITION BY</code> decides <strong>which</strong> rows are in the
+window; <code>ORDER BY</code> decides their order and, by default, makes the frame
+cumulative.</p>
+<p>Look at Engineering: <code>running_in_dept</code> climbs 140000, 268000, 383000, 481000
+and the last value equals <code>dept_total</code>. The running total restarts at the
+next department — the partition boundary resets everything.</p>
+<h2 id="a-practical-use-share-of-group">A practical use: share of group</h2>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">SQL</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-sql"><span class="hljs-keyword">SELECT</span>
+    p.category,
+    p.name,
+    <span class="hljs-built_in">SUM</span>(oi.quantity) <span class="hljs-keyword">AS</span> units,
+    ROUND(
+        <span class="hljs-number">100.0</span> <span class="hljs-operator">*</span> <span class="hljs-built_in">SUM</span>(oi.quantity)
+        <span class="hljs-operator">/</span> <span class="hljs-built_in">SUM</span>(<span class="hljs-built_in">SUM</span>(oi.quantity)) <span class="hljs-keyword">OVER</span> (<span class="hljs-keyword">PARTITION</span> <span class="hljs-keyword">BY</span> p.category),
+        <span class="hljs-number">1</span>
+    ) <span class="hljs-keyword">AS</span> pct_of_category
+<span class="hljs-keyword">FROM</span> order_items <span class="hljs-keyword">AS</span> oi
+<span class="hljs-keyword">JOIN</span> products    <span class="hljs-keyword">AS</span> p <span class="hljs-keyword">ON</span> p.id <span class="hljs-operator">=</span> oi.product_id
+<span class="hljs-keyword">GROUP</span> <span class="hljs-keyword">BY</span> p.id, p.category, p.name
+<span class="hljs-keyword">ORDER</span> <span class="hljs-keyword">BY</span> p.category, units <span class="hljs-keyword">DESC</span>;</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>category    | name            | units | pct_of_category
+------------+-----------------+-------+----------------
+Displays    | Monitor 27in    | 4     | 57.1
+Displays    | Monitor arm     | 3     | 42.9
+Furniture   | Desk lamp       | 5     | 62.5
+Furniture   | Standing desk   | 3     | 37.5
+Peripherals | Mouse           | 8     | 66.7
+Peripherals | Mechanical keys | 4     | 33.3
+(6 rows)</pre></div>
+<p><code>SUM(SUM(...)) OVER (...)</code> looks wrong and is correct. The inner <code>SUM</code> is the
+aggregate that <code>GROUP BY</code> computes per product; the outer <code>SUM</code> is a window
+over those <strong>already-aggregated</strong> rows, partitioned by category.</p>
+<p>Window functions run after <code>GROUP BY</code>, so a window can take an aggregate as
+its argument. Each category's percentages add to 100.</p>
+<h2 id="why-it-works">Why it works</h2>
+<p><code>PARTITION BY</code> and <code>GROUP BY</code> use the same mechanism — split the rows into
+disjoint sets by the value of some expressions — and differ in what happens
+next.</p>
+<p><code>GROUP BY</code> is part of the row-producing pipeline: it replaces each partition
+with a single row, and everything downstream sees only those rows. That is
+irreversible within the query, which is why an ungrouped column becomes
+unavailable.</p>
+<p><code>PARTITION BY</code> is part of a <strong>function's definition</strong>, not the pipeline. It
+tells one window function which rows to look at, and has no effect on how
+many rows the query returns. Because it belongs to the function rather than
+the query, each window gets its own, and they can disagree freely.</p>
+<p>That also explains why a window can contain an aggregate. By the time window
+functions evaluate, <code>GROUP BY</code> has already produced its rows; the window then
+partitions <strong>those</strong> rows. <code>SUM(SUM(x)) OVER (PARTITION BY c)</code> is not nested
+aggregation — it is an aggregate computed by <code>GROUP BY</code>, then summed again
+across a window of the grouped output.</p>
+<p>The null rule comes from the same place as <code>GROUP BY</code>'s: partitioning asks
+&quot;same bucket?&quot;, not &quot;equal?&quot;, so all the unknowns go together.</p>
+<h2 id="common-mistakes">Common mistakes</h2>
+<div class="table-wrap"><table><thead>
+<tr>
+<th>Mistake</th>
+<th>What happens</th>
+<th>The fix</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Expecting <code>PARTITION BY</code> to reduce rows</td>
+<td>It never does</td>
+<td><code>GROUP BY</code> if you want one row per group</td>
+</tr>
+<tr>
+<td><code>GROUP BY</code> when every row was needed</td>
+<td>The detail is gone</td>
+<td>Partition instead</td>
+</tr>
+<tr>
+<td>Forgetting <code>ORDER BY</code> makes the frame cumulative</td>
+<td>A partitioned <code>SUM</code> with an ordering is a <strong>running</strong> total</td>
+<td>Omit <code>ORDER BY</code> for a group total</td>
+</tr>
+<tr>
+<td>Assuming nulls split into separate partitions</td>
+<td>They share one</td>
+<td>Expected — but worth knowing</td>
+</tr>
+<tr>
+<td>Partitioning by a column already filtered to one value</td>
+<td>Harmless, and a sign the window is not doing what you think</td>
+<td>Re-read the query</td>
+</tr>
+</tbody>
+</table></div><h2 id="practice">Practice</h2>
+<details><summary>For each order line, show its share of its own order's total value.</summary>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">SQL</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-sql"><span class="hljs-keyword">SELECT</span>
+    oi.order_id,
+    p.name                                             <span class="hljs-keyword">AS</span> product,
+    ROUND(oi.quantity <span class="hljs-operator">*</span> oi.unit_price, <span class="hljs-number">2</span>)              <span class="hljs-keyword">AS</span> line_total,
+    ROUND(<span class="hljs-built_in">SUM</span>(oi.quantity <span class="hljs-operator">*</span> oi.unit_price) <span class="hljs-keyword">OVER</span> (<span class="hljs-keyword">PARTITION</span> <span class="hljs-keyword">BY</span> oi.order_id), <span class="hljs-number">2</span>) <span class="hljs-keyword">AS</span> order_total,
+    ROUND(
+        <span class="hljs-number">100.0</span> <span class="hljs-operator">*</span> (oi.quantity <span class="hljs-operator">*</span> oi.unit_price)
+        <span class="hljs-operator">/</span> <span class="hljs-built_in">SUM</span>(oi.quantity <span class="hljs-operator">*</span> oi.unit_price) <span class="hljs-keyword">OVER</span> (<span class="hljs-keyword">PARTITION</span> <span class="hljs-keyword">BY</span> oi.order_id),
+        <span class="hljs-number">1</span>
+    )                                                  <span class="hljs-keyword">AS</span> pct_of_order
+<span class="hljs-keyword">FROM</span> order_items <span class="hljs-keyword">AS</span> oi
+<span class="hljs-keyword">JOIN</span> products    <span class="hljs-keyword">AS</span> p <span class="hljs-keyword">ON</span> p.id <span class="hljs-operator">=</span> oi.product_id
+<span class="hljs-keyword">WHERE</span> oi.order_id <span class="hljs-keyword">IN</span> (<span class="hljs-number">101</span>, <span class="hljs-number">104</span>, <span class="hljs-number">109</span>)
+<span class="hljs-keyword">ORDER</span> <span class="hljs-keyword">BY</span> oi.order_id, pct_of_order <span class="hljs-keyword">DESC</span>;</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>order_id | product         | line_total | order_total | pct_of_order
+---------+-----------------+------------+-------------+-------------
+101      | Standing desk   | 320.0      | 411.0       | 77.9
+101      | Desk lamp       | 91.0       | 411.0       | 22.1
+104      | Mechanical keys | 110.0      | 166.0       | 66.3
+104      | Mouse           | 56.0       | 166.0       | 33.7
+109      | Monitor 27in    | 240.0      | 315.25      | 76.1
+109      | Monitor arm     | 75.25      | 315.25      | 23.9
+(6 rows)</pre></div>
+<p>Every line keeps its own row and gains its order's total. Doing this with
+<code>GROUP BY</code> would need a second query for the totals and a join back —
+which is exactly the correlated-subquery shape window functions replaced.</p>
+</details>
+<div class="callout callout--keypoints">
+<p class="callout__label">Key points</p>
+<ul>
+<li><code>PARTITION BY</code> groups the <strong>calculation</strong> while keeping every row.</li>
+<li>It is the window equivalent of <code>GROUP BY</code>, without the collapse.</li>
+<li>All nulls form a single partition.</li>
+<li>With no <code>PARTITION BY</code>, the whole result set is one partition.</li>
+<li>Adding <code>ORDER BY</code> turns a partition total into a running total.</li>
+</ul>
+</div></div>
+<section class="faq"><h2 id="questions-people-ask">Questions people ask</h2><details class="faq__item"><summary>Is PARTITION BY the same as GROUP BY?</summary><p>They partition the same way. GROUP BY then collapses each partition to one row; PARTITION BY keeps every row and adds a column.</p></details><details class="faq__item"><summary>Can I partition by more than one column?</summary><p>Yes, comma-separated, exactly like GROUP BY. One partition exists per distinct combination.</p></details><details class="faq__item"><summary>How are nulls treated?</summary><p>All nulls form one partition together, the same as GROUP BY and the opposite of how = treats them.</p></details><details class="faq__item"><summary>Can different windows in one query partition differently?</summary><p>Yes. Each OVER clause is independent, which is how one row can carry both a department total and a company total.</p></details></section>
+<aside class="ad ad--end ad--house" data-ad-placement="end"><span class="ad__mark">From our tools</span><a class="ad__house" href="https://higherlower.thetoolcove.com/" rel="noopener"><span class="ad__tile" aria-hidden="true">HI/LO</span><span class="ad__text"><span class="ad__title">Higher or Lower</span><span class="ad__blurb">Two numbers. Pick the bigger one. Lose anyway.</span></span><span class="ad__cta" aria-hidden="true">Open</span></a></aside>
+<div class="trust"><p class="trust__who">Written by <strong>Vasanth M</strong> · checked against SQLite 3</p><p class="trust__date">Last reviewed <time datetime="2026-12-21">21 December 2026</time></p><a class="trust__report" href="mailto:vasanthm996@gmail.com?subject=Correction%3A%20PARTITION%20BY">Report an error on this page</a></div>
+<nav class="pn-row" aria-label="Lesson navigation"><a class="pn pn--prev" href="/sql/rank-vs-dense-rank/"><span>← Previous</span><strong>RANK vs DENSE_RANK</strong></a><a class="pn pn--next" href="/sql/lag-and-lead/"><span>Next lesson →</span><strong>LAG and LEAD</strong></a></nav></main>
+<aside class="rail"><div class="railbox"><h2 class="railbox__title">On this page</h2><nav class="toc"><a class="toc__link" href="#partitioning-and-grouping-are-the-same-split">Partitioning and grouping are the same split</a><a class="toc__link" href="#several-windows-several-partitions">Several windows, several partitions</a><a class="toc__link" href="#partitioning-on-several-columns">Partitioning on several columns</a><a class="toc__link" href="#nulls-form-one-partition">Nulls form one partition</a><a class="toc__link" href="#partition-plus-order">Partition plus order</a><a class="toc__link" href="#a-practical-use-share-of-group">A practical use: share of group</a><a class="toc__link" href="#why-it-works">Why it works</a><a class="toc__link" href="#common-mistakes">Common mistakes</a><a class="toc__link" href="#practice">Practice</a></nav></div><aside class="ad ad--rail ad--house" data-ad-placement="rail"><span class="ad__mark">From our tools</span><a class="ad__house" href="https://walink.thetoolcove.com/" rel="noopener"><span class="ad__tile" aria-hidden="true">CHAT</span><span class="ad__text"><span class="ad__title">WhatsApp link builder</span><span class="ad__blurb">A click-to-chat link with the message ready.</span></span><span class="ad__cta" aria-hidden="true">Open</span></a></aside></aside>
+</div>
+<footer class="site-foot">
+  <nav class="foot-links" aria-label="Site information">
+    <a href="/about/">About</a><a href="/contact/">Contact</a>
+    <a href="/privacy/">Privacy</a><a href="/terms/">Terms</a>
+  </nav>
+  <p class="foot-note">© <span data-year>2026</span> Vasanth M · English only, worldwide · every example run before publishing</p>
+</footer>
+<script src="/assets/js/year.046f87a0.js" defer></script>
+<script src="/assets/js/app.a444d18c.js" defer></script>
+<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"Person","@id":"https://programming-learning-hub.pages.dev/#publisher","name":"Vasanth M","url":"https://programming-learning-hub.pages.dev/","description":"Vasanth M writes and reviews every page on Learn Hub."},{"@type":"WebSite","@id":"https://programming-learning-hub.pages.dev/#website","name":"Learn Hub","url":"https://programming-learning-hub.pages.dev/","description":"Programming, SQL, system design, DevOps and interview practice. Every page explains why it works, runs in your browser, and shows when it was last checked.","publisher":{"@id":"https://programming-learning-hub.pages.dev/#publisher"},"inLanguage":"en"},{"@type":"ImageObject","@id":"https://programming-learning-hub.pages.dev/sql/partition-by/#primaryimage","url":"https://programming-learning-hub.pages.dev/assets/og-image.png","contentUrl":"https://programming-learning-hub.pages.dev/assets/og-image.png","width":1200,"height":630,"caption":"PARTITION BY"},{"@type":"WebPage","@id":"https://programming-learning-hub.pages.dev/sql/partition-by/#webpage","url":"https://programming-learning-hub.pages.dev/sql/partition-by/","name":"PARTITION BY","description":"Splitting a window into independent groups, how it differs from GROUP BY, partitioning on several columns, and what happens to nulls.","isPartOf":{"@id":"https://programming-learning-hub.pages.dev/#website"},"primaryImageOfPage":{"@id":"https://programming-learning-hub.pages.dev/sql/partition-by/#primaryimage"},"image":{"@id":"https://programming-learning-hub.pages.dev/sql/partition-by/#primaryimage"},"inLanguage":"en","dateModified":"2026-12-21","breadcrumb":{"@id":"https://programming-learning-hub.pages.dev/sql/partition-by/#breadcrumb"}},{"@type":"BreadcrumbList","@id":"https://programming-learning-hub.pages.dev/sql/partition-by/#breadcrumb","itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":"https://programming-learning-hub.pages.dev/"},{"@type":"ListItem","position":2,"name":"Learn SQL, in order","item":"https://programming-learning-hub.pages.dev/sql/"},{"@type":"ListItem","position":3,"name":"PARTITION BY","item":"https://programming-learning-hub.pages.dev/sql/partition-by/"}]},{"@type":"FAQPage","@id":"https://programming-learning-hub.pages.dev/sql/partition-by/#faq","mainEntityOfPage":{"@id":"https://programming-learning-hub.pages.dev/sql/partition-by/#webpage"},"inLanguage":"en","mainEntity":[{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/sql/partition-by/#faq-1","name":"Is PARTITION BY the same as GROUP BY?","acceptedAnswer":{"@type":"Answer","text":"They partition the same way. GROUP BY then collapses each partition to one row; PARTITION BY keeps every row and adds a column."}},{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/sql/partition-by/#faq-2","name":"Can I partition by more than one column?","acceptedAnswer":{"@type":"Answer","text":"Yes, comma-separated, exactly like GROUP BY. One partition exists per distinct combination."}},{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/sql/partition-by/#faq-3","name":"How are nulls treated?","acceptedAnswer":{"@type":"Answer","text":"All nulls form one partition together, the same as GROUP BY and the opposite of how = treats them."}},{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/sql/partition-by/#faq-4","name":"Can different windows in one query partition differently?","acceptedAnswer":{"@type":"Answer","text":"Yes. Each OVER clause is independent, which is how one row can carry both a department total and a company total."}}]}]}</script>
+</body>
+</html>

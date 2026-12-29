@@ -1,0 +1,315 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>__str__ vs __repr__ in Python · Learn Hub</title>
+    <meta name="description" content="Which one print uses, which one the debugger shows, why a list of objects ignores __str__, and the one rule for writing a good __repr__." />
+    <link rel="canonical" href="https://programming-learning-hub.pages.dev/python/explained/str-vs-repr/" />
+    <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1" />
+    <meta property="og:type" content="article" />
+    <meta property="og:title" content="__str__ vs __repr__ in Python" />
+    <meta property="og:description" content="Which one print uses, which one the debugger shows, why a list of objects ignores __str__, and the one rule for writing a good __repr__." />
+    <meta property="og:url" content="https://programming-learning-hub.pages.dev/python/explained/str-vs-repr/" />
+    <meta property="og:site_name" content="Learn Hub" />
+    <meta property="og:image" content="https://programming-learning-hub.pages.dev/assets/og-image.png" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:image" content="https://programming-learning-hub.pages.dev/assets/og-image.png" />
+    <link rel="icon" href="/assets/favicon.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="/assets/icon/apple-touch-icon.png" />
+    <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#0f1216" media="(prefers-color-scheme: dark)" />
+    <link rel="stylesheet" href="/assets/css/app.ece6fca0.css" />
+    <script src="/assets/js/theme.7c9479cf.js"></script>
+</head>
+<body class="page--concept">
+<a class="skip" href="#main">Skip to content</a>
+<header class="site-head">
+  <a class="brand" href="/"><svg class="brand__mark" viewBox="0 0 64 64" width="26" height="26" aria-hidden="true" focusable="false"><rect width="64" height="64" rx="12" fill="currentColor"/><path d="M16 20 L26 32 L16 44" fill="none" stroke="var(--paper)" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/><rect x="32" y="38" width="18" height="6" rx="3" fill="var(--paper)"/><rect x="12" y="52" width="40" height="4" rx="2" fill="var(--accent)"/></svg><span class="brand__word">learn<span>hub</span></span></a>
+  <nav class="nav" aria-label="Sections"><a class="nav__link" href="/cpp/">C++</a><a class="nav__link" href="/csharp/">C#</a><a class="nav__link" href="/css/">CSS</a><a class="nav__link" href="/devops/">DevOps</a><a class="nav__link" href="/go/">Go</a><a class="nav__link" href="/html/">HTML</a><a class="nav__link" href="/java/">Java</a><a class="nav__link" href="/javascript/">JavaScript</a><a class="nav__link" href="/k6/">K6</a><a class="nav__link" href="/lld/">LLD</a><a class="nav__link" href="/nextjs/">Next.js</a><a class="nav__link" href="/numpy/">NumPy</a><a class="nav__link is-current" href="/python/" aria-current="page">Python</a><a class="nav__link" href="/react/">React</a><a class="nav__link" href="/rust/">Rust</a><a class="nav__link" href="/sql/">SQL</a><a class="nav__link" href="/typescript/">TypeScript</a></nav>
+  <button class="theme-toggle" type="button" data-theme-toggle aria-label="Switch theme">◐</button>
+</header>
+<div class="shell">
+<aside class="side" aria-label="In this track"><a class="side__track" href="/python/">Learn Python, in order</a><p class="side__count" data-progress-for="python">45 lessons</p><div class="side__bar"><i data-progress-bar="python"></i></div><h3 class="side__block">A · Getting started</h3><ul class="side__list"><li><a href="/python/what-python-is/" data-lesson="/python/what-python-is/">What Python is, and where it runs</a></li><li><a href="/python/install-and-first-program/" data-lesson="/python/install-and-first-program/">Install Python and run your first file</a></li><li><a href="/python/variables/" data-lesson="/python/variables/">Python variables</a></li><li><a href="/python/data-types/" data-lesson="/python/data-types/">Python data types</a></li><li><a href="/python/print-and-input/" data-lesson="/python/print-and-input/">Printing and reading input</a></li><li><a href="/python/operators/" data-lesson="/python/operators/">Python operators</a></li><li><a href="/python/comments-and-style/" data-lesson="/python/comments-and-style/">Comments, naming and Python style</a></li><li><a href="/python/type-conversion/" data-lesson="/python/type-conversion/">Converting between Python types</a></li></ul><h3 class="side__block">B · Control flow</h3><ul class="side__list"><li><a href="/python/if-else/" data-lesson="/python/if-else/">if, elif and else</a></li><li><a href="/python/while-loops/" data-lesson="/python/while-loops/">while loops</a></li><li><a href="/python/for-loops/" data-lesson="/python/for-loops/">for loops</a></li><li><a href="/python/break-and-continue/" data-lesson="/python/break-and-continue/">break and continue</a></li><li><a href="/python/nested-loops/" data-lesson="/python/nested-loops/">Nested loops</a></li><li><a href="/python/match/" data-lesson="/python/match/">match — structural pattern matching</a></li></ul><h3 class="side__block">C · Data structures</h3><ul class="side__list"><li><a href="/python/strings/" data-lesson="/python/strings/">Python strings</a></li><li><a href="/python/lists/" data-lesson="/python/lists/">Python lists</a></li><li><a href="/python/tuples/" data-lesson="/python/tuples/">Python tuples</a></li><li><a href="/python/dictionaries/" data-lesson="/python/dictionaries/">Python dictionaries</a></li><li><a href="/python/sets/" data-lesson="/python/sets/">Python sets</a></li><li><a href="/python/indexing-and-slicing/" data-lesson="/python/indexing-and-slicing/">Indexing and slicing</a></li><li><a href="/python/looping-over-collections/" data-lesson="/python/looping-over-collections/">Looping over collections</a></li><li><a href="/python/copy-vs-reference/" data-lesson="/python/copy-vs-reference/">Copy vs reference</a></li></ul><h3 class="side__block">D · Functions</h3><ul class="side__list"><li><a href="/python/defining-a-function/" data-lesson="/python/defining-a-function/">Defining a function</a></li><li><a href="/python/parameters-and-defaults/" data-lesson="/python/parameters-and-defaults/">Parameters and default values</a></li><li><a href="/python/return-values/" data-lesson="/python/return-values/">Return values</a></li><li><a href="/python/scope/" data-lesson="/python/scope/">Scope — where names live</a></li><li><a href="/python/variable-arguments/" data-lesson="/python/variable-arguments/">*args and **kwargs</a></li><li><a href="/python/lambda/" data-lesson="/python/lambda/">Lambda — small anonymous functions</a></li><li><a href="/python/recursion/" data-lesson="/python/recursion/">Recursion</a></li></ul><h3 class="side__block">E · Errors and files</h3><ul class="side__list"><li><a href="/python/try-except/" data-lesson="/python/try-except/">try and except</a></li><li><a href="/python/raising-errors/" data-lesson="/python/raising-errors/">Raising your own errors</a></li><li><a href="/python/reading-and-writing-files/" data-lesson="/python/reading-and-writing-files/">Reading and writing files</a></li><li><a href="/python/closing-resources/" data-lesson="/python/closing-resources/">Closing resources properly</a></li><li><a href="/python/how-to-debug/" data-lesson="/python/how-to-debug/">How to debug Python</a></li></ul><h3 class="side__block">F · Objects</h3><ul class="side__list"><li><a href="/python/class-and-object/" data-lesson="/python/class-and-object/">Classes and objects</a></li><li><a href="/python/fields-vs-methods/" data-lesson="/python/fields-vs-methods/">Attributes and methods</a></li><li><a href="/python/constructor/" data-lesson="/python/constructor/">__init__ — the constructor</a></li><li><a href="/python/inheritance/" data-lesson="/python/inheritance/">Inheritance</a></li><li><a href="/python/encapsulation/" data-lesson="/python/encapsulation/">Encapsulation and privacy</a></li><li><a href="/python/equality-and-printing/" data-lesson="/python/equality-and-printing/">Equality, hashing and printing objects</a></li></ul><h3 class="side__block">G · Real code</h3><ul class="side__list"><li><a href="/python/modules-and-imports/" data-lesson="/python/modules-and-imports/">Modules and imports</a></li><li><a href="/python/installing-packages/" data-lesson="/python/installing-packages/">Installing packages with pip</a></li><li><a href="/python/virtual-environments/" data-lesson="/python/virtual-environments/">Virtual environments</a></li><li><a href="/python/async-basics/" data-lesson="/python/async-basics/">async and await — the basics</a></li><li><a href="/python/build-a-project/" data-lesson="/python/build-a-project/">Build one small project</a></li></ul></aside>
+<main class="main" id="main"><nav class="crumb" aria-label="Breadcrumb"><a href="/">Home</a><span class="crumb__sep" aria-hidden="true">›</span><a href="/python/">Learn Python, in order</a><span class="crumb__sep" aria-hidden="true">›</span><span>Explained</span><span class="crumb__sep" aria-hidden="true">›</span><span aria-current="page">__str__ vs __repr__ in Python</span></nav><h1>__str__ vs __repr__ in Python</h1>
+<p class="meta"><span class="badge badge--ok">✓ code tested</span><span class="badge badge--ver">Python 3.13</span><span class="meta__date">Last reviewed <time datetime="2026-12-20">20 December 2026</time></span></p>
+<div class="answer"><h2 class="answer__label" id="short-answer">Short answer</h2><p>__repr__ is for you, the programmer — unambiguous and ideally something you could paste back into Python. __str__ is for the person using your program. If you only write one, write __repr__, because everything falls back to it.</p></div>
+<div class="prose"><figure class="code"><figcaption class="code__bar"><span class="code__name">objects.py</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-python"><span class="hljs-keyword">class</span> <span class="hljs-title class_">User</span>:
+    <span class="hljs-keyword">def</span> <span class="hljs-title function_">__init__</span>(<span class="hljs-params">self, name</span>):
+        <span class="hljs-variable language_">self</span>.<span class="hljs-property">name</span> = name
+
+    <span class="hljs-keyword">def</span> <span class="hljs-title function_">__repr__</span>(<span class="hljs-params">self</span>):
+        <span class="hljs-keyword">return</span> <span class="hljs-string">f&quot;User(name=<span class="hljs-subst">{self.name!r}</span>)&quot;</span>
+
+    <span class="hljs-keyword">def</span> <span class="hljs-title function_">__str__</span>(<span class="hljs-params">self</span>):
+        <span class="hljs-keyword">return</span> <span class="hljs-string">f&quot;user <span class="hljs-subst">{self.name}</span>&quot;</span>
+
+u = User(<span class="hljs-string">&quot;ana&quot;</span>)
+
+<span class="hljs-built_in">print</span>(u)
+<span class="hljs-built_in">print</span>(<span class="hljs-built_in">repr</span>(u))
+<span class="hljs-built_in">print</span>([u])
+<span class="hljs-built_in">print</span>(<span class="hljs-string">f&quot;<span class="hljs-subst">{u}</span> / <span class="hljs-subst">{u!r}</span>&quot;</span>)</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>user ana
+User(name=&#39;ana&#39;)
+[User(name=&#39;ana&#39;)]
+user ana / User(name=&#39;ana&#39;)</pre></div>
+<aside class="ad ad--mid ad--house" data-ad-placement="mid"><span class="ad__mark">From our tools</span><a class="ad__house" href="https://rental.thetoolcove.com/" rel="noopener"><span class="ad__tile" aria-hidden="true">ROI</span><span class="ad__text"><span class="ad__title">Rental yield calculator</span><span class="ad__blurb">Gross and net yield, and the break-even rent.</span></span><span class="ad__cta" aria-hidden="true">Open</span></a></aside>
+
+<p><code>print</code> used <code>__str__</code>. The list used <code>__repr__</code> for its element. <code>!r</code> forced
+<code>__repr__</code> inside the f-string.</p>
+<p><strong>The short version</strong></p>
+<div class="table-wrap"><table><thead>
+<tr>
+<th></th>
+<th><code>__repr__</code></th>
+<th><code>__str__</code></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Audience</td>
+<td>You, the programmer</td>
+<td>The person using the program</td>
+</tr>
+<tr>
+<td>Goal</td>
+<td>Unambiguous, ideally pasteable back into Python</td>
+<td>Readable</td>
+</tr>
+<tr>
+<td>Called by</td>
+<td><code>repr()</code>, the REPL, <strong>every container</strong></td>
+<td><code>print()</code>, <code>str()</code>, f-strings</td>
+</tr>
+<tr>
+<td>If only one is defined</td>
+<td><code>str()</code> falls back to it</td>
+<td><code>repr()</code> does <strong>not</strong> fall back to it</td>
+</tr>
+<tr>
+<td>Write it</td>
+<td>Always</td>
+<td>Only when it should differ</td>
+</tr>
+</tbody>
+</table></div><h2 id="who-calls-which">Who calls which</h2>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">Python</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-python"><span class="hljs-keyword">class</span> <span class="hljs-title class_">Thing</span>:
+    <span class="hljs-keyword">def</span> <span class="hljs-title function_">__repr__</span>(<span class="hljs-params">self</span>):
+        <span class="hljs-keyword">return</span> <span class="hljs-string">&quot;&lt;repr&gt;&quot;</span>
+
+    <span class="hljs-keyword">def</span> <span class="hljs-title function_">__str__</span>(<span class="hljs-params">self</span>):
+        <span class="hljs-keyword">return</span> <span class="hljs-string">&quot;&lt;str&gt;&quot;</span>
+
+t = Thing()
+
+<span class="hljs-built_in">print</span>(<span class="hljs-string">&quot;print():   &quot;</span>, end=<span class="hljs-string">&quot;&quot;</span>)
+<span class="hljs-built_in">print</span>(t)
+<span class="hljs-built_in">print</span>(<span class="hljs-string">&quot;str():     &quot;</span>, <span class="hljs-built_in">str</span>(t))
+<span class="hljs-built_in">print</span>(<span class="hljs-string">&quot;repr():    &quot;</span>, <span class="hljs-built_in">repr</span>(t))
+<span class="hljs-built_in">print</span>(<span class="hljs-string">&quot;f-string:  &quot;</span>, <span class="hljs-string">f&quot;<span class="hljs-subst">{t}</span>&quot;</span>)
+<span class="hljs-built_in">print</span>(<span class="hljs-string">&quot;f-string !r:&quot;</span>, <span class="hljs-string">f&quot;<span class="hljs-subst">{t!r}</span>&quot;</span>)
+<span class="hljs-built_in">print</span>(<span class="hljs-string">&quot;in a list: &quot;</span>, [t])
+<span class="hljs-built_in">print</span>(<span class="hljs-string">&quot;in a dict: &quot;</span>, {<span class="hljs-string">&quot;k&quot;</span>: t})
+<span class="hljs-built_in">print</span>(<span class="hljs-string">&quot;in a tuple:&quot;</span>, (t,))
+<span class="hljs-built_in">print</span>(<span class="hljs-string">&quot;format():  &quot;</span>, <span class="hljs-built_in">format</span>(t))
+<span class="hljs-built_in">print</span>(<span class="hljs-string">&quot;%s:        &quot;</span>, <span class="hljs-string">&quot;%s&quot;</span> % t)
+<span class="hljs-built_in">print</span>(<span class="hljs-string">&quot;%r:        &quot;</span>, <span class="hljs-string">&quot;%r&quot;</span> % t)</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>print():   &lt;str&gt;
+str():      &lt;str&gt;
+repr():     &lt;repr&gt;
+f-string:   &lt;str&gt;
+f-string !r: &lt;repr&gt;
+in a list:  [&lt;repr&gt;]
+in a dict:  {&#39;k&#39;: &lt;repr&gt;}
+in a tuple: (&lt;repr&gt;,)
+format():   &lt;str&gt;
+%s:         &lt;str&gt;
+%r:         &lt;repr&gt;</pre></div>
+<p>The pattern: anything aimed at a <strong>person</strong> uses <code>str</code>; anything aimed at a
+<strong>programmer</strong>, and every container, uses <code>repr</code>.</p>
+<h2 id="only-one-write-repr">Only one? Write <code>__repr__</code></h2>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">Python</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-python"><span class="hljs-keyword">class</span> <span class="hljs-title class_">OnlyRepr</span>:
+    <span class="hljs-keyword">def</span> <span class="hljs-title function_">__repr__</span>(<span class="hljs-params">self</span>):
+        <span class="hljs-keyword">return</span> <span class="hljs-string">&quot;OnlyRepr()&quot;</span>
+
+<span class="hljs-keyword">class</span> <span class="hljs-title class_">OnlyStr</span>:
+    <span class="hljs-keyword">def</span> <span class="hljs-title function_">__str__</span>(<span class="hljs-params">self</span>):
+        <span class="hljs-keyword">return</span> <span class="hljs-string">&quot;a friendly string&quot;</span>
+
+<span class="hljs-built_in">print</span>(<span class="hljs-string">&quot;str of OnlyRepr:&quot;</span>, <span class="hljs-built_in">str</span>(OnlyRepr()))
+<span class="hljs-built_in">print</span>(<span class="hljs-string">&quot;repr of OnlyRepr:&quot;</span>, <span class="hljs-built_in">repr</span>(OnlyRepr()))
+
+<span class="hljs-built_in">print</span>(<span class="hljs-string">&quot;str of OnlyStr: &quot;</span>, <span class="hljs-built_in">str</span>(OnlyStr()))
+<span class="hljs-built_in">print</span>(<span class="hljs-string">&quot;repr of OnlyStr:&quot;</span>, <span class="hljs-built_in">repr</span>(OnlyStr()).<span class="hljs-title function_ invoke__">split</span>(<span class="hljs-string">&quot; object&quot;</span>)[<span class="hljs-number">0</span>] + <span class="hljs-string">&quot; object ...&gt;&quot;</span>)
+<span class="hljs-built_in">print</span>(<span class="hljs-string">&quot;in a list:      &quot;</span>, <span class="hljs-built_in">str</span>([OnlyStr()]).<span class="hljs-title function_ invoke__">split</span>(<span class="hljs-string">&quot; object&quot;</span>)[<span class="hljs-number">0</span>] + <span class="hljs-string">&quot; object ...&gt;]&quot;</span>)</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>str of OnlyRepr: OnlyRepr()
+repr of OnlyRepr: OnlyRepr()
+str of OnlyStr:  a friendly string
+repr of OnlyStr: &lt;__main__.OnlyStr object ...&gt;
+in a list:       [&lt;__main__.OnlyStr object ...&gt;]</pre></div>
+<p><code>str()</code> falls back to <code>__repr__</code> when there is no <code>__str__</code>. There is no
+fallback the other way, so a class with only <code>__str__</code> is useless in a
+debugger, a log, or a list — exactly where you need it most.</p>
+<p>(The memory address is stripped above so the output is stable; in a real
+session it is a hex number.)</p>
+<h2 id="why-the-difference-exists-at-all">Why the difference exists at all</h2>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">Python</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-python">value = <span class="hljs-string">&quot;3&quot;</span>
+number = <span class="hljs-number">3</span>
+
+<span class="hljs-built_in">print</span>(value, number)
+<span class="hljs-built_in">print</span>(<span class="hljs-built_in">repr</span>(value), <span class="hljs-built_in">repr</span>(number))
+<span class="hljs-built_in">print</span>([value, number])
+
+<span class="hljs-keyword">from</span> datetime <span class="hljs-keyword">import</span> date
+d = date(<span class="hljs-number">2026</span>, <span class="hljs-number">12</span>, <span class="hljs-number">20</span>)
+<span class="hljs-built_in">print</span>(d)
+<span class="hljs-built_in">print</span>(<span class="hljs-built_in">repr</span>(d))</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>3 3
+&#39;3&#39; 3
+[&#39;3&#39;, 3]
+2026-12-20
+datetime.date(2026, 12, 20)</pre></div>
+<p><code>print(&quot;3&quot;)</code> and <code>print(3)</code> look identical. Their <code>repr</code>s do not. That is the
+whole reason containers use <code>repr</code>: a list has to show you which elements are
+strings.</p>
+<p>The <code>date</code> example shows the ideal. <code>str</code> gives the readable form; <code>repr</code>
+gives something you could paste back into Python and get the same object.</p>
+<h2 id="the-round-trip-goal">The round-trip goal</h2>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">Python</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-python"><span class="hljs-keyword">class</span> <span class="hljs-title class_">Point</span>:
+    <span class="hljs-keyword">def</span> <span class="hljs-title function_">__init__</span>(<span class="hljs-params">self, x, y</span>):
+        <span class="hljs-variable language_">self</span>.<span class="hljs-property">x</span>, <span class="hljs-variable language_">self</span>.<span class="hljs-property">y</span> = x, y
+
+    <span class="hljs-keyword">def</span> <span class="hljs-title function_">__repr__</span>(<span class="hljs-params">self</span>):
+        <span class="hljs-keyword">return</span> <span class="hljs-string">f&quot;Point(<span class="hljs-subst">{self.x}</span>, <span class="hljs-subst">{self.y}</span>)&quot;</span>
+
+    <span class="hljs-keyword">def</span> <span class="hljs-title function_">__eq__</span>(<span class="hljs-params">self, other</span>):
+        <span class="hljs-keyword">return</span> (<span class="hljs-variable language_">self</span>.<span class="hljs-property">x</span>, <span class="hljs-variable language_">self</span>.<span class="hljs-property">y</span>) == (other.<span class="hljs-property">x</span>, other.<span class="hljs-property">y</span>)
+
+p = Point(<span class="hljs-number">3</span>, <span class="hljs-number">4</span>)
+text = <span class="hljs-built_in">repr</span>(p)
+<span class="hljs-built_in">print</span>(text)
+
+rebuilt = <span class="hljs-built_in">eval</span>(text)
+<span class="hljs-built_in">print</span>(<span class="hljs-string">&quot;round-tripped:&quot;</span>, rebuilt, rebuilt == p)</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>Point(3, 4)
+round-tripped: Point(3, 4) True</pre></div>
+<p><code>eval(repr(x)) == x</code> is the target, not a rule. When it is impractical — a
+file handle, a database connection, a huge array — use the angle-bracket form
+to say so plainly:</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">Python</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-python"><span class="hljs-keyword">class</span> <span class="hljs-title class_">Connection</span>:
+    <span class="hljs-keyword">def</span> <span class="hljs-title function_">__init__</span>(<span class="hljs-params">self, host, port</span>):
+        <span class="hljs-variable language_">self</span>.<span class="hljs-property">host</span>, <span class="hljs-variable language_">self</span>.<span class="hljs-property">port</span> = host, port
+
+    <span class="hljs-keyword">def</span> <span class="hljs-title function_">__repr__</span>(<span class="hljs-params">self</span>):
+        <span class="hljs-keyword">return</span> <span class="hljs-string">f&quot;&lt;Connection <span class="hljs-subst">{self.host}</span>:<span class="hljs-subst">{self.port}</span> open&gt;&quot;</span>
+
+<span class="hljs-built_in">print</span>(<span class="hljs-built_in">repr</span>(Connection(<span class="hljs-string">&quot;db.internal&quot;</span>, <span class="hljs-number">5432</span>)))
+<span class="hljs-built_in">print</span>(Connection(<span class="hljs-string">&quot;db.internal&quot;</span>, <span class="hljs-number">5432</span>))</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>&lt;Connection db.internal:5432 open&gt;
+&lt;Connection db.internal:5432 open&gt;</pre></div>
+<p>Angle brackets are a convention meaning &quot;this is a description, not code&quot;.</p>
+<h2 id="use-r-in-messages">Use <code>!r</code> in messages</h2>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">Python</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-python"><span class="hljs-keyword">class</span> <span class="hljs-title class_">Item</span>:
+    <span class="hljs-keyword">def</span> <span class="hljs-title function_">__init__</span>(<span class="hljs-params">self, name</span>):
+        <span class="hljs-variable language_">self</span>.<span class="hljs-property">name</span> = name
+
+    <span class="hljs-keyword">def</span> <span class="hljs-title function_">__repr__</span>(<span class="hljs-params">self</span>):
+        <span class="hljs-keyword">return</span> <span class="hljs-string">f&quot;Item(<span class="hljs-subst">{self.name!r}</span>)&quot;</span>
+
+item = Item(<span class="hljs-string">&quot;  spaced  &quot;</span>)
+
+<span class="hljs-built_in">print</span>(<span class="hljs-string">f&quot;could not save <span class="hljs-subst">{item.name}</span>&quot;</span>)
+<span class="hljs-built_in">print</span>(<span class="hljs-string">f&quot;could not save <span class="hljs-subst">{item.name!r}</span>&quot;</span>)
+
+<span class="hljs-keyword">try</span>:
+    <span class="hljs-keyword">raise</span> ValueError(<span class="hljs-string">f&quot;unexpected <span class="hljs-subst">{item!r}</span>&quot;</span>)
+<span class="hljs-keyword">except</span> ValueError <span class="hljs-keyword">as</span> error:
+    <span class="hljs-built_in">print</span>(error)</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>could not save   spaced  
+could not save &#39;  spaced  &#39;
+unexpected Item(&#39;  spaced  &#39;)</pre></div>
+<p>The first message hides the leading and trailing spaces that caused the bug.
+The second shows them. In a log line or an exception message, <code>!r</code> is almost
+always the right choice.</p>
+<h2 id="dataclasses-write-it-for-you">Dataclasses write it for you</h2>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">Python</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-python"><span class="hljs-keyword">from</span> dataclasses <span class="hljs-keyword">import</span> dataclass
+
+<span class="hljs-meta">@dataclass</span>
+<span class="hljs-keyword">class</span> <span class="hljs-title class_">Book</span>:
+    title: <span class="hljs-built_in">str</span>
+    pages: <span class="hljs-built_in">int</span>
+
+b = Book(<span class="hljs-string">&quot;Dune&quot;</span>, <span class="hljs-number">412</span>)
+<span class="hljs-built_in">print</span>(b)
+<span class="hljs-built_in">print</span>(<span class="hljs-built_in">repr</span>(b))
+<span class="hljs-built_in">print</span>([b])</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>Book(title=&#39;Dune&#39;, pages=412)
+Book(title=&#39;Dune&#39;, pages=412)
+[Book(title=&#39;Dune&#39;, pages=412)]</pre></div>
+<p>A <code>dataclass</code> generates a round-trippable <code>__repr__</code> and no <code>__str__</code>, which
+is exactly the right default. Add <code>__str__</code> only when a human-facing form is
+genuinely different.</p>
+<h2 id="the-rule">The rule</h2>
+<div class="table-wrap"><table><thead>
+<tr>
+<th></th>
+<th><code>__repr__</code></th>
+<th><code>__str__</code></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Audience</td>
+<td>programmers</td>
+<td>end users</td>
+</tr>
+<tr>
+<td>Goal</td>
+<td>unambiguous, ideally evaluable</td>
+<td>readable</td>
+</tr>
+<tr>
+<td>Used by</td>
+<td><code>repr()</code>, containers, the REPL, debuggers, <code>%r</code>, <code>!r</code></td>
+<td><code>print()</code>, <code>str()</code>, f-strings, <code>format()</code></td>
+</tr>
+<tr>
+<td>Fallback</td>
+<td>none needed</td>
+<td>falls back to <code>__repr__</code></td>
+</tr>
+<tr>
+<td>Write it?</td>
+<td>always</td>
+<td>only when it differs</td>
+</tr>
+</tbody>
+</table></div><div class="callout callout--keypoints">
+<p class="callout__label">Key points</p>
+<ul>
+<li>Write <code>__repr__</code> first — a list, dict or log line always uses it, never <code>__str__</code>.</li>
+<li><code>__str__</code> falls back to <code>__repr__</code>, so defining only <code>__repr__</code> gives you both.</li>
+<li>The goal for <code>__repr__</code> is <code>eval(repr(x)) == x</code>, even where that is not literally achievable.</li>
+<li>Use <code>!r</code> in error messages, so <code>'5 '</code> and <code>'5'</code> are distinguishable.</li>
+<li><code>@dataclass</code> writes a good <code>__repr__</code> for you.</li>
+</ul>
+</div></div>
+<section class="faq"><h2 id="questions-people-ask">Questions people ask</h2><details class="faq__item"><summary>Which one should I implement first?</summary><p>__repr__. str() falls back to it, so one method covers both; the reverse is not true.</p></details><details class="faq__item"><summary>Why does printing a list ignore my __str__?</summary><p>Because a container renders its elements with repr, not str. That is deliberate, so a list of strings shows the quotes.</p></details><details class="faq__item"><summary>What makes a good __repr__?</summary><p>Something that looks like the call that would rebuild the object, such as User(name=&#39;ana&#39;, age=30). If that is impractical, use angle brackets to signal it is not evaluable.</p></details><details class="faq__item"><summary>Does f-string formatting choose between them?</summary><p>It uses str by default. Add !r to force repr, which is what you almost always want inside a log or error message.</p></details></section>
+<section class="related"><h2 id="related">Read next</h2><div class="chips"><a class="chip" href="/python/explained/class-vs-instance-variable/">Class vs instance variable in Python</a><a class="chip" href="/python/explained/staticmethod-vs-classmethod/">staticmethod vs classmethod in Python</a></div></section>
+<aside class="ad ad--end ad--house" data-ad-placement="end"><span class="ad__mark">From our tools</span><a class="ad__house" href="https://legal.thetoolcove.com/" rel="noopener"><span class="ad__tile" aria-hidden="true">DOC</span><span class="ad__text"><span class="ad__title">Privacy policy generator</span><span class="ad__blurb">Answer the questions, get the page.</span></span><span class="ad__cta" aria-hidden="true">Open</span></a></aside>
+<div class="trust"><p class="trust__who">Written by <strong>Vasanth M</strong> · checked against Python 3.13</p><p class="trust__date">Last reviewed <time datetime="2026-12-20">20 December 2026</time></p><a class="trust__report" href="mailto:vasanthm996@gmail.com?subject=Correction%3A%20__str__%20vs%20__repr__%20in%20Python">Report an error on this page</a></div></main>
+<aside class="rail"><div class="railbox"><h2 class="railbox__title">On this page</h2><nav class="toc"><a class="toc__link" href="#who-calls-which">Who calls which</a><a class="toc__link" href="#only-one-write-repr">Only one? Write `__repr__`</a><a class="toc__link" href="#why-the-difference-exists-at-all">Why the difference exists at all</a><a class="toc__link" href="#the-round-trip-goal">The round-trip goal</a><a class="toc__link" href="#use-r-in-messages">Use `!r` in messages</a><a class="toc__link" href="#dataclasses-write-it-for-you">Dataclasses write it for you</a><a class="toc__link" href="#the-rule">The rule</a></nav></div><aside class="ad ad--rail ad--house" data-ad-placement="rail"><span class="ad__mark">From our tools</span><a class="ad__house" href="https://qr.thetoolcove.com/" rel="noopener"><span class="ad__tile" aria-hidden="true">QR</span><span class="ad__text"><span class="ad__title">QR and barcode generator</span><span class="ad__blurb">Links, Wi-Fi and contact cards. PNG or SVG out.</span></span><span class="ad__cta" aria-hidden="true">Open</span></a></aside></aside>
+</div>
+<footer class="site-foot">
+  <nav class="foot-links" aria-label="Site information">
+    <a href="/about/">About</a><a href="/contact/">Contact</a>
+    <a href="/privacy/">Privacy</a><a href="/terms/">Terms</a>
+  </nav>
+  <p class="foot-note">© <span data-year>2026</span> Vasanth M · English only, worldwide · every example run before publishing</p>
+</footer>
+<script src="/assets/js/year.046f87a0.js" defer></script>
+<script src="/assets/js/app.a444d18c.js" defer></script>
+<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"Person","@id":"https://programming-learning-hub.pages.dev/#publisher","name":"Vasanth M","url":"https://programming-learning-hub.pages.dev/","description":"Vasanth M writes and reviews every page on Learn Hub."},{"@type":"WebSite","@id":"https://programming-learning-hub.pages.dev/#website","name":"Learn Hub","url":"https://programming-learning-hub.pages.dev/","description":"Programming, SQL, system design, DevOps and interview practice. Every page explains why it works, runs in your browser, and shows when it was last checked.","publisher":{"@id":"https://programming-learning-hub.pages.dev/#publisher"},"inLanguage":"en"},{"@type":"ImageObject","@id":"https://programming-learning-hub.pages.dev/python/explained/str-vs-repr/#primaryimage","url":"https://programming-learning-hub.pages.dev/assets/og-image.png","contentUrl":"https://programming-learning-hub.pages.dev/assets/og-image.png","width":1200,"height":630,"caption":"__str__ vs __repr__ in Python"},{"@type":"WebPage","@id":"https://programming-learning-hub.pages.dev/python/explained/str-vs-repr/#webpage","url":"https://programming-learning-hub.pages.dev/python/explained/str-vs-repr/","name":"__str__ vs __repr__ in Python","description":"Which one print uses, which one the debugger shows, why a list of objects ignores __str__, and the one rule for writing a good __repr__.","isPartOf":{"@id":"https://programming-learning-hub.pages.dev/#website"},"primaryImageOfPage":{"@id":"https://programming-learning-hub.pages.dev/python/explained/str-vs-repr/#primaryimage"},"image":{"@id":"https://programming-learning-hub.pages.dev/python/explained/str-vs-repr/#primaryimage"},"inLanguage":"en","dateModified":"2026-12-20","breadcrumb":{"@id":"https://programming-learning-hub.pages.dev/python/explained/str-vs-repr/#breadcrumb"}},{"@type":"BreadcrumbList","@id":"https://programming-learning-hub.pages.dev/python/explained/str-vs-repr/#breadcrumb","itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":"https://programming-learning-hub.pages.dev/"},{"@type":"ListItem","position":2,"name":"Learn Python, in order","item":"https://programming-learning-hub.pages.dev/python/"},{"@type":"ListItem","position":3,"name":"Explained","item":"https://programming-learning-hub.pages.dev/python/explained/"},{"@type":"ListItem","position":4,"name":"__str__ vs __repr__ in Python","item":"https://programming-learning-hub.pages.dev/python/explained/str-vs-repr/"}]},{"@type":"FAQPage","@id":"https://programming-learning-hub.pages.dev/python/explained/str-vs-repr/#faq","mainEntityOfPage":{"@id":"https://programming-learning-hub.pages.dev/python/explained/str-vs-repr/#webpage"},"inLanguage":"en","mainEntity":[{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/python/explained/str-vs-repr/#faq-1","name":"Which one should I implement first?","acceptedAnswer":{"@type":"Answer","text":"__repr__. str() falls back to it, so one method covers both; the reverse is not true."}},{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/python/explained/str-vs-repr/#faq-2","name":"Why does printing a list ignore my __str__?","acceptedAnswer":{"@type":"Answer","text":"Because a container renders its elements with repr, not str. That is deliberate, so a list of strings shows the quotes."}},{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/python/explained/str-vs-repr/#faq-3","name":"What makes a good __repr__?","acceptedAnswer":{"@type":"Answer","text":"Something that looks like the call that would rebuild the object, such as User(name='ana', age=30). If that is impractical, use angle brackets to signal it is not evaluable."}},{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/python/explained/str-vs-repr/#faq-4","name":"Does f-string formatting choose between them?","acceptedAnswer":{"@type":"Answer","text":"It uses str by default. Add !r to force repr, which is what you almost always want inside a log or error message."}}]}]}</script>
+</body>
+</html>

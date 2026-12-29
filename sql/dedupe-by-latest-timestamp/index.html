@@ -1,0 +1,536 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>The latest row per key · Learn Hub</title>
+    <meta name="description" content="Reading current state out of an append-only event stream, why MAX on a timestamp does not give you the row, and what to do when two events share a second." />
+    <link rel="canonical" href="https://programming-learning-hub.pages.dev/sql/dedupe-by-latest-timestamp/" />
+    <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1" />
+    <meta property="og:type" content="article" />
+    <meta property="og:title" content="The latest row per key" />
+    <meta property="og:description" content="Reading current state out of an append-only event stream, why MAX on a timestamp does not give you the row, and what to do when two events share a second." />
+    <meta property="og:url" content="https://programming-learning-hub.pages.dev/sql/dedupe-by-latest-timestamp/" />
+    <meta property="og:site_name" content="Learn Hub" />
+    <meta property="og:image" content="https://programming-learning-hub.pages.dev/assets/og-image.png" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:image" content="https://programming-learning-hub.pages.dev/assets/og-image.png" />
+    <link rel="icon" href="/assets/favicon.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="/assets/icon/apple-touch-icon.png" />
+    <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#0f1216" media="(prefers-color-scheme: dark)" />
+    <link rel="stylesheet" href="/assets/css/app.ece6fca0.css" />
+    <script src="/assets/js/theme.7c9479cf.js"></script>
+</head>
+<body class="page--lesson">
+<a class="skip" href="#main">Skip to content</a>
+<header class="site-head">
+  <a class="brand" href="/"><svg class="brand__mark" viewBox="0 0 64 64" width="26" height="26" aria-hidden="true" focusable="false"><rect width="64" height="64" rx="12" fill="currentColor"/><path d="M16 20 L26 32 L16 44" fill="none" stroke="var(--paper)" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/><rect x="32" y="38" width="18" height="6" rx="3" fill="var(--paper)"/><rect x="12" y="52" width="40" height="4" rx="2" fill="var(--accent)"/></svg><span class="brand__word">learn<span>hub</span></span></a>
+  <nav class="nav" aria-label="Sections"><a class="nav__link" href="/cpp/">C++</a><a class="nav__link" href="/csharp/">C#</a><a class="nav__link" href="/css/">CSS</a><a class="nav__link" href="/devops/">DevOps</a><a class="nav__link" href="/go/">Go</a><a class="nav__link" href="/html/">HTML</a><a class="nav__link" href="/java/">Java</a><a class="nav__link" href="/javascript/">JavaScript</a><a class="nav__link" href="/k6/">K6</a><a class="nav__link" href="/lld/">LLD</a><a class="nav__link" href="/nextjs/">Next.js</a><a class="nav__link" href="/numpy/">NumPy</a><a class="nav__link" href="/python/">Python</a><a class="nav__link" href="/react/">React</a><a class="nav__link" href="/rust/">Rust</a><a class="nav__link is-current" href="/sql/" aria-current="page">SQL</a><a class="nav__link" href="/typescript/">TypeScript</a></nav>
+  <button class="theme-toggle" type="button" data-theme-toggle aria-label="Switch theme">◐</button>
+</header>
+<div class="shell">
+<aside class="side" aria-label="In this track"><a class="side__track" href="/sql/">Learn SQL, in order</a><p class="side__count" data-progress-for="sql">82 lessons</p><div class="side__bar"><i data-progress-bar="sql"></i></div><h3 class="side__block">A · Getting started</h3><ul class="side__list"><li><a href="/sql/what-a-table-is/" data-lesson="/sql/what-a-table-is/">What a table really is</a></li><li><a href="/sql/select/" data-lesson="/sql/select/">SELECT — choosing columns</a></li><li><a href="/sql/where/" data-lesson="/sql/where/">WHERE — choosing rows</a></li><li><a href="/sql/order-by/" data-lesson="/sql/order-by/">ORDER BY — putting rows in order</a></li><li><a href="/sql/limit/" data-lesson="/sql/limit/">LIMIT and OFFSET — taking a few rows</a></li><li><a href="/sql/distinct/" data-lesson="/sql/distinct/">DISTINCT — removing duplicate rows</a></li><li><a href="/sql/aliases/" data-lesson="/sql/aliases/">Aliases — naming columns and tables</a></li></ul><h3 class="side__block">B · Filtering</h3><ul class="side__list"><li><a href="/sql/comparison-operators/" data-lesson="/sql/comparison-operators/">Comparison operators</a></li><li><a href="/sql/in-operator/" data-lesson="/sql/in-operator/">IN and NOT IN</a></li><li><a href="/sql/between/" data-lesson="/sql/between/">BETWEEN — matching a range</a></li><li><a href="/sql/like-and-wildcards/" data-lesson="/sql/like-and-wildcards/">LIKE and wildcards</a></li><li><a href="/sql/null-and-is-null/" data-lesson="/sql/null-and-is-null/">NULL and IS NULL</a></li><li><a href="/sql/case-when/" data-lesson="/sql/case-when/">CASE WHEN — conditions inside a query</a></li></ul><h3 class="side__block">C · Aggregation</h3><ul class="side__list"><li><a href="/sql/aggregate-functions/" data-lesson="/sql/aggregate-functions/">COUNT, SUM, AVG, MIN and MAX</a></li><li><a href="/sql/group-by/" data-lesson="/sql/group-by/">GROUP BY — one row per group</a></li><li><a href="/sql/having/" data-lesson="/sql/having/">HAVING — filtering groups</a></li><li><a href="/sql/where-vs-having/" data-lesson="/sql/where-vs-having/">WHERE vs HAVING</a></li><li><a href="/sql/conditional-counts/" data-lesson="/sql/conditional-counts/">Counting with a condition</a></li></ul><h3 class="side__block">D · Joins</h3><ul class="side__list"><li><a href="/sql/what-a-join-is/" data-lesson="/sql/what-a-join-is/">What a join really is</a></li><li><a href="/sql/inner-join/" data-lesson="/sql/inner-join/">INNER JOIN</a></li><li><a href="/sql/left-join/" data-lesson="/sql/left-join/">LEFT JOIN</a></li><li><a href="/sql/right-and-full-outer-join/" data-lesson="/sql/right-and-full-outer-join/">RIGHT JOIN and FULL OUTER JOIN</a></li><li><a href="/sql/cross-join/" data-lesson="/sql/cross-join/">CROSS JOIN</a></li><li><a href="/sql/self-join/" data-lesson="/sql/self-join/">Self join — joining a table to itself</a></li><li><a href="/sql/joining-three-tables/" data-lesson="/sql/joining-three-tables/">Joining three or more tables</a></li><li><a href="/sql/join-vs-subquery/" data-lesson="/sql/join-vs-subquery/">Join vs subquery</a></li></ul><h3 class="side__block">E · Subqueries and CTEs</h3><ul class="side__list"><li><a href="/sql/scalar-subquery/" data-lesson="/sql/scalar-subquery/">Scalar subqueries</a></li><li><a href="/sql/subquery-in-where/" data-lesson="/sql/subquery-in-where/">Subqueries in WHERE</a></li><li><a href="/sql/correlated-subquery/" data-lesson="/sql/correlated-subquery/">Correlated subqueries</a></li><li><a href="/sql/exists-vs-in/" data-lesson="/sql/exists-vs-in/">EXISTS vs IN</a></li><li><a href="/sql/common-table-expressions/" data-lesson="/sql/common-table-expressions/">Common table expressions (WITH)</a></li><li><a href="/sql/recursive-cte/" data-lesson="/sql/recursive-cte/">Recursive CTEs</a></li></ul><h3 class="side__block">F · Window functions</h3><ul class="side__list"><li><a href="/sql/what-a-window-is/" data-lesson="/sql/what-a-window-is/">What a window function is</a></li><li><a href="/sql/row-number/" data-lesson="/sql/row-number/">ROW_NUMBER</a></li><li><a href="/sql/rank-vs-dense-rank/" data-lesson="/sql/rank-vs-dense-rank/">RANK vs DENSE_RANK</a></li><li><a href="/sql/partition-by/" data-lesson="/sql/partition-by/">PARTITION BY</a></li><li><a href="/sql/lag-and-lead/" data-lesson="/sql/lag-and-lead/">LAG and LEAD</a></li><li><a href="/sql/running-total/" data-lesson="/sql/running-total/">Running totals and the frame clause</a></li><li><a href="/sql/window-vs-group-by/" data-lesson="/sql/window-vs-group-by/">Window functions vs GROUP BY</a></li></ul><h3 class="side__block">G · Changing data</h3><ul class="side__list"><li><a href="/sql/insert/" data-lesson="/sql/insert/">INSERT — adding rows</a></li><li><a href="/sql/update/" data-lesson="/sql/update/">UPDATE — changing rows</a></li><li><a href="/sql/delete/" data-lesson="/sql/delete/">DELETE — removing rows</a></li><li><a href="/sql/upsert/" data-lesson="/sql/upsert/">UPSERT — insert or update</a></li><li><a href="/sql/transactions/" data-lesson="/sql/transactions/">Transactions — BEGIN, COMMIT, ROLLBACK</a></li><li><a href="/sql/acid/" data-lesson="/sql/acid/">ACID — what the guarantees actually mean</a></li></ul><h3 class="side__block">H · Schema and keys</h3><ul class="side__list"><li><a href="/sql/create-table/" data-lesson="/sql/create-table/">CREATE TABLE</a></li><li><a href="/sql/data-types/" data-lesson="/sql/data-types/">Data types — picking the right column</a></li><li><a href="/sql/primary-key/" data-lesson="/sql/primary-key/">Primary keys</a></li><li><a href="/sql/foreign-key/" data-lesson="/sql/foreign-key/">Foreign keys</a></li><li><a href="/sql/unique-and-not-null/" data-lesson="/sql/unique-and-not-null/">UNIQUE and NOT NULL</a></li><li><a href="/sql/indexes/" data-lesson="/sql/indexes/">Indexes</a></li><li><a href="/sql/normalisation/" data-lesson="/sql/normalisation/">Normalisation</a></li><li><a href="/sql/denormalisation/" data-lesson="/sql/denormalisation/">Denormalisation</a></li></ul><h3 class="side__block">I · Performance</h3><ul class="side__list"><li><a href="/sql/reading-explain/" data-lesson="/sql/reading-explain/">Reading EXPLAIN</a></li><li><a href="/sql/when-an-index-is-ignored/" data-lesson="/sql/when-an-index-is-ignored/">When an index is ignored</a></li><li><a href="/sql/n-plus-one/" data-lesson="/sql/n-plus-one/">The N+1 query problem</a></li><li><a href="/sql/select-star/" data-lesson="/sql/select-star/">Why SELECT * is a problem</a></li></ul><h3 class="side__block">J · Interview queries</h3><ul class="side__list"><li><a href="/sql/second-highest-salary/" data-lesson="/sql/second-highest-salary/">Second-highest salary</a></li><li><a href="/sql/nth-highest-salary/" data-lesson="/sql/nth-highest-salary/">Nth-highest salary</a></li><li><a href="/sql/find-duplicates/" data-lesson="/sql/find-duplicates/">Find duplicates</a></li><li><a href="/sql/delete-duplicates/" data-lesson="/sql/delete-duplicates/">Deleting duplicates</a></li><li><a href="/sql/employees-earning-more-than-manager/" data-lesson="/sql/employees-earning-more-than-manager/">Employees earning more than their manager</a></li><li><a href="/sql/department-top-earner/" data-lesson="/sql/department-top-earner/">Department top earner</a></li><li><a href="/sql/running-total-per-group/" data-lesson="/sql/running-total-per-group/">Running total per group</a></li><li><a href="/sql/month-over-month-growth/" data-lesson="/sql/month-over-month-growth/">Month-over-month growth</a></li><li><a href="/sql/gaps-and-islands/" data-lesson="/sql/gaps-and-islands/">Gaps and islands</a></li><li><a href="/sql/consecutive-login-days/" data-lesson="/sql/consecutive-login-days/">Consecutive-day streaks</a></li><li><a href="/sql/pivot-rows-to-columns/" data-lesson="/sql/pivot-rows-to-columns/">Pivoting rows into columns</a></li><li><a href="/sql/median-without-median/" data-lesson="/sql/median-without-median/">Median without a median function</a></li><li><a href="/sql/first-and-last-event/" data-lesson="/sql/first-and-last-event/">First and last event per group</a></li><li><a href="/sql/customers-with-no-orders/" data-lesson="/sql/customers-with-no-orders/">Customers with no orders</a></li><li><a href="/sql/self-join-pairs/" data-lesson="/sql/self-join-pairs/">Pairing rows with a self join</a></li><li><a href="/sql/percentage-of-total/" data-lesson="/sql/percentage-of-total/">Percentage of total</a></li><li><a href="/sql/rank-with-ties/" data-lesson="/sql/rank-with-ties/">Ranking with ties</a></li><li><a href="/sql/date-range-overlap/" data-lesson="/sql/date-range-overlap/">Finding overlapping date ranges</a></li><li><a href="/sql/cumulative-distinct-count/" data-lesson="/sql/cumulative-distinct-count/">Cumulative distinct count</a></li><li><a href="/sql/top-n-per-category/" data-lesson="/sql/top-n-per-category/">Top N per category</a></li><li class="is-current"><a href="/sql/dedupe-by-latest-timestamp/" data-lesson="/sql/dedupe-by-latest-timestamp/">The latest row per key</a></li><li><a href="/sql/funnel-conversion/" data-lesson="/sql/funnel-conversion/">Funnel conversion rates</a></li><li><a href="/sql/hierarchical-manager-chain/" data-lesson="/sql/hierarchical-manager-chain/">Walking a manager chain</a></li><li><a href="/sql/retention-cohort/" data-lesson="/sql/retention-cohort/">Retention cohorts</a></li><li><a href="/sql/sessionising-events-by-gap/" data-lesson="/sql/sessionising-events-by-gap/">Grouping events into sessions</a></li></ul></aside>
+<main class="main" id="main"><nav class="crumb" aria-label="Breadcrumb"><a href="/">Home</a><span class="crumb__sep" aria-hidden="true">›</span><a href="/sql/">Learn SQL, in order</a><span class="crumb__sep" aria-hidden="true">›</span><span aria-current="page">The latest row per key</span></nav><h1>The latest row per key</h1>
+<p class="meta"><span class="badge badge--ok">✓ code tested</span><span class="badge badge--ver">SQLite 3</span><span class="meta__date">Last reviewed <time datetime="2026-12-25">25 December 2026</time></span></p>
+<div class="answer"><h2 class="answer__label" id="short-answer">Short answer</h2><p>Number the rows per key with ROW_NUMBER() OVER (PARTITION BY key ORDER BY recorded_at DESC) and keep the first, or join the table to a subquery that selects MAX(recorded_at) per key. The window form is safer because it can force exactly one row per key when two events share a timestamp.</p></div>
+<div class="prose"><p><strong>Difficulty: Medium</strong> · Needs: <code>PARTITION BY</code>, or a join to an aggregate</p>
+<p>The orders service never updates a row. Every status change appends an event,
+and the current status of an order is whichever event came last.</p>
+<h2 id="the-problem">The problem</h2>
+<div class="table-wrap"><table><thead>
+<tr>
+<th>Rule</th>
+<th>Why it is there</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>One row per order</td>
+<td>The screen shows a status, not a history</td>
+</tr>
+<tr>
+<td>The latest event wins</td>
+<td>The stream is append-only, so recency is the truth</td>
+</tr>
+<tr>
+<td>Exactly one row, always</td>
+<td>Two rows for one order breaks the join downstream</td>
+</tr>
+<tr>
+<td>Return the whole event</td>
+<td>The screen needs the status and who set it</td>
+</tr>
+</tbody>
+</table></div><p>Rule 3 is the one the obvious query cannot promise. Two events can carry the
+same timestamp, and in this data two of them do.</p>
+<h2 id="the-data">The data</h2>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">SQL</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-sql"><span class="hljs-keyword">CREATE TABLE</span> order_event (
+    event_id    <span class="hljs-type">INTEGER</span> <span class="hljs-keyword">PRIMARY KEY</span>,
+    order_id    <span class="hljs-type">INTEGER</span> <span class="hljs-keyword">NOT NULL</span>,
+    status      TEXT    <span class="hljs-keyword">NOT NULL</span>,
+    set_by      TEXT    <span class="hljs-keyword">NOT NULL</span>,
+    recorded_at TEXT    <span class="hljs-keyword">NOT NULL</span>
+) STRICT;
+
+<span class="hljs-keyword">INSERT INTO</span> order_event (event_id, order_id, status, set_by, recorded_at) <span class="hljs-keyword">VALUES</span>
+    (<span class="hljs-number">1</span>,  <span class="hljs-number">501</span>, <span class="hljs-string">&#x27;placed&#x27;</span>,    <span class="hljs-string">&#x27;checkout&#x27;</span>,  <span class="hljs-string">&#x27;2026-03-01T09:14:02Z&#x27;</span>),
+    (<span class="hljs-number">2</span>,  <span class="hljs-number">501</span>, <span class="hljs-string">&#x27;paid&#x27;</span>,      <span class="hljs-string">&#x27;payments&#x27;</span>,  <span class="hljs-string">&#x27;2026-03-01T09:14:40Z&#x27;</span>),
+    (<span class="hljs-number">3</span>,  <span class="hljs-number">501</span>, <span class="hljs-string">&#x27;shipped&#x27;</span>,   <span class="hljs-string">&#x27;warehouse&#x27;</span>, <span class="hljs-string">&#x27;2026-03-02T11:02:17Z&#x27;</span>),
+    (<span class="hljs-number">4</span>,  <span class="hljs-number">502</span>, <span class="hljs-string">&#x27;placed&#x27;</span>,    <span class="hljs-string">&#x27;checkout&#x27;</span>,  <span class="hljs-string">&#x27;2026-03-01T10:31:55Z&#x27;</span>),
+    (<span class="hljs-number">5</span>,  <span class="hljs-number">502</span>, <span class="hljs-string">&#x27;cancelled&#x27;</span>, <span class="hljs-string">&#x27;customer&#x27;</span>,  <span class="hljs-string">&#x27;2026-03-01T10:48:09Z&#x27;</span>),
+    <span class="hljs-comment">-- 503: two systems wrote in the same second</span>
+    (<span class="hljs-number">6</span>,  <span class="hljs-number">503</span>, <span class="hljs-string">&#x27;placed&#x27;</span>,    <span class="hljs-string">&#x27;checkout&#x27;</span>,  <span class="hljs-string">&#x27;2026-03-03T08:00:00Z&#x27;</span>),
+    (<span class="hljs-number">7</span>,  <span class="hljs-number">503</span>, <span class="hljs-string">&#x27;paid&#x27;</span>,      <span class="hljs-string">&#x27;payments&#x27;</span>,  <span class="hljs-string">&#x27;2026-03-03T08:20:31Z&#x27;</span>),
+    (<span class="hljs-number">8</span>,  <span class="hljs-number">503</span>, <span class="hljs-string">&#x27;shipped&#x27;</span>,   <span class="hljs-string">&#x27;warehouse&#x27;</span>, <span class="hljs-string">&#x27;2026-03-04T16:45:00Z&#x27;</span>),
+    (<span class="hljs-number">9</span>,  <span class="hljs-number">503</span>, <span class="hljs-string">&#x27;delivered&#x27;</span>, <span class="hljs-string">&#x27;courier&#x27;</span>,   <span class="hljs-string">&#x27;2026-03-04T16:45:00Z&#x27;</span>),
+    <span class="hljs-comment">-- 504: one event only</span>
+    (<span class="hljs-number">10</span>, <span class="hljs-number">504</span>, <span class="hljs-string">&#x27;placed&#x27;</span>,    <span class="hljs-string">&#x27;checkout&#x27;</span>,  <span class="hljs-string">&#x27;2026-03-05T07:22:13Z&#x27;</span>);</code></pre></figure>
+<aside class="ad ad--mid ad--house" data-ad-placement="mid"><span class="ad__mark">From our tools</span><a class="ad__house" href="https://time.thetoolcove.com/" rel="noopener"><span class="ad__tile" aria-hidden="true">TIME</span><span class="ad__text"><span class="ad__title">Time, date and age tools</span><span class="ad__blurb">Differences, timezones and working days.</span></span><span class="ad__cta" aria-hidden="true">Open</span></a></aside>
+
+<figure class="code"><figcaption class="code__bar"><span class="code__name">SQL</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-sql"><span class="hljs-keyword">SELECT</span> event_id, order_id, status, set_by, recorded_at
+<span class="hljs-keyword">FROM</span> order_event
+<span class="hljs-keyword">ORDER</span> <span class="hljs-keyword">BY</span> order_id, recorded_at, event_id;</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>event_id | order_id | status    | set_by    | recorded_at
+---------+----------+-----------+-----------+---------------------
+1        | 501      | placed    | checkout  | 2026-03-01T09:14:02Z
+2        | 501      | paid      | payments  | 2026-03-01T09:14:40Z
+3        | 501      | shipped   | warehouse | 2026-03-02T11:02:17Z
+4        | 502      | placed    | checkout  | 2026-03-01T10:31:55Z
+5        | 502      | cancelled | customer  | 2026-03-01T10:48:09Z
+6        | 503      | placed    | checkout  | 2026-03-03T08:00:00Z
+7        | 503      | paid      | payments  | 2026-03-03T08:20:31Z
+8        | 503      | shipped   | warehouse | 2026-03-04T16:45:00Z
+9        | 503      | delivered | courier   | 2026-03-04T16:45:00Z
+10       | 504      | placed    | checkout  | 2026-03-05T07:22:13Z
+(10 rows)</pre></div>
+<p>Ten events, four orders. Order 503 has two events at the same instant: the
+warehouse marked it shipped and the courier marked it delivered, both at
+16:45:00.</p>
+<div class="callout callout--syntax">
+<p class="callout__label">Syntax</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">SQL</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-sql"><span class="hljs-keyword">SELECT</span> order_id, status, set_by, recorded_at <span class="hljs-keyword">FROM</span> (
+    <span class="hljs-keyword">SELECT</span> <span class="hljs-operator">*</span>, <span class="hljs-built_in">ROW_NUMBER</span>() <span class="hljs-keyword">OVER</span> (
+        <span class="hljs-keyword">PARTITION</span> <span class="hljs-keyword">BY</span> order_id <span class="hljs-keyword">ORDER</span> <span class="hljs-keyword">BY</span> recorded_at <span class="hljs-keyword">DESC</span>, event_id <span class="hljs-keyword">DESC</span>
+    ) <span class="hljs-keyword">AS</span> recency
+    <span class="hljs-keyword">FROM</span> order_event
+) <span class="hljs-keyword">WHERE</span> recency <span class="hljs-operator">=</span> <span class="hljs-number">1</span>;</code></pre></figure>
+<p>&quot;Number each order's events newest first, then keep number one.&quot;</p>
+</div>
+<div class="table-wrap"><table><thead>
+<tr>
+<th>Approach</th>
+<th>One row per key</th>
+<th>Needs a tie-break</th>
+<th>Jump to</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>GROUP BY</code> with <code>MAX</code></td>
+<td>Yes, and the wrong row</td>
+<td>—</td>
+<td><a href="#the-answer-that-looks-right">below</a></td>
+</tr>
+<tr>
+<td>Join to <code>MAX(recorded_at)</code></td>
+<td>No, not on a tie</td>
+<td>Unavoidable</td>
+<td><a href="#solution-1-join-to-the-maximum">Solution 1</a></td>
+</tr>
+<tr>
+<td><code>ROW_NUMBER() = 1</code></td>
+<td>Yes</td>
+<td>Yes, and it is written down</td>
+<td><a href="#solution-2-row-number">Solution 2</a></td>
+</tr>
+</tbody>
+</table></div><h2 id="the-answer-that-looks-right">The answer that looks right</h2>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">SQL</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-sql"><span class="hljs-keyword">SELECT</span> order_id, status, set_by, <span class="hljs-built_in">MAX</span>(recorded_at) <span class="hljs-keyword">AS</span> latest
+<span class="hljs-keyword">FROM</span> order_event
+<span class="hljs-keyword">GROUP</span> <span class="hljs-keyword">BY</span> order_id
+<span class="hljs-keyword">ORDER</span> <span class="hljs-keyword">BY</span> order_id;</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>order_id | status    | set_by    | latest
+---------+-----------+-----------+---------------------
+501      | shipped   | warehouse | 2026-03-02T11:02:17Z
+502      | cancelled | customer  | 2026-03-01T10:48:09Z
+503      | shipped   | warehouse | 2026-03-04T16:45:00Z
+504      | placed    | checkout  | 2026-03-05T07:22:13Z
+(4 rows)</pre></div>
+<p>Four rows, one per order, and the statuses look right. Order 503 is already
+arguable — <code>shipped</code> and <code>delivered</code> share its latest timestamp, so the engine
+returned one of the two. The rest are right by accident. SQLite has a narrow rule: with <strong>exactly one</strong> <code>MIN</code> or <code>MAX</code> in the
+select list, bare columns are read from that extreme row. The rule is
+documented SQLite behaviour rather than standard SQL, and the word &quot;one&quot; is
+load-bearing.</p>
+<p>Support asks for one more column — a link to the start of each history, which
+is the first event id:</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">SQL</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-sql"><span class="hljs-keyword">SELECT</span> order_id, status,
+       <span class="hljs-built_in">MAX</span>(recorded_at) <span class="hljs-keyword">AS</span> latest,
+       <span class="hljs-built_in">MIN</span>(event_id)    <span class="hljs-keyword">AS</span> first_event
+<span class="hljs-keyword">FROM</span> order_event
+<span class="hljs-keyword">GROUP</span> <span class="hljs-keyword">BY</span> order_id
+<span class="hljs-keyword">ORDER</span> <span class="hljs-keyword">BY</span> order_id;</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>order_id | status | latest               | first_event
+---------+--------+----------------------+------------
+501      | placed | 2026-03-02T11:02:17Z | 1
+502      | placed | 2026-03-01T10:48:09Z | 4
+503      | placed | 2026-03-04T16:45:00Z | 6
+504      | placed | 2026-03-05T07:22:13Z | 10
+(4 rows)</pre></div>
+<p>Every order now reports <code>placed</code>. Order 501 shipped two days earlier and the
+screen says it is waiting to be paid for, next to a timestamp taken from the
+<code>shipped</code> event it is not showing.</p>
+<p>Two extremes, and the bare column followed the wrong one. There is no error,
+no null, no duplicate row — just a status that belongs to a different event.</p>
+<p>PostgreSQL rejects both of these queries. MySQL under <code>ONLY_FULL_GROUP_BY</code>
+rejects them too. SQLite answers them, which is how this reaches production.</p>
+<div class="callout callout--warning">
+<p class="callout__label">Watch out</p>
+<p><code>MAX(recorded_at)</code> gives you the <strong>timestamp</strong> of the latest row, never the
+row. Any other column beside it is a different row's value unless something
+guarantees otherwise.</p>
+</div>
+<h2 id="solution-1-join-to-the-maximum">Solution 1: join to the maximum</h2>
+<p>Compute the maximum per key, then go back for the matching rows:</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">SQL</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-sql"><span class="hljs-keyword">SELECT</span> e.order_id, e.status, e.set_by, e.recorded_at
+<span class="hljs-keyword">FROM</span> order_event <span class="hljs-keyword">AS</span> e
+<span class="hljs-keyword">JOIN</span> (
+    <span class="hljs-keyword">SELECT</span> order_id, <span class="hljs-built_in">MAX</span>(recorded_at) <span class="hljs-keyword">AS</span> latest
+    <span class="hljs-keyword">FROM</span> order_event
+    <span class="hljs-keyword">GROUP</span> <span class="hljs-keyword">BY</span> order_id
+) <span class="hljs-keyword">AS</span> newest
+  <span class="hljs-keyword">ON</span> newest.order_id <span class="hljs-operator">=</span> e.order_id
+ <span class="hljs-keyword">AND</span> newest.latest   <span class="hljs-operator">=</span> e.recorded_at
+<span class="hljs-keyword">ORDER</span> <span class="hljs-keyword">BY</span> e.order_id, e.event_id;</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>order_id | status    | set_by    | recorded_at
+---------+-----------+-----------+---------------------
+501      | shipped   | warehouse | 2026-03-02T11:02:17Z
+502      | cancelled | customer  | 2026-03-01T10:48:09Z
+503      | shipped   | warehouse | 2026-03-04T16:45:00Z
+503      | delivered | courier   | 2026-03-04T16:45:00Z
+504      | placed    | checkout  | 2026-03-05T07:22:13Z
+(5 rows)</pre></div>
+<p><strong>Five rows for four orders.</strong> Order 503 matched twice, because both of its
+16:45:00 events equal the maximum. The join cannot choose between them, and
+rule 3 is broken.</p>
+<p>That is not a flaw in the method. It is the method telling the truth: two rows
+really do hold the latest timestamp. Anything returning one of them has
+applied a rule, and the join was never given one.</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">SQL</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-sql"><span class="hljs-keyword">SELECT</span> order_id, <span class="hljs-built_in">COUNT</span>(<span class="hljs-operator">*</span>) <span class="hljs-keyword">AS</span> rows_returned
+<span class="hljs-keyword">FROM</span> (
+    <span class="hljs-keyword">SELECT</span> e.order_id
+    <span class="hljs-keyword">FROM</span> order_event <span class="hljs-keyword">AS</span> e
+    <span class="hljs-keyword">JOIN</span> (
+        <span class="hljs-keyword">SELECT</span> order_id, <span class="hljs-built_in">MAX</span>(recorded_at) <span class="hljs-keyword">AS</span> latest
+        <span class="hljs-keyword">FROM</span> order_event <span class="hljs-keyword">GROUP</span> <span class="hljs-keyword">BY</span> order_id
+    ) <span class="hljs-keyword">AS</span> newest
+      <span class="hljs-keyword">ON</span> newest.order_id <span class="hljs-operator">=</span> e.order_id <span class="hljs-keyword">AND</span> newest.latest <span class="hljs-operator">=</span> e.recorded_at
+)
+<span class="hljs-keyword">GROUP</span> <span class="hljs-keyword">BY</span> order_id
+<span class="hljs-keyword">ORDER</span> <span class="hljs-keyword">BY</span> order_id;</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>order_id | rows_returned
+---------+--------------
+501      | 1
+502      | 1
+503      | 2
+504      | 1
+(4 rows)</pre></div>
+<p>One order out of four returns two rows. On a table of millions, that is a
+duplicate the downstream join silently doubles.</p>
+<h2 id="solution-2-row-number">Solution 2: ROW_NUMBER</h2>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">SQL</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-sql"><span class="hljs-keyword">SELECT</span> order_id, status, set_by, recorded_at
+<span class="hljs-keyword">FROM</span> (
+    <span class="hljs-keyword">SELECT</span> order_id, status, set_by, recorded_at,
+           <span class="hljs-built_in">ROW_NUMBER</span>() <span class="hljs-keyword">OVER</span> (
+               <span class="hljs-keyword">PARTITION</span> <span class="hljs-keyword">BY</span> order_id <span class="hljs-keyword">ORDER</span> <span class="hljs-keyword">BY</span> recorded_at <span class="hljs-keyword">DESC</span>, event_id <span class="hljs-keyword">DESC</span>
+           ) <span class="hljs-keyword">AS</span> recency
+    <span class="hljs-keyword">FROM</span> order_event
+)
+<span class="hljs-keyword">WHERE</span> recency <span class="hljs-operator">=</span> <span class="hljs-number">1</span>
+<span class="hljs-keyword">ORDER</span> <span class="hljs-keyword">BY</span> order_id;</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>order_id | status    | set_by    | recorded_at
+---------+-----------+-----------+---------------------
+501      | shipped   | warehouse | 2026-03-02T11:02:17Z
+502      | cancelled | customer  | 2026-03-01T10:48:09Z
+503      | delivered | courier   | 2026-03-04T16:45:00Z
+504      | placed    | checkout  | 2026-03-05T07:22:13Z
+(4 rows)</pre></div>
+<p>Four rows for four orders. Order 503 resolves to <code>delivered</code>, because
+<code>event_id DESC</code> breaks the timestamp tie in favour of the later-written event.</p>
+<p>That tie-break is the whole point. It encodes a rule — &quot;when two events share
+a second, the one written later wins&quot; — which is defensible for an
+append-only log where the id is assigned in write order.</p>
+<p>Without it:</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">SQL</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-sql"><span class="hljs-keyword">SELECT</span> order_id, status, recorded_at,
+       <span class="hljs-built_in">ROW_NUMBER</span>() <span class="hljs-keyword">OVER</span> (<span class="hljs-keyword">PARTITION</span> <span class="hljs-keyword">BY</span> order_id <span class="hljs-keyword">ORDER</span> <span class="hljs-keyword">BY</span> recorded_at <span class="hljs-keyword">DESC</span>) <span class="hljs-keyword">AS</span> recency
+<span class="hljs-keyword">FROM</span> order_event
+<span class="hljs-keyword">WHERE</span> order_id <span class="hljs-operator">=</span> <span class="hljs-number">503</span>
+<span class="hljs-keyword">ORDER</span> <span class="hljs-keyword">BY</span> recency;</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>order_id | status    | recorded_at          | recency
+---------+-----------+----------------------+--------
+503      | shipped   | 2026-03-04T16:45:00Z | 1
+503      | delivered | 2026-03-04T16:45:00Z | 2
+503      | paid      | 2026-03-03T08:20:31Z | 3
+503      | placed    | 2026-03-03T08:00:00Z | 4
+(4 rows)</pre></div>
+<p>One of <code>shipped</code> and <code>delivered</code> is numbered 1 and the other 2, and nothing in
+the query says which. A different plan can swap them, and the order's status
+flips between runs.</p>
+<div class="callout callout--tip">
+<p class="callout__label">Tip</p>
+<p>On an append-only table the primary key is usually a perfect tie-break: it is
+unique and assigned in insertion order. <code>ORDER BY recorded_at DESC, event_id DESC</code> is both correct and meaningful.</p>
+</div>
+<h2 id="keeping-keys-with-no-events">Keeping keys with no events</h2>
+<p>Both solutions start from the event table, so an order with no events cannot
+appear:</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">SQL</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-sql"><span class="hljs-keyword">CREATE TABLE</span> tracked_order (
+    order_id <span class="hljs-type">INTEGER</span> <span class="hljs-keyword">PRIMARY KEY</span>,
+    channel  TEXT <span class="hljs-keyword">NOT NULL</span>
+) STRICT;
+
+<span class="hljs-keyword">INSERT INTO</span> tracked_order (order_id, channel) <span class="hljs-keyword">VALUES</span>
+    (<span class="hljs-number">501</span>, <span class="hljs-string">&#x27;web&#x27;</span>), (<span class="hljs-number">502</span>, <span class="hljs-string">&#x27;web&#x27;</span>), (<span class="hljs-number">503</span>, <span class="hljs-string">&#x27;app&#x27;</span>), (<span class="hljs-number">504</span>, <span class="hljs-string">&#x27;web&#x27;</span>), (<span class="hljs-number">505</span>, <span class="hljs-string">&#x27;app&#x27;</span>);</code></pre></figure>
+<p>Order 505 exists and has never emitted an event — created a moment ago, or
+created by a service whose writes failed.</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">SQL</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-sql"><span class="hljs-keyword">SELECT</span> o.order_id, o.channel,
+       <span class="hljs-built_in">COALESCE</span>(latest.status, <span class="hljs-string">&#x27;no events&#x27;</span>) <span class="hljs-keyword">AS</span> status,
+       latest.recorded_at
+<span class="hljs-keyword">FROM</span> tracked_order <span class="hljs-keyword">AS</span> o
+<span class="hljs-keyword">LEFT</span> <span class="hljs-keyword">JOIN</span> (
+    <span class="hljs-keyword">SELECT</span> order_id, status, recorded_at,
+           <span class="hljs-built_in">ROW_NUMBER</span>() <span class="hljs-keyword">OVER</span> (
+               <span class="hljs-keyword">PARTITION</span> <span class="hljs-keyword">BY</span> order_id <span class="hljs-keyword">ORDER</span> <span class="hljs-keyword">BY</span> recorded_at <span class="hljs-keyword">DESC</span>, event_id <span class="hljs-keyword">DESC</span>
+           ) <span class="hljs-keyword">AS</span> recency
+    <span class="hljs-keyword">FROM</span> order_event
+) <span class="hljs-keyword">AS</span> latest
+  <span class="hljs-keyword">ON</span> latest.order_id <span class="hljs-operator">=</span> o.order_id <span class="hljs-keyword">AND</span> latest.recency <span class="hljs-operator">=</span> <span class="hljs-number">1</span>
+<span class="hljs-keyword">ORDER</span> <span class="hljs-keyword">BY</span> o.order_id;</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>order_id | channel | status    | recorded_at
+---------+---------+-----------+---------------------
+501      | web     | shipped   | 2026-03-02T11:02:17Z
+502      | web     | cancelled | 2026-03-01T10:48:09Z
+503      | app     | delivered | 2026-03-04T16:45:00Z
+504      | web     | placed    | 2026-03-05T07:22:13Z
+505      | app     | no events | NULL
+(5 rows)</pre></div>
+<p>Five rows for five orders. <code>latest.recency = 1</code> is in the <code>ON</code> clause, not in
+<code>WHERE</code> — moved to <code>WHERE</code> it would test order 505's <code>NULL</code> recency against 1,
+that test would be unknown, and the outer join would collapse into an inner
+one.</p>
+<h2 id="why-it-works">Why it works</h2>
+<p>An append-only table stores history, and &quot;current state&quot; is a projection of
+it: one row per key, chosen by recency. The problem is that SQL has two
+different tools for &quot;per key&quot;, and only one of them keeps the row.</p>
+<div class="table-wrap"><table><thead>
+<tr>
+<th></th>
+<th>Keeps the row</th>
+<th>Gives one row per key</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>GROUP BY</code> + <code>MAX</code></td>
+<td>No — collapses to aggregates</td>
+<td>Yes</td>
+</tr>
+<tr>
+<td>Join to <code>MAX</code></td>
+<td>Yes</td>
+<td>Only if the maximum is unique</td>
+</tr>
+<tr>
+<td><code>ROW_NUMBER() = 1</code></td>
+<td>Yes</td>
+<td>Yes</td>
+</tr>
+</tbody>
+</table></div><p><code>GROUP BY</code> answers &quot;what is the largest timestamp&quot;. It cannot answer &quot;which
+row has it&quot;, because aggregating already destroyed the rows. The join gets
+them back by asking the table again, and inherits the uniqueness of whatever
+it matched on.</p>
+<p><code>ROW_NUMBER</code> is the only one of the three that collapses nothing. It labels
+each row with its position inside its key, so the rows are still there to
+select from. Its <code>ORDER BY</code> is where the tie rule lives.</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">text</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-text">order_event                        recency (recorded_at DESC, event_id DESC)
+  503  placed     08:00:00   →  4
+  503  paid       08:20:31   →  3
+  503  shipped    16:45:00   →  2     ← tie on timestamp,
+  503  delivered  16:45:00   →  1     ← broken by event_id</code></pre></figure>
+<p>The deeper point is that <strong>a tie is not a bug in the query</strong>. Two events
+genuinely share an instant, so &quot;the latest row&quot; has no answer until somebody
+supplies one. The window's <code>ORDER BY</code> is where that answer gets written down.
+An engine picking one quietly is the alternative.</p>
+<h2 id="common-mistakes">Common mistakes</h2>
+<div class="table-wrap"><table><thead>
+<tr>
+<th>Mistake</th>
+<th>What happens</th>
+<th>The fix</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>MAX(recorded_at)</code> beside unaggregated columns</td>
+<td>A different row's status next to the latest timestamp</td>
+<td>Join back, or <code>ROW_NUMBER</code></td>
+</tr>
+<tr>
+<td>Joining on the maximum with no tie-break</td>
+<td>Two rows for a key whose latest timestamp is shared</td>
+<td><code>ROW_NUMBER</code> with a unique tie-break</td>
+</tr>
+<tr>
+<td><code>ORDER BY recorded_at DESC</code> alone</td>
+<td>A key with tied events flips between runs</td>
+<td>Append the primary key</td>
+</tr>
+<tr>
+<td><code>ORDER BY recorded_at</code> without <code>DESC</code></td>
+<td>Returns the <em>first</em> event, not the latest</td>
+<td><code>DESC</code></td>
+</tr>
+<tr>
+<td><code>WHERE recency = 1</code> on the outer side of a <code>LEFT JOIN</code></td>
+<td>Keys with no events disappear</td>
+<td>Put it in the <code>ON</code> clause</td>
+</tr>
+<tr>
+<td>Storing timestamps in a format that does not sort</td>
+<td>Lexical and chronological order disagree</td>
+<td>ISO 8601, zero-padded</td>
+</tr>
+</tbody>
+</table></div><h2 id="practice">Practice</h2>
+<details><summary><strong>Medium.</strong> The screen also wants history: current status, how many events the order has had, and how long it has been in its current state.</summary>
+<p>Three facts at three different scopes. All of them are windows over the same
+partition, so one pass computes them all.</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">SQL</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-sql"><span class="hljs-keyword">SELECT</span> order_id, status, set_by, recorded_at,
+       events_total,
+       ROUND(
+           (julianday(<span class="hljs-string">&#x27;2026-03-06T00:00:00Z&#x27;</span>) <span class="hljs-operator">-</span> julianday(recorded_at)) <span class="hljs-operator">*</span> <span class="hljs-number">24</span>, <span class="hljs-number">1</span>
+       ) <span class="hljs-keyword">AS</span> hours_in_status,
+       previous_status
+<span class="hljs-keyword">FROM</span> (
+    <span class="hljs-keyword">SELECT</span> order_id, status, set_by, recorded_at,
+           <span class="hljs-built_in">COUNT</span>(<span class="hljs-operator">*</span>) <span class="hljs-keyword">OVER</span> (<span class="hljs-keyword">PARTITION</span> <span class="hljs-keyword">BY</span> order_id) <span class="hljs-keyword">AS</span> events_total,
+           <span class="hljs-built_in">LAG</span>(status) <span class="hljs-keyword">OVER</span> (
+               <span class="hljs-keyword">PARTITION</span> <span class="hljs-keyword">BY</span> order_id <span class="hljs-keyword">ORDER</span> <span class="hljs-keyword">BY</span> recorded_at, event_id
+           ) <span class="hljs-keyword">AS</span> previous_status,
+           <span class="hljs-built_in">ROW_NUMBER</span>() <span class="hljs-keyword">OVER</span> (
+               <span class="hljs-keyword">PARTITION</span> <span class="hljs-keyword">BY</span> order_id <span class="hljs-keyword">ORDER</span> <span class="hljs-keyword">BY</span> recorded_at <span class="hljs-keyword">DESC</span>, event_id <span class="hljs-keyword">DESC</span>
+           ) <span class="hljs-keyword">AS</span> recency
+    <span class="hljs-keyword">FROM</span> order_event
+)
+<span class="hljs-keyword">WHERE</span> recency <span class="hljs-operator">=</span> <span class="hljs-number">1</span>
+<span class="hljs-keyword">ORDER</span> <span class="hljs-keyword">BY</span> order_id;</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>order_id | status    | set_by    | recorded_at          | events_total | hours_in_status | previous_status
+---------+-----------+-----------+----------------------+--------------+-----------------+----------------
+501      | shipped   | warehouse | 2026-03-02T11:02:17Z | 3            | 85.0            | paid
+502      | cancelled | customer  | 2026-03-01T10:48:09Z | 2            | 109.2           | placed
+503      | delivered | courier   | 2026-03-04T16:45:00Z | 4            | 31.3            | shipped
+504      | placed    | checkout  | 2026-03-05T07:22:13Z | 1            | 16.6            | NULL
+(4 rows)</pre></div>
+<p>Note that <code>LAG</code> is ordered <strong>ascending</strong> while <code>ROW_NUMBER</code> is ordered
+descending. <code>LAG</code> asks &quot;what came before this row&quot;, which means stepping backwards along
+time's own direction. Reverse it and <code>LAG</code> returns the <em>next</em> status instead.
+Two windows on one row can disagree about direction and both be right.</p>
+<p><code>COUNT(*) OVER (PARTITION BY order_id)</code> has no <code>ORDER BY</code>, so its frame is the
+whole partition. It counts every event, not just those up to this row. Add an
+<code>ORDER BY</code> and it becomes a running count, and order 503 reports 1 instead
+of 4.</p>
+<p>The reference timestamp is a literal rather than <code>datetime('now')</code>. A report
+whose numbers move every time it runs cannot be checked against the last one.</p>
+</details>
+<details><summary><strong>Hard.</strong> Audit the stream instead. Find orders whose events arrived out of order, where a later timestamp carries an earlier stage of the lifecycle.</summary>
+<p>Nothing in the four orders above is out of order, so the audit would have
+nothing to report. A fifth order gives it something real: order 505's payment
+webhook timed out and was retried, and the retry carried the retry's own
+timestamp, so <code>paid</code> landed after <code>shipped</code>.</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">SQL</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-sql"><span class="hljs-keyword">CREATE TABLE</span> audit_stream <span class="hljs-keyword">AS</span> <span class="hljs-keyword">SELECT</span> <span class="hljs-operator">*</span> <span class="hljs-keyword">FROM</span> order_event;
+
+<span class="hljs-keyword">INSERT INTO</span> audit_stream (event_id, order_id, status, set_by, recorded_at) <span class="hljs-keyword">VALUES</span>
+    (<span class="hljs-number">11</span>, <span class="hljs-number">505</span>, <span class="hljs-string">&#x27;placed&#x27;</span>,  <span class="hljs-string">&#x27;checkout&#x27;</span>,  <span class="hljs-string">&#x27;2026-03-05T12:00:00Z&#x27;</span>),
+    (<span class="hljs-number">12</span>, <span class="hljs-number">505</span>, <span class="hljs-string">&#x27;shipped&#x27;</span>, <span class="hljs-string">&#x27;warehouse&#x27;</span>, <span class="hljs-string">&#x27;2026-03-06T09:00:00Z&#x27;</span>),
+    (<span class="hljs-number">13</span>, <span class="hljs-number">505</span>, <span class="hljs-string">&#x27;paid&#x27;</span>,    <span class="hljs-string">&#x27;payments&#x27;</span>,  <span class="hljs-string">&#x27;2026-03-06T10:30:00Z&#x27;</span>);</code></pre></figure>
+<p>The lifecycle has to be expressed as data. A <code>CASE</code> turns each status into a
+stage number, and a backwards step in stage against a forwards step in time is
+the finding.</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">SQL</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-sql"><span class="hljs-keyword">WITH</span> staged <span class="hljs-keyword">AS</span> (
+    <span class="hljs-keyword">SELECT</span> order_id, event_id, status, recorded_at,
+           <span class="hljs-keyword">CASE</span> status
+               <span class="hljs-keyword">WHEN</span> <span class="hljs-string">&#x27;placed&#x27;</span>    <span class="hljs-keyword">THEN</span> <span class="hljs-number">1</span>
+               <span class="hljs-keyword">WHEN</span> <span class="hljs-string">&#x27;paid&#x27;</span>      <span class="hljs-keyword">THEN</span> <span class="hljs-number">2</span>
+               <span class="hljs-keyword">WHEN</span> <span class="hljs-string">&#x27;shipped&#x27;</span>   <span class="hljs-keyword">THEN</span> <span class="hljs-number">3</span>
+               <span class="hljs-keyword">WHEN</span> <span class="hljs-string">&#x27;delivered&#x27;</span> <span class="hljs-keyword">THEN</span> <span class="hljs-number">4</span>
+               <span class="hljs-keyword">WHEN</span> <span class="hljs-string">&#x27;cancelled&#x27;</span> <span class="hljs-keyword">THEN</span> <span class="hljs-number">9</span>
+           <span class="hljs-keyword">END</span> <span class="hljs-keyword">AS</span> stage
+    <span class="hljs-keyword">FROM</span> audit_stream
+),
+stepped <span class="hljs-keyword">AS</span> (
+    <span class="hljs-keyword">SELECT</span> order_id, event_id, status, recorded_at, stage,
+           <span class="hljs-built_in">LAG</span>(stage)  <span class="hljs-keyword">OVER</span> (<span class="hljs-keyword">PARTITION</span> <span class="hljs-keyword">BY</span> order_id <span class="hljs-keyword">ORDER</span> <span class="hljs-keyword">BY</span> recorded_at, event_id) <span class="hljs-keyword">AS</span> prev_stage,
+           <span class="hljs-built_in">LAG</span>(status) <span class="hljs-keyword">OVER</span> (<span class="hljs-keyword">PARTITION</span> <span class="hljs-keyword">BY</span> order_id <span class="hljs-keyword">ORDER</span> <span class="hljs-keyword">BY</span> recorded_at, event_id) <span class="hljs-keyword">AS</span> prev_status
+    <span class="hljs-keyword">FROM</span> staged
+)
+<span class="hljs-keyword">SELECT</span> order_id, prev_status, status, recorded_at,
+       prev_stage, stage,
+       <span class="hljs-keyword">CASE</span>
+           <span class="hljs-keyword">WHEN</span> stage <span class="hljs-operator">=</span> <span class="hljs-number">9</span> <span class="hljs-keyword">THEN</span> <span class="hljs-string">&#x27;cancellation, not a regression&#x27;</span>
+           <span class="hljs-keyword">ELSE</span> <span class="hljs-string">&#x27;out of order&#x27;</span>
+       <span class="hljs-keyword">END</span> <span class="hljs-keyword">AS</span> verdict
+<span class="hljs-keyword">FROM</span> stepped
+<span class="hljs-keyword">WHERE</span> prev_stage <span class="hljs-keyword">IS</span> <span class="hljs-keyword">NOT NULL</span>
+  <span class="hljs-keyword">AND</span> stage <span class="hljs-operator">&lt;</span> prev_stage
+<span class="hljs-keyword">ORDER</span> <span class="hljs-keyword">BY</span> order_id, event_id;</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>order_id | prev_status | status | recorded_at          | prev_stage | stage | verdict
+---------+-------------+--------+----------------------+------------+-------+-------------
+505      | shipped     | paid   | 2026-03-06T10:30:00Z | 3          | 2     | out of order
+(1 row)</pre></div>
+<p>One finding: order 505 stepped from <code>shipped</code> back to <code>paid</code>. The retried
+webhook is now its newest event, so the <code>ROW_NUMBER</code> query above would report
+the order as awaiting shipment after it had already gone out.</p>
+<p>Order 502's cancellation does <strong>not</strong> appear, which is the stage encoding
+doing its job. <code>placed</code> to <code>cancelled</code> is stage 1 to stage 9 — forwards, not
+backwards — so it is not a regression.</p>
+<p>The tie in order 503 does <strong>not</strong> show up here, and that is worth sitting
+with. Its two events share a timestamp, so <code>ORDER BY recorded_at, event_id</code>
+puts <code>shipped</code> before <code>delivered</code> and the stages step forwards. Order the tie
+the other way and the same stream reports a regression. An audit over tied
+timestamps reports on the tie-break as much as on the data.</p>
+<p>Encoding <code>cancelled</code> as 9 rather than 5 is deliberate. It is not a later stage
+of the same path. It is a terminal state reachable from any of them, and a
+number far above the others keeps &quot;the stage went backwards&quot; meaning what it
+says.</p>
+</details>
+<div class="callout callout--keypoints">
+<p class="callout__label">Key points</p>
+<ul>
+<li><code>MAX(timestamp)</code> gives the timestamp, never the row it came from.</li>
+<li>A bare column beside an aggregate is an arbitrary row, and SQLite will not warn you.</li>
+<li>Joining back to the maximum returns two rows whenever the maximum is shared.</li>
+<li><code>ROW_NUMBER() = 1</code> keeps the whole row and forces exactly one, if the <code>ORDER BY</code> is total.</li>
+<li>On an append-only table the primary key is the natural tie-break.</li>
+<li>A tie is a real fact about the data; the window's <code>ORDER BY</code> is where you answer it.</li>
+</ul>
+</div></div>
+<section class="faq"><h2 id="questions-people-ask">Questions people ask</h2><details class="faq__item"><summary>Why can I not just use MAX(recorded_at) with the other columns?</summary><p>Because the other columns are not aggregated, so the database either rejects the query or returns a row that is not the one the maximum came from.</p></details><details class="faq__item"><summary>Why does the MAX join return two rows for one key?</summary><p>Because two events share the maximum timestamp, so both match. The join has no way to break the tie; ROW_NUMBER with a unique tie-break does.</p></details><details class="faq__item"><summary>Is ROW_NUMBER or the MAX join faster?</summary><p>The join can use an index to find each maximum and is often faster on a wide table. The window form reads every row once, which wins when most rows are current anyway.</p></details><details class="faq__item"><summary>What if a key has no current row at all?</summary><p>Then it does not appear. If the key list must be complete, start from the key table and LEFT JOIN the latest row onto it.</p></details></section>
+<aside class="ad ad--end ad--house" data-ad-placement="end"><span class="ad__mark">From our tools</span><a class="ad__house" href="https://pdf.thetoolcove.com/" rel="noopener"><span class="ad__tile" aria-hidden="true">PDF</span><span class="ad__text"><span class="ad__title">Compress and merge PDFs</span><span class="ad__blurb">Runs in your browser. Nothing is uploaded.</span></span><span class="ad__cta" aria-hidden="true">Open</span></a></aside>
+<div class="trust"><p class="trust__who">Written by <strong>Vasanth M</strong> · checked against SQLite 3</p><p class="trust__date">Last reviewed <time datetime="2026-12-25">25 December 2026</time></p><a class="trust__report" href="mailto:vasanthm996@gmail.com?subject=Correction%3A%20The%20latest%20row%20per%20key">Report an error on this page</a></div>
+<nav class="pn-row" aria-label="Lesson navigation"><a class="pn pn--prev" href="/sql/top-n-per-category/"><span>← Previous</span><strong>Top N per category</strong></a><a class="pn pn--next" href="/sql/funnel-conversion/"><span>Next lesson →</span><strong>Funnel conversion rates</strong></a></nav></main>
+<aside class="rail"><div class="railbox"><h2 class="railbox__title">On this page</h2><nav class="toc"><a class="toc__link" href="#the-problem">The problem</a><a class="toc__link" href="#the-data">The data</a><a class="toc__link" href="#the-answer-that-looks-right">The answer that looks right</a><a class="toc__link" href="#solution-1-join-to-the-maximum">Solution 1: join to the maximum</a><a class="toc__link" href="#solution-2-row-number">Solution 2: ROW_NUMBER</a><a class="toc__link" href="#keeping-keys-with-no-events">Keeping keys with no events</a><a class="toc__link" href="#why-it-works">Why it works</a><a class="toc__link" href="#common-mistakes">Common mistakes</a><a class="toc__link" href="#practice">Practice</a></nav></div><aside class="ad ad--rail ad--house" data-ad-placement="rail"><span class="ad__mark">From our tools</span><a class="ad__house" href="https://bgremover.thetoolcove.com/" rel="noopener"><span class="ad__tile" aria-hidden="true">CUT</span><span class="ad__text"><span class="ad__title">Remove a background</span><span class="ad__blurb">Runs on your machine, so the photo never leaves.</span></span><span class="ad__cta" aria-hidden="true">Open</span></a></aside></aside>
+</div>
+<footer class="site-foot">
+  <nav class="foot-links" aria-label="Site information">
+    <a href="/about/">About</a><a href="/contact/">Contact</a>
+    <a href="/privacy/">Privacy</a><a href="/terms/">Terms</a>
+  </nav>
+  <p class="foot-note">© <span data-year>2026</span> Vasanth M · English only, worldwide · every example run before publishing</p>
+</footer>
+<script src="/assets/js/year.046f87a0.js" defer></script>
+<script src="/assets/js/app.a444d18c.js" defer></script>
+<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"Person","@id":"https://programming-learning-hub.pages.dev/#publisher","name":"Vasanth M","url":"https://programming-learning-hub.pages.dev/","description":"Vasanth M writes and reviews every page on Learn Hub."},{"@type":"WebSite","@id":"https://programming-learning-hub.pages.dev/#website","name":"Learn Hub","url":"https://programming-learning-hub.pages.dev/","description":"Programming, SQL, system design, DevOps and interview practice. Every page explains why it works, runs in your browser, and shows when it was last checked.","publisher":{"@id":"https://programming-learning-hub.pages.dev/#publisher"},"inLanguage":"en"},{"@type":"ImageObject","@id":"https://programming-learning-hub.pages.dev/sql/dedupe-by-latest-timestamp/#primaryimage","url":"https://programming-learning-hub.pages.dev/assets/og-image.png","contentUrl":"https://programming-learning-hub.pages.dev/assets/og-image.png","width":1200,"height":630,"caption":"The latest row per key"},{"@type":"WebPage","@id":"https://programming-learning-hub.pages.dev/sql/dedupe-by-latest-timestamp/#webpage","url":"https://programming-learning-hub.pages.dev/sql/dedupe-by-latest-timestamp/","name":"The latest row per key","description":"Reading current state out of an append-only event stream, why MAX on a timestamp does not give you the row, and what to do when two events share a second.","isPartOf":{"@id":"https://programming-learning-hub.pages.dev/#website"},"primaryImageOfPage":{"@id":"https://programming-learning-hub.pages.dev/sql/dedupe-by-latest-timestamp/#primaryimage"},"image":{"@id":"https://programming-learning-hub.pages.dev/sql/dedupe-by-latest-timestamp/#primaryimage"},"inLanguage":"en","dateModified":"2026-12-25","breadcrumb":{"@id":"https://programming-learning-hub.pages.dev/sql/dedupe-by-latest-timestamp/#breadcrumb"}},{"@type":"BreadcrumbList","@id":"https://programming-learning-hub.pages.dev/sql/dedupe-by-latest-timestamp/#breadcrumb","itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":"https://programming-learning-hub.pages.dev/"},{"@type":"ListItem","position":2,"name":"Learn SQL, in order","item":"https://programming-learning-hub.pages.dev/sql/"},{"@type":"ListItem","position":3,"name":"The latest row per key","item":"https://programming-learning-hub.pages.dev/sql/dedupe-by-latest-timestamp/"}]},{"@type":"FAQPage","@id":"https://programming-learning-hub.pages.dev/sql/dedupe-by-latest-timestamp/#faq","mainEntityOfPage":{"@id":"https://programming-learning-hub.pages.dev/sql/dedupe-by-latest-timestamp/#webpage"},"inLanguage":"en","mainEntity":[{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/sql/dedupe-by-latest-timestamp/#faq-1","name":"Why can I not just use MAX(recorded_at) with the other columns?","acceptedAnswer":{"@type":"Answer","text":"Because the other columns are not aggregated, so the database either rejects the query or returns a row that is not the one the maximum came from."}},{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/sql/dedupe-by-latest-timestamp/#faq-2","name":"Why does the MAX join return two rows for one key?","acceptedAnswer":{"@type":"Answer","text":"Because two events share the maximum timestamp, so both match. The join has no way to break the tie; ROW_NUMBER with a unique tie-break does."}},{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/sql/dedupe-by-latest-timestamp/#faq-3","name":"Is ROW_NUMBER or the MAX join faster?","acceptedAnswer":{"@type":"Answer","text":"The join can use an index to find each maximum and is often faster on a wide table. The window form reads every row once, which wins when most rows are current anyway."}},{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/sql/dedupe-by-latest-timestamp/#faq-4","name":"What if a key has no current row at all?","acceptedAnswer":{"@type":"Answer","text":"Then it does not appear. If the key list must be complete, start from the key table and LEFT JOIN the latest row onto it."}}]}]}</script>
+</body>
+</html>

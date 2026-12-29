@@ -1,0 +1,668 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Helm hooks and debugging — commands with examples · Learn Hub</title>
+    <meta name="description" content="Run a Job before an upgrade with hooks, order them with weights, and debug a chart with lint, template and dry-run. Real output, including failures." />
+    <link rel="canonical" href="https://programming-learning-hub.pages.dev/devops/helm-hooks-and-debugging/" />
+    <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1" />
+    <meta property="og:type" content="article" />
+    <meta property="og:title" content="Helm hooks and debugging — commands with examples" />
+    <meta property="og:description" content="Run a Job before an upgrade with hooks, order them with weights, and debug a chart with lint, template and dry-run. Real output, including failures." />
+    <meta property="og:url" content="https://programming-learning-hub.pages.dev/devops/helm-hooks-and-debugging/" />
+    <meta property="og:site_name" content="Learn Hub" />
+    <meta property="og:image" content="https://programming-learning-hub.pages.dev/assets/og-image.png" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:image" content="https://programming-learning-hub.pages.dev/assets/og-image.png" />
+    <link rel="icon" href="/assets/favicon.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="/assets/icon/apple-touch-icon.png" />
+    <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#0f1216" media="(prefers-color-scheme: dark)" />
+    <link rel="stylesheet" href="/assets/css/app.ece6fca0.css" />
+    <script src="/assets/js/theme.7c9479cf.js"></script>
+</head>
+<body class="page--lesson">
+<a class="skip" href="#main">Skip to content</a>
+<header class="site-head">
+  <a class="brand" href="/"><svg class="brand__mark" viewBox="0 0 64 64" width="26" height="26" aria-hidden="true" focusable="false"><rect width="64" height="64" rx="12" fill="currentColor"/><path d="M16 20 L26 32 L16 44" fill="none" stroke="var(--paper)" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/><rect x="32" y="38" width="18" height="6" rx="3" fill="var(--paper)"/><rect x="12" y="52" width="40" height="4" rx="2" fill="var(--accent)"/></svg><span class="brand__word">learn<span>hub</span></span></a>
+  <nav class="nav" aria-label="Sections"><a class="nav__link" href="/cpp/">C++</a><a class="nav__link" href="/csharp/">C#</a><a class="nav__link" href="/css/">CSS</a><a class="nav__link is-current" href="/devops/" aria-current="page">DevOps</a><a class="nav__link" href="/go/">Go</a><a class="nav__link" href="/html/">HTML</a><a class="nav__link" href="/java/">Java</a><a class="nav__link" href="/javascript/">JavaScript</a><a class="nav__link" href="/k6/">K6</a><a class="nav__link" href="/lld/">LLD</a><a class="nav__link" href="/nextjs/">Next.js</a><a class="nav__link" href="/numpy/">NumPy</a><a class="nav__link" href="/python/">Python</a><a class="nav__link" href="/react/">React</a><a class="nav__link" href="/rust/">Rust</a><a class="nav__link" href="/sql/">SQL</a><a class="nav__link" href="/typescript/">TypeScript</a></nav>
+  <button class="theme-toggle" type="button" data-theme-toggle aria-label="Switch theme">◐</button>
+</header>
+<div class="shell">
+<aside class="side" aria-label="In this track"><a class="side__track" href="/devops/">Learn DevOps, in order</a><p class="side__count" data-progress-for="devops">74 lessons</p><div class="side__bar"><i data-progress-bar="devops"></i></div><h3 class="side__block">A · Linux and networking</h3><ul class="side__list"><li><a href="/devops/files-and-permissions/" data-lesson="/devops/files-and-permissions/">Linux files and permissions — commands with examples</a></li><li><a href="/devops/processes-and-signals/" data-lesson="/devops/processes-and-signals/">Linux processes and signals — commands with examples</a></li><li><a href="/devops/ssh-and-keys/" data-lesson="/devops/ssh-and-keys/">SSH and keys — commands with examples</a></li><li><a href="/devops/bash-scripting-basics/" data-lesson="/devops/bash-scripting-basics/">Bash scripting basics — commands with examples</a></li><li><a href="/devops/cron-and-systemd/" data-lesson="/devops/cron-and-systemd/">Cron and systemd — commands with examples</a></li><li><a href="/devops/reading-logs/" data-lesson="/devops/reading-logs/">Reading logs on Linux — commands with examples</a></li><li><a href="/devops/ports-dns-and-curl/" data-lesson="/devops/ports-dns-and-curl/">Ports, DNS and curl — commands with examples</a></li><li><a href="/devops/environment-variables-and-secrets/" data-lesson="/devops/environment-variables-and-secrets/">Environment variables and secrets — commands with examples</a></li></ul><h3 class="side__block">B · Git</h3><ul class="side__list"><li><a href="/devops/commits-and-branches/" data-lesson="/devops/commits-and-branches/">Git commits and branches — commands with examples</a></li><li><a href="/devops/merge-vs-rebase/" data-lesson="/devops/merge-vs-rebase/">Git merge vs rebase — commands with examples</a></li><li><a href="/devops/resolving-conflicts/" data-lesson="/devops/resolving-conflicts/">Resolving Git merge conflicts — commands with examples</a></li><li><a href="/devops/reset-revert-restore/" data-lesson="/devops/reset-revert-restore/">Git reset vs revert vs restore — undo with examples</a></li><li><a href="/devops/pull-request-flow/" data-lesson="/devops/pull-request-flow/">The pull request flow — Git commands with examples</a></li><li><a href="/devops/tags-and-releases/" data-lesson="/devops/tags-and-releases/">Git tags and releases — commands with examples</a></li></ul><h3 class="side__block">C · Docker</h3><ul class="side__list"><li><a href="/devops/image-vs-container/" data-lesson="/devops/image-vs-container/">Docker image vs container — commands with examples</a></li><li><a href="/devops/writing-a-dockerfile/" data-lesson="/devops/writing-a-dockerfile/">Writing a Dockerfile — instructions with examples</a></li><li><a href="/devops/layers-and-build-cache/" data-lesson="/devops/layers-and-build-cache/">Docker layers and the build cache — with examples</a></li><li><a href="/devops/volumes-and-persistence/" data-lesson="/devops/volumes-and-persistence/">Docker volumes and persistence — commands with examples</a></li><li><a href="/devops/networks-and-port-mapping/" data-lesson="/devops/networks-and-port-mapping/">Docker networks and port mapping — commands with examples</a></li><li><a href="/devops/docker-compose/" data-lesson="/devops/docker-compose/">Docker Compose — commands and file reference with examples</a></li><li><a href="/devops/multi-stage-builds/" data-lesson="/devops/multi-stage-builds/">Docker multi-stage builds — with examples</a></li><li><a href="/devops/shrinking-an-image/" data-lesson="/devops/shrinking-an-image/">Shrinking a Docker image — techniques with examples</a></li><li><a href="/devops/containers-vs-virtual-machines/" data-lesson="/devops/containers-vs-virtual-machines/">Containers vs virtual machines — the real difference</a></li></ul><h3 class="side__block">D · CI/CD</h3><ul class="side__list"><li><a href="/devops/what-ci-actually-is/" data-lesson="/devops/what-ci-actually-is/">What continuous integration actually is</a></li><li><a href="/devops/first-github-actions-workflow/" data-lesson="/devops/first-github-actions-workflow/">A first GitHub Actions workflow — with examples</a></li><li><a href="/devops/build-test-deploy/" data-lesson="/devops/build-test-deploy/">Build, test and deploy — chaining jobs with examples</a></li><li><a href="/devops/secrets-in-ci/" data-lesson="/devops/secrets-in-ci/">Secrets in CI — commands and examples</a></li><li><a href="/devops/caching-dependencies-in-ci/" data-lesson="/devops/caching-dependencies-in-ci/">Caching dependencies in CI — with examples</a></li><li><a href="/devops/matrix-builds/" data-lesson="/devops/matrix-builds/">Matrix builds in GitHub Actions — with examples</a></li><li><a href="/devops/green-pipeline-nothing-ran/" data-lesson="/devops/green-pipeline-nothing-ran/">Why a green pipeline can mean nothing ran</a></li></ul><h3 class="side__block">E · Kubernetes</h3><ul class="side__list"><li><a href="/devops/why-kubernetes-and-when-not-to/" data-lesson="/devops/why-kubernetes-and-when-not-to/">Why Kubernetes, and when not to use it</a></li><li><a href="/devops/pods/" data-lesson="/devops/pods/">Kubernetes pods — manifest and commands with examples</a></li><li><a href="/devops/deployments-and-replicas/" data-lesson="/devops/deployments-and-replicas/">Kubernetes deployments and replicas — with examples</a></li><li><a href="/devops/services/" data-lesson="/devops/services/">Kubernetes services — manifest and commands with examples</a></li><li><a href="/devops/ingress/" data-lesson="/devops/ingress/">Kubernetes ingress — manifest and commands with examples</a></li><li><a href="/devops/configmaps-and-secrets/" data-lesson="/devops/configmaps-and-secrets/">Kubernetes ConfigMaps and Secrets — with examples</a></li><li><a href="/devops/liveness-and-readiness-probes/" data-lesson="/devops/liveness-and-readiness-probes/">Kubernetes liveness and readiness probes — with examples</a></li><li><a href="/devops/autoscaling/" data-lesson="/devops/autoscaling/">Kubernetes autoscaling — HPA manifest and commands</a></li><li><a href="/devops/init-containers-and-sidecars/" data-lesson="/devops/init-containers-and-sidecars/">Kubernetes init containers and sidecars — with examples</a></li><li><a href="/devops/taints-tolerations-and-node-selection/" data-lesson="/devops/taints-tolerations-and-node-selection/">Kubernetes taints, tolerations and node selection</a></li><li><a href="/devops/persistent-volumes-and-claims/" data-lesson="/devops/persistent-volumes-and-claims/">Kubernetes persistent volumes and claims — with examples</a></li><li><a href="/devops/jobs-and-cronjobs/" data-lesson="/devops/jobs-and-cronjobs/">Kubernetes Jobs and CronJobs — manifest and commands</a></li><li><a href="/devops/statefulsets-and-daemonsets/" data-lesson="/devops/statefulsets-and-daemonsets/">Kubernetes StatefulSets and DaemonSets — with examples</a></li><li><a href="/devops/namespaces-quotas-and-rbac/" data-lesson="/devops/namespaces-quotas-and-rbac/">Kubernetes namespaces, quotas and RBAC — with examples</a></li></ul><h3 class="side__block">F · Helm</h3><ul class="side__list"><li><a href="/devops/what-helm-is/" data-lesson="/devops/what-helm-is/">What Helm is — charts, releases and commands</a></li><li><a href="/devops/chart-structure-and-values/" data-lesson="/devops/chart-structure-and-values/">Helm chart structure and values — with examples</a></li><li><a href="/devops/writing-helm-templates/" data-lesson="/devops/writing-helm-templates/">Writing Helm templates — functions and examples</a></li><li><a href="/devops/helm-named-templates/" data-lesson="/devops/helm-named-templates/">Helm named templates and helpers — with examples</a></li><li><a href="/devops/helm-control-flow/" data-lesson="/devops/helm-control-flow/">Helm control flow — if, range and with, with examples</a></li><li><a href="/devops/helm-upgrades-and-rollbacks/" data-lesson="/devops/helm-upgrades-and-rollbacks/">Helm upgrades and rollbacks — commands with examples</a></li><li><a href="/devops/helm-dependencies-and-subcharts/" data-lesson="/devops/helm-dependencies-and-subcharts/">Helm dependencies and subcharts — with examples</a></li><li class="is-current"><a href="/devops/helm-hooks-and-debugging/" data-lesson="/devops/helm-hooks-and-debugging/">Helm hooks and debugging — commands with examples</a></li></ul><h3 class="side__block">G · Terraform</h3><ul class="side__list"><li><a href="/devops/why-infrastructure-as-code/" data-lesson="/devops/why-infrastructure-as-code/">Why infrastructure as code</a></li><li><a href="/devops/terraform-basics/" data-lesson="/devops/terraform-basics/">Terraform basics — commands with examples</a></li><li><a href="/devops/terraform-variables-and-outputs/" data-lesson="/devops/terraform-variables-and-outputs/">Terraform variables, outputs and expressions</a></li><li><a href="/devops/terraform-count-for-each-lifecycle/" data-lesson="/devops/terraform-count-for-each-lifecycle/">Terraform count, for_each and lifecycle</a></li><li><a href="/devops/terraform-state-and-locking/" data-lesson="/devops/terraform-state-and-locking/">Terraform state files and locking</a></li><li><a href="/devops/terraform-modules-and-reuse/" data-lesson="/devops/terraform-modules-and-reuse/">Terraform modules and reuse — with examples</a></li></ul><h3 class="side__block">H · Jenkins</h3><ul class="side__list"><li><a href="/devops/what-jenkins-is/" data-lesson="/devops/what-jenkins-is/">What Jenkins is — controller, agents and executors</a></li><li><a href="/devops/your-first-jenkinsfile/" data-lesson="/devops/your-first-jenkinsfile/">Your first Jenkinsfile — declarative pipeline basics</a></li><li><a href="/devops/jenkins-agents-and-labels/" data-lesson="/devops/jenkins-agents-and-labels/">Jenkins agents, labels and workspaces — with examples</a></li><li><a href="/devops/jenkins-stages-parallel-and-when/" data-lesson="/devops/jenkins-stages-parallel-and-when/">Jenkins parallel stages and when conditions</a></li><li><a href="/devops/jenkins-credentials/" data-lesson="/devops/jenkins-credentials/">Credentials in Jenkins — withCredentials and masking</a></li><li><a href="/devops/jenkins-post-and-build-result/" data-lesson="/devops/jenkins-post-and-build-result/">Jenkins post, retry, timeout and build result</a></li><li><a href="/devops/jenkins-triggers-and-cron/" data-lesson="/devops/jenkins-triggers-and-cron/">Jenkins triggers — webhooks, polling and the H in cron</a></li><li><a href="/devops/jenkins-shared-libraries/" data-lesson="/devops/jenkins-shared-libraries/">Jenkins shared libraries — reusing pipeline code</a></li></ul><h3 class="side__block">I · Ansible</h3><ul class="side__list"><li><a href="/devops/what-ansible-is/" data-lesson="/devops/what-ansible-is/">What Ansible is, and how the inventory picks hosts</a></li><li><a href="/devops/your-first-ansible-playbook/" data-lesson="/devops/your-first-ansible-playbook/">Your first Ansible playbook, and what idempotence means</a></li><li><a href="/devops/ansible-modules-you-actually-use/" data-lesson="/devops/ansible-modules-you-actually-use/">The Ansible modules you actually use</a></li><li><a href="/devops/ansible-variables-and-precedence/" data-lesson="/devops/ansible-variables-and-precedence/">Ansible variables and the precedence ladder</a></li><li><a href="/devops/ansible-facts-and-templates/" data-lesson="/devops/ansible-facts-and-templates/">Ansible facts and templates — with examples</a></li><li><a href="/devops/ansible-loops-conditions-handlers/" data-lesson="/devops/ansible-loops-conditions-handlers/">Ansible loops, conditions and handlers</a></li><li><a href="/devops/ansible-roles-and-reuse/" data-lesson="/devops/ansible-roles-and-reuse/">Ansible roles and reuse — structure and variables</a></li><li><a href="/devops/ansible-rolling-updates/" data-lesson="/devops/ansible-rolling-updates/">Ansible rolling updates — serial, forks and failure</a></li></ul></aside>
+<main class="main" id="main"><nav class="crumb" aria-label="Breadcrumb"><a href="/">Home</a><span class="crumb__sep" aria-hidden="true">›</span><a href="/devops/">Learn DevOps, in order</a><span class="crumb__sep" aria-hidden="true">›</span><span aria-current="page">Helm hooks and debugging — commands with examples</span></nav><h1>Helm hooks and debugging — commands with examples</h1>
+<p class="meta"><span class="badge badge--ok">✓ code tested</span><span class="badge badge--ver">Helm 4.1</span><span class="meta__date">Last reviewed <time datetime="2026-12-26">26 December 2026</time></span></p>
+<div class="answer"><h2 class="answer__label" id="short-answer">Short answer</h2><p>A hook is an ordinary manifest with a helm.sh/hook annotation, run at a point in the release lifecycle rather than as part of it. Order them with hook-weight and clean them up with hook-delete-policy. Debug with helm lint, helm template and helm install --dry-run, in that order.</p></div>
+<div class="prose"><p>Two separate subjects, joined because they meet in practice. <strong>Hooks</strong> run work
+at points in the release lifecycle. They are also among the hardest parts of a
+chart to debug.</p>
+<p>On this page you will learn how to:</p>
+<ul>
+<li>run a Job at a lifecycle point with a <code>helm.sh/hook</code> annotation</li>
+<li>order several hooks with <code>hook-weight</code>, and clean them up with a delete policy</li>
+<li>see why a rollback cannot undo a hook</li>
+<li>reach for <code>lint</code>, <code>template</code> and <code>--dry-run</code> in the right order</li>
+<li>diff a pending upgrade against the live release</li>
+</ul>
+<div class="callout callout--syntax">
+<p class="callout__label">Syntax</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">YAML</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-yaml">  <span class="hljs-attr">annotations:</span>
+    <span class="hljs-attr">&quot;helm.sh/hook&quot;:</span> <span class="hljs-string">pre-upgrade</span>
+    <span class="hljs-attr">&quot;helm.sh/hook-weight&quot;:</span> <span class="hljs-string">&quot;-5&quot;</span>
+    <span class="hljs-attr">&quot;helm.sh/hook-delete-policy&quot;:</span> <span class="hljs-string">before-hook-creation,hook-succeeded</span></code></pre></figure>
+<p>Three annotations on an ordinary manifest: when it runs, in what order, and when
+it is removed.</p>
+</div>
+<h2 id="the-commands-at-a-glance">The commands at a glance</h2>
+<div class="table-wrap"><table><thead>
+<tr>
+<th>Command</th>
+<th>What it does</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>helm lint &lt;chart&gt;</code></td>
+<td>Static checks — syntax, required fields, conventions</td>
+</tr>
+<tr>
+<td><code>helm template &lt;chart&gt;</code></td>
+<td>Render locally. <strong>No cluster, no validation.</strong></td>
+</tr>
+<tr>
+<td><code>helm template --no-hooks</code></td>
+<td>Render only what the release itself contains</td>
+</tr>
+<tr>
+<td><code>helm install --dry-run --debug</code></td>
+<td>Render <strong>and</strong> validate against the API server</td>
+</tr>
+<tr>
+<td><code>helm get manifest &lt;release&gt;</code></td>
+<td>What a release actually applied</td>
+</tr>
+<tr>
+<td><code>helm get hooks &lt;release&gt;</code></td>
+<td>Its hook manifests</td>
+</tr>
+<tr>
+<td><code>helm diff upgrade</code></td>
+<td>Line-by-line diff against the live release (plugin)</td>
+</tr>
+<tr>
+<td><code>helm test &lt;release&gt;</code></td>
+<td>Run the chart's test pods</td>
+</tr>
+</tbody>
+</table></div><h2 id="the-hook-points">The hook points</h2>
+<div class="table-wrap"><table><thead>
+<tr>
+<th>Hook</th>
+<th>When it runs</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>pre-install</code></td>
+<td>Before any manifest, on install</td>
+</tr>
+<tr>
+<td><code>post-install</code></td>
+<td>After everything is applied, on install</td>
+</tr>
+<tr>
+<td><code>pre-upgrade</code></td>
+<td>Before any manifest, on upgrade</td>
+</tr>
+<tr>
+<td><code>post-upgrade</code></td>
+<td>After, on upgrade</td>
+</tr>
+<tr>
+<td><code>pre-delete</code> / <code>post-delete</code></td>
+<td>Around an uninstall</td>
+</tr>
+<tr>
+<td><code>pre-rollback</code> / <code>post-rollback</code></td>
+<td>Around a rollback</td>
+</tr>
+<tr>
+<td><code>test</code></td>
+<td>Only on <code>helm test</code></td>
+</tr>
+</tbody>
+</table></div><div class="callout callout--note">
+<p class="callout__label">Note</p>
+<p><code>hook-weight</code> orders them, lowest first. It is written as a string and compared
+as a number, so <code>&quot;-5&quot;</code> runs before <code>&quot;0&quot;</code>. Within the same weight, Helm sorts by
+kind and then by name.</p>
+</div>
+<p><strong><code>hook-delete-policy</code> cleans them up:</strong></p>
+<div class="table-wrap"><table><thead>
+<tr>
+<th>Policy</th>
+<th>Effect</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>before-hook-creation</code></td>
+<td>Delete the previous one before creating this (<strong>the default</strong>)</td>
+</tr>
+<tr>
+<td><code>hook-succeeded</code></td>
+<td>Delete it after it succeeds</td>
+</tr>
+<tr>
+<td><code>hook-failed</code></td>
+<td>Delete it after it fails</td>
+</tr>
+</tbody>
+</table></div><div class="callout callout--tip">
+<p class="callout__label">Tip</p>
+<p>The combination <code>before-hook-creation,hook-succeeded</code> is the one worth copying.
+It tidies up after a success. It also clears a stale object left behind by a
+previous failure.</p>
+</div>
+<h2 id="hooks-rendered">Hooks, rendered</h2>
+<p><strong>What they do.</strong> An annotation moves an ordinary manifest out of the release and
+into a lifecycle point. Here is a chart with three of them — snapshot, migrate,
+warm — rendered with and without hooks:</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">helm</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-helm">mkdir -p shop/templates
+cat &gt; shop/Chart.yaml &lt;&lt;&#39;YAML&#39;
+apiVersion: v2
+name: shop
+version: 0.1.0
+YAML
+cat &gt; shop/values.yaml &lt;&lt;&#39;YAML&#39;
+image:
+  repository: shop-api
+  tag: &quot;1.0&quot;
+YAML
+cat &gt; shop/templates/cm.yaml &lt;&lt;&#39;YAML&#39;
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: {{ .Release.Name }}-config
+data:
+  tag: {{ .Values.image.tag | quote }}
+YAML
+cat &gt; shop/templates/backup.yaml &lt;&lt;&#39;YAML&#39;
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: {{ .Release.Name }}-backup
+  annotations:
+    &quot;helm.sh/hook&quot;: pre-upgrade
+    &quot;helm.sh/hook-weight&quot;: &quot;-10&quot;
+    &quot;helm.sh/hook-delete-policy&quot;: before-hook-creation,hook-succeeded
+spec:
+  template:
+    spec:
+      restartPolicy: Never
+      containers:
+        - name: backup
+          image: &quot;{{ .Values.image.repository }}:{{ .Values.image.tag }}&quot;
+          command: [&quot;npm&quot;, &quot;run&quot;, &quot;backup&quot;]
+YAML
+cat &gt; shop/templates/migrate.yaml &lt;&lt;&#39;YAML&#39;
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: {{ .Release.Name }}-migrate
+  annotations:
+    &quot;helm.sh/hook&quot;: pre-upgrade
+    &quot;helm.sh/hook-weight&quot;: &quot;-5&quot;
+    &quot;helm.sh/hook-delete-policy&quot;: before-hook-creation,hook-succeeded
+spec:
+  template:
+    spec:
+      restartPolicy: Never
+      containers:
+        - name: migrate
+          image: &quot;{{ .Values.image.repository }}:{{ .Values.image.tag }}&quot;
+          command: [&quot;npm&quot;, &quot;run&quot;, &quot;migrate&quot;]
+YAML
+cat &gt; shop/templates/warm-cache.yaml &lt;&lt;&#39;YAML&#39;
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: {{ .Release.Name }}-warm-cache
+  annotations:
+    &quot;helm.sh/hook&quot;: post-upgrade
+    &quot;helm.sh/hook-weight&quot;: &quot;10&quot;
+    &quot;helm.sh/hook-delete-policy&quot;: hook-succeeded
+spec:
+  template:
+    spec:
+      restartPolicy: Never
+      containers:
+        - name: warm
+          image: &quot;{{ .Values.image.repository }}:{{ .Values.image.tag }}&quot;
+          command: [&quot;npm&quot;, &quot;run&quot;, &quot;warm-cache&quot;]
+YAML
+helm lint shop
+helm template shop shop
+helm template shop shop --no-hooks</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>$ mkdir -p shop/templates
+$ cat &gt; shop/Chart.yaml &lt;&lt;&#39;YAML&#39;
+apiVersion: v2
+name: shop
+version: 0.1.0
+YAML
+$ cat &gt; shop/values.yaml &lt;&lt;&#39;YAML&#39;
+image:
+  repository: shop-api
+  tag: &quot;1.0&quot;
+YAML
+$ cat &gt; shop/templates/cm.yaml &lt;&lt;&#39;YAML&#39;
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: {{ .Release.Name }}-config
+data:
+  tag: {{ .Values.image.tag | quote }}
+YAML
+$ cat &gt; shop/templates/backup.yaml &lt;&lt;&#39;YAML&#39;
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: {{ .Release.Name }}-backup
+  annotations:
+    &quot;helm.sh/hook&quot;: pre-upgrade
+    &quot;helm.sh/hook-weight&quot;: &quot;-10&quot;
+    &quot;helm.sh/hook-delete-policy&quot;: before-hook-creation,hook-succeeded
+spec:
+  template:
+    spec:
+      restartPolicy: Never
+      containers:
+        - name: backup
+          image: &quot;{{ .Values.image.repository }}:{{ .Values.image.tag }}&quot;
+          command: [&quot;npm&quot;, &quot;run&quot;, &quot;backup&quot;]
+YAML
+$ cat &gt; shop/templates/migrate.yaml &lt;&lt;&#39;YAML&#39;
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: {{ .Release.Name }}-migrate
+  annotations:
+    &quot;helm.sh/hook&quot;: pre-upgrade
+    &quot;helm.sh/hook-weight&quot;: &quot;-5&quot;
+    &quot;helm.sh/hook-delete-policy&quot;: before-hook-creation,hook-succeeded
+spec:
+  template:
+    spec:
+      restartPolicy: Never
+      containers:
+        - name: migrate
+          image: &quot;{{ .Values.image.repository }}:{{ .Values.image.tag }}&quot;
+          command: [&quot;npm&quot;, &quot;run&quot;, &quot;migrate&quot;]
+YAML
+$ cat &gt; shop/templates/warm-cache.yaml &lt;&lt;&#39;YAML&#39;
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: {{ .Release.Name }}-warm-cache
+  annotations:
+    &quot;helm.sh/hook&quot;: post-upgrade
+    &quot;helm.sh/hook-weight&quot;: &quot;10&quot;
+    &quot;helm.sh/hook-delete-policy&quot;: hook-succeeded
+spec:
+  template:
+    spec:
+      restartPolicy: Never
+      containers:
+        - name: warm
+          image: &quot;{{ .Values.image.repository }}:{{ .Values.image.tag }}&quot;
+          command: [&quot;npm&quot;, &quot;run&quot;, &quot;warm-cache&quot;]
+YAML
+$ helm lint shop
+==&gt; Linting shop
+[INFO] Chart.yaml: icon is recommended
+
+1 chart(s) linted, 0 chart(s) failed
+$ helm template shop shop
+---
+# Source: shop/templates/cm.yaml
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: shop-config
+data:
+  tag: &quot;1.0&quot;
+---
+# Source: shop/templates/backup.yaml
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: shop-backup
+  annotations:
+    &quot;helm.sh/hook&quot;: pre-upgrade
+    &quot;helm.sh/hook-weight&quot;: &quot;-10&quot;
+    &quot;helm.sh/hook-delete-policy&quot;: before-hook-creation,hook-succeeded
+spec:
+  template:
+    spec:
+      restartPolicy: Never
+      containers:
+        - name: backup
+          image: &quot;shop-api:1.0&quot;
+          command: [&quot;npm&quot;, &quot;run&quot;, &quot;backup&quot;]
+---
+# Source: shop/templates/migrate.yaml
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: shop-migrate
+  annotations:
+    &quot;helm.sh/hook&quot;: pre-upgrade
+    &quot;helm.sh/hook-weight&quot;: &quot;-5&quot;
+    &quot;helm.sh/hook-delete-policy&quot;: before-hook-creation,hook-succeeded
+spec:
+  template:
+    spec:
+      restartPolicy: Never
+      containers:
+        - name: migrate
+          image: &quot;shop-api:1.0&quot;
+          command: [&quot;npm&quot;, &quot;run&quot;, &quot;migrate&quot;]
+---
+# Source: shop/templates/warm-cache.yaml
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: shop-warm-cache
+  annotations:
+    &quot;helm.sh/hook&quot;: post-upgrade
+    &quot;helm.sh/hook-weight&quot;: &quot;10&quot;
+    &quot;helm.sh/hook-delete-policy&quot;: hook-succeeded
+spec:
+  template:
+    spec:
+      restartPolicy: Never
+      containers:
+        - name: warm
+          image: &quot;shop-api:1.0&quot;
+          command: [&quot;npm&quot;, &quot;run&quot;, &quot;warm-cache&quot;]
+$ helm template shop shop --no-hooks
+---
+# Source: shop/templates/cm.yaml
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: shop-config
+data:
+  tag: &quot;1.0&quot;</pre></div>
+<aside class="ad ad--mid ad--house" data-ad-placement="mid"><span class="ad__mark">From our tools</span><a class="ad__house" href="https://waves.thetoolcove.com/" rel="noopener"><span class="ad__tile" aria-hidden="true">SVG</span><span class="ad__text"><span class="ad__title">CSS wave and blob generator</span><span class="ad__blurb">Copy the SVG or the CSS. No account.</span></span><span class="ad__cta" aria-hidden="true">Open</span></a></aside>
+
+<p>Two things that output settles.</p>
+<p><strong><code>helm template</code> renders hooks alongside normal manifests</strong>, so you can read
+them without a cluster. The annotations survive into the rendered object, which
+is where Helm reads them from.</p>
+<p><strong><code>--no-hooks</code> leaves only the ConfigMap.</strong> That is how you see what the release
+itself will contain. The two renders together tell you which objects belong to
+the release and which do not.</p>
+<p>The weights decide the sequence. <code>backup</code> at <code>-10</code> runs before <code>migrate</code> at <code>-5</code>.
+Both run before the release manifests, and <code>warm-cache</code> at <code>10</code> runs after:</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">text</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-text">   pre-upgrade    weight -10   shop-backup
+   pre-upgrade    weight  -5   shop-migrate
+   ...the release manifests are applied...
+   post-upgrade   weight  10   shop-warm-cache</code></pre></figure>
+<p>That is how you sequence &quot;snapshot, then migrate, then deploy, then warm&quot;.</p>
+<h2 id="a-hook-is-not-part-of-the-release">A hook is not part of the release</h2>
+<p><strong>This is the thing to understand.</strong> Hooks are rendered with your chart but they
+are not in the release manifest:</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">bash</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-bash">$ helm get manifest shop <span class="hljs-attr">-n</span> shop | grep <span class="hljs-attr">-c</span> <span class="hljs-string">&quot;kind: Job&quot;</span>
+0
+$ helm get hooks shop <span class="hljs-attr">-n</span> shop | grep <span class="hljs-attr">-c</span> <span class="hljs-string">&quot;kind: Job&quot;</span>
+3</code></pre></figure>
+<p>Three consequences, all of which surprise people:</p>
+<ul>
+<li><strong><code>helm rollback</code> does not undo a hook.</strong> It restores the release manifest, and
+the hook was never in it. A migration run by a <code>pre-upgrade</code> hook stays
+applied.</li>
+<li><strong><code>helm uninstall</code> may leave hook objects behind</strong>, unless a delete policy
+removed them.</li>
+<li><strong>A failed hook fails the whole operation.</strong> With <code>pre-upgrade</code>, nothing is
+applied at all — which is exactly what you want from a migration that did not
+work.</li>
+</ul>
+<div class="callout callout--warning">
+<p class="callout__label">Watch out</p>
+<p>The first consequence is the expensive one. Helm cannot give you
+transactionality across the database and the cluster, and no annotation changes
+that.</p>
+</div>
+<h2 id="why-it-works-render-then-validate">Why it works — render, then validate</h2>
+<p>The three debugging commands answer three different questions. Reaching for them
+in the wrong order wastes time.</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">text</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-text">   helm lint        Is the chart well formed?
+                    Catches: bad YAML, missing Chart.yaml fields, nil values
+                    Does NOT catch: anything needing a cluster
+
+   helm template    What manifests does this produce?
+                    Catches: wrong indentation, missing values, bad templating
+                    Does NOT catch: quotas, webhooks, missing CRDs, RBAC
+
+   install --dry-run  Will the cluster accept them?
+                    Catches: everything above, plus admission and schema
+                    Needs: a live cluster</code></pre></figure>
+<p><code>lint</code> is the cheapest, and it catches more than syntax. Here it is on a chart
+that dereferences a value that is not there:</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">helm</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-helm">mkdir -p shop/templates
+cat &gt; shop/Chart.yaml &lt;&lt;&#39;YAML&#39;
+apiVersion: v2
+name: shop
+version: 0.1.0
+YAML
+printf &#39;image:\n  tag: &quot;1.0&quot;\n&#39; &gt; shop/values.yaml
+cat &gt; shop/templates/broken.yaml &lt;&lt;&#39;YAML&#39;
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: {{ .Values.nope.deep }}
+YAML
+helm lint shop</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>$ mkdir -p shop/templates
+$ cat &gt; shop/Chart.yaml &lt;&lt;&#39;YAML&#39;
+apiVersion: v2
+name: shop
+version: 0.1.0
+YAML
+$ printf &#39;image:\n  tag: &quot;1.0&quot;\n&#39; &gt; shop/values.yaml
+$ cat &gt; shop/templates/broken.yaml &lt;&lt;&#39;YAML&#39;
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: {{ .Values.nope.deep }}
+YAML
+$ helm lint shop
+==&gt; Linting shop
+[INFO] Chart.yaml: icon is recommended
+[ERROR] templates/: shop/templates/broken.yaml:4:18
+  executing &quot;shop/templates/broken.yaml&quot; at &lt;.Values.nope.deep&gt;:
+    nil pointer evaluating interface {}.deep
+
+Error: 1 chart(s) linted, 1 chart(s) failed</pre></div>
+<p>Two things to note.</p>
+<p><strong>It names the template, the line and the column</strong>, then says exactly what went
+wrong: <code>nil pointer evaluating interface {}.deep</code>. That is the class of bug
+<code>lint</code> is for, and it costs a second to check.</p>
+<p><strong>It exits non-zero on <code>[ERROR]</code></strong> — the <code>1 chart(s) linted, 1 chart(s) failed</code>
+line — which is what makes it usable in CI. <code>[INFO]</code> and <code>[WARNING]</code> do not fail
+it, as the first session's clean lint shows.</p>
+<p>Reach for the three checks in this order, cheapest first:</p>
+<div class="table-wrap"><table><thead>
+<tr>
+<th>Step</th>
+<th>Command</th>
+<th>Catches</th>
+<th>Misses</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td><code>helm lint</code></td>
+<td>Syntax, nil dereferences, missing required fields</td>
+<td>Anything semantic — a <code>targetPort</code> that matches no container port</td>
+</tr>
+<tr>
+<td>2</td>
+<td><code>helm template --debug</code></td>
+<td>Template errors, and YAML of the wrong shape</td>
+<td>Everything the cluster would object to</td>
+</tr>
+<tr>
+<td>3</td>
+<td><code>helm install --dry-run --debug</code></td>
+<td>Quotas, missing CRDs, admission webhooks, unknown fields</td>
+<td>Nothing that happens after the manifests are accepted</td>
+</tr>
+</tbody>
+</table></div><h2 id="helm-test-and-helm-diff">helm test and helm diff</h2>
+<p><strong><code>helm test</code></strong> runs pods annotated <code>helm.sh/hook: test</code> against a deployed
+release. Both of these need a cluster, so they are transcripts.</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">bash</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-bash">$ helm <span class="hljs-built_in">test</span> shop <span class="hljs-attr">-n</span> shop
+NAME: shop
+LAST DEPLOYED: Tue Dec 23 11:02:18 2026
+STATUS: deployed
+TEST SUITE:     shop-test-connection
+Last Started:   Tue Dec 23 11:48:03 2026
+Last Completed: Tue Dec 23 11:48:09 2026
+Phase:          Succeeded</code></pre></figure>
+<p>It is a smoke test, not a unit test. It proves the release answers, which is worth
+having in a pipeline straight after <code>helm upgrade --atomic</code>.</p>
+<p><strong><code>helm diff</code></strong> is a plugin, and the one worth installing. It renders the new
+manifest and diffs it against the live release.</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">bash</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-bash">$ helm diff upgrade shop ./shop <span class="hljs-attr">-n</span> shop <span class="hljs-attr">-f</span> values-prod.yaml
+shop, shop, Deployment (apps) has changed:
+  spec:
+    template:
+      spec:
+        containers:
+        - name: api
+-         image: <span class="hljs-string">&quot;shop-api:1.0&quot;</span>
++         image: <span class="hljs-string">&quot;shop-api:1.1&quot;</span></code></pre></figure>
+<div class="callout callout--tip">
+<p class="callout__label">Tip</p>
+<p>In a review-before-deploy workflow this is the output people actually read.
+<code>helm template</code> shows you everything; a diff shows you only what changes.</p>
+</div>
+<h2 id="real-world-scenarios">Real-world scenarios</h2>
+<p><strong>&quot;The upgrade fails saying the Job already exists.&quot;</strong></p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">bash</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-bash">Error: UPGRADE FAILED: rendered manifests contain a resource that already exists.
+Unable to <span class="hljs-built_in">continue</span> with update: Job <span class="hljs-string">&quot;shop-migrate&quot;</span> <span class="hljs-keyword">in</span> namespace <span class="hljs-string">&quot;shop&quot;</span> exists</code></pre></figure>
+<p>A previous hook Job was not deleted, and a Job's pod template is immutable. It
+cannot be updated in place. Add
+<code>&quot;helm.sh/hook-delete-policy&quot;: before-hook-creation</code>.</p>
+<p><strong>&quot;We rolled back and the migration is still applied.&quot;</strong></p>
+<p>Correct, and by design. A hook is not in the release manifest, so a rollback
+cannot reverse it. Migrations need their own down-path, or must be written so an
+older version still works against the newer schema.</p>
+<p><strong>&quot;<code>helm lint</code> passes on a chart that cannot install.&quot;</strong></p>
+<p>Expected. <code>lint</code> is static, so it cannot know that your Service's <code>targetPort</code>
+does not match the container's port. Both are valid YAML. Lint, then template,
+then dry-run.</p>
+<p><strong>&quot;A <code>post-install</code> hook ran before the pods were ready.&quot;</strong></p>
+<p><code>post-install</code> fires once the manifests are applied, not once they are <em>ready</em>,
+unless the install used <code>--wait</code>. For a hook that needs a running application,
+use <code>--wait</code> or make the hook retry.</p>
+<p><strong>&quot;How do I see what a deployed release actually contains?&quot;</strong></p>
+<p><code>helm get manifest &lt;release&gt;</code> for the objects, <code>helm get hooks</code> for the hooks.
+Both read the stored revision, so they show what Helm applied — not what the
+repository says now.</p>
+<h2 id="common-mistakes">Common mistakes</h2>
+<div class="table-wrap"><table><thead>
+<tr>
+<th>Mistake</th>
+<th>What happens</th>
+<th>The fix</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>No <code>hook-delete-policy</code> on a Job hook</td>
+<td>The second upgrade fails with <code>Job &quot;shop-migrate&quot; ... exists</code>, because a Job's pod template is immutable</td>
+<td><code>&quot;helm.sh/hook-delete-policy&quot;: before-hook-creation,hook-succeeded</code></td>
+</tr>
+<tr>
+<td>Expecting <code>rollback</code> to undo a hook</td>
+<td>The migration stays applied — hooks are outside the release manifest</td>
+<td>Write migrations the previous version can run against, or own a tested down-path</td>
+</tr>
+<tr>
+<td>Trusting <code>helm template</code> as validation</td>
+<td>It renders; it never contacts the API server</td>
+<td><code>helm install --dry-run --debug</code></td>
+</tr>
+<tr>
+<td>Assuming <code>post-install</code> means &quot;ready&quot;</td>
+<td>It fires once the manifests are <em>applied</em>, not once the pods are running</td>
+<td>Pass <code>--wait</code>, or make the hook retry</td>
+</tr>
+<tr>
+<td>Treating <code>lint</code> as sufficient</td>
+<td>It is static and cannot see that a <code>targetPort</code> matches no container port</td>
+<td>Lint, then template, then dry-run</td>
+</tr>
+<tr>
+<td>A long migration in a <code>pre-upgrade</code> hook with no timeout</td>
+<td>The whole upgrade waits on it, and a hung hook blocks the release</td>
+<td>Bound the Job with <code>activeDeadlineSeconds</code> and set <code>--timeout</code></td>
+</tr>
+<tr>
+<td>Looking in <code>helm get manifest</code> for a hook</td>
+<td>It returns nothing, because hooks are stored separately</td>
+<td><code>helm get hooks &lt;release&gt;</code></td>
+</tr>
+</tbody>
+</table></div><h2 id="practice">Practice</h2>
+<p>A chart has a <code>pre-upgrade</code> hook Job that runs database migrations. The first
+upgrade works. The second fails with &quot;Job already exists&quot;. Why, and what are the
+two things you would change?</p>
+<p>A completed Job is <strong>not</strong> deleted by default, and a Job's <code>spec.template</code> is
+immutable. So the second upgrade renders the same Job name, finds the old object
+still there, and cannot patch it into the new shape.</p>
+<p><strong>First change: a delete policy.</strong> Add
+<code>&quot;helm.sh/hook-delete-policy&quot;: before-hook-creation,hook-succeeded</code>. That removes
+the previous Job before creating the new one and tidies up after a success.
+<code>before-hook-creation</code> alone fixes the error; <code>hook-succeeded</code> stops completed
+Jobs accumulating.</p>
+<p><strong>Second change, and the more important one: do not rely on rollback.</strong> This hook
+runs <em>before</em> the manifests. If the upgrade later fails and rolls back, the
+migration has already been applied and is not reversed.</p>
+<p>So write migrations the previous version can still run against: add a column, do
+not rename one. The alternative is owning a tested down-migration.</p>
+<p>No annotation gives you transactionality across the database and the cluster.</p>
+<div class="callout callout--keypoints">
+<p class="callout__label">Key points</p>
+<ul>
+<li>A hook is a normal manifest with a <code>helm.sh/hook</code> annotation, run outside the release.</li>
+<li><code>helm template</code> renders hooks; <code>--no-hooks</code> shows what the release itself contains.</li>
+<li><code>hook-weight</code> orders them lowest first, as a number, then by kind and name.</li>
+<li><code>helm rollback</code> cannot undo a hook, because the hook was never in the release manifest.</li>
+<li>A Job hook needs <code>before-hook-creation</code>, or the second upgrade fails on an immutable pod template.</li>
+<li>Lint, then template, then <code>--dry-run</code>. Only the last one talks to the cluster.</li>
+</ul>
+</div></div>
+<section class="faq"><h2 id="questions-people-ask">Questions people ask</h2><details class="faq__item"><summary>How is a hook different from a normal manifest?</summary><p>A hook is applied at a named point in the lifecycle and is not part of the release manifest, so helm rollback does not restore it and helm uninstall does not necessarily remove it. It runs outside the thing it belongs to.</p></details><details class="faq__item"><summary>In what order do hooks run?</summary><p>By hook-weight, lowest first, then by resource kind, then by name. The weight is a string in the annotation but is compared as a number, so minus five runs before zero.</p></details><details class="faq__item"><summary>Why is my old hook Job blocking the next upgrade?</summary><p>Because a completed Job is not deleted by default and a Job&#39;s template is immutable, so creating it again fails. Add hook-delete-policy before-hook-creation, which removes the previous one first.</p></details><details class="faq__item"><summary>Which debugging command should I reach for first?</summary><p>helm lint for syntax, then helm template to see the rendered manifests, then helm install --dry-run to validate them against the real API server. Each one catches a different class of problem.</p></details><details class="faq__item"><summary>Does helm template validate against the cluster?</summary><p>No. It renders locally and never contacts the API server, so it cannot see quotas, admission webhooks, missing CRDs or whether a resource kind exists. Use --dry-run for that.</p></details></section>
+<aside class="ad ad--end ad--house" data-ad-placement="end"><span class="ad__mark">From our tools</span><a class="ad__house" href="https://image.thetoolcove.com/" rel="noopener"><span class="ad__tile" aria-hidden="true">IMG</span><span class="ad__text"><span class="ad__title">Convert HEIC, WebP and PNG</span><span class="ad__blurb">Drag a photo in, pick a format, download it.</span></span><span class="ad__cta" aria-hidden="true">Open</span></a></aside>
+<div class="trust"><p class="trust__who">Written by <strong>Vasanth M</strong> · checked against Helm 4.1</p><p class="trust__date">Last reviewed <time datetime="2026-12-26">26 December 2026</time></p><a class="trust__report" href="mailto:vasanthm996@gmail.com?subject=Correction%3A%20Helm%20hooks%20and%20debugging%20%E2%80%94%20commands%20with%20examples">Report an error on this page</a></div>
+<nav class="pn-row" aria-label="Lesson navigation"><a class="pn pn--prev" href="/devops/helm-dependencies-and-subcharts/"><span>← Previous</span><strong>Helm dependencies and subcharts — with examples</strong></a><a class="pn pn--next" href="/devops/why-infrastructure-as-code/"><span>Next lesson →</span><strong>Why infrastructure as code</strong></a></nav></main>
+<aside class="rail"><div class="railbox"><h2 class="railbox__title">On this page</h2><nav class="toc"><a class="toc__link" href="#the-commands-at-a-glance">The commands at a glance</a><a class="toc__link" href="#the-hook-points">The hook points</a><a class="toc__link" href="#hooks-rendered">Hooks, rendered</a><a class="toc__link" href="#a-hook-is-not-part-of-the-release">A hook is not part of the release</a><a class="toc__link" href="#why-it-works-render-then-validate">Why it works — render, then validate</a><a class="toc__link" href="#helm-test-and-helm-diff">helm test and helm diff</a><a class="toc__link" href="#real-world-scenarios">Real-world scenarios</a><a class="toc__link" href="#common-mistakes">Common mistakes</a><a class="toc__link" href="#practice">Practice</a></nav></div><aside class="ad ad--rail ad--house" data-ad-placement="rail"><span class="ad__mark">From our tools</span><a class="ad__house" href="https://text.thetoolcove.com/" rel="noopener"><span class="ad__tile" aria-hidden="true">TXT</span><span class="ad__text"><span class="ad__title">Text and copywriting toolkit</span><span class="ad__blurb">Case, counts, slugs and cleanup in one place.</span></span><span class="ad__cta" aria-hidden="true">Open</span></a></aside></aside>
+</div>
+<footer class="site-foot">
+  <nav class="foot-links" aria-label="Site information">
+    <a href="/about/">About</a><a href="/contact/">Contact</a>
+    <a href="/privacy/">Privacy</a><a href="/terms/">Terms</a>
+  </nav>
+  <p class="foot-note">© <span data-year>2026</span> Vasanth M · English only, worldwide · every example run before publishing</p>
+</footer>
+<script src="/assets/js/year.046f87a0.js" defer></script>
+<script src="/assets/js/app.a444d18c.js" defer></script>
+<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"Person","@id":"https://programming-learning-hub.pages.dev/#publisher","name":"Vasanth M","url":"https://programming-learning-hub.pages.dev/","description":"Vasanth M writes and reviews every page on Learn Hub."},{"@type":"WebSite","@id":"https://programming-learning-hub.pages.dev/#website","name":"Learn Hub","url":"https://programming-learning-hub.pages.dev/","description":"Programming, SQL, system design, DevOps and interview practice. Every page explains why it works, runs in your browser, and shows when it was last checked.","publisher":{"@id":"https://programming-learning-hub.pages.dev/#publisher"},"inLanguage":"en"},{"@type":"ImageObject","@id":"https://programming-learning-hub.pages.dev/devops/helm-hooks-and-debugging/#primaryimage","url":"https://programming-learning-hub.pages.dev/assets/og-image.png","contentUrl":"https://programming-learning-hub.pages.dev/assets/og-image.png","width":1200,"height":630,"caption":"Helm hooks and debugging — commands with examples"},{"@type":"WebPage","@id":"https://programming-learning-hub.pages.dev/devops/helm-hooks-and-debugging/#webpage","url":"https://programming-learning-hub.pages.dev/devops/helm-hooks-and-debugging/","name":"Helm hooks and debugging — commands with examples","description":"Run a Job before an upgrade with hooks, order them with weights, and debug a chart with lint, template and dry-run. Real output, including failures.","isPartOf":{"@id":"https://programming-learning-hub.pages.dev/#website"},"primaryImageOfPage":{"@id":"https://programming-learning-hub.pages.dev/devops/helm-hooks-and-debugging/#primaryimage"},"image":{"@id":"https://programming-learning-hub.pages.dev/devops/helm-hooks-and-debugging/#primaryimage"},"inLanguage":"en","dateModified":"2026-12-26","breadcrumb":{"@id":"https://programming-learning-hub.pages.dev/devops/helm-hooks-and-debugging/#breadcrumb"}},{"@type":"BreadcrumbList","@id":"https://programming-learning-hub.pages.dev/devops/helm-hooks-and-debugging/#breadcrumb","itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":"https://programming-learning-hub.pages.dev/"},{"@type":"ListItem","position":2,"name":"Learn DevOps, in order","item":"https://programming-learning-hub.pages.dev/devops/"},{"@type":"ListItem","position":3,"name":"Helm hooks and debugging — commands with examples","item":"https://programming-learning-hub.pages.dev/devops/helm-hooks-and-debugging/"}]},{"@type":"FAQPage","@id":"https://programming-learning-hub.pages.dev/devops/helm-hooks-and-debugging/#faq","mainEntityOfPage":{"@id":"https://programming-learning-hub.pages.dev/devops/helm-hooks-and-debugging/#webpage"},"inLanguage":"en","mainEntity":[{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/devops/helm-hooks-and-debugging/#faq-1","name":"How is a hook different from a normal manifest?","acceptedAnswer":{"@type":"Answer","text":"A hook is applied at a named point in the lifecycle and is not part of the release manifest, so helm rollback does not restore it and helm uninstall does not necessarily remove it. It runs outside the thing it belongs to."}},{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/devops/helm-hooks-and-debugging/#faq-2","name":"In what order do hooks run?","acceptedAnswer":{"@type":"Answer","text":"By hook-weight, lowest first, then by resource kind, then by name. The weight is a string in the annotation but is compared as a number, so minus five runs before zero."}},{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/devops/helm-hooks-and-debugging/#faq-3","name":"Why is my old hook Job blocking the next upgrade?","acceptedAnswer":{"@type":"Answer","text":"Because a completed Job is not deleted by default and a Job's template is immutable, so creating it again fails. Add hook-delete-policy before-hook-creation, which removes the previous one first."}},{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/devops/helm-hooks-and-debugging/#faq-4","name":"Which debugging command should I reach for first?","acceptedAnswer":{"@type":"Answer","text":"helm lint for syntax, then helm template to see the rendered manifests, then helm install --dry-run to validate them against the real API server. Each one catches a different class of problem."}},{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/devops/helm-hooks-and-debugging/#faq-5","name":"Does helm template validate against the cluster?","acceptedAnswer":{"@type":"Answer","text":"No. It renders locally and never contacts the API server, so it cannot see quotas, admission webhooks, missing CRDs or whether a resource kind exists. Use --dry-run for that."}}]}]}</script>
+</body>
+</html>

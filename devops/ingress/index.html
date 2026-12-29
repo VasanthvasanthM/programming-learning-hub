@@ -1,0 +1,514 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Kubernetes ingress — manifest and commands with examples · Learn Hub</title>
+    <meta name="description" content="One entry point routing by hostname and path to many Services, with TLS. The manifest, the controller you must install, and how path matching really works." />
+    <link rel="canonical" href="https://programming-learning-hub.pages.dev/devops/ingress/" />
+    <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1" />
+    <meta property="og:type" content="article" />
+    <meta property="og:title" content="Kubernetes ingress — manifest and commands with examples" />
+    <meta property="og:description" content="One entry point routing by hostname and path to many Services, with TLS. The manifest, the controller you must install, and how path matching really works." />
+    <meta property="og:url" content="https://programming-learning-hub.pages.dev/devops/ingress/" />
+    <meta property="og:site_name" content="Learn Hub" />
+    <meta property="og:image" content="https://programming-learning-hub.pages.dev/assets/og-image.png" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:image" content="https://programming-learning-hub.pages.dev/assets/og-image.png" />
+    <link rel="icon" href="/assets/favicon.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="/assets/icon/apple-touch-icon.png" />
+    <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#0f1216" media="(prefers-color-scheme: dark)" />
+    <link rel="stylesheet" href="/assets/css/app.ece6fca0.css" />
+    <script src="/assets/js/theme.7c9479cf.js"></script>
+</head>
+<body class="page--lesson">
+<a class="skip" href="#main">Skip to content</a>
+<header class="site-head">
+  <a class="brand" href="/"><svg class="brand__mark" viewBox="0 0 64 64" width="26" height="26" aria-hidden="true" focusable="false"><rect width="64" height="64" rx="12" fill="currentColor"/><path d="M16 20 L26 32 L16 44" fill="none" stroke="var(--paper)" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/><rect x="32" y="38" width="18" height="6" rx="3" fill="var(--paper)"/><rect x="12" y="52" width="40" height="4" rx="2" fill="var(--accent)"/></svg><span class="brand__word">learn<span>hub</span></span></a>
+  <nav class="nav" aria-label="Sections"><a class="nav__link" href="/cpp/">C++</a><a class="nav__link" href="/csharp/">C#</a><a class="nav__link" href="/css/">CSS</a><a class="nav__link is-current" href="/devops/" aria-current="page">DevOps</a><a class="nav__link" href="/go/">Go</a><a class="nav__link" href="/html/">HTML</a><a class="nav__link" href="/java/">Java</a><a class="nav__link" href="/javascript/">JavaScript</a><a class="nav__link" href="/k6/">K6</a><a class="nav__link" href="/lld/">LLD</a><a class="nav__link" href="/nextjs/">Next.js</a><a class="nav__link" href="/numpy/">NumPy</a><a class="nav__link" href="/python/">Python</a><a class="nav__link" href="/react/">React</a><a class="nav__link" href="/rust/">Rust</a><a class="nav__link" href="/sql/">SQL</a><a class="nav__link" href="/typescript/">TypeScript</a></nav>
+  <button class="theme-toggle" type="button" data-theme-toggle aria-label="Switch theme">◐</button>
+</header>
+<div class="shell">
+<aside class="side" aria-label="In this track"><a class="side__track" href="/devops/">Learn DevOps, in order</a><p class="side__count" data-progress-for="devops">74 lessons</p><div class="side__bar"><i data-progress-bar="devops"></i></div><h3 class="side__block">A · Linux and networking</h3><ul class="side__list"><li><a href="/devops/files-and-permissions/" data-lesson="/devops/files-and-permissions/">Linux files and permissions — commands with examples</a></li><li><a href="/devops/processes-and-signals/" data-lesson="/devops/processes-and-signals/">Linux processes and signals — commands with examples</a></li><li><a href="/devops/ssh-and-keys/" data-lesson="/devops/ssh-and-keys/">SSH and keys — commands with examples</a></li><li><a href="/devops/bash-scripting-basics/" data-lesson="/devops/bash-scripting-basics/">Bash scripting basics — commands with examples</a></li><li><a href="/devops/cron-and-systemd/" data-lesson="/devops/cron-and-systemd/">Cron and systemd — commands with examples</a></li><li><a href="/devops/reading-logs/" data-lesson="/devops/reading-logs/">Reading logs on Linux — commands with examples</a></li><li><a href="/devops/ports-dns-and-curl/" data-lesson="/devops/ports-dns-and-curl/">Ports, DNS and curl — commands with examples</a></li><li><a href="/devops/environment-variables-and-secrets/" data-lesson="/devops/environment-variables-and-secrets/">Environment variables and secrets — commands with examples</a></li></ul><h3 class="side__block">B · Git</h3><ul class="side__list"><li><a href="/devops/commits-and-branches/" data-lesson="/devops/commits-and-branches/">Git commits and branches — commands with examples</a></li><li><a href="/devops/merge-vs-rebase/" data-lesson="/devops/merge-vs-rebase/">Git merge vs rebase — commands with examples</a></li><li><a href="/devops/resolving-conflicts/" data-lesson="/devops/resolving-conflicts/">Resolving Git merge conflicts — commands with examples</a></li><li><a href="/devops/reset-revert-restore/" data-lesson="/devops/reset-revert-restore/">Git reset vs revert vs restore — undo with examples</a></li><li><a href="/devops/pull-request-flow/" data-lesson="/devops/pull-request-flow/">The pull request flow — Git commands with examples</a></li><li><a href="/devops/tags-and-releases/" data-lesson="/devops/tags-and-releases/">Git tags and releases — commands with examples</a></li></ul><h3 class="side__block">C · Docker</h3><ul class="side__list"><li><a href="/devops/image-vs-container/" data-lesson="/devops/image-vs-container/">Docker image vs container — commands with examples</a></li><li><a href="/devops/writing-a-dockerfile/" data-lesson="/devops/writing-a-dockerfile/">Writing a Dockerfile — instructions with examples</a></li><li><a href="/devops/layers-and-build-cache/" data-lesson="/devops/layers-and-build-cache/">Docker layers and the build cache — with examples</a></li><li><a href="/devops/volumes-and-persistence/" data-lesson="/devops/volumes-and-persistence/">Docker volumes and persistence — commands with examples</a></li><li><a href="/devops/networks-and-port-mapping/" data-lesson="/devops/networks-and-port-mapping/">Docker networks and port mapping — commands with examples</a></li><li><a href="/devops/docker-compose/" data-lesson="/devops/docker-compose/">Docker Compose — commands and file reference with examples</a></li><li><a href="/devops/multi-stage-builds/" data-lesson="/devops/multi-stage-builds/">Docker multi-stage builds — with examples</a></li><li><a href="/devops/shrinking-an-image/" data-lesson="/devops/shrinking-an-image/">Shrinking a Docker image — techniques with examples</a></li><li><a href="/devops/containers-vs-virtual-machines/" data-lesson="/devops/containers-vs-virtual-machines/">Containers vs virtual machines — the real difference</a></li></ul><h3 class="side__block">D · CI/CD</h3><ul class="side__list"><li><a href="/devops/what-ci-actually-is/" data-lesson="/devops/what-ci-actually-is/">What continuous integration actually is</a></li><li><a href="/devops/first-github-actions-workflow/" data-lesson="/devops/first-github-actions-workflow/">A first GitHub Actions workflow — with examples</a></li><li><a href="/devops/build-test-deploy/" data-lesson="/devops/build-test-deploy/">Build, test and deploy — chaining jobs with examples</a></li><li><a href="/devops/secrets-in-ci/" data-lesson="/devops/secrets-in-ci/">Secrets in CI — commands and examples</a></li><li><a href="/devops/caching-dependencies-in-ci/" data-lesson="/devops/caching-dependencies-in-ci/">Caching dependencies in CI — with examples</a></li><li><a href="/devops/matrix-builds/" data-lesson="/devops/matrix-builds/">Matrix builds in GitHub Actions — with examples</a></li><li><a href="/devops/green-pipeline-nothing-ran/" data-lesson="/devops/green-pipeline-nothing-ran/">Why a green pipeline can mean nothing ran</a></li></ul><h3 class="side__block">E · Kubernetes</h3><ul class="side__list"><li><a href="/devops/why-kubernetes-and-when-not-to/" data-lesson="/devops/why-kubernetes-and-when-not-to/">Why Kubernetes, and when not to use it</a></li><li><a href="/devops/pods/" data-lesson="/devops/pods/">Kubernetes pods — manifest and commands with examples</a></li><li><a href="/devops/deployments-and-replicas/" data-lesson="/devops/deployments-and-replicas/">Kubernetes deployments and replicas — with examples</a></li><li><a href="/devops/services/" data-lesson="/devops/services/">Kubernetes services — manifest and commands with examples</a></li><li class="is-current"><a href="/devops/ingress/" data-lesson="/devops/ingress/">Kubernetes ingress — manifest and commands with examples</a></li><li><a href="/devops/configmaps-and-secrets/" data-lesson="/devops/configmaps-and-secrets/">Kubernetes ConfigMaps and Secrets — with examples</a></li><li><a href="/devops/liveness-and-readiness-probes/" data-lesson="/devops/liveness-and-readiness-probes/">Kubernetes liveness and readiness probes — with examples</a></li><li><a href="/devops/autoscaling/" data-lesson="/devops/autoscaling/">Kubernetes autoscaling — HPA manifest and commands</a></li><li><a href="/devops/init-containers-and-sidecars/" data-lesson="/devops/init-containers-and-sidecars/">Kubernetes init containers and sidecars — with examples</a></li><li><a href="/devops/taints-tolerations-and-node-selection/" data-lesson="/devops/taints-tolerations-and-node-selection/">Kubernetes taints, tolerations and node selection</a></li><li><a href="/devops/persistent-volumes-and-claims/" data-lesson="/devops/persistent-volumes-and-claims/">Kubernetes persistent volumes and claims — with examples</a></li><li><a href="/devops/jobs-and-cronjobs/" data-lesson="/devops/jobs-and-cronjobs/">Kubernetes Jobs and CronJobs — manifest and commands</a></li><li><a href="/devops/statefulsets-and-daemonsets/" data-lesson="/devops/statefulsets-and-daemonsets/">Kubernetes StatefulSets and DaemonSets — with examples</a></li><li><a href="/devops/namespaces-quotas-and-rbac/" data-lesson="/devops/namespaces-quotas-and-rbac/">Kubernetes namespaces, quotas and RBAC — with examples</a></li></ul><h3 class="side__block">F · Helm</h3><ul class="side__list"><li><a href="/devops/what-helm-is/" data-lesson="/devops/what-helm-is/">What Helm is — charts, releases and commands</a></li><li><a href="/devops/chart-structure-and-values/" data-lesson="/devops/chart-structure-and-values/">Helm chart structure and values — with examples</a></li><li><a href="/devops/writing-helm-templates/" data-lesson="/devops/writing-helm-templates/">Writing Helm templates — functions and examples</a></li><li><a href="/devops/helm-named-templates/" data-lesson="/devops/helm-named-templates/">Helm named templates and helpers — with examples</a></li><li><a href="/devops/helm-control-flow/" data-lesson="/devops/helm-control-flow/">Helm control flow — if, range and with, with examples</a></li><li><a href="/devops/helm-upgrades-and-rollbacks/" data-lesson="/devops/helm-upgrades-and-rollbacks/">Helm upgrades and rollbacks — commands with examples</a></li><li><a href="/devops/helm-dependencies-and-subcharts/" data-lesson="/devops/helm-dependencies-and-subcharts/">Helm dependencies and subcharts — with examples</a></li><li><a href="/devops/helm-hooks-and-debugging/" data-lesson="/devops/helm-hooks-and-debugging/">Helm hooks and debugging — commands with examples</a></li></ul><h3 class="side__block">G · Terraform</h3><ul class="side__list"><li><a href="/devops/why-infrastructure-as-code/" data-lesson="/devops/why-infrastructure-as-code/">Why infrastructure as code</a></li><li><a href="/devops/terraform-basics/" data-lesson="/devops/terraform-basics/">Terraform basics — commands with examples</a></li><li><a href="/devops/terraform-variables-and-outputs/" data-lesson="/devops/terraform-variables-and-outputs/">Terraform variables, outputs and expressions</a></li><li><a href="/devops/terraform-count-for-each-lifecycle/" data-lesson="/devops/terraform-count-for-each-lifecycle/">Terraform count, for_each and lifecycle</a></li><li><a href="/devops/terraform-state-and-locking/" data-lesson="/devops/terraform-state-and-locking/">Terraform state files and locking</a></li><li><a href="/devops/terraform-modules-and-reuse/" data-lesson="/devops/terraform-modules-and-reuse/">Terraform modules and reuse — with examples</a></li></ul><h3 class="side__block">H · Jenkins</h3><ul class="side__list"><li><a href="/devops/what-jenkins-is/" data-lesson="/devops/what-jenkins-is/">What Jenkins is — controller, agents and executors</a></li><li><a href="/devops/your-first-jenkinsfile/" data-lesson="/devops/your-first-jenkinsfile/">Your first Jenkinsfile — declarative pipeline basics</a></li><li><a href="/devops/jenkins-agents-and-labels/" data-lesson="/devops/jenkins-agents-and-labels/">Jenkins agents, labels and workspaces — with examples</a></li><li><a href="/devops/jenkins-stages-parallel-and-when/" data-lesson="/devops/jenkins-stages-parallel-and-when/">Jenkins parallel stages and when conditions</a></li><li><a href="/devops/jenkins-credentials/" data-lesson="/devops/jenkins-credentials/">Credentials in Jenkins — withCredentials and masking</a></li><li><a href="/devops/jenkins-post-and-build-result/" data-lesson="/devops/jenkins-post-and-build-result/">Jenkins post, retry, timeout and build result</a></li><li><a href="/devops/jenkins-triggers-and-cron/" data-lesson="/devops/jenkins-triggers-and-cron/">Jenkins triggers — webhooks, polling and the H in cron</a></li><li><a href="/devops/jenkins-shared-libraries/" data-lesson="/devops/jenkins-shared-libraries/">Jenkins shared libraries — reusing pipeline code</a></li></ul><h3 class="side__block">I · Ansible</h3><ul class="side__list"><li><a href="/devops/what-ansible-is/" data-lesson="/devops/what-ansible-is/">What Ansible is, and how the inventory picks hosts</a></li><li><a href="/devops/your-first-ansible-playbook/" data-lesson="/devops/your-first-ansible-playbook/">Your first Ansible playbook, and what idempotence means</a></li><li><a href="/devops/ansible-modules-you-actually-use/" data-lesson="/devops/ansible-modules-you-actually-use/">The Ansible modules you actually use</a></li><li><a href="/devops/ansible-variables-and-precedence/" data-lesson="/devops/ansible-variables-and-precedence/">Ansible variables and the precedence ladder</a></li><li><a href="/devops/ansible-facts-and-templates/" data-lesson="/devops/ansible-facts-and-templates/">Ansible facts and templates — with examples</a></li><li><a href="/devops/ansible-loops-conditions-handlers/" data-lesson="/devops/ansible-loops-conditions-handlers/">Ansible loops, conditions and handlers</a></li><li><a href="/devops/ansible-roles-and-reuse/" data-lesson="/devops/ansible-roles-and-reuse/">Ansible roles and reuse — structure and variables</a></li><li><a href="/devops/ansible-rolling-updates/" data-lesson="/devops/ansible-rolling-updates/">Ansible rolling updates — serial, forks and failure</a></li></ul></aside>
+<main class="main" id="main"><nav class="crumb" aria-label="Breadcrumb"><a href="/">Home</a><span class="crumb__sep" aria-hidden="true">›</span><a href="/devops/">Learn DevOps, in order</a><span class="crumb__sep" aria-hidden="true">›</span><span aria-current="page">Kubernetes ingress — manifest and commands with examples</span></nav><h1>Kubernetes ingress — manifest and commands with examples</h1>
+<p class="meta"><span class="badge badge--ok">✓ code tested</span><span class="badge badge--ver">kubectl 1.32</span><span class="meta__date">Last reviewed <time datetime="2026-12-27">27 December 2026</time></span></p>
+<div class="answer"><h2 class="answer__label" id="short-answer">Short answer</h2><p>An Ingress routes outside HTTP traffic to Services by hostname and path, so one load balancer serves many applications. It does nothing on its own — you must install an ingress controller, which is the proxy that reads your Ingress objects and implements them.</p></div>
+<div class="prose"><p>A Service of type <code>LoadBalancer</code> gets its own cloud load balancer. Ten services
+means ten load balancers and ten bills.</p>
+<p>An Ingress is the alternative: <strong>one entry point that routes by hostname and
+path to many ClusterIP Services.</strong></p>
+<p>On this page you will learn how to:</p>
+<ul>
+<li>see why an Ingress on its own routes nothing at all</li>
+<li>write host and path rules, and read which one wins</li>
+<li>understand <code>pathType: Prefix</code> as segments rather than characters</li>
+<li>terminate TLS, and find out why a certificate was never issued</li>
+</ul>
+<div class="callout callout--syntax">
+<p class="callout__label">Syntax</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">YAML</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-yaml">  <span class="hljs-attr">rules:</span>
+    <span class="hljs-bullet">-</span> <span class="hljs-attr">host:</span> <span class="hljs-string">shop.example.com</span>
+      <span class="hljs-attr">http:</span>
+        <span class="hljs-attr">paths:</span>
+          <span class="hljs-bullet">-</span> <span class="hljs-attr">path:</span> <span class="hljs-string">/api</span>
+            <span class="hljs-attr">pathType:</span> <span class="hljs-string">Prefix</span>
+            <span class="hljs-attr">backend:</span>
+              <span class="hljs-attr">service:</span>
+                <span class="hljs-attr">name:</span> <span class="hljs-string">shop-api</span>
+                <span class="hljs-attr">port:</span>
+                  <span class="hljs-attr">number:</span> <span class="hljs-number">80</span></code></pre></figure>
+<p>Host, then path, then the <strong>Service</strong> port — not the container port.</p>
+</div>
+<h2 id="the-commands-at-a-glance">The commands at a glance</h2>
+<div class="table-wrap"><table><thead>
+<tr>
+<th>Command</th>
+<th>What it does</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>kubectl apply -f ingress.yaml</code></td>
+<td>Create or update the rules</td>
+</tr>
+<tr>
+<td><code>kubectl get ingress</code></td>
+<td>List rules, hosts and the external address</td>
+</tr>
+<tr>
+<td><code>kubectl describe ingress &lt;name&gt;</code></td>
+<td>Rules, backends and events</td>
+</tr>
+<tr>
+<td><code>kubectl get ingressclass</code></td>
+<td>Which controllers are installed</td>
+</tr>
+<tr>
+<td><code>kubectl -n ingress-nginx logs deploy/ingress-nginx-controller</code></td>
+<td>The proxy's own logs</td>
+</tr>
+</tbody>
+</table></div><h2 id="an-ingress-is-only-rules">An Ingress is only rules</h2>
+<div class="callout callout--warning">
+<p class="callout__label">Watch out</p>
+<p>An Ingress object describes routing. It does not route anything. A separate
+component — the ingress controller — watches Ingress objects and configures a
+real proxy.</p>
+</div>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">text</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-text">   internet
+      |
+      v
+   [ one cloud load balancer ]
+      |
+      v
+   [ ingress controller pod ]   &lt;- nginx, Traefik, HAProxy, cloud-native
+      |   reads Ingress objects and routes accordingly
+      +---------------+---------------+
+      |               |               |
+   Service         Service         Service
+   shop-api        shop-web        shop-admin
+   (ClusterIP)     (ClusterIP)     (ClusterIP)</code></pre></figure>
+<aside class="ad ad--mid ad--house" data-ad-placement="mid"><span class="ad__mark">From our tools</span><a class="ad__house" href="https://social.thetoolcove.com/" rel="noopener"><span class="ad__tile" aria-hidden="true">CROP</span><span class="ad__text"><span class="ad__title">Aspect ratio and crop sizes</span><span class="ad__blurb">Every platform, current sizes, one table.</span></span><span class="ad__cta" aria-hidden="true">Open</span></a></aside>
+
+<p>Without a controller, nothing happens:</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">bash</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-bash">$ kubectl get ingress
+NAME        CLASS    HOSTS              ADDRESS   PORTS   AGE
+shop-edge   &lt;none&gt;   shop.example.com             80      4m</code></pre></figure>
+<div class="callout callout--note">
+<p class="callout__label">Note</p>
+<p><code>ADDRESS</code> is empty and <code>CLASS</code> is <code>&lt;none&gt;</code>. The object is valid and inert.
+Install a controller and it fills in.</p>
+</div>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">bash</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-bash">$ kubectl get ingressclass
+NAME    CONTROLLER             PARAMETERS   AGE
+nginx   k8s.io/ingress-nginx   &lt;none&gt;       2m
+$ kubectl get ingress
+NAME        CLASS   HOSTS              ADDRESS         PORTS   AGE
+shop-edge   nginx   shop.example.com   203.0.113.40    80      6m</code></pre></figure>
+<h2 id="the-manifest">The manifest</h2>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">YAML</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-yaml"><span class="hljs-attr">apiVersion:</span> <span class="hljs-string">networking.k8s.io/v1</span>
+<span class="hljs-attr">kind:</span> <span class="hljs-string">Ingress</span>
+<span class="hljs-attr">metadata:</span>
+  <span class="hljs-attr">name:</span> <span class="hljs-string">shop-edge</span>
+<span class="hljs-attr">spec:</span>
+  <span class="hljs-attr">ingressClassName:</span> <span class="hljs-string">nginx</span>
+  <span class="hljs-attr">rules:</span>
+    <span class="hljs-bullet">-</span> <span class="hljs-attr">host:</span> <span class="hljs-string">shop.example.com</span>
+      <span class="hljs-attr">http:</span>
+        <span class="hljs-attr">paths:</span>
+          <span class="hljs-bullet">-</span> <span class="hljs-attr">path:</span> <span class="hljs-string">/api</span>
+            <span class="hljs-attr">pathType:</span> <span class="hljs-string">Prefix</span>
+            <span class="hljs-attr">backend:</span>
+              <span class="hljs-attr">service:</span>
+                <span class="hljs-attr">name:</span> <span class="hljs-string">shop-api</span>
+                <span class="hljs-attr">port:</span>
+                  <span class="hljs-attr">number:</span> <span class="hljs-number">80</span>
+          <span class="hljs-bullet">-</span> <span class="hljs-attr">path:</span> <span class="hljs-string">/</span>
+            <span class="hljs-attr">pathType:</span> <span class="hljs-string">Prefix</span>
+            <span class="hljs-attr">backend:</span>
+              <span class="hljs-attr">service:</span>
+                <span class="hljs-attr">name:</span> <span class="hljs-string">shop-web</span>
+                <span class="hljs-attr">port:</span>
+                  <span class="hljs-attr">number:</span> <span class="hljs-number">80</span></code></pre></figure>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">bash</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-bash">$ kubectl apply <span class="hljs-attr">-f</span> ingress.yaml
+ingress.networking.k8s.io/shop-edge created
+$ kubectl describe ingress shop-edge
+Name:             shop-edge
+Ingress Class:    nginx
+Rules:
+  Host              Path  Backends
+  <span class="hljs-attr">----</span>              <span class="hljs-attr">----</span>  <span class="hljs-attr">--------</span>
+  shop.example.com
+                    /api   shop-api:80 (10.244.1.21:3000,10.244.2.17:3000)
+                    /      shop-web:80 (10.244.1.33:8080)
+Annotations:        &lt;none&gt;
+Events:
+  Type    Reason  Age   From                      Message
+  <span class="hljs-attr">----</span>    <span class="hljs-attr">------</span>  <span class="hljs-attr">----</span>  <span class="hljs-attr">----</span>                      <span class="hljs-attr">-------</span>
+  Normal  Sync    30s   nginx-ingress-controller  Scheduled <span class="hljs-keyword">for</span> <span class="hljs-built_in">sync</span></code></pre></figure>
+<div class="callout callout--tip">
+<p class="callout__label">Tip</p>
+<p>The <code>Backends</code> column shows the resolved endpoint IPs, which makes
+<code>describe ingress</code> a good second stop after <code>get endpoints</code>: if a backend shows no
+addresses, the problem is in the Service, not the Ingress.</p>
+</div>
+<div class="table-wrap"><table><thead>
+<tr>
+<th>Field</th>
+<th>What it does</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>spec.ingressClassName</code></td>
+<td>Which controller should implement this</td>
+</tr>
+<tr>
+<td><code>rules[].host</code></td>
+<td>Match on the <code>Host</code> header. Omit it to match any host.</td>
+</tr>
+<tr>
+<td><code>paths[].path</code></td>
+<td>The URL path to match</td>
+</tr>
+<tr>
+<td><code>paths[].pathType</code></td>
+<td><code>Prefix</code>, <code>Exact</code> or <code>ImplementationSpecific</code></td>
+</tr>
+<tr>
+<td><code>paths[].backend.service</code></td>
+<td>The Service name and port to forward to</td>
+</tr>
+</tbody>
+</table></div><h2 id="pathtype-matters-more-than-it-looks">pathType matters more than it looks</h2>
+<p><strong>What it does.</strong> Decides how <code>path</code> is compared with the request.</p>
+<div class="table-wrap"><table><thead>
+<tr>
+<th><code>pathType</code></th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>Prefix</code></td>
+<td>Match whole path <strong>segments</strong> under this prefix</td>
+</tr>
+<tr>
+<td><code>Exact</code></td>
+<td>Match this path and nothing else</td>
+</tr>
+<tr>
+<td><code>ImplementationSpecific</code></td>
+<td>Up to the controller — avoid it</td>
+</tr>
+</tbody>
+</table></div><div class="callout callout--warning">
+<p class="callout__label">Watch out</p>
+<p><code>Prefix</code> compares segments, not characters. This is the part people get wrong.</p>
+</div>
+<div class="table-wrap"><table><thead>
+<tr>
+<th>Rule</th>
+<th>Request</th>
+<th>Match?</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>/api</code> Prefix</td>
+<td><code>/api</code></td>
+<td>Yes</td>
+</tr>
+<tr>
+<td><code>/api</code> Prefix</td>
+<td><code>/api/users</code></td>
+<td>Yes</td>
+</tr>
+<tr>
+<td><code>/api</code> Prefix</td>
+<td><code>/apifoo</code></td>
+<td><strong>No</strong> — <code>apifoo</code> is a different segment</td>
+</tr>
+<tr>
+<td><code>/api</code> Exact</td>
+<td><code>/api/users</code></td>
+<td><strong>No</strong></td>
+</tr>
+<tr>
+<td><code>/api/</code> Prefix</td>
+<td><code>/api</code></td>
+<td>Yes — a trailing slash is ignored</td>
+</tr>
+</tbody>
+</table></div><div class="callout callout--note">
+<p class="callout__label">Note</p>
+<p>When two rules both match, the longest path wins, and <code>Exact</code> beats <code>Prefix</code> at
+equal length. That is what lets a specific rule coexist with a catch-all <code>/</code>.</p>
+</div>
+<h2 id="tls">TLS</h2>
+<p><strong>What it does.</strong> Terminates HTTPS at the ingress controller, using a
+certificate from a Secret.</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">YAML</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-yaml"><span class="hljs-attr">apiVersion:</span> <span class="hljs-string">networking.k8s.io/v1</span>
+<span class="hljs-attr">kind:</span> <span class="hljs-string">Ingress</span>
+<span class="hljs-attr">metadata:</span>
+  <span class="hljs-attr">name:</span> <span class="hljs-string">shop-edge</span>
+  <span class="hljs-attr">annotations:</span>
+    <span class="hljs-attr">cert-manager.io/cluster-issuer:</span> <span class="hljs-string">letsencrypt-prod</span>
+<span class="hljs-attr">spec:</span>
+  <span class="hljs-attr">ingressClassName:</span> <span class="hljs-string">nginx</span>
+  <span class="hljs-attr">tls:</span>
+    <span class="hljs-bullet">-</span> <span class="hljs-attr">hosts:</span>
+        <span class="hljs-bullet">-</span> <span class="hljs-string">shop.example.com</span>
+      <span class="hljs-attr">secretName:</span> <span class="hljs-string">shop-tls</span>
+  <span class="hljs-attr">rules:</span>
+    <span class="hljs-bullet">-</span> <span class="hljs-attr">host:</span> <span class="hljs-string">shop.example.com</span>
+      <span class="hljs-attr">http:</span>
+        <span class="hljs-attr">paths:</span>
+          <span class="hljs-bullet">-</span> <span class="hljs-attr">path:</span> <span class="hljs-string">/</span>
+            <span class="hljs-attr">pathType:</span> <span class="hljs-string">Prefix</span>
+            <span class="hljs-attr">backend:</span>
+              <span class="hljs-attr">service:</span>
+                <span class="hljs-attr">name:</span> <span class="hljs-string">shop-web</span>
+                <span class="hljs-attr">port:</span>
+                  <span class="hljs-attr">number:</span> <span class="hljs-number">80</span></code></pre></figure>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">bash</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-bash">$ kubectl get secret shop-tls
+NAME       TYPE                DATA   AGE
+shop-tls   kubernetes.io/tls   2      3m
+$ kubectl get ingress shop-edge
+NAME        CLASS   HOSTS              ADDRESS        PORTS     AGE
+shop-edge   nginx   shop.example.com   203.0.113.40   80, 443   3m</code></pre></figure>
+<p><code>PORTS</code> now lists 443. Two details:</p>
+<div class="table-wrap"><table><thead>
+<tr>
+<th>Detail</th>
+<th>Why it matters</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>The Secret must be type <code>kubernetes.io/tls</code>, with <code>tls.crt</code> and <code>tls.key</code></td>
+<td>And in the <strong>same namespace</strong> as the Ingress — one elsewhere is simply not found</td>
+</tr>
+<tr>
+<td><code>cert-manager.io/cluster-issuer</code> is cert-manager's annotation, not Kubernetes'</td>
+<td>With cert-manager installed it obtains and renews the certificate; without it the annotation does nothing at all</td>
+</tr>
+</tbody>
+</table></div><h2 id="why-it-works-longest-match-wins">Why it works — longest match wins</h2>
+<p>Routing is a matching problem, and the order is worth being precise about. A
+catch-all rule that swallows everything is a common and
+confusing outage.</p>
+<p>There is no cluster here, so routing is a worked example. Two rules on one host,
+<code>/</code> to <code>shop-web</code> and <code>/api</code> to <code>shop-api</code>:</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">text</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-text">   request                      routed to    on prefix
+   ---------------------------------------------------
+   shop.example.com/            shop-web     /
+   shop.example.com/about       shop-web     /
+   shop.example.com/api         shop-api     /api
+   shop.example.com/api/users   shop-api     /api</code></pre></figure>
+<p>The <strong>longest matching prefix</strong> wins, which is why <code>/api/users</code> goes to
+<code>shop-api</code> and not to the <code>/</code> rule that also matches it.</p>
+<div class="callout callout--warning">
+<p class="callout__label">Watch out</p>
+<p><code>pathType</code> decides what &quot;matching&quot; means. <code>Prefix</code> matches on path <em>segments</em>, so
+<code>/api</code> matches <code>/api/users</code> but not <code>/apifoo</code>. <code>Exact</code> matches the whole path and
+nothing else. Omitting it is invalid in <code>networking.k8s.io/v1</code>.</p>
+</div>
+<p>The object is verifiable locally:</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">kubectl</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-kubectl">kubectl create ingress shop --rule=&quot;shop.example.com/*=shop-api:80&quot; --dry-run=client -o yaml</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>$ kubectl create ingress shop --rule=&quot;shop.example.com/*=shop-api:80&quot; --dry-run=client -o yaml
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  creationTimestamp: null
+  name: shop
+spec:
+  rules:
+  - host: shop.example.com
+    http:
+      paths:
+      - backend:
+          service:
+            name: shop-api
+            port:
+              number: 80
+        path: /
+        pathType: Prefix
+status:
+  loadBalancer: {}</pre></div>
+<p>Note what <code>/*</code> in the rule became: <code>path: /</code> with <code>pathType: Prefix</code>. kubectl
+turned the shorthand into the two fields the API takes, choosing the prefix match
+that makes sub-paths work.</p>
+<p>The nesting is worth reading once. A rule has a host, a host has paths, and each
+path has a <code>backend.service.name</code> and a <code>backend.service.port.number</code>.</p>
+<p>That depth is why Ingress manifests are so often wrong by one indent level.</p>
+<p>An Ingress also does nothing on its own. It is a description that an ingress
+controller reads, so with no controller installed the object exists and no
+traffic is routed.</p>
+<p>Three results in that table are the ones worth remembering.</p>
+<p><strong><code>/apifoo</code> goes to <code>shop-web</code>.</strong> If <code>Prefix</code> matched characters it would reach
+<code>shop-api</code>, and a route you never intended would exist.</p>
+<p><strong><code>/health/deep</code> goes to <code>shop-web</code>.</strong> The <code>Exact</code> rule covers <code>/health</code> only,
+which is usually what you want for a probe endpoint.</p>
+<p><strong><code>other.example.com</code> is a 404.</strong> Every rule names a host, so an unmatched
+hostname matches nothing.</p>
+<div class="callout callout--warning">
+<p class="callout__label">Watch out</p>
+<p>A rule with <strong>no</strong> <code>host</code> would catch it — which is how people accidentally serve
+their application on every domain pointed at the cluster.</p>
+</div>
+<h2 id="real-world-scenarios">Real-world scenarios</h2>
+<p><strong>&quot;I applied the Ingress and nothing happens.&quot;</strong></p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">bash</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-bash">$ kubectl get ingressclass
+No resources found</code></pre></figure>
+<div class="callout callout--note">
+<p class="callout__label">Note</p>
+<p>No controller is installed. Install one — ingress-nginx is the usual choice — and
+the <code>ADDRESS</code> column fills in. This is the single most common first experience
+with Ingress.</p>
+</div>
+<p><strong>&quot;404 from the ingress controller, but the Service works.&quot;</strong></p>
+<p>The Service is fine, so the fault is in matching. Check the <code>Host</code> header you are
+actually sending:</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">bash</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-bash">$ curl <span class="hljs-attr">-s</span> <span class="hljs-attr">-H</span> <span class="hljs-string">&quot;Host: shop.example.com&quot;</span> http://203.0.113.40/api/health
+{<span class="hljs-string">&quot;status&quot;</span>:<span class="hljs-string">&quot;ok&quot;</span>}
+$ curl <span class="hljs-attr">-s</span> http://203.0.113.40/api/health
+&lt;html&gt;&lt;<span class="hljs-built_in">head</span>&gt;&lt;title&gt;404 Not Found&lt;/title&gt;&lt;/head&gt;</code></pre></figure>
+<p>Without the header there is no hostname to match, so no rule applies. In
+production that header comes from DNS; while testing, pass it yourself.</p>
+<p><strong>&quot;502 Bad Gateway.&quot;</strong></p>
+<p>The controller matched a rule and could not reach the backend.
+<code>kubectl describe ingress</code> shows the resolved endpoints. If they are empty, it is
+a Service selector problem, so go back to <code>kubectl get endpoints</code>.</p>
+<p>If they are present, the port is usually wrong. The Ingress names the <strong>Service</strong>
+port, not the container port.</p>
+<p><strong>&quot;The certificate is not issued.&quot;</strong></p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">bash</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-bash">$ kubectl get certificate
+NAME       READY   SECRET     AGE
+shop-tls   False   shop-tls   12m
+$ kubectl describe certificate shop-tls | <span class="hljs-built_in">tail</span> <span class="hljs-attr">-3</span>
+  Warning  Failed  10m  cert-manager  Failed to verify ACME account:
+           acme: error presenting challenge: no configured challenge solvers</code></pre></figure>
+<div class="callout callout--tip">
+<p class="callout__label">Tip</p>
+<p>Reading the Certificate object rather than the Ingress is the shortcut here. The
+usual causes are DNS not yet pointing at the load balancer, or the HTTP-01
+challenge path being intercepted by a catch-all rule.</p>
+</div>
+<p><strong>&quot;One application is being served on every domain.&quot;</strong></p>
+<p>A rule with no <code>host:</code> matches any hostname. Add the host to every rule, and
+keep a deliberate catch-all only if you want one.</p>
+<p><strong>&quot;Can I route on a header or a cookie?&quot;</strong></p>
+<p>Not with the standard Ingress object — it routes on host and path only. Anything
+more needs controller-specific annotations, or the newer Gateway API, which was
+designed to replace Ingress for exactly this reason.</p>
+<h2 id="common-mistakes">Common mistakes</h2>
+<div class="table-wrap"><table><thead>
+<tr>
+<th>Mistake</th>
+<th>What happens</th>
+<th>The fix</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Expecting an Ingress to work with no controller</td>
+<td>The object is valid, inert, and <code>ADDRESS</code> stays empty</td>
+<td>Install a controller; <code>kubectl get ingressclass</code> confirms it</td>
+</tr>
+<tr>
+<td>Assuming <code>Prefix</code> matches characters</td>
+<td>You expect <code>/api</code> to catch <code>/apifoo</code>, or you are surprised it does not</td>
+<td>It matches whole segments</td>
+</tr>
+<tr>
+<td>The TLS Secret in another namespace</td>
+<td>It is simply not found, with no useful error</td>
+<td>Keep it alongside the Ingress</td>
+</tr>
+<tr>
+<td>Naming the container port in the backend</td>
+<td>The controller returns 502</td>
+<td>The backend takes the <strong>Service</strong> port</td>
+</tr>
+<tr>
+<td>Omitting <code>host:</code></td>
+<td>Every domain pointed at the cluster serves your app</td>
+<td>Name the host on every rule</td>
+</tr>
+<tr>
+<td>One Ingress per service with conflicting annotations</td>
+<td>Controller annotations often apply per Ingress and fight each other</td>
+<td>Consolidate the rules, or split across namespaces</td>
+</tr>
+<tr>
+<td>Debugging the Ingress when the Service is empty</td>
+<td>You tune routing while nothing is behind it</td>
+<td><code>kubectl describe ingress</code> shows resolved endpoints — empty means go back to the Service</td>
+</tr>
+</tbody>
+</table></div><h2 id="practice">Practice</h2>
+<p>Your Ingress has two rules on <code>shop.example.com</code>: <code>/</code> as <code>Prefix</code> to <code>shop-web</code>,
+and <code>/api</code> as <code>Prefix</code> to <code>shop-api</code>. A request to
+<code>https://shop.example.com/api/orders</code> returns the web application's 404 page
+rather than the API. What is the likely cause?</p>
+<p>The routing itself is right — <code>/api</code> is longer than <code>/</code>, so it wins for
+<code>/api/orders</code>. The web app answering means the request reached <code>shop-web</code>, so
+either the rule is not matching or it is not present as you think.</p>
+<p>Two checks. <code>kubectl describe ingress</code> shows the rules the controller actually
+loaded; a YAML indentation slip can put the second path under the wrong key and
+silently produce one rule instead of two. And if both rules are listed, look at
+the backend endpoints — but note the clue in the symptom: a <em>web application's</em>
+404 page means <code>shop-web</code> served it, whereas a missing backend would give you the
+controller's own plain 502 or 404. The page that answers tells you which hop
+failed.</p>
+<div class="callout callout--keypoints">
+<p class="callout__label">Key points</p>
+<ul>
+<li>An Ingress object is only rules. A separate ingress controller watches those objects and configures a real proxy.</li>
+<li>One Ingress in front of many ClusterIP Services replaces one cloud load balancer per service.</li>
+<li><code>pathType: Prefix</code> compares whole <strong>segments</strong>, so <code>/api</code> never matches <code>/apifoo</code>.</li>
+<li>When two rules match, the longest path wins, and <code>Exact</code> beats <code>Prefix</code> at equal length.</li>
+<li>A rule with no <code>host:</code> matches every hostname — which is how one application ends up served on every domain.</li>
+<li>The TLS Secret must be type <code>kubernetes.io/tls</code> and in the <strong>same namespace</strong> as the Ingress.</li>
+</ul>
+</div></div>
+<section class="faq"><h2 id="questions-people-ask">Questions people ask</h2><details class="faq__item"><summary>Why does my Ingress do nothing after I apply it?</summary><p>Because an Ingress is only a set of rules. Something has to read them and route traffic, and that is the ingress controller. Without one installed, the object exists, has no address, and nothing happens.</p></details><details class="faq__item"><summary>What is the difference between an Ingress and a LoadBalancer Service?</summary><p>A LoadBalancer Service gets its own cloud load balancer, so ten services means ten of them. An Ingress puts one load balancer in front of many ClusterIP Services and routes by hostname and path, which is far cheaper.</p></details><details class="faq__item"><summary>What does pathType Prefix actually match?</summary><p>It matches whole path segments, not characters. The prefix /api matches /api and /api/users but not /apifoo, because the comparison is per segment. Exact matches the whole path and nothing below it.</p></details><details class="faq__item"><summary>Which rule wins when two paths both match?</summary><p>The longest matching path wins, and an Exact match beats a Prefix match of the same length. So a specific rule can sit alongside a catch-all without the catch-all swallowing it.</p></details><details class="faq__item"><summary>How do I get HTTPS?</summary><p>Reference a TLS secret holding a certificate and key for the hostname. With cert-manager installed, one annotation makes it obtain and renew a certificate from Let&#39;s Encrypt automatically.</p></details></section>
+<aside class="ad ad--end ad--house" data-ad-placement="end"><span class="ad__mark">From our tools</span><a class="ad__house" href="https://higherlower.thetoolcove.com/" rel="noopener"><span class="ad__tile" aria-hidden="true">HI/LO</span><span class="ad__text"><span class="ad__title">Higher or Lower</span><span class="ad__blurb">Two numbers. Pick the bigger one. Lose anyway.</span></span><span class="ad__cta" aria-hidden="true">Open</span></a></aside>
+<div class="trust"><p class="trust__who">Written by <strong>Vasanth M</strong> · checked against kubectl 1.32</p><p class="trust__date">Last reviewed <time datetime="2026-12-27">27 December 2026</time></p><a class="trust__report" href="mailto:vasanthm996@gmail.com?subject=Correction%3A%20Kubernetes%20ingress%20%E2%80%94%20manifest%20and%20commands%20with%20examples">Report an error on this page</a></div>
+<nav class="pn-row" aria-label="Lesson navigation"><a class="pn pn--prev" href="/devops/services/"><span>← Previous</span><strong>Kubernetes services — manifest and commands with examples</strong></a><a class="pn pn--next" href="/devops/configmaps-and-secrets/"><span>Next lesson →</span><strong>Kubernetes ConfigMaps and Secrets — with examples</strong></a></nav></main>
+<aside class="rail"><div class="railbox"><h2 class="railbox__title">On this page</h2><nav class="toc"><a class="toc__link" href="#the-commands-at-a-glance">The commands at a glance</a><a class="toc__link" href="#an-ingress-is-only-rules">An Ingress is only rules</a><a class="toc__link" href="#the-manifest">The manifest</a><a class="toc__link" href="#pathtype-matters-more-than-it-looks">pathType matters more than it looks</a><a class="toc__link" href="#tls">TLS</a><a class="toc__link" href="#why-it-works-longest-match-wins">Why it works — longest match wins</a><a class="toc__link" href="#real-world-scenarios">Real-world scenarios</a><a class="toc__link" href="#common-mistakes">Common mistakes</a><a class="toc__link" href="#practice">Practice</a></nav></div><aside class="ad ad--rail ad--house" data-ad-placement="rail"><span class="ad__mark">From our tools</span><a class="ad__house" href="https://time.thetoolcove.com/" rel="noopener"><span class="ad__tile" aria-hidden="true">TIME</span><span class="ad__text"><span class="ad__title">Time, date and age tools</span><span class="ad__blurb">Differences, timezones and working days.</span></span><span class="ad__cta" aria-hidden="true">Open</span></a></aside></aside>
+</div>
+<footer class="site-foot">
+  <nav class="foot-links" aria-label="Site information">
+    <a href="/about/">About</a><a href="/contact/">Contact</a>
+    <a href="/privacy/">Privacy</a><a href="/terms/">Terms</a>
+  </nav>
+  <p class="foot-note">© <span data-year>2026</span> Vasanth M · English only, worldwide · every example run before publishing</p>
+</footer>
+<script src="/assets/js/year.046f87a0.js" defer></script>
+<script src="/assets/js/app.a444d18c.js" defer></script>
+<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"Person","@id":"https://programming-learning-hub.pages.dev/#publisher","name":"Vasanth M","url":"https://programming-learning-hub.pages.dev/","description":"Vasanth M writes and reviews every page on Learn Hub."},{"@type":"WebSite","@id":"https://programming-learning-hub.pages.dev/#website","name":"Learn Hub","url":"https://programming-learning-hub.pages.dev/","description":"Programming, SQL, system design, DevOps and interview practice. Every page explains why it works, runs in your browser, and shows when it was last checked.","publisher":{"@id":"https://programming-learning-hub.pages.dev/#publisher"},"inLanguage":"en"},{"@type":"ImageObject","@id":"https://programming-learning-hub.pages.dev/devops/ingress/#primaryimage","url":"https://programming-learning-hub.pages.dev/assets/og-image.png","contentUrl":"https://programming-learning-hub.pages.dev/assets/og-image.png","width":1200,"height":630,"caption":"Kubernetes ingress — manifest and commands with examples"},{"@type":"WebPage","@id":"https://programming-learning-hub.pages.dev/devops/ingress/#webpage","url":"https://programming-learning-hub.pages.dev/devops/ingress/","name":"Kubernetes ingress — manifest and commands with examples","description":"One entry point routing by hostname and path to many Services, with TLS. The manifest, the controller you must install, and how path matching really works.","isPartOf":{"@id":"https://programming-learning-hub.pages.dev/#website"},"primaryImageOfPage":{"@id":"https://programming-learning-hub.pages.dev/devops/ingress/#primaryimage"},"image":{"@id":"https://programming-learning-hub.pages.dev/devops/ingress/#primaryimage"},"inLanguage":"en","dateModified":"2026-12-27","breadcrumb":{"@id":"https://programming-learning-hub.pages.dev/devops/ingress/#breadcrumb"}},{"@type":"BreadcrumbList","@id":"https://programming-learning-hub.pages.dev/devops/ingress/#breadcrumb","itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":"https://programming-learning-hub.pages.dev/"},{"@type":"ListItem","position":2,"name":"Learn DevOps, in order","item":"https://programming-learning-hub.pages.dev/devops/"},{"@type":"ListItem","position":3,"name":"Kubernetes ingress — manifest and commands with examples","item":"https://programming-learning-hub.pages.dev/devops/ingress/"}]},{"@type":"FAQPage","@id":"https://programming-learning-hub.pages.dev/devops/ingress/#faq","mainEntityOfPage":{"@id":"https://programming-learning-hub.pages.dev/devops/ingress/#webpage"},"inLanguage":"en","mainEntity":[{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/devops/ingress/#faq-1","name":"Why does my Ingress do nothing after I apply it?","acceptedAnswer":{"@type":"Answer","text":"Because an Ingress is only a set of rules. Something has to read them and route traffic, and that is the ingress controller. Without one installed, the object exists, has no address, and nothing happens."}},{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/devops/ingress/#faq-2","name":"What is the difference between an Ingress and a LoadBalancer Service?","acceptedAnswer":{"@type":"Answer","text":"A LoadBalancer Service gets its own cloud load balancer, so ten services means ten of them. An Ingress puts one load balancer in front of many ClusterIP Services and routes by hostname and path, which is far cheaper."}},{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/devops/ingress/#faq-3","name":"What does pathType Prefix actually match?","acceptedAnswer":{"@type":"Answer","text":"It matches whole path segments, not characters. The prefix /api matches /api and /api/users but not /apifoo, because the comparison is per segment. Exact matches the whole path and nothing below it."}},{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/devops/ingress/#faq-4","name":"Which rule wins when two paths both match?","acceptedAnswer":{"@type":"Answer","text":"The longest matching path wins, and an Exact match beats a Prefix match of the same length. So a specific rule can sit alongside a catch-all without the catch-all swallowing it."}},{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/devops/ingress/#faq-5","name":"How do I get HTTPS?","acceptedAnswer":{"@type":"Answer","text":"Reference a TLS secret holding a certificate and key for the hostname. With cert-manager installed, one annotation makes it obtain and renew a certificate from Let's Encrypt automatically."}}]}]}</script>
+</body>
+</html>

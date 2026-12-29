@@ -1,0 +1,527 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Git reset vs revert vs restore — undo with examples · Learn Hub</title>
+    <meta name="description" content="Four ways to undo in Git — restore, reset, revert and stash — with a real example of each, and a clear rule for which one is safe to use when." />
+    <link rel="canonical" href="https://programming-learning-hub.pages.dev/devops/reset-revert-restore/" />
+    <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1" />
+    <meta property="og:type" content="article" />
+    <meta property="og:title" content="Git reset vs revert vs restore — undo with examples" />
+    <meta property="og:description" content="Four ways to undo in Git — restore, reset, revert and stash — with a real example of each, and a clear rule for which one is safe to use when." />
+    <meta property="og:url" content="https://programming-learning-hub.pages.dev/devops/reset-revert-restore/" />
+    <meta property="og:site_name" content="Learn Hub" />
+    <meta property="og:image" content="https://programming-learning-hub.pages.dev/assets/og-image.png" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:image" content="https://programming-learning-hub.pages.dev/assets/og-image.png" />
+    <link rel="icon" href="/assets/favicon.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="/assets/icon/apple-touch-icon.png" />
+    <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#0f1216" media="(prefers-color-scheme: dark)" />
+    <link rel="stylesheet" href="/assets/css/app.ece6fca0.css" />
+    <script src="/assets/js/theme.7c9479cf.js"></script>
+</head>
+<body class="page--lesson">
+<a class="skip" href="#main">Skip to content</a>
+<header class="site-head">
+  <a class="brand" href="/"><svg class="brand__mark" viewBox="0 0 64 64" width="26" height="26" aria-hidden="true" focusable="false"><rect width="64" height="64" rx="12" fill="currentColor"/><path d="M16 20 L26 32 L16 44" fill="none" stroke="var(--paper)" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/><rect x="32" y="38" width="18" height="6" rx="3" fill="var(--paper)"/><rect x="12" y="52" width="40" height="4" rx="2" fill="var(--accent)"/></svg><span class="brand__word">learn<span>hub</span></span></a>
+  <nav class="nav" aria-label="Sections"><a class="nav__link" href="/cpp/">C++</a><a class="nav__link" href="/csharp/">C#</a><a class="nav__link" href="/css/">CSS</a><a class="nav__link is-current" href="/devops/" aria-current="page">DevOps</a><a class="nav__link" href="/go/">Go</a><a class="nav__link" href="/html/">HTML</a><a class="nav__link" href="/java/">Java</a><a class="nav__link" href="/javascript/">JavaScript</a><a class="nav__link" href="/k6/">K6</a><a class="nav__link" href="/lld/">LLD</a><a class="nav__link" href="/nextjs/">Next.js</a><a class="nav__link" href="/numpy/">NumPy</a><a class="nav__link" href="/python/">Python</a><a class="nav__link" href="/react/">React</a><a class="nav__link" href="/rust/">Rust</a><a class="nav__link" href="/sql/">SQL</a><a class="nav__link" href="/typescript/">TypeScript</a></nav>
+  <button class="theme-toggle" type="button" data-theme-toggle aria-label="Switch theme">◐</button>
+</header>
+<div class="shell">
+<aside class="side" aria-label="In this track"><a class="side__track" href="/devops/">Learn DevOps, in order</a><p class="side__count" data-progress-for="devops">74 lessons</p><div class="side__bar"><i data-progress-bar="devops"></i></div><h3 class="side__block">A · Linux and networking</h3><ul class="side__list"><li><a href="/devops/files-and-permissions/" data-lesson="/devops/files-and-permissions/">Linux files and permissions — commands with examples</a></li><li><a href="/devops/processes-and-signals/" data-lesson="/devops/processes-and-signals/">Linux processes and signals — commands with examples</a></li><li><a href="/devops/ssh-and-keys/" data-lesson="/devops/ssh-and-keys/">SSH and keys — commands with examples</a></li><li><a href="/devops/bash-scripting-basics/" data-lesson="/devops/bash-scripting-basics/">Bash scripting basics — commands with examples</a></li><li><a href="/devops/cron-and-systemd/" data-lesson="/devops/cron-and-systemd/">Cron and systemd — commands with examples</a></li><li><a href="/devops/reading-logs/" data-lesson="/devops/reading-logs/">Reading logs on Linux — commands with examples</a></li><li><a href="/devops/ports-dns-and-curl/" data-lesson="/devops/ports-dns-and-curl/">Ports, DNS and curl — commands with examples</a></li><li><a href="/devops/environment-variables-and-secrets/" data-lesson="/devops/environment-variables-and-secrets/">Environment variables and secrets — commands with examples</a></li></ul><h3 class="side__block">B · Git</h3><ul class="side__list"><li><a href="/devops/commits-and-branches/" data-lesson="/devops/commits-and-branches/">Git commits and branches — commands with examples</a></li><li><a href="/devops/merge-vs-rebase/" data-lesson="/devops/merge-vs-rebase/">Git merge vs rebase — commands with examples</a></li><li><a href="/devops/resolving-conflicts/" data-lesson="/devops/resolving-conflicts/">Resolving Git merge conflicts — commands with examples</a></li><li class="is-current"><a href="/devops/reset-revert-restore/" data-lesson="/devops/reset-revert-restore/">Git reset vs revert vs restore — undo with examples</a></li><li><a href="/devops/pull-request-flow/" data-lesson="/devops/pull-request-flow/">The pull request flow — Git commands with examples</a></li><li><a href="/devops/tags-and-releases/" data-lesson="/devops/tags-and-releases/">Git tags and releases — commands with examples</a></li></ul><h3 class="side__block">C · Docker</h3><ul class="side__list"><li><a href="/devops/image-vs-container/" data-lesson="/devops/image-vs-container/">Docker image vs container — commands with examples</a></li><li><a href="/devops/writing-a-dockerfile/" data-lesson="/devops/writing-a-dockerfile/">Writing a Dockerfile — instructions with examples</a></li><li><a href="/devops/layers-and-build-cache/" data-lesson="/devops/layers-and-build-cache/">Docker layers and the build cache — with examples</a></li><li><a href="/devops/volumes-and-persistence/" data-lesson="/devops/volumes-and-persistence/">Docker volumes and persistence — commands with examples</a></li><li><a href="/devops/networks-and-port-mapping/" data-lesson="/devops/networks-and-port-mapping/">Docker networks and port mapping — commands with examples</a></li><li><a href="/devops/docker-compose/" data-lesson="/devops/docker-compose/">Docker Compose — commands and file reference with examples</a></li><li><a href="/devops/multi-stage-builds/" data-lesson="/devops/multi-stage-builds/">Docker multi-stage builds — with examples</a></li><li><a href="/devops/shrinking-an-image/" data-lesson="/devops/shrinking-an-image/">Shrinking a Docker image — techniques with examples</a></li><li><a href="/devops/containers-vs-virtual-machines/" data-lesson="/devops/containers-vs-virtual-machines/">Containers vs virtual machines — the real difference</a></li></ul><h3 class="side__block">D · CI/CD</h3><ul class="side__list"><li><a href="/devops/what-ci-actually-is/" data-lesson="/devops/what-ci-actually-is/">What continuous integration actually is</a></li><li><a href="/devops/first-github-actions-workflow/" data-lesson="/devops/first-github-actions-workflow/">A first GitHub Actions workflow — with examples</a></li><li><a href="/devops/build-test-deploy/" data-lesson="/devops/build-test-deploy/">Build, test and deploy — chaining jobs with examples</a></li><li><a href="/devops/secrets-in-ci/" data-lesson="/devops/secrets-in-ci/">Secrets in CI — commands and examples</a></li><li><a href="/devops/caching-dependencies-in-ci/" data-lesson="/devops/caching-dependencies-in-ci/">Caching dependencies in CI — with examples</a></li><li><a href="/devops/matrix-builds/" data-lesson="/devops/matrix-builds/">Matrix builds in GitHub Actions — with examples</a></li><li><a href="/devops/green-pipeline-nothing-ran/" data-lesson="/devops/green-pipeline-nothing-ran/">Why a green pipeline can mean nothing ran</a></li></ul><h3 class="side__block">E · Kubernetes</h3><ul class="side__list"><li><a href="/devops/why-kubernetes-and-when-not-to/" data-lesson="/devops/why-kubernetes-and-when-not-to/">Why Kubernetes, and when not to use it</a></li><li><a href="/devops/pods/" data-lesson="/devops/pods/">Kubernetes pods — manifest and commands with examples</a></li><li><a href="/devops/deployments-and-replicas/" data-lesson="/devops/deployments-and-replicas/">Kubernetes deployments and replicas — with examples</a></li><li><a href="/devops/services/" data-lesson="/devops/services/">Kubernetes services — manifest and commands with examples</a></li><li><a href="/devops/ingress/" data-lesson="/devops/ingress/">Kubernetes ingress — manifest and commands with examples</a></li><li><a href="/devops/configmaps-and-secrets/" data-lesson="/devops/configmaps-and-secrets/">Kubernetes ConfigMaps and Secrets — with examples</a></li><li><a href="/devops/liveness-and-readiness-probes/" data-lesson="/devops/liveness-and-readiness-probes/">Kubernetes liveness and readiness probes — with examples</a></li><li><a href="/devops/autoscaling/" data-lesson="/devops/autoscaling/">Kubernetes autoscaling — HPA manifest and commands</a></li><li><a href="/devops/init-containers-and-sidecars/" data-lesson="/devops/init-containers-and-sidecars/">Kubernetes init containers and sidecars — with examples</a></li><li><a href="/devops/taints-tolerations-and-node-selection/" data-lesson="/devops/taints-tolerations-and-node-selection/">Kubernetes taints, tolerations and node selection</a></li><li><a href="/devops/persistent-volumes-and-claims/" data-lesson="/devops/persistent-volumes-and-claims/">Kubernetes persistent volumes and claims — with examples</a></li><li><a href="/devops/jobs-and-cronjobs/" data-lesson="/devops/jobs-and-cronjobs/">Kubernetes Jobs and CronJobs — manifest and commands</a></li><li><a href="/devops/statefulsets-and-daemonsets/" data-lesson="/devops/statefulsets-and-daemonsets/">Kubernetes StatefulSets and DaemonSets — with examples</a></li><li><a href="/devops/namespaces-quotas-and-rbac/" data-lesson="/devops/namespaces-quotas-and-rbac/">Kubernetes namespaces, quotas and RBAC — with examples</a></li></ul><h3 class="side__block">F · Helm</h3><ul class="side__list"><li><a href="/devops/what-helm-is/" data-lesson="/devops/what-helm-is/">What Helm is — charts, releases and commands</a></li><li><a href="/devops/chart-structure-and-values/" data-lesson="/devops/chart-structure-and-values/">Helm chart structure and values — with examples</a></li><li><a href="/devops/writing-helm-templates/" data-lesson="/devops/writing-helm-templates/">Writing Helm templates — functions and examples</a></li><li><a href="/devops/helm-named-templates/" data-lesson="/devops/helm-named-templates/">Helm named templates and helpers — with examples</a></li><li><a href="/devops/helm-control-flow/" data-lesson="/devops/helm-control-flow/">Helm control flow — if, range and with, with examples</a></li><li><a href="/devops/helm-upgrades-and-rollbacks/" data-lesson="/devops/helm-upgrades-and-rollbacks/">Helm upgrades and rollbacks — commands with examples</a></li><li><a href="/devops/helm-dependencies-and-subcharts/" data-lesson="/devops/helm-dependencies-and-subcharts/">Helm dependencies and subcharts — with examples</a></li><li><a href="/devops/helm-hooks-and-debugging/" data-lesson="/devops/helm-hooks-and-debugging/">Helm hooks and debugging — commands with examples</a></li></ul><h3 class="side__block">G · Terraform</h3><ul class="side__list"><li><a href="/devops/why-infrastructure-as-code/" data-lesson="/devops/why-infrastructure-as-code/">Why infrastructure as code</a></li><li><a href="/devops/terraform-basics/" data-lesson="/devops/terraform-basics/">Terraform basics — commands with examples</a></li><li><a href="/devops/terraform-variables-and-outputs/" data-lesson="/devops/terraform-variables-and-outputs/">Terraform variables, outputs and expressions</a></li><li><a href="/devops/terraform-count-for-each-lifecycle/" data-lesson="/devops/terraform-count-for-each-lifecycle/">Terraform count, for_each and lifecycle</a></li><li><a href="/devops/terraform-state-and-locking/" data-lesson="/devops/terraform-state-and-locking/">Terraform state files and locking</a></li><li><a href="/devops/terraform-modules-and-reuse/" data-lesson="/devops/terraform-modules-and-reuse/">Terraform modules and reuse — with examples</a></li></ul><h3 class="side__block">H · Jenkins</h3><ul class="side__list"><li><a href="/devops/what-jenkins-is/" data-lesson="/devops/what-jenkins-is/">What Jenkins is — controller, agents and executors</a></li><li><a href="/devops/your-first-jenkinsfile/" data-lesson="/devops/your-first-jenkinsfile/">Your first Jenkinsfile — declarative pipeline basics</a></li><li><a href="/devops/jenkins-agents-and-labels/" data-lesson="/devops/jenkins-agents-and-labels/">Jenkins agents, labels and workspaces — with examples</a></li><li><a href="/devops/jenkins-stages-parallel-and-when/" data-lesson="/devops/jenkins-stages-parallel-and-when/">Jenkins parallel stages and when conditions</a></li><li><a href="/devops/jenkins-credentials/" data-lesson="/devops/jenkins-credentials/">Credentials in Jenkins — withCredentials and masking</a></li><li><a href="/devops/jenkins-post-and-build-result/" data-lesson="/devops/jenkins-post-and-build-result/">Jenkins post, retry, timeout and build result</a></li><li><a href="/devops/jenkins-triggers-and-cron/" data-lesson="/devops/jenkins-triggers-and-cron/">Jenkins triggers — webhooks, polling and the H in cron</a></li><li><a href="/devops/jenkins-shared-libraries/" data-lesson="/devops/jenkins-shared-libraries/">Jenkins shared libraries — reusing pipeline code</a></li></ul><h3 class="side__block">I · Ansible</h3><ul class="side__list"><li><a href="/devops/what-ansible-is/" data-lesson="/devops/what-ansible-is/">What Ansible is, and how the inventory picks hosts</a></li><li><a href="/devops/your-first-ansible-playbook/" data-lesson="/devops/your-first-ansible-playbook/">Your first Ansible playbook, and what idempotence means</a></li><li><a href="/devops/ansible-modules-you-actually-use/" data-lesson="/devops/ansible-modules-you-actually-use/">The Ansible modules you actually use</a></li><li><a href="/devops/ansible-variables-and-precedence/" data-lesson="/devops/ansible-variables-and-precedence/">Ansible variables and the precedence ladder</a></li><li><a href="/devops/ansible-facts-and-templates/" data-lesson="/devops/ansible-facts-and-templates/">Ansible facts and templates — with examples</a></li><li><a href="/devops/ansible-loops-conditions-handlers/" data-lesson="/devops/ansible-loops-conditions-handlers/">Ansible loops, conditions and handlers</a></li><li><a href="/devops/ansible-roles-and-reuse/" data-lesson="/devops/ansible-roles-and-reuse/">Ansible roles and reuse — structure and variables</a></li><li><a href="/devops/ansible-rolling-updates/" data-lesson="/devops/ansible-rolling-updates/">Ansible rolling updates — serial, forks and failure</a></li></ul></aside>
+<main class="main" id="main"><nav class="crumb" aria-label="Breadcrumb"><a href="/">Home</a><span class="crumb__sep" aria-hidden="true">›</span><a href="/devops/">Learn DevOps, in order</a><span class="crumb__sep" aria-hidden="true">›</span><span aria-current="page">Git reset vs revert vs restore — undo with examples</span></nav><h1>Git reset vs revert vs restore — undo with examples</h1>
+<p class="meta"><span class="badge badge--ok">✓ code tested</span><span class="badge badge--ver">git 2.47</span><span class="meta__date">Last reviewed <time datetime="2026-12-25">25 December 2026</time></span></p>
+<div class="answer"><h2 class="answer__label" id="short-answer">Short answer</h2><p>Use git restore to throw away changes in your files, git reset to move your branch and unmake commits, and git revert to undo a commit by adding a new one that cancels it. Restore and reset are for work you have not pushed; revert is the only safe way to undo something other people already have.</p></div>
+<div class="prose"><p>Four commands undo four different things in Git, and mixing them up is how
+people lose work. Every session below was really run, so you can see precisely
+what each one touched.</p>
+<div class="callout callout--warning">
+<p class="callout__label">Watch out</p>
+<p>The one rule to carry away: <code>restore</code> and <code>reset</code> are for work only you have.
+<code>revert</code> is the only safe undo for work other people already pulled.</p>
+</div>
+<p>On this page you will learn how to:</p>
+<ul>
+<li>choose between <code>restore</code>, <code>reset</code>, <code>revert</code> and <code>stash</code> from one question</li>
+<li>tell <code>--soft</code>, <code>--mixed</code> and <code>--hard</code> apart, and which one destroys work</li>
+<li>recover a commit you reset away, using the reflog</li>
+<li>undo something already pushed without breaking anyone else's copy</li>
+</ul>
+<div class="callout callout--syntax">
+<p class="callout__label">Syntax</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">bash</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-bash">git restore &lt;file&gt;          <span class="hljs-comment"># discard an edit</span>
+git reset <span class="hljs-attr">--soft</span> HEAD~1     <span class="hljs-comment"># unmake the last commit, keep the work</span>
+git revert &lt;commit&gt;         <span class="hljs-comment"># cancel a commit with a new one</span></code></pre></figure>
+<p><code>restore</code> touches files, <code>reset</code> moves the branch, <code>revert</code> adds a commit.</p>
+</div>
+<h2 id="the-commands-at-a-glance">The commands at a glance</h2>
+<div class="table-wrap"><table><thead>
+<tr>
+<th>Command</th>
+<th>What it undoes</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>git restore &lt;file&gt;</code></td>
+<td>Changes in your file, back to the last commit</td>
+</tr>
+<tr>
+<td><code>git restore --staged &lt;file&gt;</code></td>
+<td>Takes a file out of staging, keeping the edit</td>
+</tr>
+<tr>
+<td><code>git reset --soft HEAD~1</code></td>
+<td>Removes the last commit, keeps everything staged</td>
+</tr>
+<tr>
+<td><code>git reset HEAD~1</code></td>
+<td>Removes the last commit, keeps the changes unstaged</td>
+</tr>
+<tr>
+<td><code>git reset --hard HEAD~1</code></td>
+<td>Removes the last commit <strong>and</strong> the changes</td>
+</tr>
+<tr>
+<td><code>git revert &lt;commit&gt;</code></td>
+<td>Adds a new commit that cancels an old one</td>
+</tr>
+<tr>
+<td><code>git stash</code></td>
+<td>Puts uncommitted changes aside for later</td>
+</tr>
+<tr>
+<td><code>git stash pop</code></td>
+<td>Brings them back</td>
+</tr>
+<tr>
+<td><code>git reflog</code></td>
+<td>Shows every move of <code>HEAD</code>, so you can get back</td>
+</tr>
+</tbody>
+</table></div><h2 id="which-one-do-i-want">Which one do I want?</h2>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">text</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-text">Is the work already pushed, or does anyone else have it?
+ |
+ |-- YES -&gt; git revert &lt;commit&gt;
+ |            Adds a cancelling commit. Nobody&#x27;s history breaks.
+ |
+ +-- NO  -&gt; What do you want to undo?
+              |
+              |-- an edit to a file         -&gt; git restore &lt;file&gt;
+              |-- a git add                 -&gt; git restore --staged &lt;file&gt;
+              |-- the last commit, keep work-&gt; git reset --soft HEAD~1
+              |-- the last commit and work  -&gt; git reset --hard HEAD~1
+              +-- nothing, I just need it out of the way for ten minutes
+                                            -&gt; git stash</code></pre></figure>
+<aside class="ad ad--mid ad--house" data-ad-placement="mid"><span class="ad__mark">From our tools</span><a class="ad__house" href="https://social.thetoolcove.com/" rel="noopener"><span class="ad__tile" aria-hidden="true">CROP</span><span class="ad__text"><span class="ad__title">Aspect ratio and crop sizes</span><span class="ad__blurb">Every platform, current sizes, one table.</span></span><span class="ad__cta" aria-hidden="true">Open</span></a></aside>
+
+<h2 id="git-restore-throw-away-an-edit-or-unstage-one">git restore — throw away an edit, or unstage one</h2>
+<p><strong>What it does.</strong> Plain <code>git restore</code> overwrites a file with the version from
+the last commit. With <code>--staged</code> it takes the file out of staging instead and
+leaves your edit alone.</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">git</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-git">git init -q shop-site &amp;&amp; cd shop-site
+printf &#39;&lt;h1&gt;Riverside Books&lt;/h1&gt;\n&lt;p&gt;Open seven days a week.&lt;/p&gt;\n&#39; &gt; index.html
+git add index.html &amp;&amp; git commit -q -m &quot;Add the opening hours line&quot;
+printf &#39;&lt;h1&gt;Riverside Bokos&lt;/h1&gt;\n&lt;p&gt;Open seven days a week.&lt;/p&gt;\n&#39; &gt; index.html
+git status --short
+git restore index.html
+git status --short
+cat index.html
+printf &#39;&lt;h1&gt;Riverside Books&lt;/h1&gt;\n&lt;p&gt;Open seven days a week.&lt;/p&gt;\n&lt;p&gt;Free delivery.&lt;/p&gt;\n&#39; &gt; index.html
+git add index.html
+git status --short
+git restore --staged index.html
+git status --short</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>$ git init -q shop-site &amp;&amp; cd shop-site
+$ printf &#39;&lt;h1&gt;Riverside Books&lt;/h1&gt;\n&lt;p&gt;Open seven days a week.&lt;/p&gt;\n&#39; &gt; index.html
+$ git add index.html &amp;&amp; git commit -q -m &quot;Add the opening hours line&quot;
+$ printf &#39;&lt;h1&gt;Riverside Bokos&lt;/h1&gt;\n&lt;p&gt;Open seven days a week.&lt;/p&gt;\n&#39; &gt; index.html
+$ git status --short
+ M index.html
+$ git restore index.html
+$ git status --short
+$ cat index.html
+&lt;h1&gt;Riverside Books&lt;/h1&gt;
+&lt;p&gt;Open seven days a week.&lt;/p&gt;
+$ printf &#39;&lt;h1&gt;Riverside Books&lt;/h1&gt;\n&lt;p&gt;Open seven days a week.&lt;/p&gt;\n&lt;p&gt;Free delivery.&lt;/p&gt;\n&#39; &gt; index.html
+$ git add index.html
+$ git status --short
+M  index.html
+$ git restore --staged index.html
+$ git status --short
+ M index.html</pre></div>
+<p>The typo is gone and the file is back to its committed state. Then watch the <code>M</code>
+move from the left column to the right. That is <code>--staged</code> undoing a <code>git add</code>.
+The change is still there, just no longer queued for the next commit.</p>
+<div class="callout callout--warning">
+<p class="callout__label">Watch out</p>
+<p>There is no undo for plain <code>git restore</code>. The change was never committed, so Git
+has no copy of it. <code>--staged</code> is completely safe.</p>
+</div>
+<div class="callout callout--tip">
+<p class="callout__label">Tip</p>
+<p><code>restore --staged</code> is what <code>git status</code> itself suggests. Older guides say
+<code>git reset HEAD &lt;file&gt;</code>, which does the same thing. The newer spelling exists
+because the old one suggested you were resetting your whole branch.</p>
+</div>
+<h2 id="git-reset-move-the-branch-backwards">git reset — move the branch backwards</h2>
+<p><strong>What it does.</strong> Moves your branch label to an earlier commit. The commits
+after it are no longer on the branch. What happens to the <em>changes</em> in them
+depends on which of three options you pass:</p>
+<div class="table-wrap"><table><thead>
+<tr>
+<th>Option</th>
+<th>Your files</th>
+<th>Staging area</th>
+<th>Commits</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>--soft</code></td>
+<td>kept</td>
+<td>kept, still staged</td>
+<td>moved off the branch</td>
+</tr>
+<tr>
+<td><code>--mixed</code> (the default)</td>
+<td>kept</td>
+<td>cleared</td>
+<td>moved off the branch</td>
+</tr>
+<tr>
+<td><code>--hard</code></td>
+<td><strong>wiped</strong></td>
+<td>cleared</td>
+<td>moved off the branch</td>
+</tr>
+</tbody>
+</table></div><p>Here are all three in one go. <code>--soft</code> leaves the work staged, plain <code>reset</code>
+unstages it, and <code>--hard</code> destroys it:</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">git</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-git">git init -q shop-site &amp;&amp; cd shop-site
+printf &#39;&lt;h1&gt;Riverside Books&lt;/h1&gt;\n&lt;p&gt;Open seven days a week.&lt;/p&gt;\n&#39; &gt; index.html
+git add index.html &amp;&amp; git commit -q -m &quot;Add the opening hours line&quot;
+printf &#39;&lt;h1&gt;Riverside Books&lt;/h1&gt;\n&lt;p&gt;Open seven days a week.&lt;/p&gt;\n&lt;p&gt;Free delivery.&lt;/p&gt;\n&#39; &gt; index.html
+git commit -q -am &quot;Add the delivery line&quot;
+git log --oneline
+git reset --soft HEAD~1
+git log --oneline
+git status --short
+git reset
+git status --short
+git reset --hard HEAD
+git status --short
+cat index.html</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>$ git init -q shop-site &amp;&amp; cd shop-site
+$ printf &#39;&lt;h1&gt;Riverside Books&lt;/h1&gt;\n&lt;p&gt;Open seven days a week.&lt;/p&gt;\n&#39; &gt; index.html
+$ git add index.html &amp;&amp; git commit -q -m &quot;Add the opening hours line&quot;
+$ printf &#39;&lt;h1&gt;Riverside Books&lt;/h1&gt;\n&lt;p&gt;Open seven days a week.&lt;/p&gt;\n&lt;p&gt;Free delivery.&lt;/p&gt;\n&#39; &gt; index.html
+$ git commit -q -am &quot;Add the delivery line&quot;
+$ git log --oneline
+fdb60fe Add the delivery line
+3d31850 Add the opening hours line
+$ git reset --soft HEAD~1
+$ git log --oneline
+3d31850 Add the opening hours line
+$ git status --short
+M  index.html
+$ git reset
+Unstaged changes after reset:
+M	index.html
+$ git status --short
+ M index.html
+$ git reset --hard HEAD
+HEAD is now at 3d31850 Add the opening hours line
+$ git status --short
+$ cat index.html
+&lt;h1&gt;Riverside Books&lt;/h1&gt;
+&lt;p&gt;Open seven days a week.&lt;/p&gt;</pre></div>
+<p>Follow the status codes. <code>M </code> after <code>--soft</code> means staged and ready to
+re-commit. That is what you want when you committed too early. <code> M</code> after plain
+<code>reset</code> means the work is still in your file.</p>
+<p>Then <code>--hard</code> printed nothing at all, and the delivery line is gone from the
+file.</p>
+<div class="callout callout--warning">
+<p class="callout__label">Watch out</p>
+<p><code>git reset --hard</code> is the only Git command in daily use that destroys work.
+Pause before you type it.</p>
+</div>
+<h2 id="git-reflog-the-safety-net">git reflog — the safety net</h2>
+<p><strong>What it does.</strong> Records every move of <code>HEAD</code>, including the ones that removed
+commits. It is how you undo a reset.</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">git</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-git">git init -q shop-site &amp;&amp; cd shop-site
+printf &#39;&lt;h1&gt;Riverside Books&lt;/h1&gt;\n&lt;p&gt;Open seven days a week.&lt;/p&gt;\n&#39; &gt; index.html
+git add index.html &amp;&amp; git commit -q -m &quot;Add the opening hours line&quot;
+printf &#39;&lt;h1&gt;Riverside Books&lt;/h1&gt;\n&lt;p&gt;Open seven days a week.&lt;/p&gt;\n&lt;p&gt;Half finished...&lt;/p&gt;\n&#39; &gt; index.html
+git commit -q -am &quot;Add the work in progress line&quot;
+git log --oneline
+git reset --hard HEAD~1
+git log --oneline
+git cat-file -t ORIG_HEAD
+git reflog -3
+git reset --hard HEAD@{1}
+git log --oneline
+cat index.html</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>$ git init -q shop-site &amp;&amp; cd shop-site
+$ printf &#39;&lt;h1&gt;Riverside Books&lt;/h1&gt;\n&lt;p&gt;Open seven days a week.&lt;/p&gt;\n&#39; &gt; index.html
+$ git add index.html &amp;&amp; git commit -q -m &quot;Add the opening hours line&quot;
+$ printf &#39;&lt;h1&gt;Riverside Books&lt;/h1&gt;\n&lt;p&gt;Open seven days a week.&lt;/p&gt;\n&lt;p&gt;Half finished...&lt;/p&gt;\n&#39; &gt; index.html
+$ git commit -q -am &quot;Add the work in progress line&quot;
+$ git log --oneline
+67e6634 Add the work in progress line
+3d31850 Add the opening hours line
+$ git reset --hard HEAD~1
+HEAD is now at 3d31850 Add the opening hours line
+$ git log --oneline
+3d31850 Add the opening hours line
+$ git cat-file -t ORIG_HEAD
+commit
+$ git reflog -3
+3d31850 HEAD@{0}: reset: moving to HEAD~1
+67e6634 HEAD@{1}: commit: Add the work in progress line
+3d31850 HEAD@{2}: commit (initial): Add the opening hours line
+$ git reset --hard HEAD@{1}
+HEAD is now at 67e6634 Add the work in progress line
+$ git log --oneline
+67e6634 Add the work in progress line
+3d31850 Add the opening hours line
+$ cat index.html
+&lt;h1&gt;Riverside Books&lt;/h1&gt;
+&lt;p&gt;Open seven days a week.&lt;/p&gt;
+&lt;p&gt;Half finished...&lt;/p&gt;</pre></div>
+<p><code>git log</code> stopped listing <code>67e6634</code>, and <code>git cat-file -t ORIG_HEAD</code> still
+answered <code>commit</code>. The reset removed the commit from the branch and not from the
+repository.</p>
+<p><code>HEAD@{1}</code> is where the branch was <em>before</em> the reset. Resetting to it brings the
+commit back with its content. This is the single most reassuring command in
+Git — learn it before you need it.</p>
+<div class="callout callout--note">
+<p class="callout__label">Note</p>
+<p>The reflog only covers things that were <strong>committed</strong>. A <code>--hard</code> reset over
+changes you never committed leaves nothing to find. Entries also expire after
+about ninety days by default.</p>
+</div>
+<h2 id="git-revert-undo-in-public-safely">git revert — undo in public, safely</h2>
+<p><strong>What it does.</strong> Creates a <em>new</em> commit that makes the opposite change. The
+original commit stays in the history, so nobody else's copy breaks.</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">git</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-git">git init -q shop-site &amp;&amp; cd shop-site
+printf &#39;&lt;h1&gt;Riverside Books&lt;/h1&gt;\n&lt;p&gt;Open seven days a week.&lt;/p&gt;\n&#39; &gt; index.html
+git add index.html &amp;&amp; git commit -q -m &quot;Add the opening hours line&quot;
+printf &#39;paperback 10\nhardback 21\n&#39; &gt; prices.txt
+git add prices.txt &amp;&amp; git commit -q -m &quot;Add the price list&quot;
+git log --oneline
+git revert HEAD --no-edit
+git log --oneline
+ls</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>$ git init -q shop-site &amp;&amp; cd shop-site
+$ printf &#39;&lt;h1&gt;Riverside Books&lt;/h1&gt;\n&lt;p&gt;Open seven days a week.&lt;/p&gt;\n&#39; &gt; index.html
+$ git add index.html &amp;&amp; git commit -q -m &quot;Add the opening hours line&quot;
+$ printf &#39;paperback 10\nhardback 21\n&#39; &gt; prices.txt
+$ git add prices.txt &amp;&amp; git commit -q -m &quot;Add the price list&quot;
+$ git log --oneline
+44298c8 Add the price list
+3d31850 Add the opening hours line
+$ git revert HEAD --no-edit
+[main d07efea] Revert &quot;Add the price list&quot;
+ Date: Sun Mar 1 09:00:00 2026 +0000
+ 1 file changed, 2 deletions(-)
+ delete mode 100644 prices.txt
+$ git log --oneline
+d07efea Revert &quot;Add the price list&quot;
+44298c8 Add the price list
+3d31850 Add the opening hours line
+$ ls
+index.html</pre></div>
+<p>Look at the history. <strong>Both commits are there.</strong> <code>44298c8</code> added the price list
+and <code>d07efea</code> removed it. The file is gone from the folder, and the record of
+what happened is intact.</p>
+<p>That is exactly what you want on a shared branch. Everyone who already pulled
+<code>44298c8</code> still has it. Their next pull brings them the cancelling commit too,
+and nobody has to do anything.</p>
+<p><code>--no-edit</code> accepts the default message. Without it, Git opens an editor.</p>
+<h2 id="git-stash-put-it-aside-for-ten-minutes">git stash — put it aside for ten minutes</h2>
+<p><strong>What it does.</strong> Saves your uncommitted changes and resets your files to the
+last commit. You bring them back later. The usual reason is an urgent fix on
+another branch.</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">git</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-git">git init -q shop-site &amp;&amp; cd shop-site
+printf &#39;&lt;h1&gt;Riverside Books&lt;/h1&gt;\n&lt;p&gt;Open seven days a week.&lt;/p&gt;\n&#39; &gt; index.html
+git add index.html &amp;&amp; git commit -q -m &quot;Add the opening hours line&quot;
+printf &#39;&lt;h1&gt;Riverside Books&lt;/h1&gt;\n&lt;p&gt;Open seven days a week.&lt;/p&gt;\n&lt;p&gt;Half finished...&lt;/p&gt;\n&#39; &gt; index.html
+git status --short
+git stash
+git status --short
+cat index.html
+git stash list
+git stash pop
+git status --short</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>$ git init -q shop-site &amp;&amp; cd shop-site
+$ printf &#39;&lt;h1&gt;Riverside Books&lt;/h1&gt;\n&lt;p&gt;Open seven days a week.&lt;/p&gt;\n&#39; &gt; index.html
+$ git add index.html &amp;&amp; git commit -q -m &quot;Add the opening hours line&quot;
+$ printf &#39;&lt;h1&gt;Riverside Books&lt;/h1&gt;\n&lt;p&gt;Open seven days a week.&lt;/p&gt;\n&lt;p&gt;Half finished...&lt;/p&gt;\n&#39; &gt; index.html
+$ git status --short
+ M index.html
+$ git stash
+Saved working directory and index state WIP on main: 3d31850 Add the opening hours line
+$ git status --short
+$ cat index.html
+&lt;h1&gt;Riverside Books&lt;/h1&gt;
+&lt;p&gt;Open seven days a week.&lt;/p&gt;
+$ git stash list
+stash@{0}: WIP on main: 3d31850 Add the opening hours line
+$ git stash pop
+On branch main
+Changes not staged for commit:
+  (use &quot;git add &lt;file&gt;...&quot; to update what will be committed)
+  (use &quot;git restore &lt;file&gt;...&quot; to discard changes in working directory)
+	modified:   index.html
+
+no changes added to commit (use &quot;git add&quot; and/or &quot;git commit -a&quot;)
+Dropped refs/stash@{0} (52b07272bc202806f19148a312df664e50bc5ba5)
+$ git status --short
+ M index.html</pre></div>
+<p>Your folder went as clean as <code>reset --hard</code> would have left it. Then the work
+came back. That is the whole argument for stashing instead.</p>
+<div class="table-wrap"><table><thead>
+<tr>
+<th>Command</th>
+<th>What it does</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>git stash</code></td>
+<td>Put changes aside</td>
+</tr>
+<tr>
+<td><code>git stash -u</code></td>
+<td>Include untracked files too</td>
+</tr>
+<tr>
+<td><code>git stash list</code></td>
+<td>See what you have stashed</td>
+</tr>
+<tr>
+<td><code>git stash pop</code></td>
+<td>Bring the newest back and remove it from the list</td>
+</tr>
+</tbody>
+</table></div><div class="callout callout--warning">
+<p class="callout__label">Watch out</p>
+<p><code>git stash</code> ignores untracked files unless you pass <code>-u</code>. People stash, switch
+branch, and find their new file followed them across. It was never stashed at
+all.</p>
+</div>
+<h2 id="why-it-works-undo-is-just-moving-a-label">Why it works — undo is just moving a label</h2>
+<p>Almost everything here is one mechanism. A branch is a label pointing at a
+commit, and the commits themselves are never edited. So:</p>
+<ul>
+<li><strong><code>reset</code></strong> moves the label. The commits it skipped still exist in the
+repository, and are simply not reachable by that branch name any more. That is
+why the reflog can bring them back.</li>
+<li><strong><code>revert</code></strong> does not move the label at all. It adds a commit in front.</li>
+<li><strong><code>restore</code></strong> does not touch commits. It copies a file out of one.</li>
+</ul>
+<p>&quot;Reachable&quot; is the key word, and the reflog session above proves it. After
+<code>git reset --hard HEAD~1</code>, <code>git log</code> stopped listing <code>67e6634</code>, and
+<code>git cat-file -t ORIG_HEAD</code> still answered <code>commit</code>. Nothing was deleted.</p>
+<p><code>git log</code> only ever shows what is reachable from a label. That is why a reset
+makes commits appear to vanish when they have not. And it is why <code>git revert</code> is
+the safe undo: it never moves a label anyone else is following.</p>
+<h2 id="what-this-looks-like-when-it-breaks">What this looks like when it breaks</h2>
+<p><strong>You reset a branch you had already pushed.</strong></p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">bash</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-bash">$ git push
+To github.com:riverside/shop-site.git
+ ! [rejected]        main -&gt; main (non-fast-forward)
+error: failed to push some refs to <span class="hljs-string">&#x27;github.com:riverside/shop-site.git&#x27;</span></code></pre></figure>
+<p>The server has commits your branch no longer does. This is exactly the situation
+<code>revert</code> exists to avoid. Force-pushing <code>main</code> to fix it would break the history
+for everyone who has pulled.</p>
+<p><strong>Restoring a file you had not committed.</strong></p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">bash</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-bash">$ git restore config.yml
+$ git reflog
+<span class="hljs-comment"># nothing about config.yml — it was never committed</span></code></pre></figure>
+<p>There is nothing to find. The reflog records commits, not edits. This is the one
+genuine way to lose work in Git. <code>git stash</code> is the habit that prevents it.</p>
+<h2 id="common-mistakes">Common mistakes</h2>
+<div class="table-wrap"><table><thead>
+<tr>
+<th>Mistake</th>
+<th>What happens</th>
+<th>The fix</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>reset</code> on a shared branch</td>
+<td>Your history disagrees with everyone else's and the push is rejected</td>
+<td><code>git revert</code> for anything already pushed</td>
+</tr>
+<tr>
+<td><code>git reset --hard</code> out of habit</td>
+<td>The one everyday command that destroys work</td>
+<td><code>git stash</code> — equally clean, and it keeps a copy</td>
+</tr>
+<tr>
+<td>Thinking reverting a revert is wrong</td>
+<td>Nothing is wrong; you get the change back</td>
+<td>Revert it again; the history reads honestly</td>
+</tr>
+<tr>
+<td>Expecting the reflog to recover uncommitted work</td>
+<td>It records commits only, so there is nothing to find</td>
+<td>Commit or stash before experimenting</td>
+</tr>
+<tr>
+<td>Forgetting <code>-u</code> with stash</td>
+<td>Untracked files are not stashed and follow you across branches</td>
+<td><code>git stash -u</code></td>
+</tr>
+<tr>
+<td><code>git restore</code> on an edit you wanted</td>
+<td>Plain <code>restore</code> has no undo at all</td>
+<td>Stash instead when you are unsure</td>
+</tr>
+</tbody>
+</table></div><h2 id="practice">Practice</h2>
+<p>You committed a change to <code>prices.txt</code>, pushed it, and then realise the prices
+are wrong. A colleague has already pulled. Which command do you use, and why not
+the others?</p>
+<p><code>git revert &lt;commit&gt;</code> is the only correct answer. <code>reset</code> would remove the commit
+from your branch, but your colleague still has it. Your next push is rejected,
+and force-pushing would break their repository. <code>restore</code> does not touch commits
+at all, so it cannot undo something already committed.</p>
+<p><code>revert</code> adds a new commit that puts the prices back. Your colleague pulls and
+gets the cancelling commit. Nothing on their machine has to be fixed by hand.
+The history then records honestly that the wrong prices were published and
+corrected.</p>
+<div class="callout callout--keypoints">
+<p class="callout__label">Key points</p>
+<ul>
+<li><code>restore</code> and <code>reset</code> are for work only you have. <code>revert</code> is the only safe undo for work others pulled.</li>
+<li><code>--soft</code> keeps the work staged, <code>--mixed</code> (the default) keeps it in your files, <code>--hard</code> destroys it.</li>
+<li>A reset deletes nothing — it moves a label, which is exactly why <code>git reflog</code> can put it back.</li>
+<li>The reflog records <strong>commits</strong>, so nothing you never committed is in it.</li>
+<li><code>git revert</code> leaves the original commit in the history and adds a cancelling one in front.</li>
+<li><code>git stash</code> gets your folder as clean as <code>reset --hard</code> does, and keeps a copy. Pass <code>-u</code> for untracked files.</li>
+</ul>
+</div></div>
+<section class="faq"><h2 id="questions-people-ask">Questions people ask</h2><details class="faq__item"><summary>What is the real difference between reset and revert?</summary><p>Reset removes commits by moving the branch label backwards, so the history changes. Revert keeps the commit and adds a new one that cancels its changes, so the history grows. Reset is for private work, revert is for shared work.</p></details><details class="faq__item"><summary>Will git reset --hard delete my work?</summary><p>Yes, that is exactly what it does. Committed work can still be recovered from git reflog for a couple of weeks, but changes you never committed are gone for good. Run git stash first if you are unsure.</p></details><details class="faq__item"><summary>What is the difference between reset --soft, --mixed and --hard?</summary><p>All three move the branch. Soft leaves your changes staged, mixed leaves them in your files but unstaged, and hard throws them away entirely. Mixed is the default when you type git reset with no option.</p></details><details class="faq__item"><summary>How do I undo a git reset --hard?</summary><p>Run git reflog, find the line showing where the branch was before the reset, and run git reset --hard HEAD@{1} or the commit name. This works because Git records every move of HEAD for about 90 days.</p></details><details class="faq__item"><summary>What does git stash do?</summary><p>It puts your uncommitted changes aside, leaving your files as they were at the last commit, and git stash pop brings them back. Use it when you need to switch branches quickly without committing half-finished work.</p></details></section>
+<aside class="ad ad--end ad--house" data-ad-placement="end"><span class="ad__mark">From our tools</span><a class="ad__house" href="https://emi.thetoolcove.com/" rel="noopener"><span class="ad__tile" aria-hidden="true">EMI</span><span class="ad__text"><span class="ad__title">Loan and EMI planner</span><span class="ad__blurb">See what an extra payment actually saves.</span></span><span class="ad__cta" aria-hidden="true">Open</span></a></aside>
+<div class="trust"><p class="trust__who">Written by <strong>Vasanth M</strong> · checked against git 2.47</p><p class="trust__date">Last reviewed <time datetime="2026-12-25">25 December 2026</time></p><a class="trust__report" href="mailto:vasanthm996@gmail.com?subject=Correction%3A%20Git%20reset%20vs%20revert%20vs%20restore%20%E2%80%94%20undo%20with%20examples">Report an error on this page</a></div>
+<nav class="pn-row" aria-label="Lesson navigation"><a class="pn pn--prev" href="/devops/resolving-conflicts/"><span>← Previous</span><strong>Resolving Git merge conflicts — commands with examples</strong></a><a class="pn pn--next" href="/devops/pull-request-flow/"><span>Next lesson →</span><strong>The pull request flow — Git commands with examples</strong></a></nav></main>
+<aside class="rail"><div class="railbox"><h2 class="railbox__title">On this page</h2><nav class="toc"><a class="toc__link" href="#the-commands-at-a-glance">The commands at a glance</a><a class="toc__link" href="#which-one-do-i-want">Which one do I want?</a><a class="toc__link" href="#git-restore-throw-away-an-edit-or-unstage-one">git restore — throw away an edit, or unstage one</a><a class="toc__link" href="#git-reset-move-the-branch-backwards">git reset — move the branch backwards</a><a class="toc__link" href="#git-reflog-the-safety-net">git reflog — the safety net</a><a class="toc__link" href="#git-revert-undo-in-public-safely">git revert — undo in public, safely</a><a class="toc__link" href="#git-stash-put-it-aside-for-ten-minutes">git stash — put it aside for ten minutes</a><a class="toc__link" href="#why-it-works-undo-is-just-moving-a-label">Why it works — undo is just moving a label</a><a class="toc__link" href="#what-this-looks-like-when-it-breaks">What this looks like when it breaks</a><a class="toc__link" href="#common-mistakes">Common mistakes</a><a class="toc__link" href="#practice">Practice</a></nav></div><aside class="ad ad--rail ad--house" data-ad-placement="rail"><span class="ad__mark">From our tools</span><a class="ad__house" href="https://bgremover.thetoolcove.com/" rel="noopener"><span class="ad__tile" aria-hidden="true">CUT</span><span class="ad__text"><span class="ad__title">Remove a background</span><span class="ad__blurb">Runs on your machine, so the photo never leaves.</span></span><span class="ad__cta" aria-hidden="true">Open</span></a></aside></aside>
+</div>
+<footer class="site-foot">
+  <nav class="foot-links" aria-label="Site information">
+    <a href="/about/">About</a><a href="/contact/">Contact</a>
+    <a href="/privacy/">Privacy</a><a href="/terms/">Terms</a>
+  </nav>
+  <p class="foot-note">© <span data-year>2026</span> Vasanth M · English only, worldwide · every example run before publishing</p>
+</footer>
+<script src="/assets/js/year.046f87a0.js" defer></script>
+<script src="/assets/js/app.a444d18c.js" defer></script>
+<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"Person","@id":"https://programming-learning-hub.pages.dev/#publisher","name":"Vasanth M","url":"https://programming-learning-hub.pages.dev/","description":"Vasanth M writes and reviews every page on Learn Hub."},{"@type":"WebSite","@id":"https://programming-learning-hub.pages.dev/#website","name":"Learn Hub","url":"https://programming-learning-hub.pages.dev/","description":"Programming, SQL, system design, DevOps and interview practice. Every page explains why it works, runs in your browser, and shows when it was last checked.","publisher":{"@id":"https://programming-learning-hub.pages.dev/#publisher"},"inLanguage":"en"},{"@type":"ImageObject","@id":"https://programming-learning-hub.pages.dev/devops/reset-revert-restore/#primaryimage","url":"https://programming-learning-hub.pages.dev/assets/og-image.png","contentUrl":"https://programming-learning-hub.pages.dev/assets/og-image.png","width":1200,"height":630,"caption":"Git reset vs revert vs restore — undo with examples"},{"@type":"WebPage","@id":"https://programming-learning-hub.pages.dev/devops/reset-revert-restore/#webpage","url":"https://programming-learning-hub.pages.dev/devops/reset-revert-restore/","name":"Git reset vs revert vs restore — undo with examples","description":"Four ways to undo in Git — restore, reset, revert and stash — with a real example of each, and a clear rule for which one is safe to use when.","isPartOf":{"@id":"https://programming-learning-hub.pages.dev/#website"},"primaryImageOfPage":{"@id":"https://programming-learning-hub.pages.dev/devops/reset-revert-restore/#primaryimage"},"image":{"@id":"https://programming-learning-hub.pages.dev/devops/reset-revert-restore/#primaryimage"},"inLanguage":"en","dateModified":"2026-12-25","breadcrumb":{"@id":"https://programming-learning-hub.pages.dev/devops/reset-revert-restore/#breadcrumb"}},{"@type":"BreadcrumbList","@id":"https://programming-learning-hub.pages.dev/devops/reset-revert-restore/#breadcrumb","itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":"https://programming-learning-hub.pages.dev/"},{"@type":"ListItem","position":2,"name":"Learn DevOps, in order","item":"https://programming-learning-hub.pages.dev/devops/"},{"@type":"ListItem","position":3,"name":"Git reset vs revert vs restore — undo with examples","item":"https://programming-learning-hub.pages.dev/devops/reset-revert-restore/"}]},{"@type":"FAQPage","@id":"https://programming-learning-hub.pages.dev/devops/reset-revert-restore/#faq","mainEntityOfPage":{"@id":"https://programming-learning-hub.pages.dev/devops/reset-revert-restore/#webpage"},"inLanguage":"en","mainEntity":[{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/devops/reset-revert-restore/#faq-1","name":"What is the real difference between reset and revert?","acceptedAnswer":{"@type":"Answer","text":"Reset removes commits by moving the branch label backwards, so the history changes. Revert keeps the commit and adds a new one that cancels its changes, so the history grows. Reset is for private work, revert is for shared work."}},{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/devops/reset-revert-restore/#faq-2","name":"Will git reset --hard delete my work?","acceptedAnswer":{"@type":"Answer","text":"Yes, that is exactly what it does. Committed work can still be recovered from git reflog for a couple of weeks, but changes you never committed are gone for good. Run git stash first if you are unsure."}},{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/devops/reset-revert-restore/#faq-3","name":"What is the difference between reset --soft, --mixed and --hard?","acceptedAnswer":{"@type":"Answer","text":"All three move the branch. Soft leaves your changes staged, mixed leaves them in your files but unstaged, and hard throws them away entirely. Mixed is the default when you type git reset with no option."}},{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/devops/reset-revert-restore/#faq-4","name":"How do I undo a git reset --hard?","acceptedAnswer":{"@type":"Answer","text":"Run git reflog, find the line showing where the branch was before the reset, and run git reset --hard HEAD@{1} or the commit name. This works because Git records every move of HEAD for about 90 days."}},{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/devops/reset-revert-restore/#faq-5","name":"What does git stash do?","acceptedAnswer":{"@type":"Answer","text":"It puts your uncommitted changes aside, leaving your files as they were at the last commit, and git stash pop brings them back. Use it when you need to switch branches quickly without committing half-finished work."}}]}]}</script>
+</body>
+</html>

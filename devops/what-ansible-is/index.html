@@ -1,0 +1,449 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>What Ansible is, and how the inventory picks hosts · Learn Hub</title>
+    <meta name="description" content="Ansible sets up servers over SSH with nothing installed on them. Learn the inventory, groups, and how a host pattern chooses which machines to run on." />
+    <link rel="canonical" href="https://programming-learning-hub.pages.dev/devops/what-ansible-is/" />
+    <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1" />
+    <meta property="og:type" content="article" />
+    <meta property="og:title" content="What Ansible is, and how the inventory picks hosts" />
+    <meta property="og:description" content="Ansible sets up servers over SSH with nothing installed on them. Learn the inventory, groups, and how a host pattern chooses which machines to run on." />
+    <meta property="og:url" content="https://programming-learning-hub.pages.dev/devops/what-ansible-is/" />
+    <meta property="og:site_name" content="Learn Hub" />
+    <meta property="og:image" content="https://programming-learning-hub.pages.dev/assets/og-image.png" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:image" content="https://programming-learning-hub.pages.dev/assets/og-image.png" />
+    <link rel="icon" href="/assets/favicon.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="/assets/icon/apple-touch-icon.png" />
+    <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#0f1216" media="(prefers-color-scheme: dark)" />
+    <link rel="stylesheet" href="/assets/css/app.ece6fca0.css" />
+    <script src="/assets/js/theme.7c9479cf.js"></script>
+</head>
+<body class="page--lesson">
+<a class="skip" href="#main">Skip to content</a>
+<header class="site-head">
+  <a class="brand" href="/"><svg class="brand__mark" viewBox="0 0 64 64" width="26" height="26" aria-hidden="true" focusable="false"><rect width="64" height="64" rx="12" fill="currentColor"/><path d="M16 20 L26 32 L16 44" fill="none" stroke="var(--paper)" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/><rect x="32" y="38" width="18" height="6" rx="3" fill="var(--paper)"/><rect x="12" y="52" width="40" height="4" rx="2" fill="var(--accent)"/></svg><span class="brand__word">learn<span>hub</span></span></a>
+  <nav class="nav" aria-label="Sections"><a class="nav__link" href="/cpp/">C++</a><a class="nav__link" href="/csharp/">C#</a><a class="nav__link" href="/css/">CSS</a><a class="nav__link is-current" href="/devops/" aria-current="page">DevOps</a><a class="nav__link" href="/go/">Go</a><a class="nav__link" href="/html/">HTML</a><a class="nav__link" href="/java/">Java</a><a class="nav__link" href="/javascript/">JavaScript</a><a class="nav__link" href="/k6/">K6</a><a class="nav__link" href="/lld/">LLD</a><a class="nav__link" href="/nextjs/">Next.js</a><a class="nav__link" href="/numpy/">NumPy</a><a class="nav__link" href="/python/">Python</a><a class="nav__link" href="/react/">React</a><a class="nav__link" href="/rust/">Rust</a><a class="nav__link" href="/sql/">SQL</a><a class="nav__link" href="/typescript/">TypeScript</a></nav>
+  <button class="theme-toggle" type="button" data-theme-toggle aria-label="Switch theme">◐</button>
+</header>
+<div class="shell">
+<aside class="side" aria-label="In this track"><a class="side__track" href="/devops/">Learn DevOps, in order</a><p class="side__count" data-progress-for="devops">74 lessons</p><div class="side__bar"><i data-progress-bar="devops"></i></div><h3 class="side__block">A · Linux and networking</h3><ul class="side__list"><li><a href="/devops/files-and-permissions/" data-lesson="/devops/files-and-permissions/">Linux files and permissions — commands with examples</a></li><li><a href="/devops/processes-and-signals/" data-lesson="/devops/processes-and-signals/">Linux processes and signals — commands with examples</a></li><li><a href="/devops/ssh-and-keys/" data-lesson="/devops/ssh-and-keys/">SSH and keys — commands with examples</a></li><li><a href="/devops/bash-scripting-basics/" data-lesson="/devops/bash-scripting-basics/">Bash scripting basics — commands with examples</a></li><li><a href="/devops/cron-and-systemd/" data-lesson="/devops/cron-and-systemd/">Cron and systemd — commands with examples</a></li><li><a href="/devops/reading-logs/" data-lesson="/devops/reading-logs/">Reading logs on Linux — commands with examples</a></li><li><a href="/devops/ports-dns-and-curl/" data-lesson="/devops/ports-dns-and-curl/">Ports, DNS and curl — commands with examples</a></li><li><a href="/devops/environment-variables-and-secrets/" data-lesson="/devops/environment-variables-and-secrets/">Environment variables and secrets — commands with examples</a></li></ul><h3 class="side__block">B · Git</h3><ul class="side__list"><li><a href="/devops/commits-and-branches/" data-lesson="/devops/commits-and-branches/">Git commits and branches — commands with examples</a></li><li><a href="/devops/merge-vs-rebase/" data-lesson="/devops/merge-vs-rebase/">Git merge vs rebase — commands with examples</a></li><li><a href="/devops/resolving-conflicts/" data-lesson="/devops/resolving-conflicts/">Resolving Git merge conflicts — commands with examples</a></li><li><a href="/devops/reset-revert-restore/" data-lesson="/devops/reset-revert-restore/">Git reset vs revert vs restore — undo with examples</a></li><li><a href="/devops/pull-request-flow/" data-lesson="/devops/pull-request-flow/">The pull request flow — Git commands with examples</a></li><li><a href="/devops/tags-and-releases/" data-lesson="/devops/tags-and-releases/">Git tags and releases — commands with examples</a></li></ul><h3 class="side__block">C · Docker</h3><ul class="side__list"><li><a href="/devops/image-vs-container/" data-lesson="/devops/image-vs-container/">Docker image vs container — commands with examples</a></li><li><a href="/devops/writing-a-dockerfile/" data-lesson="/devops/writing-a-dockerfile/">Writing a Dockerfile — instructions with examples</a></li><li><a href="/devops/layers-and-build-cache/" data-lesson="/devops/layers-and-build-cache/">Docker layers and the build cache — with examples</a></li><li><a href="/devops/volumes-and-persistence/" data-lesson="/devops/volumes-and-persistence/">Docker volumes and persistence — commands with examples</a></li><li><a href="/devops/networks-and-port-mapping/" data-lesson="/devops/networks-and-port-mapping/">Docker networks and port mapping — commands with examples</a></li><li><a href="/devops/docker-compose/" data-lesson="/devops/docker-compose/">Docker Compose — commands and file reference with examples</a></li><li><a href="/devops/multi-stage-builds/" data-lesson="/devops/multi-stage-builds/">Docker multi-stage builds — with examples</a></li><li><a href="/devops/shrinking-an-image/" data-lesson="/devops/shrinking-an-image/">Shrinking a Docker image — techniques with examples</a></li><li><a href="/devops/containers-vs-virtual-machines/" data-lesson="/devops/containers-vs-virtual-machines/">Containers vs virtual machines — the real difference</a></li></ul><h3 class="side__block">D · CI/CD</h3><ul class="side__list"><li><a href="/devops/what-ci-actually-is/" data-lesson="/devops/what-ci-actually-is/">What continuous integration actually is</a></li><li><a href="/devops/first-github-actions-workflow/" data-lesson="/devops/first-github-actions-workflow/">A first GitHub Actions workflow — with examples</a></li><li><a href="/devops/build-test-deploy/" data-lesson="/devops/build-test-deploy/">Build, test and deploy — chaining jobs with examples</a></li><li><a href="/devops/secrets-in-ci/" data-lesson="/devops/secrets-in-ci/">Secrets in CI — commands and examples</a></li><li><a href="/devops/caching-dependencies-in-ci/" data-lesson="/devops/caching-dependencies-in-ci/">Caching dependencies in CI — with examples</a></li><li><a href="/devops/matrix-builds/" data-lesson="/devops/matrix-builds/">Matrix builds in GitHub Actions — with examples</a></li><li><a href="/devops/green-pipeline-nothing-ran/" data-lesson="/devops/green-pipeline-nothing-ran/">Why a green pipeline can mean nothing ran</a></li></ul><h3 class="side__block">E · Kubernetes</h3><ul class="side__list"><li><a href="/devops/why-kubernetes-and-when-not-to/" data-lesson="/devops/why-kubernetes-and-when-not-to/">Why Kubernetes, and when not to use it</a></li><li><a href="/devops/pods/" data-lesson="/devops/pods/">Kubernetes pods — manifest and commands with examples</a></li><li><a href="/devops/deployments-and-replicas/" data-lesson="/devops/deployments-and-replicas/">Kubernetes deployments and replicas — with examples</a></li><li><a href="/devops/services/" data-lesson="/devops/services/">Kubernetes services — manifest and commands with examples</a></li><li><a href="/devops/ingress/" data-lesson="/devops/ingress/">Kubernetes ingress — manifest and commands with examples</a></li><li><a href="/devops/configmaps-and-secrets/" data-lesson="/devops/configmaps-and-secrets/">Kubernetes ConfigMaps and Secrets — with examples</a></li><li><a href="/devops/liveness-and-readiness-probes/" data-lesson="/devops/liveness-and-readiness-probes/">Kubernetes liveness and readiness probes — with examples</a></li><li><a href="/devops/autoscaling/" data-lesson="/devops/autoscaling/">Kubernetes autoscaling — HPA manifest and commands</a></li><li><a href="/devops/init-containers-and-sidecars/" data-lesson="/devops/init-containers-and-sidecars/">Kubernetes init containers and sidecars — with examples</a></li><li><a href="/devops/taints-tolerations-and-node-selection/" data-lesson="/devops/taints-tolerations-and-node-selection/">Kubernetes taints, tolerations and node selection</a></li><li><a href="/devops/persistent-volumes-and-claims/" data-lesson="/devops/persistent-volumes-and-claims/">Kubernetes persistent volumes and claims — with examples</a></li><li><a href="/devops/jobs-and-cronjobs/" data-lesson="/devops/jobs-and-cronjobs/">Kubernetes Jobs and CronJobs — manifest and commands</a></li><li><a href="/devops/statefulsets-and-daemonsets/" data-lesson="/devops/statefulsets-and-daemonsets/">Kubernetes StatefulSets and DaemonSets — with examples</a></li><li><a href="/devops/namespaces-quotas-and-rbac/" data-lesson="/devops/namespaces-quotas-and-rbac/">Kubernetes namespaces, quotas and RBAC — with examples</a></li></ul><h3 class="side__block">F · Helm</h3><ul class="side__list"><li><a href="/devops/what-helm-is/" data-lesson="/devops/what-helm-is/">What Helm is — charts, releases and commands</a></li><li><a href="/devops/chart-structure-and-values/" data-lesson="/devops/chart-structure-and-values/">Helm chart structure and values — with examples</a></li><li><a href="/devops/writing-helm-templates/" data-lesson="/devops/writing-helm-templates/">Writing Helm templates — functions and examples</a></li><li><a href="/devops/helm-named-templates/" data-lesson="/devops/helm-named-templates/">Helm named templates and helpers — with examples</a></li><li><a href="/devops/helm-control-flow/" data-lesson="/devops/helm-control-flow/">Helm control flow — if, range and with, with examples</a></li><li><a href="/devops/helm-upgrades-and-rollbacks/" data-lesson="/devops/helm-upgrades-and-rollbacks/">Helm upgrades and rollbacks — commands with examples</a></li><li><a href="/devops/helm-dependencies-and-subcharts/" data-lesson="/devops/helm-dependencies-and-subcharts/">Helm dependencies and subcharts — with examples</a></li><li><a href="/devops/helm-hooks-and-debugging/" data-lesson="/devops/helm-hooks-and-debugging/">Helm hooks and debugging — commands with examples</a></li></ul><h3 class="side__block">G · Terraform</h3><ul class="side__list"><li><a href="/devops/why-infrastructure-as-code/" data-lesson="/devops/why-infrastructure-as-code/">Why infrastructure as code</a></li><li><a href="/devops/terraform-basics/" data-lesson="/devops/terraform-basics/">Terraform basics — commands with examples</a></li><li><a href="/devops/terraform-variables-and-outputs/" data-lesson="/devops/terraform-variables-and-outputs/">Terraform variables, outputs and expressions</a></li><li><a href="/devops/terraform-count-for-each-lifecycle/" data-lesson="/devops/terraform-count-for-each-lifecycle/">Terraform count, for_each and lifecycle</a></li><li><a href="/devops/terraform-state-and-locking/" data-lesson="/devops/terraform-state-and-locking/">Terraform state files and locking</a></li><li><a href="/devops/terraform-modules-and-reuse/" data-lesson="/devops/terraform-modules-and-reuse/">Terraform modules and reuse — with examples</a></li></ul><h3 class="side__block">H · Jenkins</h3><ul class="side__list"><li><a href="/devops/what-jenkins-is/" data-lesson="/devops/what-jenkins-is/">What Jenkins is — controller, agents and executors</a></li><li><a href="/devops/your-first-jenkinsfile/" data-lesson="/devops/your-first-jenkinsfile/">Your first Jenkinsfile — declarative pipeline basics</a></li><li><a href="/devops/jenkins-agents-and-labels/" data-lesson="/devops/jenkins-agents-and-labels/">Jenkins agents, labels and workspaces — with examples</a></li><li><a href="/devops/jenkins-stages-parallel-and-when/" data-lesson="/devops/jenkins-stages-parallel-and-when/">Jenkins parallel stages and when conditions</a></li><li><a href="/devops/jenkins-credentials/" data-lesson="/devops/jenkins-credentials/">Credentials in Jenkins — withCredentials and masking</a></li><li><a href="/devops/jenkins-post-and-build-result/" data-lesson="/devops/jenkins-post-and-build-result/">Jenkins post, retry, timeout and build result</a></li><li><a href="/devops/jenkins-triggers-and-cron/" data-lesson="/devops/jenkins-triggers-and-cron/">Jenkins triggers — webhooks, polling and the H in cron</a></li><li><a href="/devops/jenkins-shared-libraries/" data-lesson="/devops/jenkins-shared-libraries/">Jenkins shared libraries — reusing pipeline code</a></li></ul><h3 class="side__block">I · Ansible</h3><ul class="side__list"><li class="is-current"><a href="/devops/what-ansible-is/" data-lesson="/devops/what-ansible-is/">What Ansible is, and how the inventory picks hosts</a></li><li><a href="/devops/your-first-ansible-playbook/" data-lesson="/devops/your-first-ansible-playbook/">Your first Ansible playbook, and what idempotence means</a></li><li><a href="/devops/ansible-modules-you-actually-use/" data-lesson="/devops/ansible-modules-you-actually-use/">The Ansible modules you actually use</a></li><li><a href="/devops/ansible-variables-and-precedence/" data-lesson="/devops/ansible-variables-and-precedence/">Ansible variables and the precedence ladder</a></li><li><a href="/devops/ansible-facts-and-templates/" data-lesson="/devops/ansible-facts-and-templates/">Ansible facts and templates — with examples</a></li><li><a href="/devops/ansible-loops-conditions-handlers/" data-lesson="/devops/ansible-loops-conditions-handlers/">Ansible loops, conditions and handlers</a></li><li><a href="/devops/ansible-roles-and-reuse/" data-lesson="/devops/ansible-roles-and-reuse/">Ansible roles and reuse — structure and variables</a></li><li><a href="/devops/ansible-rolling-updates/" data-lesson="/devops/ansible-rolling-updates/">Ansible rolling updates — serial, forks and failure</a></li></ul></aside>
+<main class="main" id="main"><nav class="crumb" aria-label="Breadcrumb"><a href="/">Home</a><span class="crumb__sep" aria-hidden="true">›</span><a href="/devops/">Learn DevOps, in order</a><span class="crumb__sep" aria-hidden="true">›</span><span aria-current="page">What Ansible is, and how the inventory picks hosts</span></nav><h1>What Ansible is, and how the inventory picks hosts</h1>
+<p class="meta"><span class="meta__date">Last reviewed <time datetime="2026-12-27">27 December 2026</time></span></p>
+<div class="answer"><h2 class="answer__label" id="short-answer">Short answer</h2><p>Ansible connects over SSH and needs nothing installed on the machines it manages. The inventory lists those machines in groups, and a host pattern selects from it by union, intersection with an ampersand, and exclusion with an exclamation mark.</p></div>
+<div class="prose"><p>Ansible sets up your servers for you.</p>
+<p>You write down what you want — nginx installed, a config file in place, the service
+running. Ansible connects to each server and makes it true.</p>
+<div class="callout callout--note">
+<p class="callout__label">Note</p>
+<p>Nothing on this page can be run here, so there is no captured output. Ansible is
+not supported as a control node on Windows, and this machine has no Linux host to
+run it from.</p>
+<p>The tables below are worked examples, and the commands are transcripts.</p>
+</div>
+<p>On this page you will learn how to:</p>
+<ul>
+<li>see what &quot;agentless&quot; means in practice — connect, run, clean up</li>
+<li>write an inventory of groups, and groups made of groups</li>
+<li>pick machines with a host pattern: add, narrow with <code>:&amp;</code>, remove with <code>:!</code></li>
+<li>prove a pattern selects what you think with <code>--list-hosts</code></li>
+<li>tell <code>UNREACHABLE</code> from <code>FAILED</code>, which have different causes</li>
+</ul>
+<div class="callout callout--syntax">
+<p class="callout__label">Syntax</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">bash</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-bash">ansible &lt;host-pattern&gt; <span class="hljs-attr">-m</span> &lt;module&gt; <span class="hljs-attr">-a</span> <span class="hljs-string">&#x27;&lt;arguments&gt;&#x27;</span>
+ansible-playbook &lt;playbook.yml&gt; <span class="hljs-attr">--limit</span> <span class="hljs-string">&#x27;&lt;host-pattern&gt;&#x27;</span></code></pre></figure>
+<p>The pattern chooses the machines, the module does the work. Quote the pattern.</p>
+</div>
+<h2 id="ansible-is-agentless">Ansible is agentless</h2>
+<p>Most tools need software installed on every server you manage. Ansible does not.</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">text</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-text">  your laptop                      your servers
+  ┌─────────────┐                  ┌──────────┐
+  │   ansible   │ ──── SSH ──────&gt; │  web-1   │   nothing installed
+  │  inventory  │ ──── SSH ──────&gt; │  web-2   │   nothing installed
+  │  playbooks  │ ──── SSH ──────&gt; │  db-1    │   nothing installed
+  └─────────────┘                  └──────────┘</code></pre></figure>
+<aside class="ad ad--mid ad--house" data-ad-placement="mid"><span class="ad__mark">From our tools</span><a class="ad__house" href="https://emi.thetoolcove.com/" rel="noopener"><span class="ad__tile" aria-hidden="true">EMI</span><span class="ad__text"><span class="ad__title">Loan and EMI planner</span><span class="ad__blurb">See what an extra payment actually saves.</span></span><span class="ad__cta" aria-hidden="true">Open</span></a></aside>
+
+<p>For each task, Ansible:</p>
+<ol>
+<li>Connects over SSH.</li>
+<li>Copies a small Python program to the server.</li>
+<li>Runs it.</li>
+<li>Reads the result.</li>
+<li>Deletes the program.</li>
+</ol>
+<p>Nothing is left behind.</p>
+<div class="callout callout--note">
+<p class="callout__label">Note</p>
+<p>Each server needs only two things: SSH access and a Python interpreter. Every
+mainstream Linux distribution ships both, so a new machine is usually ready to
+be managed the moment you add it to the inventory.</p>
+</div>
+<div class="callout callout--warning">
+<p class="callout__label">Watch out</p>
+<p>Ansible crosses the network for every task on every host. That is comfortable
+for ten servers and slow for several hundred, where you start tuning <code>forks</code>,
+enabling pipelining, and caching facts.</p>
+</div>
+<h2 id="the-commands">The commands</h2>
+<div class="table-wrap"><table><thead>
+<tr>
+<th>Command</th>
+<th>What it does</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>ansible all -m ping</code></td>
+<td>Check you can reach every server</td>
+</tr>
+<tr>
+<td><code>ansible web -m command -a 'uptime'</code></td>
+<td>Run one command on a group</td>
+</tr>
+<tr>
+<td><code>ansible-playbook site.yml</code></td>
+<td>Run a playbook</td>
+</tr>
+<tr>
+<td><code>--limit web-1</code></td>
+<td>Only these servers</td>
+</tr>
+<tr>
+<td><code>--list-hosts</code></td>
+<td>Show which servers match. Runs nothing.</td>
+</tr>
+<tr>
+<td><code>--check</code></td>
+<td>Show what would change. Changes nothing.</td>
+</tr>
+<tr>
+<td><code>--diff</code></td>
+<td>Show the file changes</td>
+</tr>
+<tr>
+<td><code>-i inventory.ini</code></td>
+<td>Use this inventory file</td>
+</tr>
+</tbody>
+</table></div><h3 id="example-can-i-reach-my-servers">Example: can I reach my servers?</h3>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">bash</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-bash">$ ansible all <span class="hljs-attr">-m</span> ping
+web-1 | SUCCESS =&gt; {
+    <span class="hljs-string">&quot;changed&quot;</span>: <span class="hljs-literal">false</span>,
+    <span class="hljs-string">&quot;ping&quot;</span>: <span class="hljs-string">&quot;pong&quot;</span>
+}
+db-1 | UNREACHABLE! =&gt; {
+    <span class="hljs-string">&quot;changed&quot;</span>: <span class="hljs-literal">false</span>,
+    <span class="hljs-string">&quot;msg&quot;</span>: <span class="hljs-string">&quot;Failed to connect to the host via ssh: ssh: connect to host db-1 port 22: Connection timed out&quot;</span>,
+    <span class="hljs-string">&quot;unreachable&quot;</span>: <span class="hljs-literal">true</span>
+}</code></pre></figure>
+<p><code>web-1</code> answered <code>pong</code>. Good.</p>
+<p><code>db-1</code> did not answer at all.</p>
+<div class="callout callout--note">
+<p class="callout__label">Note</p>
+<p><code>-m ping</code> is not a network ping. Ansible resolves the name, logs in over SSH and
+runs a tiny Python program on the far side. So <code>pong</code> is a much stronger claim
+than a network ping: DNS, SSH, your key and Python all worked.</p>
+</div>
+<p>The two bad outcomes are not the same thing, and they have different causes:</p>
+<div class="table-wrap"><table><thead>
+<tr>
+<th>Result</th>
+<th>Means</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>UNREACHABLE</code></td>
+<td>Ansible could not log in</td>
+</tr>
+<tr>
+<td><code>FAILED</code></td>
+<td>Ansible logged in, but the task did not work</td>
+</tr>
+</tbody>
+</table></div><h2 id="the-inventory">The inventory</h2>
+<p>The inventory is your list of servers, in groups.</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">ini</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-ini"><span class="hljs-section">[web]</span>
+web-1
+web-2
+web-3
+web-4
+
+<span class="hljs-section">[db]</span>
+db-1
+db-2
+
+<span class="hljs-section">[staging]</span>
+web-1
+web-2
+db-1
+
+<span class="hljs-section">[production]</span>
+web-3
+web-4
+db-2
+
+<span class="hljs-section">[canary]</span>
+web-3
+
+<span class="hljs-section">[linux:children]</span>
+web
+db</code></pre></figure>
+<div class="table-wrap"><table><thead>
+<tr>
+<th>Piece</th>
+<th>Means</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>[web]</code></td>
+<td>A group named <code>web</code></td>
+</tr>
+<tr>
+<td><code>[linux:children]</code></td>
+<td>A group made of other <strong>groups</strong></td>
+</tr>
+<tr>
+<td><code>all</code></td>
+<td>Every server</td>
+</tr>
+<tr>
+<td><code>ungrouped</code></td>
+<td>Servers in no group</td>
+</tr>
+</tbody>
+</table></div><p>A server can be in many groups. <code>web-1</code> is in <code>web</code> <strong>and</strong> <code>staging</code>.</p>
+<p>That is on purpose. It lets you say &quot;the web servers&quot; or &quot;the staging servers&quot;
+without keeping two lists.</p>
+<h2 id="host-patterns">Host patterns</h2>
+<p>A host pattern picks which servers to run on.</p>
+<div class="table-wrap"><table><thead>
+<tr>
+<th>Pattern</th>
+<th>Meaning</th>
+<th>Example</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>web</code></td>
+<td>One group</td>
+<td>all 4 web servers</td>
+</tr>
+<tr>
+<td><code>web:db</code></td>
+<td>Either group — <strong>adds</strong> them</td>
+<td>web + db</td>
+</tr>
+<tr>
+<td><code>web:&amp;staging</code></td>
+<td>Both groups — <strong>narrows</strong></td>
+<td>web servers in staging</td>
+</tr>
+<tr>
+<td><code>web:!canary</code></td>
+<td>Not this group — <strong>removes</strong></td>
+<td>web servers except the canary</td>
+</tr>
+<tr>
+<td><code>web-*</code></td>
+<td>Wildcard</td>
+<td>every name starting <code>web-</code></td>
+</tr>
+</tbody>
+</table></div><p>A pattern is resolved in a fixed order, whatever order you write the terms in:</p>
+<div class="table-wrap"><table><thead>
+<tr>
+<th>Order</th>
+<th>Terms</th>
+<th>Set operation</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td>plain names, groups and wildcards</td>
+<td><strong>Add</strong> — union them together</td>
+</tr>
+<tr>
+<td>2</td>
+<td><code>:&amp;group</code></td>
+<td><strong>Narrow</strong> — keep only hosts also in that group</td>
+</tr>
+<tr>
+<td>3</td>
+<td><code>:!group</code></td>
+<td><strong>Remove</strong> — drop every host in that group</td>
+</tr>
+</tbody>
+</table></div><p>That order is why <code>web:&amp;staging:!canary</code> means &quot;web servers that are also in
+staging, minus the canary&quot; and never anything else.</p>
+<h2 id="why-it-works">Why it works</h2>
+<p>Here are real patterns run against the inventory above.</p>
+<p>The walk-through below is a worked example rather than captured output, for the
+reason given at the top of the page:</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">text</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-text">pattern                    servers  picks
+--------------------------------------------------------------------------
+all                              6  db-1, db-2, web-1, web-2, web-3, web-4
+web                              4  web-1, web-2, web-3, web-4
+web:db                           6  db-1, db-2, web-1, web-2, web-3, web-4
+linux                            6  db-1, db-2, web-1, web-2, web-3, web-4
+web-*                            4  web-1, web-2, web-3, web-4
+web:&amp;staging                     2  web-1, web-2
+web:!canary                      3  web-1, web-2, web-4
+production:&amp;web:!canary          1  web-4
+staging:&amp;production              0  NOTHING -- the play is skipped
+
+1 pattern(s) picked no servers: staging:&amp;production
+Ansible prints &#x27;skipping: no hosts matched&#x27; and exits 0.
+A run that did nothing reports success.</code></pre></figure>
+<p>Look at <code>production:&amp;web:!canary</code>. It picked <strong>one</strong> server.</p>
+<p>Step by step:</p>
+<ol>
+<li>Start with production: <code>web-3</code>, <code>web-4</code>, <code>db-2</code></li>
+<li>Narrow to web servers: <code>web-3</code>, <code>web-4</code></li>
+<li>Remove the canary: <code>web-4</code></li>
+</ol>
+<p>That is how you say &quot;deploy to the production web servers, but not the canary&quot;.</p>
+<h2 id="watch-out-a-pattern-can-pick-nothing">Watch out: a pattern can pick nothing</h2>
+<p><code>staging:&amp;production</code> looks fine. Both groups exist. Both have servers.</p>
+<p>But no server is in <strong>both</strong> groups. So the result is empty.</p>
+<p>Ansible does not call this an error. It prints:</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">text</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-text">skipping: no hosts matched</code></pre></figure>
+<p>Then it exits with code <code>0</code> — success.</p>
+<p>Your deploy script sees success and moves on. Nothing was deployed.</p>
+<p>A typo does the same thing. <code>--limit webb</code> matches nothing, changes nothing, and
+succeeds.</p>
+<h2 id="check-the-pattern-first">Check the pattern first</h2>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">bash</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-bash">$ ansible-playbook deploy.yml <span class="hljs-attr">--limit</span> <span class="hljs-string">&#x27;production:&amp;web:!canary&#x27;</span> <span class="hljs-attr">--list-hosts</span>
+playbook: deploy.yml
+
+  play <span class="hljs-comment">#1 (production:&amp;web:!canary): Deploy shop-api	TAGS: []</span>
+    pattern: [<span class="hljs-string">&#x27;production:&amp;web:!canary&#x27;</span>]
+    hosts (1):
+      web-4</code></pre></figure>
+<p><code>--list-hosts</code> runs nothing. It just tells you which servers match.</p>
+<div class="callout callout--warning">
+<p class="callout__label">Watch out</p>
+<p>Always quote the pattern. Your shell treats <code>!</code>, <code>*</code> and <code>&amp;</code> as special
+characters and will consume them before Ansible sees the argument.</p>
+</div>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">bash</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-bash">$ ansible-playbook deploy.yml <span class="hljs-attr">--limit</span> web:!canary      <span class="hljs-comment"># breaks</span>
+$ ansible-playbook deploy.yml <span class="hljs-attr">--limit</span> <span class="hljs-string">&#x27;web:!canary&#x27;</span>    <span class="hljs-comment"># correct</span></code></pre></figure>
+<h2 id="real-world-scenarios">Real-world scenarios</h2>
+<p><strong>&quot;It said success but nothing changed on the servers.&quot;</strong></p>
+<p>The pattern picked no servers. Run <code>--list-hosts</code> to see. Check for a typo first.</p>
+<p><strong>&quot;<code>ansible all -m ping</code> works but the playbook cannot connect.&quot;</strong></p>
+<p>The playbook is using a different inventory or user. Check <code>-i</code> and <code>remote_user</code>.</p>
+<p><strong>&quot;One server says UNREACHABLE, the rest are fine.&quot;</strong></p>
+<p>That is SSH or the network, not your playbook. Try <code>ssh</code> to it by hand.</p>
+<p><strong>&quot;Our staging deploy went to production.&quot;</strong></p>
+<p>Someone wrote <code>web:staging</code> instead of <code>web:&amp;staging</code>.</p>
+<p><code>web:staging</code> = all web servers <strong>plus</strong> all staging servers.
+<code>web:&amp;staging</code> = web servers <strong>that are also</strong> in staging.</p>
+<p><strong>&quot;<code>--limit web:!canary</code> does nothing useful.&quot;</strong></p>
+<p>The shell ate the <code>!</code>. Put quotes around it.</p>
+<p><strong>&quot;Do we install anything on a new server?&quot;</strong></p>
+<p>No. Add it to the inventory. It needs SSH and Python, which it already has.</p>
+<h2 id="common-mistakes">Common mistakes</h2>
+<div class="table-wrap"><table><thead>
+<tr>
+<th>Mistake</th>
+<th>What happens</th>
+<th>The fix</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Treating &quot;no hosts matched&quot; as success</td>
+<td>The run exits <code>0</code> having touched nothing, and the deploy script moves on happily</td>
+<td>Read the host count, and run <code>--list-hosts</code> before the real run</td>
+</tr>
+<tr>
+<td>Writing <code>:</code> where you meant <code>:&amp;</code></td>
+<td>A union instead of an intersection, so far more machines are selected than you intended</td>
+<td><code>web:&amp;staging</code> narrows to the overlap; <code>web:staging</code> adds the two together</td>
+</tr>
+<tr>
+<td>Leaving the pattern unquoted</td>
+<td>The shell consumes <code>!</code>, <code>*</code> and <code>&amp;</code> before Ansible ever sees them</td>
+<td>Single-quote every pattern: <code>--limit 'web:!canary'</code></td>
+</tr>
+<tr>
+<td>Confusing <code>UNREACHABLE</code> with <code>FAILED</code></td>
+<td>You debug the playbook when the problem is SSH, or the reverse</td>
+<td><code>UNREACHABLE</code> is login; <code>FAILED</code> is the task. Try <code>ssh</code> by hand for the first</td>
+</tr>
+<tr>
+<td>Thinking <code>-m ping</code> is a network ping</td>
+<td>A passing check is read as a much weaker claim than it is</td>
+<td>It is a full SSH login plus Python on the target; <code>pong</code> proves the whole chain</td>
+</tr>
+<tr>
+<td>Skipping <code>--list-hosts</code> on a hand-typed limit</td>
+<td>A typo such as <code>webb</code> selects nothing, changes nothing, and reports success</td>
+<td>Run the limit with <code>--list-hosts</code> first; it takes a second</td>
+</tr>
+<tr>
+<td><code>ansible all -m ping</code> works but the playbook cannot connect</td>
+<td>The two commands are reading a different inventory or logging in as a different user</td>
+<td>Check <code>-i</code> and <code>remote_user</code> in the playbook against the ad-hoc command</td>
+</tr>
+</tbody>
+</table></div><h2 id="practice">Practice</h2>
+<p>You run this:</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">bash</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-bash">$ ansible-playbook deploy.yml <span class="hljs-attr">--limit</span> <span class="hljs-string">&#x27;staging:&amp;web&#x27;</span></code></pre></figure>
+<p>It reports <code>ok=0 changed=0</code>, no errors, exit code <code>0</code>.</p>
+<p>Your colleague says the staging web servers definitely exist. Who is right?</p>
+<p><strong>You both are.</strong> <code>staging:&amp;web</code> picks servers in <em>both</em> groups. <code>ok=0</code> proves
+that in your inventory, nothing is in both.</p>
+<p>Two common causes:</p>
+<ul>
+<li>The group is spelled differently — <code>stage</code>, or <code>staging-web</code>.</li>
+<li>The staging web servers were added to <code>staging</code> but never to <code>web</code>.</li>
+</ul>
+<p>Check the groups directly:</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">bash</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-bash">$ ansible staging <span class="hljs-attr">--list-hosts</span>
+$ ansible web <span class="hljs-attr">--list-hosts</span></code></pre></figure>
+<p>Compare the two lists. The missing overlap is your answer.</p>
+<div class="callout callout--warning">
+<p class="callout__label">Watch out</p>
+<p>Exit code <code>0</code> does not mean work happened. A script that checks only the exit
+code will report a clean deploy to zero servers, every time, for as long as the
+typo survives.</p>
+</div>
+<div class="callout callout--keypoints">
+<p class="callout__label">Key points</p>
+<ul>
+<li>Ansible is agentless: it logs in over SSH, copies a small Python program, runs it, reads the result and deletes it.</li>
+<li>The inventory is your list of machines in groups, and one machine can belong to many groups.</li>
+<li>A host pattern resolves in a fixed order — add the plain terms, narrow to the <code>:&amp;</code> terms, remove the <code>:!</code> terms.</li>
+<li>A pattern that matches nothing is not an error: Ansible exits <code>0</code> having done nothing at all.</li>
+<li><code>--list-hosts</code> answers &quot;which machines?&quot; without running anything. Use it on every limit you type by hand.</li>
+<li><code>UNREACHABLE</code> means Ansible never logged in; <code>FAILED</code> means it logged in and the task did not work.</li>
+</ul>
+</div></div>
+<section class="faq"><h2 id="questions-people-ask">Questions people ask</h2><details class="faq__item"><summary>What does agentless actually mean?</summary><p>Nothing runs permanently on the managed machines. Ansible connects over SSH, copies a small Python program, runs it, collects the result and removes it. There is no daemon to install, upgrade, or leave running.</p></details><details class="faq__item"><summary>What do the ampersand and exclamation mark do in a host pattern?</summary><p>An ampersand means the host must also be in that group, and an exclamation mark removes hosts in that group. Plain patterns are combined as a union first, then the intersections apply, then the exclusions.</p></details><details class="faq__item"><summary>What happens if a pattern matches no hosts?</summary><p>Ansible prints that no hosts matched and exits successfully. It is not an error, so a typo in a limit can produce a run that does nothing at all and still reports success.</p></details><details class="faq__item"><summary>Do the managed machines need Python?</summary><p>Yes, most modules are Python programs that run on the target. The control machine needs Ansible itself, and each managed machine needs a Python interpreter, which almost every Linux distribution already has.</p></details><details class="faq__item"><summary>How do I check a pattern before running a playbook?</summary><p>Use the list-hosts flag. It prints exactly which machines the pattern selects and runs nothing, which is the fastest way to catch a pattern that is narrower or wider than you intended.</p></details></section>
+<aside class="ad ad--end ad--house" data-ad-placement="end"><span class="ad__mark">From our tools</span><a class="ad__house" href="https://social.thetoolcove.com/" rel="noopener"><span class="ad__tile" aria-hidden="true">CROP</span><span class="ad__text"><span class="ad__title">Aspect ratio and crop sizes</span><span class="ad__blurb">Every platform, current sizes, one table.</span></span><span class="ad__cta" aria-hidden="true">Open</span></a></aside>
+<div class="trust"><p class="trust__who">Written by <strong>Vasanth M</strong></p><p class="trust__date">Last reviewed <time datetime="2026-12-27">27 December 2026</time></p><a class="trust__report" href="mailto:vasanthm996@gmail.com?subject=Correction%3A%20What%20Ansible%20is%2C%20and%20how%20the%20inventory%20picks%20hosts">Report an error on this page</a></div>
+<nav class="pn-row" aria-label="Lesson navigation"><a class="pn pn--prev" href="/devops/jenkins-shared-libraries/"><span>← Previous</span><strong>Jenkins shared libraries — reusing pipeline code</strong></a><a class="pn pn--next" href="/devops/your-first-ansible-playbook/"><span>Next lesson →</span><strong>Your first Ansible playbook, and what idempotence means</strong></a></nav></main>
+<aside class="rail"><div class="railbox"><h2 class="railbox__title">On this page</h2><nav class="toc"><a class="toc__link" href="#ansible-is-agentless">Ansible is agentless</a><a class="toc__link" href="#the-commands">The commands</a><a class="toc__link" href="#the-inventory">The inventory</a><a class="toc__link" href="#host-patterns">Host patterns</a><a class="toc__link" href="#why-it-works">Why it works</a><a class="toc__link" href="#watch-out-a-pattern-can-pick-nothing">Watch out: a pattern can pick nothing</a><a class="toc__link" href="#check-the-pattern-first">Check the pattern first</a><a class="toc__link" href="#real-world-scenarios">Real-world scenarios</a><a class="toc__link" href="#common-mistakes">Common mistakes</a><a class="toc__link" href="#practice">Practice</a></nav></div><aside class="ad ad--rail ad--house" data-ad-placement="rail"><span class="ad__mark">From our tools</span><a class="ad__house" href="https://waves.thetoolcove.com/" rel="noopener"><span class="ad__tile" aria-hidden="true">SVG</span><span class="ad__text"><span class="ad__title">CSS wave and blob generator</span><span class="ad__blurb">Copy the SVG or the CSS. No account.</span></span><span class="ad__cta" aria-hidden="true">Open</span></a></aside></aside>
+</div>
+<footer class="site-foot">
+  <nav class="foot-links" aria-label="Site information">
+    <a href="/about/">About</a><a href="/contact/">Contact</a>
+    <a href="/privacy/">Privacy</a><a href="/terms/">Terms</a>
+  </nav>
+  <p class="foot-note">© <span data-year>2026</span> Vasanth M · English only, worldwide · every example run before publishing</p>
+</footer>
+<script src="/assets/js/year.046f87a0.js" defer></script>
+<script src="/assets/js/app.a444d18c.js" defer></script>
+<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"Person","@id":"https://programming-learning-hub.pages.dev/#publisher","name":"Vasanth M","url":"https://programming-learning-hub.pages.dev/","description":"Vasanth M writes and reviews every page on Learn Hub."},{"@type":"WebSite","@id":"https://programming-learning-hub.pages.dev/#website","name":"Learn Hub","url":"https://programming-learning-hub.pages.dev/","description":"Programming, SQL, system design, DevOps and interview practice. Every page explains why it works, runs in your browser, and shows when it was last checked.","publisher":{"@id":"https://programming-learning-hub.pages.dev/#publisher"},"inLanguage":"en"},{"@type":"ImageObject","@id":"https://programming-learning-hub.pages.dev/devops/what-ansible-is/#primaryimage","url":"https://programming-learning-hub.pages.dev/assets/og-image.png","contentUrl":"https://programming-learning-hub.pages.dev/assets/og-image.png","width":1200,"height":630,"caption":"What Ansible is, and how the inventory picks hosts"},{"@type":"WebPage","@id":"https://programming-learning-hub.pages.dev/devops/what-ansible-is/#webpage","url":"https://programming-learning-hub.pages.dev/devops/what-ansible-is/","name":"What Ansible is, and how the inventory picks hosts","description":"Ansible sets up servers over SSH with nothing installed on them. Learn the inventory, groups, and how a host pattern chooses which machines to run on.","isPartOf":{"@id":"https://programming-learning-hub.pages.dev/#website"},"primaryImageOfPage":{"@id":"https://programming-learning-hub.pages.dev/devops/what-ansible-is/#primaryimage"},"image":{"@id":"https://programming-learning-hub.pages.dev/devops/what-ansible-is/#primaryimage"},"inLanguage":"en","dateModified":"2026-12-27","breadcrumb":{"@id":"https://programming-learning-hub.pages.dev/devops/what-ansible-is/#breadcrumb"}},{"@type":"BreadcrumbList","@id":"https://programming-learning-hub.pages.dev/devops/what-ansible-is/#breadcrumb","itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":"https://programming-learning-hub.pages.dev/"},{"@type":"ListItem","position":2,"name":"Learn DevOps, in order","item":"https://programming-learning-hub.pages.dev/devops/"},{"@type":"ListItem","position":3,"name":"What Ansible is, and how the inventory picks hosts","item":"https://programming-learning-hub.pages.dev/devops/what-ansible-is/"}]},{"@type":"FAQPage","@id":"https://programming-learning-hub.pages.dev/devops/what-ansible-is/#faq","mainEntityOfPage":{"@id":"https://programming-learning-hub.pages.dev/devops/what-ansible-is/#webpage"},"inLanguage":"en","mainEntity":[{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/devops/what-ansible-is/#faq-1","name":"What does agentless actually mean?","acceptedAnswer":{"@type":"Answer","text":"Nothing runs permanently on the managed machines. Ansible connects over SSH, copies a small Python program, runs it, collects the result and removes it. There is no daemon to install, upgrade, or leave running."}},{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/devops/what-ansible-is/#faq-2","name":"What do the ampersand and exclamation mark do in a host pattern?","acceptedAnswer":{"@type":"Answer","text":"An ampersand means the host must also be in that group, and an exclamation mark removes hosts in that group. Plain patterns are combined as a union first, then the intersections apply, then the exclusions."}},{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/devops/what-ansible-is/#faq-3","name":"What happens if a pattern matches no hosts?","acceptedAnswer":{"@type":"Answer","text":"Ansible prints that no hosts matched and exits successfully. It is not an error, so a typo in a limit can produce a run that does nothing at all and still reports success."}},{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/devops/what-ansible-is/#faq-4","name":"Do the managed machines need Python?","acceptedAnswer":{"@type":"Answer","text":"Yes, most modules are Python programs that run on the target. The control machine needs Ansible itself, and each managed machine needs a Python interpreter, which almost every Linux distribution already has."}},{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/devops/what-ansible-is/#faq-5","name":"How do I check a pattern before running a playbook?","acceptedAnswer":{"@type":"Answer","text":"Use the list-hosts flag. It prints exactly which machines the pattern selects and runs nothing, which is the fastest way to catch a pattern that is narrower or wider than you intended."}}]}]}</script>
+</body>
+</html>

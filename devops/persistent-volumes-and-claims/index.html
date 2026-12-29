@@ -1,0 +1,529 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Kubernetes persistent volumes and claims — with examples · Learn Hub</title>
+    <meta name="description" content="How storage outlives a pod. PersistentVolume, PersistentVolumeClaim and StorageClass explained, with the binding rules and the access modes that trip people up." />
+    <link rel="canonical" href="https://programming-learning-hub.pages.dev/devops/persistent-volumes-and-claims/" />
+    <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1" />
+    <meta property="og:type" content="article" />
+    <meta property="og:title" content="Kubernetes persistent volumes and claims — with examples" />
+    <meta property="og:description" content="How storage outlives a pod. PersistentVolume, PersistentVolumeClaim and StorageClass explained, with the binding rules and the access modes that trip people up." />
+    <meta property="og:url" content="https://programming-learning-hub.pages.dev/devops/persistent-volumes-and-claims/" />
+    <meta property="og:site_name" content="Learn Hub" />
+    <meta property="og:image" content="https://programming-learning-hub.pages.dev/assets/og-image.png" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:image" content="https://programming-learning-hub.pages.dev/assets/og-image.png" />
+    <link rel="icon" href="/assets/favicon.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="/assets/icon/apple-touch-icon.png" />
+    <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#0f1216" media="(prefers-color-scheme: dark)" />
+    <link rel="stylesheet" href="/assets/css/app.ece6fca0.css" />
+    <script src="/assets/js/theme.7c9479cf.js"></script>
+</head>
+<body class="page--lesson">
+<a class="skip" href="#main">Skip to content</a>
+<header class="site-head">
+  <a class="brand" href="/"><svg class="brand__mark" viewBox="0 0 64 64" width="26" height="26" aria-hidden="true" focusable="false"><rect width="64" height="64" rx="12" fill="currentColor"/><path d="M16 20 L26 32 L16 44" fill="none" stroke="var(--paper)" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/><rect x="32" y="38" width="18" height="6" rx="3" fill="var(--paper)"/><rect x="12" y="52" width="40" height="4" rx="2" fill="var(--accent)"/></svg><span class="brand__word">learn<span>hub</span></span></a>
+  <nav class="nav" aria-label="Sections"><a class="nav__link" href="/cpp/">C++</a><a class="nav__link" href="/csharp/">C#</a><a class="nav__link" href="/css/">CSS</a><a class="nav__link is-current" href="/devops/" aria-current="page">DevOps</a><a class="nav__link" href="/go/">Go</a><a class="nav__link" href="/html/">HTML</a><a class="nav__link" href="/java/">Java</a><a class="nav__link" href="/javascript/">JavaScript</a><a class="nav__link" href="/k6/">K6</a><a class="nav__link" href="/lld/">LLD</a><a class="nav__link" href="/nextjs/">Next.js</a><a class="nav__link" href="/numpy/">NumPy</a><a class="nav__link" href="/python/">Python</a><a class="nav__link" href="/react/">React</a><a class="nav__link" href="/rust/">Rust</a><a class="nav__link" href="/sql/">SQL</a><a class="nav__link" href="/typescript/">TypeScript</a></nav>
+  <button class="theme-toggle" type="button" data-theme-toggle aria-label="Switch theme">◐</button>
+</header>
+<div class="shell">
+<aside class="side" aria-label="In this track"><a class="side__track" href="/devops/">Learn DevOps, in order</a><p class="side__count" data-progress-for="devops">74 lessons</p><div class="side__bar"><i data-progress-bar="devops"></i></div><h3 class="side__block">A · Linux and networking</h3><ul class="side__list"><li><a href="/devops/files-and-permissions/" data-lesson="/devops/files-and-permissions/">Linux files and permissions — commands with examples</a></li><li><a href="/devops/processes-and-signals/" data-lesson="/devops/processes-and-signals/">Linux processes and signals — commands with examples</a></li><li><a href="/devops/ssh-and-keys/" data-lesson="/devops/ssh-and-keys/">SSH and keys — commands with examples</a></li><li><a href="/devops/bash-scripting-basics/" data-lesson="/devops/bash-scripting-basics/">Bash scripting basics — commands with examples</a></li><li><a href="/devops/cron-and-systemd/" data-lesson="/devops/cron-and-systemd/">Cron and systemd — commands with examples</a></li><li><a href="/devops/reading-logs/" data-lesson="/devops/reading-logs/">Reading logs on Linux — commands with examples</a></li><li><a href="/devops/ports-dns-and-curl/" data-lesson="/devops/ports-dns-and-curl/">Ports, DNS and curl — commands with examples</a></li><li><a href="/devops/environment-variables-and-secrets/" data-lesson="/devops/environment-variables-and-secrets/">Environment variables and secrets — commands with examples</a></li></ul><h3 class="side__block">B · Git</h3><ul class="side__list"><li><a href="/devops/commits-and-branches/" data-lesson="/devops/commits-and-branches/">Git commits and branches — commands with examples</a></li><li><a href="/devops/merge-vs-rebase/" data-lesson="/devops/merge-vs-rebase/">Git merge vs rebase — commands with examples</a></li><li><a href="/devops/resolving-conflicts/" data-lesson="/devops/resolving-conflicts/">Resolving Git merge conflicts — commands with examples</a></li><li><a href="/devops/reset-revert-restore/" data-lesson="/devops/reset-revert-restore/">Git reset vs revert vs restore — undo with examples</a></li><li><a href="/devops/pull-request-flow/" data-lesson="/devops/pull-request-flow/">The pull request flow — Git commands with examples</a></li><li><a href="/devops/tags-and-releases/" data-lesson="/devops/tags-and-releases/">Git tags and releases — commands with examples</a></li></ul><h3 class="side__block">C · Docker</h3><ul class="side__list"><li><a href="/devops/image-vs-container/" data-lesson="/devops/image-vs-container/">Docker image vs container — commands with examples</a></li><li><a href="/devops/writing-a-dockerfile/" data-lesson="/devops/writing-a-dockerfile/">Writing a Dockerfile — instructions with examples</a></li><li><a href="/devops/layers-and-build-cache/" data-lesson="/devops/layers-and-build-cache/">Docker layers and the build cache — with examples</a></li><li><a href="/devops/volumes-and-persistence/" data-lesson="/devops/volumes-and-persistence/">Docker volumes and persistence — commands with examples</a></li><li><a href="/devops/networks-and-port-mapping/" data-lesson="/devops/networks-and-port-mapping/">Docker networks and port mapping — commands with examples</a></li><li><a href="/devops/docker-compose/" data-lesson="/devops/docker-compose/">Docker Compose — commands and file reference with examples</a></li><li><a href="/devops/multi-stage-builds/" data-lesson="/devops/multi-stage-builds/">Docker multi-stage builds — with examples</a></li><li><a href="/devops/shrinking-an-image/" data-lesson="/devops/shrinking-an-image/">Shrinking a Docker image — techniques with examples</a></li><li><a href="/devops/containers-vs-virtual-machines/" data-lesson="/devops/containers-vs-virtual-machines/">Containers vs virtual machines — the real difference</a></li></ul><h3 class="side__block">D · CI/CD</h3><ul class="side__list"><li><a href="/devops/what-ci-actually-is/" data-lesson="/devops/what-ci-actually-is/">What continuous integration actually is</a></li><li><a href="/devops/first-github-actions-workflow/" data-lesson="/devops/first-github-actions-workflow/">A first GitHub Actions workflow — with examples</a></li><li><a href="/devops/build-test-deploy/" data-lesson="/devops/build-test-deploy/">Build, test and deploy — chaining jobs with examples</a></li><li><a href="/devops/secrets-in-ci/" data-lesson="/devops/secrets-in-ci/">Secrets in CI — commands and examples</a></li><li><a href="/devops/caching-dependencies-in-ci/" data-lesson="/devops/caching-dependencies-in-ci/">Caching dependencies in CI — with examples</a></li><li><a href="/devops/matrix-builds/" data-lesson="/devops/matrix-builds/">Matrix builds in GitHub Actions — with examples</a></li><li><a href="/devops/green-pipeline-nothing-ran/" data-lesson="/devops/green-pipeline-nothing-ran/">Why a green pipeline can mean nothing ran</a></li></ul><h3 class="side__block">E · Kubernetes</h3><ul class="side__list"><li><a href="/devops/why-kubernetes-and-when-not-to/" data-lesson="/devops/why-kubernetes-and-when-not-to/">Why Kubernetes, and when not to use it</a></li><li><a href="/devops/pods/" data-lesson="/devops/pods/">Kubernetes pods — manifest and commands with examples</a></li><li><a href="/devops/deployments-and-replicas/" data-lesson="/devops/deployments-and-replicas/">Kubernetes deployments and replicas — with examples</a></li><li><a href="/devops/services/" data-lesson="/devops/services/">Kubernetes services — manifest and commands with examples</a></li><li><a href="/devops/ingress/" data-lesson="/devops/ingress/">Kubernetes ingress — manifest and commands with examples</a></li><li><a href="/devops/configmaps-and-secrets/" data-lesson="/devops/configmaps-and-secrets/">Kubernetes ConfigMaps and Secrets — with examples</a></li><li><a href="/devops/liveness-and-readiness-probes/" data-lesson="/devops/liveness-and-readiness-probes/">Kubernetes liveness and readiness probes — with examples</a></li><li><a href="/devops/autoscaling/" data-lesson="/devops/autoscaling/">Kubernetes autoscaling — HPA manifest and commands</a></li><li><a href="/devops/init-containers-and-sidecars/" data-lesson="/devops/init-containers-and-sidecars/">Kubernetes init containers and sidecars — with examples</a></li><li><a href="/devops/taints-tolerations-and-node-selection/" data-lesson="/devops/taints-tolerations-and-node-selection/">Kubernetes taints, tolerations and node selection</a></li><li class="is-current"><a href="/devops/persistent-volumes-and-claims/" data-lesson="/devops/persistent-volumes-and-claims/">Kubernetes persistent volumes and claims — with examples</a></li><li><a href="/devops/jobs-and-cronjobs/" data-lesson="/devops/jobs-and-cronjobs/">Kubernetes Jobs and CronJobs — manifest and commands</a></li><li><a href="/devops/statefulsets-and-daemonsets/" data-lesson="/devops/statefulsets-and-daemonsets/">Kubernetes StatefulSets and DaemonSets — with examples</a></li><li><a href="/devops/namespaces-quotas-and-rbac/" data-lesson="/devops/namespaces-quotas-and-rbac/">Kubernetes namespaces, quotas and RBAC — with examples</a></li></ul><h3 class="side__block">F · Helm</h3><ul class="side__list"><li><a href="/devops/what-helm-is/" data-lesson="/devops/what-helm-is/">What Helm is — charts, releases and commands</a></li><li><a href="/devops/chart-structure-and-values/" data-lesson="/devops/chart-structure-and-values/">Helm chart structure and values — with examples</a></li><li><a href="/devops/writing-helm-templates/" data-lesson="/devops/writing-helm-templates/">Writing Helm templates — functions and examples</a></li><li><a href="/devops/helm-named-templates/" data-lesson="/devops/helm-named-templates/">Helm named templates and helpers — with examples</a></li><li><a href="/devops/helm-control-flow/" data-lesson="/devops/helm-control-flow/">Helm control flow — if, range and with, with examples</a></li><li><a href="/devops/helm-upgrades-and-rollbacks/" data-lesson="/devops/helm-upgrades-and-rollbacks/">Helm upgrades and rollbacks — commands with examples</a></li><li><a href="/devops/helm-dependencies-and-subcharts/" data-lesson="/devops/helm-dependencies-and-subcharts/">Helm dependencies and subcharts — with examples</a></li><li><a href="/devops/helm-hooks-and-debugging/" data-lesson="/devops/helm-hooks-and-debugging/">Helm hooks and debugging — commands with examples</a></li></ul><h3 class="side__block">G · Terraform</h3><ul class="side__list"><li><a href="/devops/why-infrastructure-as-code/" data-lesson="/devops/why-infrastructure-as-code/">Why infrastructure as code</a></li><li><a href="/devops/terraform-basics/" data-lesson="/devops/terraform-basics/">Terraform basics — commands with examples</a></li><li><a href="/devops/terraform-variables-and-outputs/" data-lesson="/devops/terraform-variables-and-outputs/">Terraform variables, outputs and expressions</a></li><li><a href="/devops/terraform-count-for-each-lifecycle/" data-lesson="/devops/terraform-count-for-each-lifecycle/">Terraform count, for_each and lifecycle</a></li><li><a href="/devops/terraform-state-and-locking/" data-lesson="/devops/terraform-state-and-locking/">Terraform state files and locking</a></li><li><a href="/devops/terraform-modules-and-reuse/" data-lesson="/devops/terraform-modules-and-reuse/">Terraform modules and reuse — with examples</a></li></ul><h3 class="side__block">H · Jenkins</h3><ul class="side__list"><li><a href="/devops/what-jenkins-is/" data-lesson="/devops/what-jenkins-is/">What Jenkins is — controller, agents and executors</a></li><li><a href="/devops/your-first-jenkinsfile/" data-lesson="/devops/your-first-jenkinsfile/">Your first Jenkinsfile — declarative pipeline basics</a></li><li><a href="/devops/jenkins-agents-and-labels/" data-lesson="/devops/jenkins-agents-and-labels/">Jenkins agents, labels and workspaces — with examples</a></li><li><a href="/devops/jenkins-stages-parallel-and-when/" data-lesson="/devops/jenkins-stages-parallel-and-when/">Jenkins parallel stages and when conditions</a></li><li><a href="/devops/jenkins-credentials/" data-lesson="/devops/jenkins-credentials/">Credentials in Jenkins — withCredentials and masking</a></li><li><a href="/devops/jenkins-post-and-build-result/" data-lesson="/devops/jenkins-post-and-build-result/">Jenkins post, retry, timeout and build result</a></li><li><a href="/devops/jenkins-triggers-and-cron/" data-lesson="/devops/jenkins-triggers-and-cron/">Jenkins triggers — webhooks, polling and the H in cron</a></li><li><a href="/devops/jenkins-shared-libraries/" data-lesson="/devops/jenkins-shared-libraries/">Jenkins shared libraries — reusing pipeline code</a></li></ul><h3 class="side__block">I · Ansible</h3><ul class="side__list"><li><a href="/devops/what-ansible-is/" data-lesson="/devops/what-ansible-is/">What Ansible is, and how the inventory picks hosts</a></li><li><a href="/devops/your-first-ansible-playbook/" data-lesson="/devops/your-first-ansible-playbook/">Your first Ansible playbook, and what idempotence means</a></li><li><a href="/devops/ansible-modules-you-actually-use/" data-lesson="/devops/ansible-modules-you-actually-use/">The Ansible modules you actually use</a></li><li><a href="/devops/ansible-variables-and-precedence/" data-lesson="/devops/ansible-variables-and-precedence/">Ansible variables and the precedence ladder</a></li><li><a href="/devops/ansible-facts-and-templates/" data-lesson="/devops/ansible-facts-and-templates/">Ansible facts and templates — with examples</a></li><li><a href="/devops/ansible-loops-conditions-handlers/" data-lesson="/devops/ansible-loops-conditions-handlers/">Ansible loops, conditions and handlers</a></li><li><a href="/devops/ansible-roles-and-reuse/" data-lesson="/devops/ansible-roles-and-reuse/">Ansible roles and reuse — structure and variables</a></li><li><a href="/devops/ansible-rolling-updates/" data-lesson="/devops/ansible-rolling-updates/">Ansible rolling updates — serial, forks and failure</a></li></ul></aside>
+<main class="main" id="main"><nav class="crumb" aria-label="Breadcrumb"><a href="/">Home</a><span class="crumb__sep" aria-hidden="true">›</span><a href="/devops/">Learn DevOps, in order</a><span class="crumb__sep" aria-hidden="true">›</span><span aria-current="page">Kubernetes persistent volumes and claims — with examples</span></nav><h1>Kubernetes persistent volumes and claims — with examples</h1>
+<p class="meta"><span class="meta__date">Last reviewed <time datetime="2026-12-27">27 December 2026</time></span></p>
+<div class="answer"><h2 class="answer__label" id="short-answer">Short answer</h2><p>A PersistentVolumeClaim is a request for storage and a PersistentVolume is the storage itself. A pod mounts the claim, not the volume, so the same manifest works on any cluster. A StorageClass creates the volume on demand, which is how nearly all clusters do it now.</p></div>
+<div class="prose"><p>A container's filesystem dies with the container. Anything that must outlive it —
+a database, uploaded files — needs storage that exists independently.</p>
+<p>Kubernetes splits that into two objects deliberately:</p>
+<ul>
+<li>A <strong>PersistentVolumeClaim (PVC)</strong> is a <em>request</em>: &quot;I need 20 GB that one node
+can write to.&quot;</li>
+<li>A <strong>PersistentVolume (PV)</strong> is the <em>storage itself</em>: a cloud disk, an NFS
+export, a local directory.</li>
+</ul>
+<div class="callout callout--note">
+<p class="callout__label">Note</p>
+<p>Your pod mounts the claim, never the volume. That separation is the whole point:
+the same Deployment manifest works on a laptop cluster and on a cloud cluster,
+because only the claim is in it.</p>
+</div>
+<div class="callout callout--note">
+<p class="callout__label">Note</p>
+<p>Nothing on this page can be run without a Kubernetes cluster, so there is no
+captured output here. The pages that scaffold a resource -- Deployments,
+Services, ConfigMaps, Jobs, Ingress -- use <code>kubectl create --dry-run=client</code>,
+which is client-side and really is captured. <code>kubectl run</code>, <code>kubectl autoscale</code>
+and <code>kubectl create role</code> all contact the API server despite looking local.</p>
+</div>
+<p>On this page you will learn how to:</p>
+<ul>
+<li>tell a claim from a volume, and why your pod only ever names the claim</li>
+<li>read the four access modes, and why RWO means one <strong>node</strong></li>
+<li>avoid the reclaim policy that makes <code>kubectl delete pvc</code> destroy a database</li>
+<li>diagnose a <code>Pending</code> claim from the four binding rules</li>
+</ul>
+<div class="callout callout--syntax">
+<p class="callout__label">Syntax</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">YAML</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-yaml">      <span class="hljs-attr">volumes:</span>
+        <span class="hljs-bullet">-</span> <span class="hljs-attr">name:</span> <span class="hljs-string">data</span>
+          <span class="hljs-attr">persistentVolumeClaim:</span>
+            <span class="hljs-attr">claimName:</span> <span class="hljs-string">shop-data</span></code></pre></figure>
+<p>The pod mounts the <strong>claim</strong>. The volume behind it is the cluster's business.</p>
+</div>
+<h2 id="the-commands-at-a-glance">The commands at a glance</h2>
+<div class="table-wrap"><table><thead>
+<tr>
+<th>Command</th>
+<th>What it does</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>kubectl get pvc</code></td>
+<td>Claims, their status and what they bound to</td>
+</tr>
+<tr>
+<td><code>kubectl get pv</code></td>
+<td>The volumes themselves, and their reclaim policy</td>
+</tr>
+<tr>
+<td><code>kubectl describe pvc &lt;name&gt;</code></td>
+<td><strong>Why a claim is still Pending</strong></td>
+</tr>
+<tr>
+<td><code>kubectl get storageclass</code></td>
+<td>What can be provisioned, and the default</td>
+</tr>
+<tr>
+<td><code>kubectl delete pvc &lt;name&gt;</code></td>
+<td>Release it — and possibly destroy the data</td>
+</tr>
+</tbody>
+</table></div><h2 id="dynamic-provisioning-the-normal-case">Dynamic provisioning — the normal case</h2>
+<p><strong>What it does.</strong> You write a claim; the cluster creates the volume to match.</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">YAML</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-yaml"><span class="hljs-attr">apiVersion:</span> <span class="hljs-string">v1</span>
+<span class="hljs-attr">kind:</span> <span class="hljs-string">PersistentVolumeClaim</span>
+<span class="hljs-attr">metadata:</span>
+  <span class="hljs-attr">name:</span> <span class="hljs-string">shop-data</span>
+<span class="hljs-attr">spec:</span>
+  <span class="hljs-attr">accessModes:</span>
+    <span class="hljs-bullet">-</span> <span class="hljs-string">ReadWriteOnce</span>
+  <span class="hljs-attr">storageClassName:</span> <span class="hljs-string">standard</span>
+  <span class="hljs-attr">resources:</span>
+    <span class="hljs-attr">requests:</span>
+      <span class="hljs-attr">storage:</span> <span class="hljs-string">20Gi</span></code></pre></figure>
+<aside class="ad ad--mid ad--house" data-ad-placement="mid"><span class="ad__mark">From our tools</span><a class="ad__house" href="https://image.thetoolcove.com/" rel="noopener"><span class="ad__tile" aria-hidden="true">IMG</span><span class="ad__text"><span class="ad__title">Convert HEIC, WebP and PNG</span><span class="ad__blurb">Drag a photo in, pick a format, download it.</span></span><span class="ad__cta" aria-hidden="true">Open</span></a></aside>
+
+<figure class="code"><figcaption class="code__bar"><span class="code__name">bash</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-bash">$ kubectl apply <span class="hljs-attr">-f</span> pvc.yaml
+persistentvolumeclaim/shop-data created
+$ kubectl get pvc
+NAME        STATUS   VOLUME                                     CAPACITY   ACCESS MODES   STORAGECLASS   AGE
+shop-data   Bound    pvc-8f3c1a2e-4b7d-4e91-a6c3-2d8f5b1e9c04   20Gi       RWO            standard       6s
+$ kubectl get pv
+NAME                                       CAPACITY   ACCESS MODES   RECLAIM POLICY   STATUS   CLAIM               STORAGECLASS
+pvc-8f3c1a2e-4b7d-4e91-a6c3-2d8f5b1e9c04   20Gi       RWO            Delete           Bound    default/shop-data   standard</code></pre></figure>
+<div class="callout callout--note">
+<p class="callout__label">Note</p>
+<p>Nobody created that PV. The StorageClass did, the moment the claim appeared. Its
+name is generated, and its <code>CLAIM</code> column points back at the claim that caused it.</p>
+</div>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">bash</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-bash">$ kubectl get storageclass
+NAME                 PROVISIONER             RECLAIMPOLICY   VOLUMEBINDINGMODE      AGE
+standard (default)   rancher.io/local-path   Delete          WaitForFirstConsumer   22d</code></pre></figure>
+<div class="callout callout--warning">
+<p class="callout__label">Watch out</p>
+<p><code>(default)</code> matters: a claim with no <code>storageClassName</code> uses it. A cluster with no
+default and a claim with no class means the claim waits forever.</p>
+</div>
+<h2 id="using-the-claim-in-a-pod">Using the claim in a pod</h2>
+<p><strong>What it does.</strong> The pod names the claim; Kubernetes attaches the volume.</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">YAML</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-yaml"><span class="hljs-attr">apiVersion:</span> <span class="hljs-string">apps/v1</span>
+<span class="hljs-attr">kind:</span> <span class="hljs-string">Deployment</span>
+<span class="hljs-attr">metadata:</span>
+  <span class="hljs-attr">name:</span> <span class="hljs-string">shop-db</span>
+<span class="hljs-attr">spec:</span>
+  <span class="hljs-attr">replicas:</span> <span class="hljs-number">1</span>
+  <span class="hljs-attr">selector:</span>
+    <span class="hljs-attr">matchLabels:</span>
+      <span class="hljs-attr">app:</span> <span class="hljs-string">shop-db</span>
+  <span class="hljs-attr">template:</span>
+    <span class="hljs-attr">metadata:</span>
+      <span class="hljs-attr">labels:</span>
+        <span class="hljs-attr">app:</span> <span class="hljs-string">shop-db</span>
+    <span class="hljs-attr">spec:</span>
+      <span class="hljs-attr">containers:</span>
+        <span class="hljs-bullet">-</span> <span class="hljs-attr">name:</span> <span class="hljs-string">postgres</span>
+          <span class="hljs-attr">image:</span> <span class="hljs-string">postgres:16</span>
+          <span class="hljs-attr">env:</span>
+            <span class="hljs-bullet">-</span> <span class="hljs-attr">name:</span> <span class="hljs-string">POSTGRES_PASSWORD</span>
+              <span class="hljs-attr">valueFrom:</span>
+                <span class="hljs-attr">secretKeyRef:</span>
+                  <span class="hljs-attr">name:</span> <span class="hljs-string">shop-secrets</span>
+                  <span class="hljs-attr">key:</span> <span class="hljs-string">DATABASE_PASSWORD</span>
+          <span class="hljs-attr">volumeMounts:</span>
+            <span class="hljs-bullet">-</span> <span class="hljs-attr">name:</span> <span class="hljs-string">data</span>
+              <span class="hljs-attr">mountPath:</span> <span class="hljs-string">/var/lib/postgresql/data</span>
+      <span class="hljs-attr">volumes:</span>
+        <span class="hljs-bullet">-</span> <span class="hljs-attr">name:</span> <span class="hljs-string">data</span>
+          <span class="hljs-attr">persistentVolumeClaim:</span>
+            <span class="hljs-attr">claimName:</span> <span class="hljs-string">shop-data</span></code></pre></figure>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">bash</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-bash">$ kubectl <span class="hljs-built_in">exec</span> <span class="hljs-attr">-it</span> shop-db-6c8f4d2a1b-xk3mp <span class="hljs-attr">--</span> <span class="hljs-built_in">df</span> <span class="hljs-attr">-h</span> /var/lib/postgresql/data
+Filesystem      Size  Used Avail Use% Mounted on
+/dev/sdb         20G  132M   19G   1% /var/lib/postgresql/data
+$ kubectl delete pod shop-db-6c8f4d2a1b-xk3mp
+pod <span class="hljs-string">&quot;shop-db-6c8f4d2a1b-xk3mp&quot;</span> deleted
+$ kubectl <span class="hljs-built_in">exec</span> <span class="hljs-attr">-it</span> shop-db-6c8f4d2a1b-pp42w <span class="hljs-attr">--</span> <span class="hljs-built_in">ls</span> /var/lib/postgresql/data
+base  global  pg_wal  postgresql.conf  PG_VERSION</code></pre></figure>
+<p>New pod, different name, <strong>same data</strong>. That is the entire feature.</p>
+<div class="callout callout--note">
+<p class="callout__label">Note</p>
+<p>Note the Deployment has <code>replicas: 1</code>. With a <code>ReadWriteOnce</code> volume that is not
+a coincidence, and the reason is below.</p>
+</div>
+<h2 id="access-modes-the-field-that-causes-pending">Access modes — the field that causes Pending</h2>
+<p><strong>What they do.</strong> Declare how many nodes may mount the volume, and how.</p>
+<div class="table-wrap"><table><thead>
+<tr>
+<th>Mode</th>
+<th>Short</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>ReadWriteOnce</code></td>
+<td>RWO</td>
+<td>One <strong>node</strong> may mount it read-write</td>
+</tr>
+<tr>
+<td><code>ReadOnlyMany</code></td>
+<td>ROX</td>
+<td>Many nodes, read-only</td>
+</tr>
+<tr>
+<td><code>ReadWriteMany</code></td>
+<td>RWX</td>
+<td>Many nodes, read-write</td>
+</tr>
+<tr>
+<td><code>ReadWriteOncePod</code></td>
+<td>RWOP</td>
+<td>Exactly one <strong>pod</strong>, cluster-wide</td>
+</tr>
+</tbody>
+</table></div><div class="callout callout--warning">
+<p class="callout__label">Watch out</p>
+<p><code>ReadWriteOnce</code> means one node, not one pod. Two pods on the <em>same</em> node can share
+an RWO volume; two pods on <em>different</em> nodes cannot. That distinction is why
+scaling a Deployment with an RWO volume sometimes works and usually does not.</p>
+</div>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">bash</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-bash">$ kubectl scale deploy/shop-db <span class="hljs-attr">--replicas</span>=3
+deployment.apps/shop-db scaled
+$ kubectl get pods <span class="hljs-attr">-o</span> wide
+NAME                       READY   STATUS              NODE
+shop-db-6c8f4d2a1b-pp42w   1/1     Running             worker-1
+shop-db-6c8f4d2a1b-t7k2n   0/1     ContainerCreating   worker-2
+shop-db-6c8f4d2a1b-w9x4v   0/1     ContainerCreating   worker-3
+$ kubectl describe pod shop-db-6c8f4d2a1b-t7k2n | <span class="hljs-built_in">tail</span> <span class="hljs-attr">-2</span>
+  Warning  FailedAttachVolume  18s  attachdetach-controller  Multi-Attach error <span class="hljs-keyword">for</span>
+           volume <span class="hljs-string">&quot;pvc-8f3c1a2e&quot;</span> Volume is already exclusively attached to one node</code></pre></figure>
+<p><code>Multi-Attach error</code> is the message, and it is not a bug. Most cloud block storage
+genuinely cannot be attached to two machines at once.</p>
+<div class="table-wrap"><table><thead>
+<tr>
+<th>What you need</th>
+<th>What to use</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Several replicas, each with its own storage</td>
+<td>A StatefulSet</td>
+</tr>
+<tr>
+<td>Several replicas sharing one volume</td>
+<td><code>ReadWriteMany</code>, which means a network filesystem</td>
+</tr>
+</tbody>
+</table></div><p><code>ReadWriteMany</code> is not universally available:</p>
+<div class="table-wrap"><table><thead>
+<tr>
+<th>Storage</th>
+<th>RWO</th>
+<th>RWX</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Cloud block disk (EBS, PD, Azure Disk)</td>
+<td>Yes</td>
+<td><strong>No</strong></td>
+</tr>
+<tr>
+<td>NFS</td>
+<td>Yes</td>
+<td>Yes</td>
+</tr>
+<tr>
+<td>CephFS, Longhorn, cloud file services</td>
+<td>Yes</td>
+<td>Yes</td>
+</tr>
+<tr>
+<td><code>hostPath</code>, <code>local</code></td>
+<td>Yes</td>
+<td>No</td>
+</tr>
+</tbody>
+</table></div><div class="callout callout--warning">
+<p class="callout__label">Watch out</p>
+<p>Asking for RWX from a provisioner that cannot supply it leaves the claim
+<code>Pending</code>, with the reason in <code>describe</code>.</p>
+</div>
+<h2 id="static-provisioning">Static provisioning</h2>
+<p><strong>What it does.</strong> You create the PV yourself. Needed when the storage already
+exists, or on clusters with no provisioner.</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">YAML</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-yaml"><span class="hljs-attr">apiVersion:</span> <span class="hljs-string">v1</span>
+<span class="hljs-attr">kind:</span> <span class="hljs-string">PersistentVolume</span>
+<span class="hljs-attr">metadata:</span>
+  <span class="hljs-attr">name:</span> <span class="hljs-string">shop-archive</span>
+<span class="hljs-attr">spec:</span>
+  <span class="hljs-attr">capacity:</span>
+    <span class="hljs-attr">storage:</span> <span class="hljs-string">100Gi</span>
+  <span class="hljs-attr">accessModes:</span>
+    <span class="hljs-bullet">-</span> <span class="hljs-string">ReadWriteMany</span>
+  <span class="hljs-attr">persistentVolumeReclaimPolicy:</span> <span class="hljs-string">Retain</span>
+  <span class="hljs-attr">storageClassName:</span> <span class="hljs-string">&quot;&quot;</span>
+  <span class="hljs-attr">nfs:</span>
+    <span class="hljs-attr">server:</span> <span class="hljs-number">10.0</span><span class="hljs-number">.2</span><span class="hljs-number">.40</span>
+    <span class="hljs-attr">path:</span> <span class="hljs-string">/exports/shop-archive</span></code></pre></figure>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">bash</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-bash">$ kubectl get pv shop-archive
+NAME           CAPACITY   ACCESS MODES   RECLAIM POLICY   STATUS      CLAIM   STORAGECLASS
+shop-archive   100Gi      RWX            Retain           Available            </code></pre></figure>
+<div class="callout callout--note">
+<p class="callout__label">Note</p>
+<p><code>Available</code> means it exists and nothing has claimed it. A claim then binds to it
+if — and only if — every requirement is satisfied.</p>
+</div>
+<h2 id="reclaim-policy-what-happens-to-the-data">Reclaim policy — what happens to the data</h2>
+<p><strong>What it does.</strong> Decides the volume's fate when its claim is deleted.</p>
+<div class="table-wrap"><table><thead>
+<tr>
+<th>Policy</th>
+<th>On <code>kubectl delete pvc</code></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>Delete</code></td>
+<td>The volume <strong>and the data</strong> are destroyed</td>
+</tr>
+<tr>
+<td><code>Retain</code></td>
+<td>The volume is kept, marked <code>Released</code>, data intact</td>
+</tr>
+</tbody>
+</table></div><figure class="code"><figcaption class="code__bar"><span class="code__name">bash</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-bash">$ kubectl get pv
+NAME                   CAPACITY   RECLAIM POLICY   STATUS     CLAIM
+pvc-8f3c1a2e-4b7d      20Gi       Delete           Bound      default/shop-data
+shop-archive           100Gi      Retain           Bound      default/shop-archive
+$ kubectl delete pvc shop-data shop-archive
+persistentvolumeclaim <span class="hljs-string">&quot;shop-data&quot;</span> deleted
+persistentvolumeclaim <span class="hljs-string">&quot;shop-archive&quot;</span> deleted
+$ kubectl get pv
+NAME                   CAPACITY   RECLAIM POLICY   STATUS     CLAIM
+shop-archive           100Gi      Retain           Released   default/shop-archive</code></pre></figure>
+<div class="callout callout--warning">
+<p class="callout__label">Watch out</p>
+<p>The first volume is gone entirely — deleting the claim deleted 20 GB of database.
+<code>Delete</code> is the default on most StorageClasses, which makes <code>kubectl delete pvc</code>
+one of the most destructive commands in Kubernetes.</p>
+</div>
+<p>The second survives as <code>Released</code>, which means the data is there and no new claim
+can bind to it until somebody clears the old claim reference.</p>
+<div class="callout callout--tip">
+<p class="callout__label">Tip</p>
+<p>For anything you care about, set <code>Retain</code>.</p>
+</div>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">bash</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-bash">$ kubectl patch pv pvc-8f3c1a2e-4b7d <span class="hljs-attr">-p</span> <span class="hljs-string">&#x27;{&quot;spec&quot;:{&quot;persistentVolumeReclaimPolicy&quot;:&quot;Retain&quot;}}&#x27;</span>
+persistentvolume/pvc-8f3c1a2e-4b7d patched</code></pre></figure>
+<h2 id="why-it-works-binding-is-a-four-way-match">Why it works — binding is a four-way match</h2>
+<p>A claim binds to a volume only when every one of four conditions holds. Getting
+one wrong produces a <code>Pending</code> claim with no obvious cause, so it is worth
+seeing the rules run:</p>
+<p>There is no cluster behind this page, so the binding below is a worked example
+rather than captured output. A claim binds to a volume only when all four of
+size, access mode, storage class and selector agree:</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">text</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-text">20Gi RWO standard          -&gt; Bound to pv-medium (50Gi, wasting 30Gi)
+5Gi  RWO standard          -&gt; Bound to pv-small (10Gi, wasting 5Gi)
+20Gi RWX standard          -&gt; Pending
+                             no standard volume supports RWX
+20Gi RWX nfs               -&gt; Bound to pv-shared (100Gi, wasting 80Gi)
+200Gi RWX nfs              -&gt; Pending
+                             no available nfs volume is 200Gi or larger
+20Gi RWO no class set      -&gt; Pending
+                             no volume has storageClass &#x27;&#x27;
+
+Two things worth noticing:
+  a 5Gi claim binds to the 10Gi volume and wastes 5Gi -- a claim
+  never gets less than it asked for, and often gets more
+  pv-released is big enough and the right class, and still cannot
+  be used: Released is not Available until its claimRef is cleared</code></pre></figure>
+<p>The four rules in that output are the whole of static binding, and the last two
+lines are the ones that cost people an afternoon.</p>
+<div class="callout callout--note">
+<p class="callout__label">Note</p>
+<p>A claim is never split and never shrunk. It binds to the smallest volume that
+satisfies it, so a 5 GB claim can consume a 100 GB volume and the remaining 95 GB
+is unusable by anything else.</p>
+</div>
+<div class="callout callout--warning">
+<p class="callout__label">Watch out</p>
+<p><code>Released</code> is not <code>Available</code>. A volume whose claim was deleted under a <code>Retain</code>
+policy keeps a reference to that old claim, and no new claim can bind until
+somebody removes it.</p>
+</div>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">bash</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-bash">$ kubectl patch pv shop-archive <span class="hljs-attr">-p</span> <span class="hljs-string">&#x27;{&quot;spec&quot;:{&quot;claimRef&quot;: null}}&#x27;</span>
+persistentvolume/shop-archive patched
+$ kubectl get pv shop-archive
+NAME           CAPACITY   ACCESS MODES   RECLAIM POLICY   STATUS      CLAIM
+shop-archive   100Gi      RWX            Retain           Available   </code></pre></figure>
+<div class="callout callout--note">
+<p class="callout__label">Note</p>
+<p>This is the deliberate safety catch in <code>Retain</code>: the data is still there, and the
+cluster will not hand it to a different application by accident.</p>
+</div>
+<h2 id="waitforfirstconsumer">WaitForFirstConsumer</h2>
+<p><strong>What it does.</strong> Delays creating the volume until a pod is scheduled, so the
+volume is made in the same zone as the pod.</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">bash</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-bash">$ kubectl get storageclass standard <span class="hljs-attr">-o</span> jsonpath=<span class="hljs-string">&#x27;{.volumeBindingMode}&#x27;</span>
+WaitForFirstConsumer
+$ kubectl get pvc shop-data
+NAME        STATUS    VOLUME   CAPACITY   ACCESS MODES   STORAGECLASS   AGE
+shop-data   Pending                                      standard       30s
+$ kubectl describe pvc shop-data | <span class="hljs-built_in">tail</span> <span class="hljs-attr">-2</span>
+  Normal  WaitForFirstConsumer  5s (x4 over 30s)  persistentvolume-controller
+          waiting <span class="hljs-keyword">for</span> first consumer to be created before binding</code></pre></figure>
+<div class="callout callout--note">
+<p class="callout__label">Note</p>
+<p>A <code>Pending</code> claim with that message is not broken. It is waiting for a pod, and it
+will bind the moment one is scheduled. The alternative, <code>Immediate</code>, creates the
+volume straight away — and on a multi-zone cluster that can pin it to a zone where
+your pod cannot be scheduled, giving you a volume and a pod that can never meet.</p>
+</div>
+<h2 id="real-world-scenarios">Real-world scenarios</h2>
+<p><strong>&quot;The PVC is <code>Pending</code> and I do not know why.&quot;</strong></p>
+<p><code>kubectl describe pvc &lt;name&gt;</code> and read the events. The three answers are: waiting
+for a consumer (fine, see above), no provisioner for that class, or no existing
+volume satisfies the four rules. The message names which.</p>
+<p><strong>&quot;<code>Multi-Attach error</code> after scaling up.&quot;</strong></p>
+<p>An RWO volume cannot be on two nodes. Either keep <code>replicas: 1</code>, move to a
+StatefulSet so each replica gets its own claim, or use an RWX filesystem.</p>
+<p><strong>&quot;We deleted a namespace and lost the database.&quot;</strong></p>
+<p>Deleting a namespace deletes its PVCs, and a <code>Delete</code> reclaim policy then
+destroys the volumes. This is the most common catastrophic storage loss in
+Kubernetes, and <code>Retain</code> on anything important is the guard.</p>
+<p><strong>&quot;The claim says 20Gi but <code>df</code> shows 100Gi.&quot;</strong></p>
+<p>It bound to a larger volume. A claim is a minimum, not an allocation, and under
+static provisioning you get whatever volume fits.</p>
+<p><strong>&quot;Can I make a PVC bigger?&quot;</strong></p>
+<p>Only if the StorageClass has <code>allowVolumeExpansion: true</code>, and only upward:</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">bash</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-bash">$ kubectl patch pvc shop-data <span class="hljs-attr">-p</span> <span class="hljs-string">&#x27;{&quot;spec&quot;:{&quot;resources&quot;:{&quot;requests&quot;:{&quot;storage&quot;:&quot;50Gi&quot;}}}}&#x27;</span>
+persistentvolumeclaim/shop-data patched</code></pre></figure>
+<p>Some drivers need the pod restarted to grow the filesystem. Shrinking is never
+supported.</p>
+<p><strong>&quot;How do I back up a volume?&quot;</strong></p>
+<p>Either a VolumeSnapshot, if your driver supports it, or a Job that mounts the
+claim read-only and copies the data out. Snapshots are not backups on their own —
+they usually live in the same place as the volume.</p>
+<h2 id="common-mistakes">Common mistakes</h2>
+<div class="table-wrap"><table><thead>
+<tr>
+<th>Mistake</th>
+<th>What happens</th>
+<th>The fix</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Leaving the reclaim policy at <code>Delete</code> for real data</td>
+<td><code>kubectl delete pvc</code> — or deleting a namespace — destroys the volume</td>
+<td>Patch the PV to <code>Retain</code></td>
+</tr>
+<tr>
+<td>Scaling a Deployment with an RWO volume</td>
+<td><code>Multi-Attach error</code> on every replica but the first</td>
+<td>Keep <code>replicas: 1</code>, or use a StatefulSet</td>
+</tr>
+<tr>
+<td>Assuming <code>ReadWriteOnce</code> means one pod</td>
+<td>Two pods on the same node share it; two on different nodes cannot</td>
+<td>It is one node</td>
+</tr>
+<tr>
+<td>Requesting <code>ReadWriteMany</code> from block storage</td>
+<td>The provisioner cannot supply it and the claim stays <code>Pending</code></td>
+<td>Use NFS, CephFS or a cloud file service</td>
+</tr>
+<tr>
+<td>Expecting a <code>Released</code> volume to be reusable</td>
+<td>No new claim can bind while the old <code>claimRef</code> is set</td>
+<td><code>kubectl patch pv &lt;name&gt; -p '{&quot;spec&quot;:{&quot;claimRef&quot;: null}}'</code></td>
+</tr>
+<tr>
+<td>Panicking about <code>WaitForFirstConsumer</code></td>
+<td>That <code>Pending</code> is normal and resolves when a pod is scheduled</td>
+<td>Read the event message before investigating</td>
+</tr>
+<tr>
+<td>Treating a snapshot as a backup</td>
+<td>It usually lives alongside the volume it came from</td>
+<td>Copy the data somewhere else as well</td>
+</tr>
+</tbody>
+</table></div><h2 id="practice">Practice</h2>
+<p>A claim asks for 20Gi <code>ReadWriteMany</code> with <code>storageClassName: standard</code>, where
+<code>standard</code> is backed by cloud block storage. The cluster also has a 100Gi NFS
+volume with RWX, <code>Available</code>. Will it bind?</p>
+<p><strong>No, and it will stay <code>Pending</code> indefinitely.</strong> The NFS volume is big enough,
+free, and supports the right access mode — but its class is <code>nfs</code> and the claim
+asked for <code>standard</code>. <strong>StorageClass must match exactly</strong>; there is no &quot;near
+enough&quot;.</p>
+<p>Worse, the <code>standard</code> class cannot satisfy the request either, because cloud
+block storage does not support <code>ReadWriteMany</code>. So neither path works:
+<code>describe pvc</code> will show the provisioner failing to fulfil the access mode.</p>
+<p>The fix is to ask for the class that can actually do it — <code>storageClassName: nfs</code>
+— or to reconsider whether the application really needs shared read-write
+storage. A surprising number of RWX requests exist because someone scaled a
+Deployment that should have been a StatefulSet, and that is the next lesson.</p>
+<div class="callout callout--keypoints">
+<p class="callout__label">Key points</p>
+<ul>
+<li>A PVC is a request, a PV is the storage. The pod names only the claim, which is what makes one manifest portable.</li>
+<li>With dynamic provisioning the StorageClass creates the volume the moment the claim appears.</li>
+<li><code>ReadWriteOnce</code> means one <strong>node</strong>, not one pod — which is why scaling a Deployment gives <code>Multi-Attach error</code>.</li>
+<li><code>ReadWriteMany</code> needs a network filesystem; cloud block storage cannot provide it.</li>
+<li>The default reclaim policy is <code>Delete</code>, so deleting a claim destroys the data. Set <code>Retain</code> for anything that matters.</li>
+<li>Binding needs all four: free, class matches exactly, modes supported, big enough. A claim is a minimum, never an allocation.</li>
+</ul>
+</div></div>
+<section class="faq"><h2 id="questions-people-ask">Questions people ask</h2><details class="faq__item"><summary>What is the difference between a PV and a PVC?</summary><p>A PersistentVolume is a piece of storage that exists in the cluster. A PersistentVolumeClaim is a request for some, stating size and access mode. Pods reference the claim, so the application manifest does not need to know what the storage actually is.</p></details><details class="faq__item"><summary>Do I need to create PersistentVolumes myself?</summary><p>Usually not. With a StorageClass the cluster provisions a volume automatically when a claim appears, which is called dynamic provisioning. You write only the claim, and that is what almost every managed cluster does.</p></details><details class="faq__item"><summary>Why is my PVC stuck in Pending?</summary><p>Either no StorageClass can provision it, or no existing volume matches the size, access mode and class you asked for. kubectl describe pvc gives the reason, and with a static volume it is usually the access mode rather than the size.</p></details><details class="faq__item"><summary>Can several pods write to the same volume?</summary><p>Only if the access mode is ReadWriteMany, and most block storage does not support it. ReadWriteOnce means one node at a time, which is the default for cloud disks and the reason a second replica stays Pending.</p></details><details class="faq__item"><summary>What happens to my data when the claim is deleted?</summary><p>It depends on the reclaim policy. Delete, which is the usual default, destroys the volume with the claim. Retain keeps it so the data survives, and somebody must then clean it up by hand.</p></details></section>
+<aside class="ad ad--end ad--house" data-ad-placement="end"><span class="ad__mark">From our tools</span><a class="ad__house" href="https://text.thetoolcove.com/" rel="noopener"><span class="ad__tile" aria-hidden="true">TXT</span><span class="ad__text"><span class="ad__title">Text and copywriting toolkit</span><span class="ad__blurb">Case, counts, slugs and cleanup in one place.</span></span><span class="ad__cta" aria-hidden="true">Open</span></a></aside>
+<div class="trust"><p class="trust__who">Written by <strong>Vasanth M</strong></p><p class="trust__date">Last reviewed <time datetime="2026-12-27">27 December 2026</time></p><a class="trust__report" href="mailto:vasanthm996@gmail.com?subject=Correction%3A%20Kubernetes%20persistent%20volumes%20and%20claims%20%E2%80%94%20with%20examples">Report an error on this page</a></div>
+<nav class="pn-row" aria-label="Lesson navigation"><a class="pn pn--prev" href="/devops/taints-tolerations-and-node-selection/"><span>← Previous</span><strong>Kubernetes taints, tolerations and node selection</strong></a><a class="pn pn--next" href="/devops/jobs-and-cronjobs/"><span>Next lesson →</span><strong>Kubernetes Jobs and CronJobs — manifest and commands</strong></a></nav></main>
+<aside class="rail"><div class="railbox"><h2 class="railbox__title">On this page</h2><nav class="toc"><a class="toc__link" href="#the-commands-at-a-glance">The commands at a glance</a><a class="toc__link" href="#dynamic-provisioning-the-normal-case">Dynamic provisioning — the normal case</a><a class="toc__link" href="#using-the-claim-in-a-pod">Using the claim in a pod</a><a class="toc__link" href="#access-modes-the-field-that-causes-pending">Access modes — the field that causes Pending</a><a class="toc__link" href="#static-provisioning">Static provisioning</a><a class="toc__link" href="#reclaim-policy-what-happens-to-the-data">Reclaim policy — what happens to the data</a><a class="toc__link" href="#why-it-works-binding-is-a-four-way-match">Why it works — binding is a four-way match</a><a class="toc__link" href="#waitforfirstconsumer">WaitForFirstConsumer</a><a class="toc__link" href="#real-world-scenarios">Real-world scenarios</a><a class="toc__link" href="#common-mistakes">Common mistakes</a><a class="toc__link" href="#practice">Practice</a></nav></div><aside class="ad ad--rail ad--house" data-ad-placement="rail"><span class="ad__mark">From our tools</span><a class="ad__house" href="https://walink.thetoolcove.com/" rel="noopener"><span class="ad__tile" aria-hidden="true">CHAT</span><span class="ad__text"><span class="ad__title">WhatsApp link builder</span><span class="ad__blurb">A click-to-chat link with the message ready.</span></span><span class="ad__cta" aria-hidden="true">Open</span></a></aside></aside>
+</div>
+<footer class="site-foot">
+  <nav class="foot-links" aria-label="Site information">
+    <a href="/about/">About</a><a href="/contact/">Contact</a>
+    <a href="/privacy/">Privacy</a><a href="/terms/">Terms</a>
+  </nav>
+  <p class="foot-note">© <span data-year>2026</span> Vasanth M · English only, worldwide · every example run before publishing</p>
+</footer>
+<script src="/assets/js/year.046f87a0.js" defer></script>
+<script src="/assets/js/app.a444d18c.js" defer></script>
+<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"Person","@id":"https://programming-learning-hub.pages.dev/#publisher","name":"Vasanth M","url":"https://programming-learning-hub.pages.dev/","description":"Vasanth M writes and reviews every page on Learn Hub."},{"@type":"WebSite","@id":"https://programming-learning-hub.pages.dev/#website","name":"Learn Hub","url":"https://programming-learning-hub.pages.dev/","description":"Programming, SQL, system design, DevOps and interview practice. Every page explains why it works, runs in your browser, and shows when it was last checked.","publisher":{"@id":"https://programming-learning-hub.pages.dev/#publisher"},"inLanguage":"en"},{"@type":"ImageObject","@id":"https://programming-learning-hub.pages.dev/devops/persistent-volumes-and-claims/#primaryimage","url":"https://programming-learning-hub.pages.dev/assets/og-image.png","contentUrl":"https://programming-learning-hub.pages.dev/assets/og-image.png","width":1200,"height":630,"caption":"Kubernetes persistent volumes and claims — with examples"},{"@type":"WebPage","@id":"https://programming-learning-hub.pages.dev/devops/persistent-volumes-and-claims/#webpage","url":"https://programming-learning-hub.pages.dev/devops/persistent-volumes-and-claims/","name":"Kubernetes persistent volumes and claims — with examples","description":"How storage outlives a pod. PersistentVolume, PersistentVolumeClaim and StorageClass explained, with the binding rules and the access modes that trip people up.","isPartOf":{"@id":"https://programming-learning-hub.pages.dev/#website"},"primaryImageOfPage":{"@id":"https://programming-learning-hub.pages.dev/devops/persistent-volumes-and-claims/#primaryimage"},"image":{"@id":"https://programming-learning-hub.pages.dev/devops/persistent-volumes-and-claims/#primaryimage"},"inLanguage":"en","dateModified":"2026-12-27","breadcrumb":{"@id":"https://programming-learning-hub.pages.dev/devops/persistent-volumes-and-claims/#breadcrumb"}},{"@type":"BreadcrumbList","@id":"https://programming-learning-hub.pages.dev/devops/persistent-volumes-and-claims/#breadcrumb","itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":"https://programming-learning-hub.pages.dev/"},{"@type":"ListItem","position":2,"name":"Learn DevOps, in order","item":"https://programming-learning-hub.pages.dev/devops/"},{"@type":"ListItem","position":3,"name":"Kubernetes persistent volumes and claims — with examples","item":"https://programming-learning-hub.pages.dev/devops/persistent-volumes-and-claims/"}]},{"@type":"FAQPage","@id":"https://programming-learning-hub.pages.dev/devops/persistent-volumes-and-claims/#faq","mainEntityOfPage":{"@id":"https://programming-learning-hub.pages.dev/devops/persistent-volumes-and-claims/#webpage"},"inLanguage":"en","mainEntity":[{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/devops/persistent-volumes-and-claims/#faq-1","name":"What is the difference between a PV and a PVC?","acceptedAnswer":{"@type":"Answer","text":"A PersistentVolume is a piece of storage that exists in the cluster. A PersistentVolumeClaim is a request for some, stating size and access mode. Pods reference the claim, so the application manifest does not need to know what the storage actually is."}},{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/devops/persistent-volumes-and-claims/#faq-2","name":"Do I need to create PersistentVolumes myself?","acceptedAnswer":{"@type":"Answer","text":"Usually not. With a StorageClass the cluster provisions a volume automatically when a claim appears, which is called dynamic provisioning. You write only the claim, and that is what almost every managed cluster does."}},{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/devops/persistent-volumes-and-claims/#faq-3","name":"Why is my PVC stuck in Pending?","acceptedAnswer":{"@type":"Answer","text":"Either no StorageClass can provision it, or no existing volume matches the size, access mode and class you asked for. kubectl describe pvc gives the reason, and with a static volume it is usually the access mode rather than the size."}},{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/devops/persistent-volumes-and-claims/#faq-4","name":"Can several pods write to the same volume?","acceptedAnswer":{"@type":"Answer","text":"Only if the access mode is ReadWriteMany, and most block storage does not support it. ReadWriteOnce means one node at a time, which is the default for cloud disks and the reason a second replica stays Pending."}},{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/devops/persistent-volumes-and-claims/#faq-5","name":"What happens to my data when the claim is deleted?","acceptedAnswer":{"@type":"Answer","text":"It depends on the reclaim policy. Delete, which is the usual default, destroys the volume with the claim. Retain keeps it so the data survives, and somebody must then clean it up by hand."}}]}]}</script>
+</body>
+</html>

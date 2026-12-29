@@ -1,0 +1,630 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Helm named templates and helpers — with examples · Learn Hub</title>
+    <meta name="description" content="Stop repeating the same label block in every manifest. define, include and _helpers.tpl explained, and why include beats template everywhere." />
+    <link rel="canonical" href="https://programming-learning-hub.pages.dev/devops/helm-named-templates/" />
+    <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1" />
+    <meta property="og:type" content="article" />
+    <meta property="og:title" content="Helm named templates and helpers — with examples" />
+    <meta property="og:description" content="Stop repeating the same label block in every manifest. define, include and _helpers.tpl explained, and why include beats template everywhere." />
+    <meta property="og:url" content="https://programming-learning-hub.pages.dev/devops/helm-named-templates/" />
+    <meta property="og:site_name" content="Learn Hub" />
+    <meta property="og:image" content="https://programming-learning-hub.pages.dev/assets/og-image.png" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:image" content="https://programming-learning-hub.pages.dev/assets/og-image.png" />
+    <link rel="icon" href="/assets/favicon.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="/assets/icon/apple-touch-icon.png" />
+    <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#0f1216" media="(prefers-color-scheme: dark)" />
+    <link rel="stylesheet" href="/assets/css/app.ece6fca0.css" />
+    <script src="/assets/js/theme.7c9479cf.js"></script>
+</head>
+<body class="page--lesson">
+<a class="skip" href="#main">Skip to content</a>
+<header class="site-head">
+  <a class="brand" href="/"><svg class="brand__mark" viewBox="0 0 64 64" width="26" height="26" aria-hidden="true" focusable="false"><rect width="64" height="64" rx="12" fill="currentColor"/><path d="M16 20 L26 32 L16 44" fill="none" stroke="var(--paper)" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/><rect x="32" y="38" width="18" height="6" rx="3" fill="var(--paper)"/><rect x="12" y="52" width="40" height="4" rx="2" fill="var(--accent)"/></svg><span class="brand__word">learn<span>hub</span></span></a>
+  <nav class="nav" aria-label="Sections"><a class="nav__link" href="/cpp/">C++</a><a class="nav__link" href="/csharp/">C#</a><a class="nav__link" href="/css/">CSS</a><a class="nav__link is-current" href="/devops/" aria-current="page">DevOps</a><a class="nav__link" href="/go/">Go</a><a class="nav__link" href="/html/">HTML</a><a class="nav__link" href="/java/">Java</a><a class="nav__link" href="/javascript/">JavaScript</a><a class="nav__link" href="/k6/">K6</a><a class="nav__link" href="/lld/">LLD</a><a class="nav__link" href="/nextjs/">Next.js</a><a class="nav__link" href="/numpy/">NumPy</a><a class="nav__link" href="/python/">Python</a><a class="nav__link" href="/react/">React</a><a class="nav__link" href="/rust/">Rust</a><a class="nav__link" href="/sql/">SQL</a><a class="nav__link" href="/typescript/">TypeScript</a></nav>
+  <button class="theme-toggle" type="button" data-theme-toggle aria-label="Switch theme">◐</button>
+</header>
+<div class="shell">
+<aside class="side" aria-label="In this track"><a class="side__track" href="/devops/">Learn DevOps, in order</a><p class="side__count" data-progress-for="devops">74 lessons</p><div class="side__bar"><i data-progress-bar="devops"></i></div><h3 class="side__block">A · Linux and networking</h3><ul class="side__list"><li><a href="/devops/files-and-permissions/" data-lesson="/devops/files-and-permissions/">Linux files and permissions — commands with examples</a></li><li><a href="/devops/processes-and-signals/" data-lesson="/devops/processes-and-signals/">Linux processes and signals — commands with examples</a></li><li><a href="/devops/ssh-and-keys/" data-lesson="/devops/ssh-and-keys/">SSH and keys — commands with examples</a></li><li><a href="/devops/bash-scripting-basics/" data-lesson="/devops/bash-scripting-basics/">Bash scripting basics — commands with examples</a></li><li><a href="/devops/cron-and-systemd/" data-lesson="/devops/cron-and-systemd/">Cron and systemd — commands with examples</a></li><li><a href="/devops/reading-logs/" data-lesson="/devops/reading-logs/">Reading logs on Linux — commands with examples</a></li><li><a href="/devops/ports-dns-and-curl/" data-lesson="/devops/ports-dns-and-curl/">Ports, DNS and curl — commands with examples</a></li><li><a href="/devops/environment-variables-and-secrets/" data-lesson="/devops/environment-variables-and-secrets/">Environment variables and secrets — commands with examples</a></li></ul><h3 class="side__block">B · Git</h3><ul class="side__list"><li><a href="/devops/commits-and-branches/" data-lesson="/devops/commits-and-branches/">Git commits and branches — commands with examples</a></li><li><a href="/devops/merge-vs-rebase/" data-lesson="/devops/merge-vs-rebase/">Git merge vs rebase — commands with examples</a></li><li><a href="/devops/resolving-conflicts/" data-lesson="/devops/resolving-conflicts/">Resolving Git merge conflicts — commands with examples</a></li><li><a href="/devops/reset-revert-restore/" data-lesson="/devops/reset-revert-restore/">Git reset vs revert vs restore — undo with examples</a></li><li><a href="/devops/pull-request-flow/" data-lesson="/devops/pull-request-flow/">The pull request flow — Git commands with examples</a></li><li><a href="/devops/tags-and-releases/" data-lesson="/devops/tags-and-releases/">Git tags and releases — commands with examples</a></li></ul><h3 class="side__block">C · Docker</h3><ul class="side__list"><li><a href="/devops/image-vs-container/" data-lesson="/devops/image-vs-container/">Docker image vs container — commands with examples</a></li><li><a href="/devops/writing-a-dockerfile/" data-lesson="/devops/writing-a-dockerfile/">Writing a Dockerfile — instructions with examples</a></li><li><a href="/devops/layers-and-build-cache/" data-lesson="/devops/layers-and-build-cache/">Docker layers and the build cache — with examples</a></li><li><a href="/devops/volumes-and-persistence/" data-lesson="/devops/volumes-and-persistence/">Docker volumes and persistence — commands with examples</a></li><li><a href="/devops/networks-and-port-mapping/" data-lesson="/devops/networks-and-port-mapping/">Docker networks and port mapping — commands with examples</a></li><li><a href="/devops/docker-compose/" data-lesson="/devops/docker-compose/">Docker Compose — commands and file reference with examples</a></li><li><a href="/devops/multi-stage-builds/" data-lesson="/devops/multi-stage-builds/">Docker multi-stage builds — with examples</a></li><li><a href="/devops/shrinking-an-image/" data-lesson="/devops/shrinking-an-image/">Shrinking a Docker image — techniques with examples</a></li><li><a href="/devops/containers-vs-virtual-machines/" data-lesson="/devops/containers-vs-virtual-machines/">Containers vs virtual machines — the real difference</a></li></ul><h3 class="side__block">D · CI/CD</h3><ul class="side__list"><li><a href="/devops/what-ci-actually-is/" data-lesson="/devops/what-ci-actually-is/">What continuous integration actually is</a></li><li><a href="/devops/first-github-actions-workflow/" data-lesson="/devops/first-github-actions-workflow/">A first GitHub Actions workflow — with examples</a></li><li><a href="/devops/build-test-deploy/" data-lesson="/devops/build-test-deploy/">Build, test and deploy — chaining jobs with examples</a></li><li><a href="/devops/secrets-in-ci/" data-lesson="/devops/secrets-in-ci/">Secrets in CI — commands and examples</a></li><li><a href="/devops/caching-dependencies-in-ci/" data-lesson="/devops/caching-dependencies-in-ci/">Caching dependencies in CI — with examples</a></li><li><a href="/devops/matrix-builds/" data-lesson="/devops/matrix-builds/">Matrix builds in GitHub Actions — with examples</a></li><li><a href="/devops/green-pipeline-nothing-ran/" data-lesson="/devops/green-pipeline-nothing-ran/">Why a green pipeline can mean nothing ran</a></li></ul><h3 class="side__block">E · Kubernetes</h3><ul class="side__list"><li><a href="/devops/why-kubernetes-and-when-not-to/" data-lesson="/devops/why-kubernetes-and-when-not-to/">Why Kubernetes, and when not to use it</a></li><li><a href="/devops/pods/" data-lesson="/devops/pods/">Kubernetes pods — manifest and commands with examples</a></li><li><a href="/devops/deployments-and-replicas/" data-lesson="/devops/deployments-and-replicas/">Kubernetes deployments and replicas — with examples</a></li><li><a href="/devops/services/" data-lesson="/devops/services/">Kubernetes services — manifest and commands with examples</a></li><li><a href="/devops/ingress/" data-lesson="/devops/ingress/">Kubernetes ingress — manifest and commands with examples</a></li><li><a href="/devops/configmaps-and-secrets/" data-lesson="/devops/configmaps-and-secrets/">Kubernetes ConfigMaps and Secrets — with examples</a></li><li><a href="/devops/liveness-and-readiness-probes/" data-lesson="/devops/liveness-and-readiness-probes/">Kubernetes liveness and readiness probes — with examples</a></li><li><a href="/devops/autoscaling/" data-lesson="/devops/autoscaling/">Kubernetes autoscaling — HPA manifest and commands</a></li><li><a href="/devops/init-containers-and-sidecars/" data-lesson="/devops/init-containers-and-sidecars/">Kubernetes init containers and sidecars — with examples</a></li><li><a href="/devops/taints-tolerations-and-node-selection/" data-lesson="/devops/taints-tolerations-and-node-selection/">Kubernetes taints, tolerations and node selection</a></li><li><a href="/devops/persistent-volumes-and-claims/" data-lesson="/devops/persistent-volumes-and-claims/">Kubernetes persistent volumes and claims — with examples</a></li><li><a href="/devops/jobs-and-cronjobs/" data-lesson="/devops/jobs-and-cronjobs/">Kubernetes Jobs and CronJobs — manifest and commands</a></li><li><a href="/devops/statefulsets-and-daemonsets/" data-lesson="/devops/statefulsets-and-daemonsets/">Kubernetes StatefulSets and DaemonSets — with examples</a></li><li><a href="/devops/namespaces-quotas-and-rbac/" data-lesson="/devops/namespaces-quotas-and-rbac/">Kubernetes namespaces, quotas and RBAC — with examples</a></li></ul><h3 class="side__block">F · Helm</h3><ul class="side__list"><li><a href="/devops/what-helm-is/" data-lesson="/devops/what-helm-is/">What Helm is — charts, releases and commands</a></li><li><a href="/devops/chart-structure-and-values/" data-lesson="/devops/chart-structure-and-values/">Helm chart structure and values — with examples</a></li><li><a href="/devops/writing-helm-templates/" data-lesson="/devops/writing-helm-templates/">Writing Helm templates — functions and examples</a></li><li class="is-current"><a href="/devops/helm-named-templates/" data-lesson="/devops/helm-named-templates/">Helm named templates and helpers — with examples</a></li><li><a href="/devops/helm-control-flow/" data-lesson="/devops/helm-control-flow/">Helm control flow — if, range and with, with examples</a></li><li><a href="/devops/helm-upgrades-and-rollbacks/" data-lesson="/devops/helm-upgrades-and-rollbacks/">Helm upgrades and rollbacks — commands with examples</a></li><li><a href="/devops/helm-dependencies-and-subcharts/" data-lesson="/devops/helm-dependencies-and-subcharts/">Helm dependencies and subcharts — with examples</a></li><li><a href="/devops/helm-hooks-and-debugging/" data-lesson="/devops/helm-hooks-and-debugging/">Helm hooks and debugging — commands with examples</a></li></ul><h3 class="side__block">G · Terraform</h3><ul class="side__list"><li><a href="/devops/why-infrastructure-as-code/" data-lesson="/devops/why-infrastructure-as-code/">Why infrastructure as code</a></li><li><a href="/devops/terraform-basics/" data-lesson="/devops/terraform-basics/">Terraform basics — commands with examples</a></li><li><a href="/devops/terraform-variables-and-outputs/" data-lesson="/devops/terraform-variables-and-outputs/">Terraform variables, outputs and expressions</a></li><li><a href="/devops/terraform-count-for-each-lifecycle/" data-lesson="/devops/terraform-count-for-each-lifecycle/">Terraform count, for_each and lifecycle</a></li><li><a href="/devops/terraform-state-and-locking/" data-lesson="/devops/terraform-state-and-locking/">Terraform state files and locking</a></li><li><a href="/devops/terraform-modules-and-reuse/" data-lesson="/devops/terraform-modules-and-reuse/">Terraform modules and reuse — with examples</a></li></ul><h3 class="side__block">H · Jenkins</h3><ul class="side__list"><li><a href="/devops/what-jenkins-is/" data-lesson="/devops/what-jenkins-is/">What Jenkins is — controller, agents and executors</a></li><li><a href="/devops/your-first-jenkinsfile/" data-lesson="/devops/your-first-jenkinsfile/">Your first Jenkinsfile — declarative pipeline basics</a></li><li><a href="/devops/jenkins-agents-and-labels/" data-lesson="/devops/jenkins-agents-and-labels/">Jenkins agents, labels and workspaces — with examples</a></li><li><a href="/devops/jenkins-stages-parallel-and-when/" data-lesson="/devops/jenkins-stages-parallel-and-when/">Jenkins parallel stages and when conditions</a></li><li><a href="/devops/jenkins-credentials/" data-lesson="/devops/jenkins-credentials/">Credentials in Jenkins — withCredentials and masking</a></li><li><a href="/devops/jenkins-post-and-build-result/" data-lesson="/devops/jenkins-post-and-build-result/">Jenkins post, retry, timeout and build result</a></li><li><a href="/devops/jenkins-triggers-and-cron/" data-lesson="/devops/jenkins-triggers-and-cron/">Jenkins triggers — webhooks, polling and the H in cron</a></li><li><a href="/devops/jenkins-shared-libraries/" data-lesson="/devops/jenkins-shared-libraries/">Jenkins shared libraries — reusing pipeline code</a></li></ul><h3 class="side__block">I · Ansible</h3><ul class="side__list"><li><a href="/devops/what-ansible-is/" data-lesson="/devops/what-ansible-is/">What Ansible is, and how the inventory picks hosts</a></li><li><a href="/devops/your-first-ansible-playbook/" data-lesson="/devops/your-first-ansible-playbook/">Your first Ansible playbook, and what idempotence means</a></li><li><a href="/devops/ansible-modules-you-actually-use/" data-lesson="/devops/ansible-modules-you-actually-use/">The Ansible modules you actually use</a></li><li><a href="/devops/ansible-variables-and-precedence/" data-lesson="/devops/ansible-variables-and-precedence/">Ansible variables and the precedence ladder</a></li><li><a href="/devops/ansible-facts-and-templates/" data-lesson="/devops/ansible-facts-and-templates/">Ansible facts and templates — with examples</a></li><li><a href="/devops/ansible-loops-conditions-handlers/" data-lesson="/devops/ansible-loops-conditions-handlers/">Ansible loops, conditions and handlers</a></li><li><a href="/devops/ansible-roles-and-reuse/" data-lesson="/devops/ansible-roles-and-reuse/">Ansible roles and reuse — structure and variables</a></li><li><a href="/devops/ansible-rolling-updates/" data-lesson="/devops/ansible-rolling-updates/">Ansible rolling updates — serial, forks and failure</a></li></ul></aside>
+<main class="main" id="main"><nav class="crumb" aria-label="Breadcrumb"><a href="/">Home</a><span class="crumb__sep" aria-hidden="true">›</span><a href="/devops/">Learn DevOps, in order</a><span class="crumb__sep" aria-hidden="true">›</span><span aria-current="page">Helm named templates and helpers — with examples</span></nav><h1>Helm named templates and helpers — with examples</h1>
+<p class="meta"><span class="badge badge--ok">✓ code tested</span><span class="badge badge--ver">Helm 4.1</span><span class="meta__date">Last reviewed <time datetime="2026-12-26">26 December 2026</time></span></p>
+<div class="answer"><h2 class="answer__label" id="short-answer">Short answer</h2><p>A named template is a reusable block defined with define and inserted with include. Put them in templates/_helpers.tpl, which Helm does not render as a manifest because the filename starts with an underscore. Use include rather than template, because only include can be piped into nindent.</p></div>
+<div class="prose"><p>Every manifest in a chart needs the same labels, and the same name prefix. Copied
+into six templates, that is six places to change and five chances to forget one.</p>
+<p>A <strong>named template</strong> is a reusable block. Define it once, include it everywhere.</p>
+<p>On this page you will learn how to:</p>
+<ul>
+<li>define a helper and insert it with <code>include</code></li>
+<li>write the four helpers that nearly every chart has</li>
+<li>see why <code>include</code> can be piped into <code>nindent</code> and <code>template</code> cannot</li>
+<li>pass the right scope, and recognise the silent bug when you pass the wrong one</li>
+<li>keep changing labels out of an immutable selector</li>
+</ul>
+<div class="callout callout--syntax">
+<p class="callout__label">Syntax</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">YAML</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-yaml">{{<span class="hljs-bullet">-</span> <span class="hljs-string">include</span> <span class="hljs-string">&quot;shop.labels&quot;</span> <span class="hljs-string">.</span> <span class="hljs-string">|</span> <span class="hljs-string">nindent</span> <span class="hljs-number">4</span> }}</code></pre></figure>
+<p>The template name first, then the scope. <code>include</code> returns a string, so it can be
+piped.</p>
+</div>
+<h2 id="the-pieces-at-a-glance">The pieces at a glance</h2>
+<div class="table-wrap"><table><thead>
+<tr>
+<th>Piece</th>
+<th>What it does</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>define &quot;name&quot;</code></td>
+<td>Declare a named template</td>
+</tr>
+<tr>
+<td><code>include &quot;name&quot; .</code></td>
+<td>Insert it, <strong>as a value you can pipe</strong></td>
+</tr>
+<tr>
+<td><code>template &quot;name&quot; .</code></td>
+<td>Insert it, written straight out</td>
+</tr>
+<tr>
+<td><code>templates/_helpers.tpl</code></td>
+<td>Where they live. The <code>_</code> stops it being a manifest.</td>
+</tr>
+<tr>
+<td><code>printf</code></td>
+<td>Build the strings helpers usually return</td>
+</tr>
+<tr>
+<td><code>trunc 63 | trimSuffix &quot;-&quot;</code></td>
+<td>Fit the Kubernetes name limit</td>
+</tr>
+</tbody>
+</table></div><h2 id="the-helpers-every-chart-has-really-rendered">The helpers every chart has, really rendered</h2>
+<p><strong>What they do.</strong> Three or four small templates that produce names and labels.
+Here they are, defined once and rendered against three different release names:</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">helm</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-helm">mkdir -p shop/templates
+cat &gt; shop/Chart.yaml &lt;&lt;&#39;YAML&#39;
+apiVersion: v2
+name: shop
+version: 0.1.0
+appVersion: &quot;1.0.0&quot;
+YAML
+printf &#39;nameOverride: &quot;&quot;\n&#39; &gt; shop/values.yaml
+cat &gt; shop/templates/_helpers.tpl &lt;&lt;&#39;TPL&#39;
+{{- define &quot;shop.name&quot; -}}
+{{- default .Chart.Name .Values.nameOverride | trunc 63 | trimSuffix &quot;-&quot; -}}
+{{- end -}}
+
+{{- define &quot;shop.fullname&quot; -}}
+{{- $name := default .Chart.Name .Values.nameOverride -}}
+{{- if contains $name .Release.Name -}}
+{{- .Release.Name | trunc 63 | trimSuffix &quot;-&quot; -}}
+{{- else -}}
+{{- printf &quot;%s-%s&quot; .Release.Name $name | trunc 63 | trimSuffix &quot;-&quot; -}}
+{{- end -}}
+{{- end -}}
+
+{{- define &quot;shop.selectorLabels&quot; -}}
+app.kubernetes.io/name: {{ include &quot;shop.name&quot; . }}
+app.kubernetes.io/instance: {{ .Release.Name }}
+{{- end -}}
+
+{{- define &quot;shop.labels&quot; -}}
+helm.sh/chart: {{ printf &quot;%s-%s&quot; .Chart.Name .Chart.Version }}
+{{ include &quot;shop.selectorLabels&quot; . }}
+app.kubernetes.io/version: {{ .Chart.AppVersion | quote }}
+app.kubernetes.io/managed-by: {{ .Release.Service }}
+{{- end -}}
+TPL
+cat &gt; shop/templates/cm.yaml &lt;&lt;&#39;YAML&#39;
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: {{ include &quot;shop.fullname&quot; . }}
+  labels:
+    {{- include &quot;shop.labels&quot; . | nindent 4 }}
+data:
+  shortName: {{ include &quot;shop.name&quot; . | quote }}
+YAML
+helm template autumn shop
+helm template shop shop
+helm template shop-production shop</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>$ mkdir -p shop/templates
+$ cat &gt; shop/Chart.yaml &lt;&lt;&#39;YAML&#39;
+apiVersion: v2
+name: shop
+version: 0.1.0
+appVersion: &quot;1.0.0&quot;
+YAML
+$ printf &#39;nameOverride: &quot;&quot;\n&#39; &gt; shop/values.yaml
+$ cat &gt; shop/templates/_helpers.tpl &lt;&lt;&#39;TPL&#39;
+{{- define &quot;shop.name&quot; -}}
+{{- default .Chart.Name .Values.nameOverride | trunc 63 | trimSuffix &quot;-&quot; -}}
+{{- end -}}
+
+{{- define &quot;shop.fullname&quot; -}}
+{{- $name := default .Chart.Name .Values.nameOverride -}}
+{{- if contains $name .Release.Name -}}
+{{- .Release.Name | trunc 63 | trimSuffix &quot;-&quot; -}}
+{{- else -}}
+{{- printf &quot;%s-%s&quot; .Release.Name $name | trunc 63 | trimSuffix &quot;-&quot; -}}
+{{- end -}}
+{{- end -}}
+
+{{- define &quot;shop.selectorLabels&quot; -}}
+app.kubernetes.io/name: {{ include &quot;shop.name&quot; . }}
+app.kubernetes.io/instance: {{ .Release.Name }}
+{{- end -}}
+
+{{- define &quot;shop.labels&quot; -}}
+helm.sh/chart: {{ printf &quot;%s-%s&quot; .Chart.Name .Chart.Version }}
+{{ include &quot;shop.selectorLabels&quot; . }}
+app.kubernetes.io/version: {{ .Chart.AppVersion | quote }}
+app.kubernetes.io/managed-by: {{ .Release.Service }}
+{{- end -}}
+TPL
+$ cat &gt; shop/templates/cm.yaml &lt;&lt;&#39;YAML&#39;
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: {{ include &quot;shop.fullname&quot; . }}
+  labels:
+    {{- include &quot;shop.labels&quot; . | nindent 4 }}
+data:
+  shortName: {{ include &quot;shop.name&quot; . | quote }}
+YAML
+$ helm template autumn shop
+---
+# Source: shop/templates/cm.yaml
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: autumn-shop
+  labels:
+    helm.sh/chart: shop-0.1.0
+    app.kubernetes.io/name: shop
+    app.kubernetes.io/instance: autumn
+    app.kubernetes.io/version: &quot;1.0.0&quot;
+    app.kubernetes.io/managed-by: Helm
+data:
+  shortName: &quot;shop&quot;
+$ helm template shop shop
+---
+# Source: shop/templates/cm.yaml
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: shop
+  labels:
+    helm.sh/chart: shop-0.1.0
+    app.kubernetes.io/name: shop
+    app.kubernetes.io/instance: shop
+    app.kubernetes.io/version: &quot;1.0.0&quot;
+    app.kubernetes.io/managed-by: Helm
+data:
+  shortName: &quot;shop&quot;
+$ helm template shop-production shop
+---
+# Source: shop/templates/cm.yaml
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: shop-production
+  labels:
+    helm.sh/chart: shop-0.1.0
+    app.kubernetes.io/name: shop
+    app.kubernetes.io/instance: shop-production
+    app.kubernetes.io/version: &quot;1.0.0&quot;
+    app.kubernetes.io/managed-by: Helm
+data:
+  shortName: &quot;shop&quot;</pre></div>
+<aside class="ad ad--mid ad--house" data-ad-placement="mid"><span class="ad__mark">From our tools</span><a class="ad__house" href="https://text.thetoolcove.com/" rel="noopener"><span class="ad__tile" aria-hidden="true">TXT</span><span class="ad__text"><span class="ad__title">Text and copywriting toolkit</span><span class="ad__blurb">Case, counts, slugs and cleanup in one place.</span></span><span class="ad__cta" aria-hidden="true">Open</span></a></aside>
+
+<p>Two things that output settles.</p>
+<p><strong>The labels render once, correctly indented</strong>, from one definition shared by
+every manifest in the chart.</p>
+<p><strong><code>fullname</code> is release-aware.</strong> Installing as <code>autumn</code> gives <code>autumn-shop</code>.
+Installing as <code>shop</code> gives just <code>shop</code>, not the stuttering <code>shop-shop</code>. That is
+what the <code>contains</code> check is for, and why generated charts look the way they do.</p>
+<p>Four conventions in those helpers, all worth copying:</p>
+<div class="table-wrap"><table><thead>
+<tr>
+<th>Convention</th>
+<th>Why it is there</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Namespace the names — <code>shop.labels</code>, not <code>labels</code></td>
+<td>Named templates are global across a chart <em>and all its subcharts</em>, so an unprefixed name collides with a dependency's</td>
+</tr>
+<tr>
+<td><code>{{- -}}</code> on every line</td>
+<td>Helpers return strings, and a stray newline in a returned string lands in the middle of your YAML</td>
+</tr>
+<tr>
+<td><code>selectorLabels</code> kept separate from <code>labels</code></td>
+<td>A Deployment's <code>selector</code> is immutable after creation, so it may contain only labels that never change</td>
+</tr>
+<tr>
+<td><code>trunc 63 | trimSuffix &quot;-&quot;</code></td>
+<td>Kubernetes caps many names at 63 characters, and truncating can leave a trailing hyphen, which is not a valid ending</td>
+</tr>
+</tbody>
+</table></div><div class="callout callout--warning">
+<p class="callout__label">Watch out</p>
+<p>The third row is the expensive one. <code>labels</code> includes the chart version, which
+changes on every release. Put that in a selector and the Deployment becomes
+un-upgradeable. The only way out is to delete and recreate it.</p>
+</div>
+<h2 id="the-dot-is-the-scope">The dot is the scope</h2>
+<p><strong>What it does.</strong> The second argument to <code>include</code> becomes <code>.</code> inside the named
+template.</p>
+<p>That trailing <code>.</code> is not decoration. A named template has <strong>no context of its
+own</strong>, so whatever you pass becomes <code>.</code> inside it. Pass nothing and <code>.Values</code>,
+<code>.Release</code> and <code>.Chart</code> are all unreachable:</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">helm</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-helm">mkdir -p shop/templates
+cat &gt; shop/Chart.yaml &lt;&lt;&#39;YAML&#39;
+apiVersion: v2
+name: shop
+version: 0.1.0
+appVersion: &quot;1.0.0&quot;
+YAML
+printf &#39;nameOverride: &quot;&quot;\n&#39; &gt; shop/values.yaml
+cat &gt; shop/templates/_helpers.tpl &lt;&lt;&#39;TPL&#39;
+{{- define &quot;shop.name&quot; -}}
+{{- default .Chart.Name .Values.nameOverride | trunc 63 | trimSuffix &quot;-&quot; -}}
+{{- end -}}
+
+{{- define &quot;shop.fullname&quot; -}}
+{{- $name := default .Chart.Name .Values.nameOverride -}}
+{{- if contains $name .Release.Name -}}
+{{- .Release.Name | trunc 63 | trimSuffix &quot;-&quot; -}}
+{{- else -}}
+{{- printf &quot;%s-%s&quot; .Release.Name $name | trunc 63 | trimSuffix &quot;-&quot; -}}
+{{- end -}}
+{{- end -}}
+
+{{- define &quot;shop.selectorLabels&quot; -}}
+app.kubernetes.io/name: {{ include &quot;shop.name&quot; . }}
+app.kubernetes.io/instance: {{ .Release.Name }}
+{{- end -}}
+
+{{- define &quot;shop.labels&quot; -}}
+helm.sh/chart: {{ printf &quot;%s-%s&quot; .Chart.Name .Chart.Version }}
+{{ include &quot;shop.selectorLabels&quot; . }}
+app.kubernetes.io/version: {{ .Chart.AppVersion | quote }}
+app.kubernetes.io/managed-by: {{ .Release.Service }}
+{{- end -}}
+TPL
+cat &gt; shop/templates/no-dot.yaml &lt;&lt;&#39;YAML&#39;
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: no-dot
+data:
+  shortName: {{ include &quot;shop.name&quot; | quote }}
+YAML
+helm template shop shop</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>$ mkdir -p shop/templates
+$ cat &gt; shop/Chart.yaml &lt;&lt;&#39;YAML&#39;
+apiVersion: v2
+name: shop
+version: 0.1.0
+appVersion: &quot;1.0.0&quot;
+YAML
+$ printf &#39;nameOverride: &quot;&quot;\n&#39; &gt; shop/values.yaml
+$ cat &gt; shop/templates/_helpers.tpl &lt;&lt;&#39;TPL&#39;
+{{- define &quot;shop.name&quot; -}}
+{{- default .Chart.Name .Values.nameOverride | trunc 63 | trimSuffix &quot;-&quot; -}}
+{{- end -}}
+
+{{- define &quot;shop.fullname&quot; -}}
+{{- $name := default .Chart.Name .Values.nameOverride -}}
+{{- if contains $name .Release.Name -}}
+{{- .Release.Name | trunc 63 | trimSuffix &quot;-&quot; -}}
+{{- else -}}
+{{- printf &quot;%s-%s&quot; .Release.Name $name | trunc 63 | trimSuffix &quot;-&quot; -}}
+{{- end -}}
+{{- end -}}
+
+{{- define &quot;shop.selectorLabels&quot; -}}
+app.kubernetes.io/name: {{ include &quot;shop.name&quot; . }}
+app.kubernetes.io/instance: {{ .Release.Name }}
+{{- end -}}
+
+{{- define &quot;shop.labels&quot; -}}
+helm.sh/chart: {{ printf &quot;%s-%s&quot; .Chart.Name .Chart.Version }}
+{{ include &quot;shop.selectorLabels&quot; . }}
+app.kubernetes.io/version: {{ .Chart.AppVersion | quote }}
+app.kubernetes.io/managed-by: {{ .Release.Service }}
+{{- end -}}
+TPL
+$ cat &gt; shop/templates/no-dot.yaml &lt;&lt;&#39;YAML&#39;
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: no-dot
+data:
+  shortName: {{ include &quot;shop.name&quot; | quote }}
+YAML
+$ helm template shop shop
+Error: shop/templates/no-dot.yaml:6:16
+  executing &quot;shop/templates/no-dot.yaml&quot; at &lt;include&gt;:
+    wrong number of args for include: want 2 got 1
+
+Use --debug flag to render out invalid YAML</pre></div>
+<p><code>wrong number of args for include: want 2 got 1</code>. <code>include</code> always takes the
+template name <em>and</em> a scope. Leaving the dot off is therefore caught at once,
+rather than rendering something empty.</p>
+<div class="callout callout--warning">
+<p class="callout__label">Watch out</p>
+<p>The quieter version of this bug is passing the <strong>wrong</strong> scope rather than none.
+<code>include &quot;shop.labels&quot; .Values</code> is two valid arguments, so the arity check
+passes. The helper then finds no <code>.Chart</code>, renders an empty string, and complains
+about nothing at all.</p>
+</div>
+<h2 id="why-it-works-a-helper-is-a-function-returning-a-string">Why it works — a helper is a function returning a string</h2>
+<p><strong><code>include</code> returns a value; <code>template</code> writes straight out.</strong> That one difference
+decides everything, and it is why <code>template</code> cannot be piped:</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">helm</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-helm">mkdir -p shop/templates
+cat &gt; shop/Chart.yaml &lt;&lt;&#39;YAML&#39;
+apiVersion: v2
+name: shop
+version: 0.1.0
+appVersion: &quot;1.0.0&quot;
+YAML
+printf &#39;nameOverride: &quot;&quot;\n&#39; &gt; shop/values.yaml
+cat &gt; shop/templates/_helpers.tpl &lt;&lt;&#39;TPL&#39;
+{{- define &quot;shop.name&quot; -}}
+{{- default .Chart.Name .Values.nameOverride | trunc 63 | trimSuffix &quot;-&quot; -}}
+{{- end -}}
+
+{{- define &quot;shop.fullname&quot; -}}
+{{- $name := default .Chart.Name .Values.nameOverride -}}
+{{- if contains $name .Release.Name -}}
+{{- .Release.Name | trunc 63 | trimSuffix &quot;-&quot; -}}
+{{- else -}}
+{{- printf &quot;%s-%s&quot; .Release.Name $name | trunc 63 | trimSuffix &quot;-&quot; -}}
+{{- end -}}
+{{- end -}}
+
+{{- define &quot;shop.selectorLabels&quot; -}}
+app.kubernetes.io/name: {{ include &quot;shop.name&quot; . }}
+app.kubernetes.io/instance: {{ .Release.Name }}
+{{- end -}}
+
+{{- define &quot;shop.labels&quot; -}}
+helm.sh/chart: {{ printf &quot;%s-%s&quot; .Chart.Name .Chart.Version }}
+{{ include &quot;shop.selectorLabels&quot; . }}
+app.kubernetes.io/version: {{ .Chart.AppVersion | quote }}
+app.kubernetes.io/managed-by: {{ .Release.Service }}
+{{- end -}}
+TPL
+cat &gt; shop/templates/piped.yaml &lt;&lt;&#39;YAML&#39;
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: piped-template
+  labels:
+    {{- template &quot;shop.labels&quot; . | nindent 4 }}
+YAML
+helm template shop shop</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>$ mkdir -p shop/templates
+$ cat &gt; shop/Chart.yaml &lt;&lt;&#39;YAML&#39;
+apiVersion: v2
+name: shop
+version: 0.1.0
+appVersion: &quot;1.0.0&quot;
+YAML
+$ printf &#39;nameOverride: &quot;&quot;\n&#39; &gt; shop/values.yaml
+$ cat &gt; shop/templates/_helpers.tpl &lt;&lt;&#39;TPL&#39;
+{{- define &quot;shop.name&quot; -}}
+{{- default .Chart.Name .Values.nameOverride | trunc 63 | trimSuffix &quot;-&quot; -}}
+{{- end -}}
+
+{{- define &quot;shop.fullname&quot; -}}
+{{- $name := default .Chart.Name .Values.nameOverride -}}
+{{- if contains $name .Release.Name -}}
+{{- .Release.Name | trunc 63 | trimSuffix &quot;-&quot; -}}
+{{- else -}}
+{{- printf &quot;%s-%s&quot; .Release.Name $name | trunc 63 | trimSuffix &quot;-&quot; -}}
+{{- end -}}
+{{- end -}}
+
+{{- define &quot;shop.selectorLabels&quot; -}}
+app.kubernetes.io/name: {{ include &quot;shop.name&quot; . }}
+app.kubernetes.io/instance: {{ .Release.Name }}
+{{- end -}}
+
+{{- define &quot;shop.labels&quot; -}}
+helm.sh/chart: {{ printf &quot;%s-%s&quot; .Chart.Name .Chart.Version }}
+{{ include &quot;shop.selectorLabels&quot; . }}
+app.kubernetes.io/version: {{ .Chart.AppVersion | quote }}
+app.kubernetes.io/managed-by: {{ .Release.Service }}
+{{- end -}}
+TPL
+$ cat &gt; shop/templates/piped.yaml &lt;&lt;&#39;YAML&#39;
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: piped-template
+  labels:
+    {{- template &quot;shop.labels&quot; . | nindent 4 }}
+YAML
+$ helm template shop shop
+Error: shop/templates/piped.yaml:6:43
+  executing &quot;shop/templates/piped.yaml&quot; at &lt;4&gt;:
+    wrong type for value; expected string; got common.Values
+
+Use --debug flag to render out invalid YAML</pre></div>
+<p><code>wrong type for value; expected string; got common.Values</code>. The reason is worth
+understanding. In <code>{{- template &quot;shop.labels&quot; . | nindent 4 }}</code> the pipe binds to
+the <strong>argument</strong>, not to the output. So Helm computes <code>. | nindent 4</code> and hands
+<code>nindent</code> the whole context object instead of a string.</p>
+<p><code>template</code> is an action, not a function. There is no output for a pipe to take.</p>
+<div class="table-wrap"><table><thead>
+<tr>
+<th>Behaviour</th>
+<th><code>include &quot;name&quot; .</code></th>
+<th><code>template &quot;name&quot; .</code></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>What it gives back</td>
+<td>A string</td>
+<td>Nothing — it writes straight out</td>
+</tr>
+<tr>
+<td>Can be piped into <code>nindent</code></td>
+<td>Yes</td>
+<td>No</td>
+</tr>
+<tr>
+<td>Can be stored in a variable</td>
+<td>Yes</td>
+<td>No</td>
+</tr>
+<tr>
+<td>When to reach for it</td>
+<td>Always</td>
+<td>Effectively never</td>
+</tr>
+</tbody>
+</table></div><div class="callout callout--tip">
+<p class="callout__label">Tip</p>
+<p>Since almost every insertion of a multi-line block needs <code>nindent</code>, the practical
+rule is simply: always use <code>include</code>.</p>
+</div>
+<h2 id="library-charts-sharing-helpers-between-charts">Library charts — sharing helpers between charts</h2>
+<p><strong>What they do.</strong> A chart of nothing but helpers, declared as a dependency.</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">YAML</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-yaml"><span class="hljs-comment"># common/Chart.yaml</span>
+<span class="hljs-attr">apiVersion:</span> <span class="hljs-string">v2</span>
+<span class="hljs-attr">name:</span> <span class="hljs-string">common</span>
+<span class="hljs-attr">type:</span> <span class="hljs-string">library</span>
+<span class="hljs-attr">version:</span> <span class="hljs-number">1.0</span><span class="hljs-number">.0</span></code></pre></figure>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">YAML</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-yaml"><span class="hljs-comment"># shop/Chart.yaml</span>
+<span class="hljs-attr">dependencies:</span>
+  <span class="hljs-bullet">-</span> <span class="hljs-attr">name:</span> <span class="hljs-string">common</span>
+    <span class="hljs-attr">version:</span> <span class="hljs-number">1.0</span><span class="hljs-number">.0</span>
+    <span class="hljs-attr">repository:</span> <span class="hljs-string">file://../common</span></code></pre></figure>
+<div class="callout callout--note">
+<p class="callout__label">Note</p>
+<p><code>type: library</code> is what makes a chart render nothing of its own. Declare an
+ordinary <code>application</code> chart as a dependency and you get all of its manifests
+too.</p>
+</div>
+<h2 id="real-world-scenarios">Real-world scenarios</h2>
+<p><strong>&quot;A helper renders empty and nothing errors.&quot;</strong></p>
+<p>The dot is missing, and the helper happens not to dereference anything that would
+fail. Search for <code>include &quot;</code> without a following <code>.</code> across the chart.</p>
+<p><strong>&quot;Two charts define a helper with the same name.&quot;</strong></p>
+<p>Named templates are global across the chart <em>and its dependencies</em>. The last
+definition parsed wins, so the behaviour depends on load order. Prefix every
+helper with the chart name.</p>
+<p><strong>&quot;<code>helm upgrade</code> says the selector is immutable.&quot;</strong></p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">text</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-text">Error: UPGRADE FAILED: cannot patch &quot;shop&quot; with kind Deployment:
+Deployment.apps &quot;shop&quot; is invalid: spec.selector: Invalid value: ...
+field is immutable</code></pre></figure>
+<p>The selector includes a label that changed, almost always <code>helm.sh/chart</code>. That
+label carries the chart version. Selectors must use only <code>selectorLabels</code>, and
+fixing one means deleting and recreating the Deployment.</p>
+<p><strong>&quot;Can a helper take arguments?&quot;</strong></p>
+<p>Only one — the scope. The idiom is to pass a constructed dict:
+<code>{{ include &quot;shop.container&quot; (dict &quot;image&quot; .Values.api &quot;root&quot; $) }}</code>. Inside the
+helper you read <code>.image</code> and <code>.root</code>. It works, and it is the point at which
+charts start becoming hard to read.</p>
+<h2 id="common-mistakes">Common mistakes</h2>
+<div class="table-wrap"><table><thead>
+<tr>
+<th>Mistake</th>
+<th>What happens</th>
+<th>The fix</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Using <code>template</code> where you need <code>include</code></td>
+<td><code>wrong type for value; expected string; got common.Values</code> — the pipe bound to the argument, not the output</td>
+<td>Use <code>include</code>; only it returns a value</td>
+</tr>
+<tr>
+<td>Forgetting the trailing dot</td>
+<td><code>wrong number of args for include: want 2 got 1</code></td>
+<td><code>include &quot;shop.labels&quot; .</code> — the name <em>and</em> a scope</td>
+</tr>
+<tr>
+<td>Passing the wrong scope, such as <code>.Values</code></td>
+<td>The helper finds no <code>.Chart</code>, renders an empty string, and says nothing</td>
+<td>Pass <code>.</code>, or <code>$</code> from inside a <code>range</code></td>
+</tr>
+<tr>
+<td>Unprefixed helper names</td>
+<td>A subchart defines the same name, the last one parsed wins, and the result depends on load order</td>
+<td>Prefix every helper with the chart name</td>
+</tr>
+<tr>
+<td>Putting changing labels in <code>selectorLabels</code></td>
+<td><code>spec.selector: field is immutable</code> on the next version bump</td>
+<td>Keep only <code>app.kubernetes.io/name</code> and <code>/instance</code> there, then delete and recreate the Deployment</td>
+</tr>
+<tr>
+<td>Missing <code>{{- -}}</code> in a helper</td>
+<td>Stray newlines land inside your YAML</td>
+<td>Trim both ends of every line in the helper</td>
+</tr>
+<tr>
+<td>Declaring an <code>application</code> chart as a shared-helper dependency</td>
+<td>You get all of its manifests as well as its helpers</td>
+<td><code>type: library</code> in the helper chart's <code>Chart.yaml</code></td>
+</tr>
+</tbody>
+</table></div><h2 id="practice">Practice</h2>
+<p>A chart's <code>selectorLabels</code> helper was changed to include
+<code>helm.sh/chart: {{ .Chart.Name }}-{{ .Chart.Version }}</code>. Everything installs fine.
+What happens on the next chart version bump, and what is the fix?</p>
+<p>The install works because the selector is only fixed at creation time. On the
+next bump the chart version changes, so the rendered selector changes.</p>
+<p><code>helm upgrade</code> then fails with <code>spec.selector: field is immutable</code>. Kubernetes
+does not allow a Deployment's selector to be edited after it exists.</p>
+<p>The fix is twofold. Remove the changing label from <code>selectorLabels</code>, leaving only
+<code>app.kubernetes.io/name</code> and <code>app.kubernetes.io/instance</code>, which are stable for
+the life of the release.</p>
+<p>Then, because the live object still carries the bad selector, the Deployment has
+to be <strong>deleted and recreated</strong>. No patch gets you out of it, which is exactly why
+charts split <code>labels</code> from <code>selectorLabels</code> in the first place.</p>
+<div class="callout callout--keypoints">
+<p class="callout__label">Key points</p>
+<ul>
+<li>Define a helper once with <code>define</code>, insert it with <code>include</code>, and keep them in <code>templates/_helpers.tpl</code>.</li>
+<li><code>include</code> returns a string and can be piped; <code>template</code> writes straight out and cannot. Always use <code>include</code>.</li>
+<li>The trailing <code>.</code> is the scope. Without it a helper sees no <code>.Values</code>, <code>.Release</code> or <code>.Chart</code>.</li>
+<li>Omitting the dot is a clear arity error. Passing the <strong>wrong</strong> scope fails silently.</li>
+<li>Prefix helper names with the chart name: they are global across the chart and every subchart.</li>
+<li>Keep changing labels out of <code>selectorLabels</code>, or the next version bump makes the Deployment un-upgradeable.</li>
+</ul>
+</div></div>
+<section class="faq"><h2 id="questions-people-ask">Questions people ask</h2><details class="faq__item"><summary>What is the difference between include and template?</summary><p>Both insert a named template, but include returns the result as a value so you can pipe it, and template writes it straight out. Since almost every insertion needs nindent, include is what you want nearly always.</p></details><details class="faq__item"><summary>Why does _helpers.tpl not produce a Kubernetes object?</summary><p>Because Helm skips files whose names begin with an underscore when rendering manifests. The file is still parsed, so its define blocks are available everywhere, but nothing in it is sent to the cluster.</p></details><details class="faq__item"><summary>Why do I have to pass a dot to include?</summary><p>Because a named template gets no context of its own. The second argument becomes the scope inside it, so passing the current dot gives it access to .Values, .Release and .Chart. Omit it and those are all empty.</p></details><details class="faq__item"><summary>Why are chart names truncated to 63 characters?</summary><p>Because Kubernetes limits many names to 63 characters, so helpers truncate and then trim a trailing hyphen, which truncation can leave behind and which is not a valid ending for a name.</p></details><details class="faq__item"><summary>Can I share helpers between charts?</summary><p>Yes, with a library chart. Set type library in Chart.yaml, put only define blocks in it, and declare it as a dependency. It renders nothing itself and its helpers become available to the parent.</p></details></section>
+<aside class="ad ad--end ad--house" data-ad-placement="end"><span class="ad__mark">From our tools</span><a class="ad__house" href="https://rental.thetoolcove.com/" rel="noopener"><span class="ad__tile" aria-hidden="true">ROI</span><span class="ad__text"><span class="ad__title">Rental yield calculator</span><span class="ad__blurb">Gross and net yield, and the break-even rent.</span></span><span class="ad__cta" aria-hidden="true">Open</span></a></aside>
+<div class="trust"><p class="trust__who">Written by <strong>Vasanth M</strong> · checked against Helm 4.1</p><p class="trust__date">Last reviewed <time datetime="2026-12-26">26 December 2026</time></p><a class="trust__report" href="mailto:vasanthm996@gmail.com?subject=Correction%3A%20Helm%20named%20templates%20and%20helpers%20%E2%80%94%20with%20examples">Report an error on this page</a></div>
+<nav class="pn-row" aria-label="Lesson navigation"><a class="pn pn--prev" href="/devops/writing-helm-templates/"><span>← Previous</span><strong>Writing Helm templates — functions and examples</strong></a><a class="pn pn--next" href="/devops/helm-control-flow/"><span>Next lesson →</span><strong>Helm control flow — if, range and with, with examples</strong></a></nav></main>
+<aside class="rail"><div class="railbox"><h2 class="railbox__title">On this page</h2><nav class="toc"><a class="toc__link" href="#the-pieces-at-a-glance">The pieces at a glance</a><a class="toc__link" href="#the-helpers-every-chart-has-really-rendered">The helpers every chart has, really rendered</a><a class="toc__link" href="#the-dot-is-the-scope">The dot is the scope</a><a class="toc__link" href="#why-it-works-a-helper-is-a-function-returning-a-string">Why it works — a helper is a function returning a string</a><a class="toc__link" href="#library-charts-sharing-helpers-between-charts">Library charts — sharing helpers between charts</a><a class="toc__link" href="#real-world-scenarios">Real-world scenarios</a><a class="toc__link" href="#common-mistakes">Common mistakes</a><a class="toc__link" href="#practice">Practice</a></nav></div><aside class="ad ad--rail ad--house" data-ad-placement="rail"><span class="ad__mark">From our tools</span><a class="ad__house" href="https://legal.thetoolcove.com/" rel="noopener"><span class="ad__tile" aria-hidden="true">DOC</span><span class="ad__text"><span class="ad__title">Privacy policy generator</span><span class="ad__blurb">Answer the questions, get the page.</span></span><span class="ad__cta" aria-hidden="true">Open</span></a></aside></aside>
+</div>
+<footer class="site-foot">
+  <nav class="foot-links" aria-label="Site information">
+    <a href="/about/">About</a><a href="/contact/">Contact</a>
+    <a href="/privacy/">Privacy</a><a href="/terms/">Terms</a>
+  </nav>
+  <p class="foot-note">© <span data-year>2026</span> Vasanth M · English only, worldwide · every example run before publishing</p>
+</footer>
+<script src="/assets/js/year.046f87a0.js" defer></script>
+<script src="/assets/js/app.a444d18c.js" defer></script>
+<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"Person","@id":"https://programming-learning-hub.pages.dev/#publisher","name":"Vasanth M","url":"https://programming-learning-hub.pages.dev/","description":"Vasanth M writes and reviews every page on Learn Hub."},{"@type":"WebSite","@id":"https://programming-learning-hub.pages.dev/#website","name":"Learn Hub","url":"https://programming-learning-hub.pages.dev/","description":"Programming, SQL, system design, DevOps and interview practice. Every page explains why it works, runs in your browser, and shows when it was last checked.","publisher":{"@id":"https://programming-learning-hub.pages.dev/#publisher"},"inLanguage":"en"},{"@type":"ImageObject","@id":"https://programming-learning-hub.pages.dev/devops/helm-named-templates/#primaryimage","url":"https://programming-learning-hub.pages.dev/assets/og-image.png","contentUrl":"https://programming-learning-hub.pages.dev/assets/og-image.png","width":1200,"height":630,"caption":"Helm named templates and helpers — with examples"},{"@type":"WebPage","@id":"https://programming-learning-hub.pages.dev/devops/helm-named-templates/#webpage","url":"https://programming-learning-hub.pages.dev/devops/helm-named-templates/","name":"Helm named templates and helpers — with examples","description":"Stop repeating the same label block in every manifest. define, include and _helpers.tpl explained, and why include beats template everywhere.","isPartOf":{"@id":"https://programming-learning-hub.pages.dev/#website"},"primaryImageOfPage":{"@id":"https://programming-learning-hub.pages.dev/devops/helm-named-templates/#primaryimage"},"image":{"@id":"https://programming-learning-hub.pages.dev/devops/helm-named-templates/#primaryimage"},"inLanguage":"en","dateModified":"2026-12-26","breadcrumb":{"@id":"https://programming-learning-hub.pages.dev/devops/helm-named-templates/#breadcrumb"}},{"@type":"BreadcrumbList","@id":"https://programming-learning-hub.pages.dev/devops/helm-named-templates/#breadcrumb","itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":"https://programming-learning-hub.pages.dev/"},{"@type":"ListItem","position":2,"name":"Learn DevOps, in order","item":"https://programming-learning-hub.pages.dev/devops/"},{"@type":"ListItem","position":3,"name":"Helm named templates and helpers — with examples","item":"https://programming-learning-hub.pages.dev/devops/helm-named-templates/"}]},{"@type":"FAQPage","@id":"https://programming-learning-hub.pages.dev/devops/helm-named-templates/#faq","mainEntityOfPage":{"@id":"https://programming-learning-hub.pages.dev/devops/helm-named-templates/#webpage"},"inLanguage":"en","mainEntity":[{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/devops/helm-named-templates/#faq-1","name":"What is the difference between include and template?","acceptedAnswer":{"@type":"Answer","text":"Both insert a named template, but include returns the result as a value so you can pipe it, and template writes it straight out. Since almost every insertion needs nindent, include is what you want nearly always."}},{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/devops/helm-named-templates/#faq-2","name":"Why does _helpers.tpl not produce a Kubernetes object?","acceptedAnswer":{"@type":"Answer","text":"Because Helm skips files whose names begin with an underscore when rendering manifests. The file is still parsed, so its define blocks are available everywhere, but nothing in it is sent to the cluster."}},{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/devops/helm-named-templates/#faq-3","name":"Why do I have to pass a dot to include?","acceptedAnswer":{"@type":"Answer","text":"Because a named template gets no context of its own. The second argument becomes the scope inside it, so passing the current dot gives it access to .Values, .Release and .Chart. Omit it and those are all empty."}},{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/devops/helm-named-templates/#faq-4","name":"Why are chart names truncated to 63 characters?","acceptedAnswer":{"@type":"Answer","text":"Because Kubernetes limits many names to 63 characters, so helpers truncate and then trim a trailing hyphen, which truncation can leave behind and which is not a valid ending for a name."}},{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/devops/helm-named-templates/#faq-5","name":"Can I share helpers between charts?","acceptedAnswer":{"@type":"Answer","text":"Yes, with a library chart. Set type library in Chart.yaml, put only define blocks in it, and declare it as a dependency. It renders nothing itself and its helpers become available to the parent."}}]}]}</script>
+</body>
+</html>

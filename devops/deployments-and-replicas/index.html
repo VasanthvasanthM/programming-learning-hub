@@ -1,0 +1,515 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Kubernetes deployments and replicas — with examples · Learn Hub</title>
+    <meta name="description" content="A Deployment keeps a set number of pods running and replaces them gradually on a new version. The manifest, the rollout commands, and how to roll back." />
+    <link rel="canonical" href="https://programming-learning-hub.pages.dev/devops/deployments-and-replicas/" />
+    <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1" />
+    <meta property="og:type" content="article" />
+    <meta property="og:title" content="Kubernetes deployments and replicas — with examples" />
+    <meta property="og:description" content="A Deployment keeps a set number of pods running and replaces them gradually on a new version. The manifest, the rollout commands, and how to roll back." />
+    <meta property="og:url" content="https://programming-learning-hub.pages.dev/devops/deployments-and-replicas/" />
+    <meta property="og:site_name" content="Learn Hub" />
+    <meta property="og:image" content="https://programming-learning-hub.pages.dev/assets/og-image.png" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:image" content="https://programming-learning-hub.pages.dev/assets/og-image.png" />
+    <link rel="icon" href="/assets/favicon.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="/assets/icon/apple-touch-icon.png" />
+    <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#0f1216" media="(prefers-color-scheme: dark)" />
+    <link rel="stylesheet" href="/assets/css/app.ece6fca0.css" />
+    <script src="/assets/js/theme.7c9479cf.js"></script>
+</head>
+<body class="page--lesson">
+<a class="skip" href="#main">Skip to content</a>
+<header class="site-head">
+  <a class="brand" href="/"><svg class="brand__mark" viewBox="0 0 64 64" width="26" height="26" aria-hidden="true" focusable="false"><rect width="64" height="64" rx="12" fill="currentColor"/><path d="M16 20 L26 32 L16 44" fill="none" stroke="var(--paper)" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/><rect x="32" y="38" width="18" height="6" rx="3" fill="var(--paper)"/><rect x="12" y="52" width="40" height="4" rx="2" fill="var(--accent)"/></svg><span class="brand__word">learn<span>hub</span></span></a>
+  <nav class="nav" aria-label="Sections"><a class="nav__link" href="/cpp/">C++</a><a class="nav__link" href="/csharp/">C#</a><a class="nav__link" href="/css/">CSS</a><a class="nav__link is-current" href="/devops/" aria-current="page">DevOps</a><a class="nav__link" href="/go/">Go</a><a class="nav__link" href="/html/">HTML</a><a class="nav__link" href="/java/">Java</a><a class="nav__link" href="/javascript/">JavaScript</a><a class="nav__link" href="/k6/">K6</a><a class="nav__link" href="/lld/">LLD</a><a class="nav__link" href="/nextjs/">Next.js</a><a class="nav__link" href="/numpy/">NumPy</a><a class="nav__link" href="/python/">Python</a><a class="nav__link" href="/react/">React</a><a class="nav__link" href="/rust/">Rust</a><a class="nav__link" href="/sql/">SQL</a><a class="nav__link" href="/typescript/">TypeScript</a></nav>
+  <button class="theme-toggle" type="button" data-theme-toggle aria-label="Switch theme">◐</button>
+</header>
+<div class="shell">
+<aside class="side" aria-label="In this track"><a class="side__track" href="/devops/">Learn DevOps, in order</a><p class="side__count" data-progress-for="devops">74 lessons</p><div class="side__bar"><i data-progress-bar="devops"></i></div><h3 class="side__block">A · Linux and networking</h3><ul class="side__list"><li><a href="/devops/files-and-permissions/" data-lesson="/devops/files-and-permissions/">Linux files and permissions — commands with examples</a></li><li><a href="/devops/processes-and-signals/" data-lesson="/devops/processes-and-signals/">Linux processes and signals — commands with examples</a></li><li><a href="/devops/ssh-and-keys/" data-lesson="/devops/ssh-and-keys/">SSH and keys — commands with examples</a></li><li><a href="/devops/bash-scripting-basics/" data-lesson="/devops/bash-scripting-basics/">Bash scripting basics — commands with examples</a></li><li><a href="/devops/cron-and-systemd/" data-lesson="/devops/cron-and-systemd/">Cron and systemd — commands with examples</a></li><li><a href="/devops/reading-logs/" data-lesson="/devops/reading-logs/">Reading logs on Linux — commands with examples</a></li><li><a href="/devops/ports-dns-and-curl/" data-lesson="/devops/ports-dns-and-curl/">Ports, DNS and curl — commands with examples</a></li><li><a href="/devops/environment-variables-and-secrets/" data-lesson="/devops/environment-variables-and-secrets/">Environment variables and secrets — commands with examples</a></li></ul><h3 class="side__block">B · Git</h3><ul class="side__list"><li><a href="/devops/commits-and-branches/" data-lesson="/devops/commits-and-branches/">Git commits and branches — commands with examples</a></li><li><a href="/devops/merge-vs-rebase/" data-lesson="/devops/merge-vs-rebase/">Git merge vs rebase — commands with examples</a></li><li><a href="/devops/resolving-conflicts/" data-lesson="/devops/resolving-conflicts/">Resolving Git merge conflicts — commands with examples</a></li><li><a href="/devops/reset-revert-restore/" data-lesson="/devops/reset-revert-restore/">Git reset vs revert vs restore — undo with examples</a></li><li><a href="/devops/pull-request-flow/" data-lesson="/devops/pull-request-flow/">The pull request flow — Git commands with examples</a></li><li><a href="/devops/tags-and-releases/" data-lesson="/devops/tags-and-releases/">Git tags and releases — commands with examples</a></li></ul><h3 class="side__block">C · Docker</h3><ul class="side__list"><li><a href="/devops/image-vs-container/" data-lesson="/devops/image-vs-container/">Docker image vs container — commands with examples</a></li><li><a href="/devops/writing-a-dockerfile/" data-lesson="/devops/writing-a-dockerfile/">Writing a Dockerfile — instructions with examples</a></li><li><a href="/devops/layers-and-build-cache/" data-lesson="/devops/layers-and-build-cache/">Docker layers and the build cache — with examples</a></li><li><a href="/devops/volumes-and-persistence/" data-lesson="/devops/volumes-and-persistence/">Docker volumes and persistence — commands with examples</a></li><li><a href="/devops/networks-and-port-mapping/" data-lesson="/devops/networks-and-port-mapping/">Docker networks and port mapping — commands with examples</a></li><li><a href="/devops/docker-compose/" data-lesson="/devops/docker-compose/">Docker Compose — commands and file reference with examples</a></li><li><a href="/devops/multi-stage-builds/" data-lesson="/devops/multi-stage-builds/">Docker multi-stage builds — with examples</a></li><li><a href="/devops/shrinking-an-image/" data-lesson="/devops/shrinking-an-image/">Shrinking a Docker image — techniques with examples</a></li><li><a href="/devops/containers-vs-virtual-machines/" data-lesson="/devops/containers-vs-virtual-machines/">Containers vs virtual machines — the real difference</a></li></ul><h3 class="side__block">D · CI/CD</h3><ul class="side__list"><li><a href="/devops/what-ci-actually-is/" data-lesson="/devops/what-ci-actually-is/">What continuous integration actually is</a></li><li><a href="/devops/first-github-actions-workflow/" data-lesson="/devops/first-github-actions-workflow/">A first GitHub Actions workflow — with examples</a></li><li><a href="/devops/build-test-deploy/" data-lesson="/devops/build-test-deploy/">Build, test and deploy — chaining jobs with examples</a></li><li><a href="/devops/secrets-in-ci/" data-lesson="/devops/secrets-in-ci/">Secrets in CI — commands and examples</a></li><li><a href="/devops/caching-dependencies-in-ci/" data-lesson="/devops/caching-dependencies-in-ci/">Caching dependencies in CI — with examples</a></li><li><a href="/devops/matrix-builds/" data-lesson="/devops/matrix-builds/">Matrix builds in GitHub Actions — with examples</a></li><li><a href="/devops/green-pipeline-nothing-ran/" data-lesson="/devops/green-pipeline-nothing-ran/">Why a green pipeline can mean nothing ran</a></li></ul><h3 class="side__block">E · Kubernetes</h3><ul class="side__list"><li><a href="/devops/why-kubernetes-and-when-not-to/" data-lesson="/devops/why-kubernetes-and-when-not-to/">Why Kubernetes, and when not to use it</a></li><li><a href="/devops/pods/" data-lesson="/devops/pods/">Kubernetes pods — manifest and commands with examples</a></li><li class="is-current"><a href="/devops/deployments-and-replicas/" data-lesson="/devops/deployments-and-replicas/">Kubernetes deployments and replicas — with examples</a></li><li><a href="/devops/services/" data-lesson="/devops/services/">Kubernetes services — manifest and commands with examples</a></li><li><a href="/devops/ingress/" data-lesson="/devops/ingress/">Kubernetes ingress — manifest and commands with examples</a></li><li><a href="/devops/configmaps-and-secrets/" data-lesson="/devops/configmaps-and-secrets/">Kubernetes ConfigMaps and Secrets — with examples</a></li><li><a href="/devops/liveness-and-readiness-probes/" data-lesson="/devops/liveness-and-readiness-probes/">Kubernetes liveness and readiness probes — with examples</a></li><li><a href="/devops/autoscaling/" data-lesson="/devops/autoscaling/">Kubernetes autoscaling — HPA manifest and commands</a></li><li><a href="/devops/init-containers-and-sidecars/" data-lesson="/devops/init-containers-and-sidecars/">Kubernetes init containers and sidecars — with examples</a></li><li><a href="/devops/taints-tolerations-and-node-selection/" data-lesson="/devops/taints-tolerations-and-node-selection/">Kubernetes taints, tolerations and node selection</a></li><li><a href="/devops/persistent-volumes-and-claims/" data-lesson="/devops/persistent-volumes-and-claims/">Kubernetes persistent volumes and claims — with examples</a></li><li><a href="/devops/jobs-and-cronjobs/" data-lesson="/devops/jobs-and-cronjobs/">Kubernetes Jobs and CronJobs — manifest and commands</a></li><li><a href="/devops/statefulsets-and-daemonsets/" data-lesson="/devops/statefulsets-and-daemonsets/">Kubernetes StatefulSets and DaemonSets — with examples</a></li><li><a href="/devops/namespaces-quotas-and-rbac/" data-lesson="/devops/namespaces-quotas-and-rbac/">Kubernetes namespaces, quotas and RBAC — with examples</a></li></ul><h3 class="side__block">F · Helm</h3><ul class="side__list"><li><a href="/devops/what-helm-is/" data-lesson="/devops/what-helm-is/">What Helm is — charts, releases and commands</a></li><li><a href="/devops/chart-structure-and-values/" data-lesson="/devops/chart-structure-and-values/">Helm chart structure and values — with examples</a></li><li><a href="/devops/writing-helm-templates/" data-lesson="/devops/writing-helm-templates/">Writing Helm templates — functions and examples</a></li><li><a href="/devops/helm-named-templates/" data-lesson="/devops/helm-named-templates/">Helm named templates and helpers — with examples</a></li><li><a href="/devops/helm-control-flow/" data-lesson="/devops/helm-control-flow/">Helm control flow — if, range and with, with examples</a></li><li><a href="/devops/helm-upgrades-and-rollbacks/" data-lesson="/devops/helm-upgrades-and-rollbacks/">Helm upgrades and rollbacks — commands with examples</a></li><li><a href="/devops/helm-dependencies-and-subcharts/" data-lesson="/devops/helm-dependencies-and-subcharts/">Helm dependencies and subcharts — with examples</a></li><li><a href="/devops/helm-hooks-and-debugging/" data-lesson="/devops/helm-hooks-and-debugging/">Helm hooks and debugging — commands with examples</a></li></ul><h3 class="side__block">G · Terraform</h3><ul class="side__list"><li><a href="/devops/why-infrastructure-as-code/" data-lesson="/devops/why-infrastructure-as-code/">Why infrastructure as code</a></li><li><a href="/devops/terraform-basics/" data-lesson="/devops/terraform-basics/">Terraform basics — commands with examples</a></li><li><a href="/devops/terraform-variables-and-outputs/" data-lesson="/devops/terraform-variables-and-outputs/">Terraform variables, outputs and expressions</a></li><li><a href="/devops/terraform-count-for-each-lifecycle/" data-lesson="/devops/terraform-count-for-each-lifecycle/">Terraform count, for_each and lifecycle</a></li><li><a href="/devops/terraform-state-and-locking/" data-lesson="/devops/terraform-state-and-locking/">Terraform state files and locking</a></li><li><a href="/devops/terraform-modules-and-reuse/" data-lesson="/devops/terraform-modules-and-reuse/">Terraform modules and reuse — with examples</a></li></ul><h3 class="side__block">H · Jenkins</h3><ul class="side__list"><li><a href="/devops/what-jenkins-is/" data-lesson="/devops/what-jenkins-is/">What Jenkins is — controller, agents and executors</a></li><li><a href="/devops/your-first-jenkinsfile/" data-lesson="/devops/your-first-jenkinsfile/">Your first Jenkinsfile — declarative pipeline basics</a></li><li><a href="/devops/jenkins-agents-and-labels/" data-lesson="/devops/jenkins-agents-and-labels/">Jenkins agents, labels and workspaces — with examples</a></li><li><a href="/devops/jenkins-stages-parallel-and-when/" data-lesson="/devops/jenkins-stages-parallel-and-when/">Jenkins parallel stages and when conditions</a></li><li><a href="/devops/jenkins-credentials/" data-lesson="/devops/jenkins-credentials/">Credentials in Jenkins — withCredentials and masking</a></li><li><a href="/devops/jenkins-post-and-build-result/" data-lesson="/devops/jenkins-post-and-build-result/">Jenkins post, retry, timeout and build result</a></li><li><a href="/devops/jenkins-triggers-and-cron/" data-lesson="/devops/jenkins-triggers-and-cron/">Jenkins triggers — webhooks, polling and the H in cron</a></li><li><a href="/devops/jenkins-shared-libraries/" data-lesson="/devops/jenkins-shared-libraries/">Jenkins shared libraries — reusing pipeline code</a></li></ul><h3 class="side__block">I · Ansible</h3><ul class="side__list"><li><a href="/devops/what-ansible-is/" data-lesson="/devops/what-ansible-is/">What Ansible is, and how the inventory picks hosts</a></li><li><a href="/devops/your-first-ansible-playbook/" data-lesson="/devops/your-first-ansible-playbook/">Your first Ansible playbook, and what idempotence means</a></li><li><a href="/devops/ansible-modules-you-actually-use/" data-lesson="/devops/ansible-modules-you-actually-use/">The Ansible modules you actually use</a></li><li><a href="/devops/ansible-variables-and-precedence/" data-lesson="/devops/ansible-variables-and-precedence/">Ansible variables and the precedence ladder</a></li><li><a href="/devops/ansible-facts-and-templates/" data-lesson="/devops/ansible-facts-and-templates/">Ansible facts and templates — with examples</a></li><li><a href="/devops/ansible-loops-conditions-handlers/" data-lesson="/devops/ansible-loops-conditions-handlers/">Ansible loops, conditions and handlers</a></li><li><a href="/devops/ansible-roles-and-reuse/" data-lesson="/devops/ansible-roles-and-reuse/">Ansible roles and reuse — structure and variables</a></li><li><a href="/devops/ansible-rolling-updates/" data-lesson="/devops/ansible-rolling-updates/">Ansible rolling updates — serial, forks and failure</a></li></ul></aside>
+<main class="main" id="main"><nav class="crumb" aria-label="Breadcrumb"><a href="/">Home</a><span class="crumb__sep" aria-hidden="true">›</span><a href="/devops/">Learn DevOps, in order</a><span class="crumb__sep" aria-hidden="true">›</span><span aria-current="page">Kubernetes deployments and replicas — with examples</span></nav><h1>Kubernetes deployments and replicas — with examples</h1>
+<p class="meta"><span class="badge badge--ok">✓ code tested</span><span class="badge badge--ver">kubectl 1.32</span><span class="meta__date">Last reviewed <time datetime="2026-12-27">27 December 2026</time></span></p>
+<div class="answer"><h2 class="answer__label" id="short-answer">Short answer</h2><p>A Deployment declares how many copies of a pod you want and which image they run. Changing the image makes it create a new ReplicaSet and shift pods across gradually, keeping the service up. kubectl rollout undo puts the previous version back.</p></div>
+<div class="prose"><p>A Deployment is the object you will actually write. It says <strong>how many copies of
+a pod you want and what those pods look like</strong>, and it manages the awkward part:
+replacing them without dropping traffic when the template changes.</p>
+<p>On this page you will learn how to:</p>
+<ul>
+<li>write the manifest, and see why the selector and the template labels must agree</li>
+<li>tell the three objects apart — Deployment, ReplicaSet, pods</li>
+<li>read <code>READY</code>, <code>UP-TO-DATE</code> and <code>AVAILABLE</code> during a rollout</li>
+<li>set <code>maxSurge</code> and <code>maxUnavailable</code> deliberately, instead of taking the default</li>
+</ul>
+<div class="callout callout--syntax">
+<p class="callout__label">Syntax</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">bash</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-bash">kubectl <span class="hljs-built_in">set</span> image deploy/&lt;name&gt; &lt;container&gt;=&lt;image&gt;
+kubectl rollout status deploy/&lt;name&gt;
+kubectl rollout undo deploy/&lt;name&gt;</code></pre></figure>
+<p>Change the template, watch it roll, undo it if it is wrong.</p>
+</div>
+<h2 id="the-commands-at-a-glance">The commands at a glance</h2>
+<div class="table-wrap"><table><thead>
+<tr>
+<th>Command</th>
+<th>What it does</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>kubectl apply -f deployment.yaml</code></td>
+<td>Create or update it</td>
+</tr>
+<tr>
+<td><code>kubectl get deployments</code></td>
+<td>Desired, up-to-date and available counts</td>
+</tr>
+<tr>
+<td><code>kubectl rollout status deploy/&lt;name&gt;</code></td>
+<td>Wait for a rollout to finish</td>
+</tr>
+<tr>
+<td><code>kubectl rollout history deploy/&lt;name&gt;</code></td>
+<td>List the revisions</td>
+</tr>
+<tr>
+<td><code>kubectl rollout undo deploy/&lt;name&gt;</code></td>
+<td>Go back one revision</td>
+</tr>
+<tr>
+<td><code>kubectl rollout restart deploy/&lt;name&gt;</code></td>
+<td>Replace every pod, same image</td>
+</tr>
+<tr>
+<td><code>kubectl scale deploy/&lt;name&gt; --replicas=5</code></td>
+<td>Change the count</td>
+</tr>
+<tr>
+<td><code>kubectl set image deploy/&lt;name&gt; api=&lt;image&gt;</code></td>
+<td>Change the image directly</td>
+</tr>
+</tbody>
+</table></div><h2 id="the-manifest">The manifest</h2>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">YAML</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-yaml"><span class="hljs-attr">apiVersion:</span> <span class="hljs-string">apps/v1</span>
+<span class="hljs-attr">kind:</span> <span class="hljs-string">Deployment</span>
+<span class="hljs-attr">metadata:</span>
+  <span class="hljs-attr">name:</span> <span class="hljs-string">shop-api</span>
+<span class="hljs-attr">spec:</span>
+  <span class="hljs-attr">replicas:</span> <span class="hljs-number">3</span>
+  <span class="hljs-attr">selector:</span>
+    <span class="hljs-attr">matchLabels:</span>
+      <span class="hljs-attr">app:</span> <span class="hljs-string">shop-api</span>
+  <span class="hljs-attr">strategy:</span>
+    <span class="hljs-attr">type:</span> <span class="hljs-string">RollingUpdate</span>
+    <span class="hljs-attr">rollingUpdate:</span>
+      <span class="hljs-attr">maxSurge:</span> <span class="hljs-number">1</span>
+      <span class="hljs-attr">maxUnavailable:</span> <span class="hljs-number">0</span>
+  <span class="hljs-attr">template:</span>
+    <span class="hljs-attr">metadata:</span>
+      <span class="hljs-attr">labels:</span>
+        <span class="hljs-attr">app:</span> <span class="hljs-string">shop-api</span>
+    <span class="hljs-attr">spec:</span>
+      <span class="hljs-attr">containers:</span>
+        <span class="hljs-bullet">-</span> <span class="hljs-attr">name:</span> <span class="hljs-string">api</span>
+          <span class="hljs-attr">image:</span> <span class="hljs-string">shop-api:1.0</span>
+          <span class="hljs-attr">ports:</span>
+            <span class="hljs-bullet">-</span> <span class="hljs-attr">containerPort:</span> <span class="hljs-number">3000</span>
+          <span class="hljs-attr">resources:</span>
+            <span class="hljs-attr">requests:</span>
+              <span class="hljs-attr">cpu:</span> <span class="hljs-string">&quot;100m&quot;</span>
+              <span class="hljs-attr">memory:</span> <span class="hljs-string">&quot;128Mi&quot;</span>
+            <span class="hljs-attr">limits:</span>
+              <span class="hljs-attr">cpu:</span> <span class="hljs-string">&quot;500m&quot;</span>
+              <span class="hljs-attr">memory:</span> <span class="hljs-string">&quot;256Mi&quot;</span></code></pre></figure>
+<aside class="ad ad--mid ad--house" data-ad-placement="mid"><span class="ad__mark">From our tools</span><a class="ad__house" href="https://emi.thetoolcove.com/" rel="noopener"><span class="ad__tile" aria-hidden="true">EMI</span><span class="ad__text"><span class="ad__title">Loan and EMI planner</span><span class="ad__blurb">See what an extra payment actually saves.</span></span><span class="ad__cta" aria-hidden="true">Open</span></a></aside>
+
+<div class="table-wrap"><table><thead>
+<tr>
+<th>Field</th>
+<th>What it does</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>spec.replicas</code></td>
+<td>How many pods you want</td>
+</tr>
+<tr>
+<td><code>spec.selector.matchLabels</code></td>
+<td>Which pods this Deployment owns</td>
+</tr>
+<tr>
+<td><code>spec.template</code></td>
+<td><strong>A pod manifest</strong> — the <code>metadata</code> and <code>spec</code> of each pod</td>
+</tr>
+<tr>
+<td><code>spec.strategy</code></td>
+<td>How to replace pods when the template changes</td>
+</tr>
+</tbody>
+</table></div><p><strong>The selector must match the template's labels.</strong> They are two separate places
+and Kubernetes checks they agree:</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">bash</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-bash">$ kubectl apply <span class="hljs-attr">-f</span> deployment.yaml
+The Deployment <span class="hljs-string">&quot;shop-api&quot;</span> is invalid: spec.template.metadata.labels:
+Invalid value: map[string]string{<span class="hljs-string">&quot;app&quot;</span>:<span class="hljs-string">&quot;shop-api-v2&quot;</span>}: `selector` does not
+match template `labels`</code></pre></figure>
+<p>That is one of the few manifest mistakes Kubernetes catches immediately.</p>
+<div class="callout callout--warning">
+<p class="callout__label">Watch out</p>
+<p>The selector is also immutable once created. To change it you delete and recreate
+the Deployment.</p>
+</div>
+<h2 id="three-objects-not-one">Three objects, not one</h2>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">bash</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-bash">$ kubectl apply <span class="hljs-attr">-f</span> deployment.yaml
+deployment.apps/shop-api created
+$ kubectl get deploy,rs,pods
+NAME                       READY   UP-TO-DATE   AVAILABLE   AGE
+deployment.apps/shop-api   3/3     3            3           25s
+
+NAME                                  DESIRED   CURRENT   READY   AGE
+replicaset.apps/shop-api-7d4b8c9f5d   3         3         3       25s
+
+NAME                            READY   STATUS    RESTARTS   AGE
+pod/shop-api-7d4b8c9f5d-2xk9p   1/1     Running   0          25s
+pod/shop-api-7d4b8c9f5d-8mn4w   1/1     Running   0          25s
+pod/shop-api-7d4b8c9f5d-qp7vz   1/1     Running   0          25s</code></pre></figure>
+<p>One <code>apply</code> created three kinds of object:</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">text</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-text">   Deployment  shop-api
+        |  owns, one per version of the pod template
+        v
+   ReplicaSet  shop-api-7d4b8c9f5d
+        |  owns, keeps the count at 3
+        v
+   Pods        shop-api-7d4b8c9f5d-2xk9p, -8mn4w, -qp7vz</code></pre></figure>
+<div class="callout callout--note">
+<p class="callout__label">Note</p>
+<p>The hash in the ReplicaSet name comes from the pod template. That is why
+changing the template produces a new ReplicaSet and changing only <code>replicas</code> does
+not.</p>
+</div>
+<p>The three columns on a Deployment are worth reading precisely:</p>
+<div class="table-wrap"><table><thead>
+<tr>
+<th>Column</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>READY</code></td>
+<td>How many pods pass their readiness probe, out of how many wanted</td>
+</tr>
+<tr>
+<td><code>UP-TO-DATE</code></td>
+<td>How many run the <strong>current</strong> template</td>
+</tr>
+<tr>
+<td><code>AVAILABLE</code></td>
+<td>How many have been ready long enough to count</td>
+</tr>
+</tbody>
+</table></div><div class="callout callout--tip">
+<p class="callout__label">Tip</p>
+<p>During a rollout these disagree, and the pattern of disagreement tells you what
+is happening.</p>
+</div>
+<h2 id="a-rolling-update">A rolling update</h2>
+<p><strong>What it does.</strong> Changing the image starts a rollout: a new ReplicaSet scales
+up while the old one scales down.</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">bash</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-bash">$ kubectl <span class="hljs-built_in">set</span> image deploy/shop-api api=shop-api:1.1
+deployment.apps/shop-api image updated
+$ kubectl rollout status deploy/shop-api
+Waiting <span class="hljs-keyword">for</span> deployment <span class="hljs-string">&quot;shop-api&quot;</span> rollout to finish: 1 out of 3 new replicas have been updated...
+Waiting <span class="hljs-keyword">for</span> deployment <span class="hljs-string">&quot;shop-api&quot;</span> rollout to finish: 2 out of 3 new replicas have been updated...
+Waiting <span class="hljs-keyword">for</span> deployment <span class="hljs-string">&quot;shop-api&quot;</span> rollout to finish: 1 old replicas are pending termination...
+deployment <span class="hljs-string">&quot;shop-api&quot;</span> successfully rolled out
+$ kubectl get rs
+NAME                  DESIRED   CURRENT   READY   AGE
+shop-api-6b9c4d7f8e   3         3         3       48s
+shop-api-7d4b8c9f5d   0         0         0       6m</code></pre></figure>
+<div class="callout callout--note">
+<p class="callout__label">Note</p>
+<p>The old ReplicaSet is still there, scaled to zero. That is deliberate — it is what
+makes a rollback instant, because the old pod template is still recorded.</p>
+</div>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">bash</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-bash">$ kubectl rollout <span class="hljs-built_in">history</span> deploy/shop-api
+deployment.apps/shop-api
+REVISION  CHANGE-CAUSE
+1         &lt;none&gt;
+2         &lt;none&gt;</code></pre></figure>
+<p><code>CHANGE-CAUSE</code> is empty unless you record one:</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">bash</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-bash">$ kubectl annotate deploy/shop-api kubernetes.io/change-cause=<span class="hljs-string">&quot;upgrade to 1.1&quot;</span></code></pre></figure>
+<h2 id="rolling-back">Rolling back</h2>
+<p><strong>What it does.</strong> Scales the previous ReplicaSet back up and the current one
+down. It is a rollout in the other direction, and just as gradual.</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">bash</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-bash">$ kubectl rollout undo deploy/shop-api
+deployment.apps/shop-api rolled back
+$ kubectl rollout status deploy/shop-api
+deployment <span class="hljs-string">&quot;shop-api&quot;</span> successfully rolled out
+$ kubectl get rs
+NAME                  DESIRED   CURRENT   READY   AGE
+shop-api-6b9c4d7f8e   0         0         0       3m
+shop-api-7d4b8c9f5d   3         3         3       9m</code></pre></figure>
+<p>The counts have swapped. No image was pulled and nothing was rebuilt — the old
+pods' template was already known.</p>
+<div class="callout callout--tip">
+<p class="callout__label">Tip</p>
+<p><code>kubectl rollout restart</code> is the other one worth knowing. It replaces every pod
+with the same image, which is how you pick up a changed ConfigMap or Secret, or
+clear a bad in-memory state.</p>
+</div>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">bash</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-bash">$ kubectl rollout restart deploy/shop-api
+deployment.apps/shop-api restarted</code></pre></figure>
+<h2 id="maxsurge-and-maxunavailable">maxSurge and maxUnavailable</h2>
+<p><strong>What they do.</strong> Control how fast the rollout moves and how much capacity you
+keep while it happens.</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">YAML</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-yaml"><span class="hljs-attr">strategy:</span>
+  <span class="hljs-attr">type:</span> <span class="hljs-string">RollingUpdate</span>
+  <span class="hljs-attr">rollingUpdate:</span>
+    <span class="hljs-attr">maxSurge:</span> <span class="hljs-number">1</span>
+    <span class="hljs-attr">maxUnavailable:</span> <span class="hljs-number">0</span></code></pre></figure>
+<div class="table-wrap"><table><thead>
+<tr>
+<th>Setting</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>maxSurge</code></td>
+<td>How many pods may exist <strong>above</strong> <code>replicas</code></td>
+</tr>
+<tr>
+<td><code>maxUnavailable</code></td>
+<td>How many of <code>replicas</code> may be <strong>missing</strong></td>
+</tr>
+</tbody>
+</table></div><p>Both accept a number or a percentage. The defaults are 25% each.</p>
+<div class="callout callout--tip">
+<p class="callout__label">Tip</p>
+<p><code>maxUnavailable: 0</code> is the setting you usually want, because it guarantees full
+capacity throughout — a new pod must become ready before an old one is removed.
+The cost is room for one extra pod and one more step in the rollout.</p>
+</div>
+<p>The combination <code>maxSurge: 0, maxUnavailable: 0</code> is rejected, because it
+describes a rollout that cannot move:</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">bash</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-bash">$ kubectl apply <span class="hljs-attr">-f</span> deployment.yaml
+The Deployment <span class="hljs-string">&quot;shop-api&quot;</span> is invalid: spec.strategy.rollingUpdate.maxUnavailable:
+Invalid value: intstr.IntOrString{Type:0, IntVal:0}: may not be 0 when `maxSurge` is 0</code></pre></figure>
+<h2 id="why-it-works-the-rollout-is-arithmetic">Why it works — the rollout is arithmetic</h2>
+<p>A rolling update is a loop with two constraints. At every step Kubernetes keeps
+<code>total &lt;= replicas + maxSurge</code> and <code>available &gt;= replicas - maxUnavailable</code>, and
+moves one batch at a time within that room.</p>
+<p>Here is that run for three settings on the same deployment:</p>
+<p>There is no cluster behind this page, so the rollout below is a worked example
+rather than captured output. Three replicas, <code>maxSurge: 1</code> and
+<code>maxUnavailable: 0</code>:</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">text</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-text">   old  new  total   what just happened
+   --------------------------------------------------
+    3    0     3     steady state
+    3    1     4     a new pod started (surge)
+    2    1     3     an old pod removed
+    2    2     4     a new pod started
+    1    2     3     an old pod removed
+    1    3     4     a new pod started
+    0    3     3     the last old pod removed</code></pre></figure>
+<p>Total never drops below 3, because <code>maxUnavailable: 0</code> forbids it, and never
+exceeds 4, because <code>maxSurge: 1</code> caps it. Those two numbers are the whole
+rollout.</p>
+<div class="callout callout--warning">
+<p class="callout__label">Watch out</p>
+<p><code>maxUnavailable: 0</code> needs room for one extra pod. On a full cluster the new pod
+stays <code>Pending</code> and nothing is removed to make space.</p>
+<p>The rollout then stops with the old version still serving. That is safe, and it
+looks like a hang.</p>
+</div>
+<p>What the Deployment itself looks like is verifiable without a cluster, because
+the generator is client-side:</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">kubectl</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-kubectl">kubectl create deployment shop-api --image=shop-api:1.0 --replicas=3 --dry-run=client -o yaml</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>$ kubectl create deployment shop-api --image=shop-api:1.0 --replicas=3 --dry-run=client -o yaml
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  creationTimestamp: null
+  labels:
+    app: shop-api
+  name: shop-api
+spec:
+  replicas: 3
+  selector:
+    matchLabels:
+      app: shop-api
+  strategy: {}
+  template:
+    metadata:
+      creationTimestamp: null
+      labels:
+        app: shop-api
+    spec:
+      containers:
+      - image: shop-api:1.0
+        name: shop-api
+        resources: {}
+status: {}</pre></div>
+<p><code>strategy: {}</code> is where <code>maxSurge</code> and <code>maxUnavailable</code> would go. kubectl leaves
+it empty, which means the defaults apply: 25% surge and 25% unavailable.</p>
+<p>Note <code>selector.matchLabels</code> and the identical <code>template.metadata.labels</code>. Those
+two must agree, and the Service lesson covers what happens when they do not.</p>
+<p>Read the <code>total</code> column. With <code>maxUnavailable: 0</code> it goes <em>up</em> before it comes
+down — you are briefly paying for a fourth pod. With <code>maxSurge: 0</code> it goes down
+first, so you serve part of the rollout with two pods instead of three.</p>
+<p>Neither is wrong; they are different trades. Full capacity costs spare headroom.
+No headroom costs capacity during the deploy.</p>
+<div class="callout callout--warning">
+<p class="callout__label">Watch out</p>
+<p>The dangerous combination is the default 25% on a small deployment. On three
+replicas that rounds to one unavailable, so a third of your capacity disappears
+during every deploy, quietly.</p>
+</div>
+<h2 id="what-this-looks-like-when-it-breaks">What this looks like when it breaks</h2>
+<p><strong>The rollout hangs.</strong></p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">bash</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-bash">$ kubectl rollout status deploy/shop-api
+Waiting <span class="hljs-keyword">for</span> deployment <span class="hljs-string">&quot;shop-api&quot;</span> rollout to finish: 1 out of 3 new replicas have been updated...
+$ kubectl get pods
+NAME                        READY   STATUS             RESTARTS      AGE
+shop-api-6b9c4d7f8e-k4m2x   0/1     CrashLoopBackOff   4 (31s ago)   2m
+shop-api-7d4b8c9f5d-2xk9p   1/1     Running            0             14m
+shop-api-7d4b8c9f5d-8mn4w   1/1     Running            0             14m
+shop-api-7d4b8c9f5d-qp7vz   1/1     Running            0             14m</code></pre></figure>
+<div class="callout callout--note">
+<p class="callout__label">Note</p>
+<p>This is Kubernetes working correctly. The new pod never became ready, so with
+<code>maxUnavailable: 0</code> it refuses to remove any old pod. Your users are still being
+served by version 1.0 while the broken 1.1 sits there failing.</p>
+</div>
+<p>Read the new pod's logs, then roll back:</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">bash</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-bash">$ kubectl logs shop-api-6b9c4d7f8e-k4m2x <span class="hljs-attr">--previous</span> | <span class="hljs-built_in">tail</span> <span class="hljs-attr">-2</span>
+Error: DATABASE_URL is not <span class="hljs-built_in">set</span>
+$ kubectl rollout undo deploy/shop-api
+deployment.apps/shop-api rolled back</code></pre></figure>
+<p><strong>It will not hang forever.</strong> After <code>progressDeadlineSeconds</code>, 600 by default,
+the Deployment is marked failed:</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">bash</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-bash">$ kubectl describe deploy shop-api | grep <span class="hljs-attr">-A2</span> Conditions
+Conditions:
+  Type             Status  Reason
+  Progressing      False   ProgressDeadlineExceeded</code></pre></figure>
+<div class="callout callout--warning">
+<p class="callout__label">Watch out</p>
+<p>Note it stops <em>reporting progress</em> — it does not roll back on its own. Automatic
+rollback is something your pipeline has to do.</p>
+</div>
+<h2 id="real-world-scenarios">Real-world scenarios</h2>
+<p><strong>&quot;We deployed and the site went down for 30 seconds.&quot;</strong></p>
+<p>Check <code>maxUnavailable</code>. On the 25% default with few replicas, pods are removed
+before replacements are ready. Set <code>maxUnavailable: 0</code> and <code>maxSurge: 1</code>. If it
+still drops, the readiness probe is reporting ready too early — the probes lesson
+covers that.</p>
+<p><strong>&quot;<code>kubectl get pods</code> shows six pods and I asked for three.&quot;</strong></p>
+<p>A rollout is in progress, or a stuck one never finished. <code>kubectl get rs</code> shows
+two ReplicaSets with non-zero counts. <code>kubectl rollout status</code> tells you whether
+it is still moving.</p>
+<p><strong>&quot;I changed the ConfigMap but nothing picked it up.&quot;</strong></p>
+<p>Changing a ConfigMap does not change the pod template, so nothing rolls out.
+Mounted-file ConfigMaps update inside the pod eventually; environment variables
+never do. <code>kubectl rollout restart deploy/&lt;name&gt;</code> is the reliable answer.</p>
+<p><strong>&quot;Rolling back did nothing.&quot;</strong></p>
+<p><code>kubectl rollout history</code> shows whether there is a previous revision to go back
+to. If there is only revision 1, there is nothing to undo. Also check
+<code>revisionHistoryLimit</code> — it defaults to 10, and setting it to 0 removes your
+ability to roll back at all.</p>
+<p><strong>&quot;Two deployments are fighting over the same pods.&quot;</strong></p>
+<p>Their selectors overlap, so both believe they own the same pods and each keeps
+correcting the other. Selectors must be disjoint; give each Deployment a label
+nothing else matches.</p>
+<p><strong>&quot;How do I deploy with no capacity loss and no spare room?&quot;</strong></p>
+<p>You cannot — that is the trade the arithmetic above makes explicit. Either allow
+one extra pod briefly, or accept reduced capacity briefly.</p>
+<h2 id="common-mistakes">Common mistakes</h2>
+<div class="table-wrap"><table><thead>
+<tr>
+<th>Mistake</th>
+<th>What happens</th>
+<th>The fix</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Leaving <code>maxUnavailable</code> at the default on a small deployment</td>
+<td>25% of four is one, so a quarter of capacity goes during every deploy</td>
+<td>Set both values explicitly: <code>maxSurge: 1</code>, <code>maxUnavailable: 0</code></td>
+</tr>
+<tr>
+<td>Expecting an automatic rollback</td>
+<td>Kubernetes stops reporting progress; it never reverses</td>
+<td><code>kubectl rollout undo</code>, driven by your pipeline</td>
+</tr>
+<tr>
+<td>Editing pods instead of the Deployment</td>
+<td>The ReplicaSet reverts your change within seconds</td>
+<td>Edit the Deployment's template</td>
+</tr>
+<tr>
+<td>Changing the selector</td>
+<td>It is immutable and the apply is rejected</td>
+<td>Delete and recreate the Deployment</td>
+</tr>
+<tr>
+<td><code>latest</code> as the image tag</td>
+<td>Nothing in the template changes, so no rollout starts, and new pods may differ from old ones</td>
+<td>Use real tags</td>
+</tr>
+<tr>
+<td><code>revisionHistoryLimit: 0</code></td>
+<td>You save a little storage and lose rollback entirely</td>
+<td>Leave the default of 10</td>
+</tr>
+<tr>
+<td>Two Deployments with overlapping selectors</td>
+<td>Both believe they own the same pods and keep correcting each other</td>
+<td>Give each one a label nothing else matches</td>
+</tr>
+</tbody>
+</table></div><h2 id="practice">Practice</h2>
+<p>A Deployment has <code>replicas: 4</code>, <code>maxSurge: 25%</code> and <code>maxUnavailable: 25%</code>. How
+many pods exist at most during a rollout, and how few serve traffic at worst?</p>
+<p>25% of 4 is exactly 1 for both. So at most <strong>5 pods exist</strong> (4 plus one surge)
+and at worst <strong>3 serve traffic</strong> (4 minus one unavailable). You lose a quarter of
+your capacity during every deploy, and if the remaining three cannot carry peak
+load, deploys cause latency that looks like an application problem.</p>
+<p>The subtlety is the rounding. With <code>replicas: 3</code>, <code>maxSurge: 25%</code> rounds <strong>up</strong>
+to 1 and <code>maxUnavailable: 25%</code> rounds <strong>down</strong> to 0 — so three replicas
+accidentally get the safe behaviour and four do not. That is a surprising place
+for a capacity decision to live, which is why setting both explicitly is worth
+the two lines.</p>
+<div class="callout callout--keypoints">
+<p class="callout__label">Key points</p>
+<ul>
+<li>One <code>apply</code> creates three objects: a Deployment owns a ReplicaSet per pod template, which owns the pods.</li>
+<li>The ReplicaSet's name hash comes from the pod template, so changing the template makes a new one and changing <code>replicas</code> does not.</li>
+<li>The old ReplicaSet stays at zero on purpose — that is what makes a rollback instant.</li>
+<li><code>maxUnavailable: 0</code> keeps full capacity but needs room for an extra pod. <code>maxSurge: 0</code> needs no room and costs capacity during the deploy.</li>
+<li>The 25% defaults round to one unavailable on four replicas, so a quarter of capacity quietly disappears on every deploy.</li>
+<li>A hung rollout is Kubernetes protecting you — but it never rolls back on its own. Your pipeline must.</li>
+</ul>
+</div></div>
+<section class="faq"><h2 id="questions-people-ask">Questions people ask</h2><details class="faq__item"><summary>What is a ReplicaSet and do I write one?</summary><p>No. A Deployment creates a ReplicaSet for each version of the pod template, and the ReplicaSet keeps the pod count right. You manage the Deployment and let it manage the rest.</p></details><details class="faq__item"><summary>What do maxSurge and maxUnavailable do?</summary><p>They control a rolling update. maxSurge is how many extra pods may exist above the replica count, and maxUnavailable is how many may be missing. Together they decide how fast the rollout goes and how much capacity you keep.</p></details><details class="faq__item"><summary>How do I undo a bad deploy?</summary><p>kubectl rollout undo deployment/name puts the previous ReplicaSet back. It works because the old ReplicaSet is kept rather than deleted, so rolling back is just scaling one up and the other down.</p></details><details class="faq__item"><summary>Why is my rollout stuck halfway?</summary><p>Usually the new pods never become ready, so Kubernetes correctly refuses to remove the old ones. Check kubectl get pods for the new pods and read their events and logs; a failing readiness probe or a bad image is the usual cause.</p></details><details class="faq__item"><summary>Does changing replicas cause a new rollout?</summary><p>No. Scaling changes the count within the current ReplicaSet and does not touch the pod template. Only a change to the template, such as a new image, starts a rollout.</p></details></section>
+<aside class="ad ad--end ad--house" data-ad-placement="end"><span class="ad__mark">From our tools</span><a class="ad__house" href="https://bgremover.thetoolcove.com/" rel="noopener"><span class="ad__tile" aria-hidden="true">CUT</span><span class="ad__text"><span class="ad__title">Remove a background</span><span class="ad__blurb">Runs on your machine, so the photo never leaves.</span></span><span class="ad__cta" aria-hidden="true">Open</span></a></aside>
+<div class="trust"><p class="trust__who">Written by <strong>Vasanth M</strong> · checked against kubectl 1.32</p><p class="trust__date">Last reviewed <time datetime="2026-12-27">27 December 2026</time></p><a class="trust__report" href="mailto:vasanthm996@gmail.com?subject=Correction%3A%20Kubernetes%20deployments%20and%20replicas%20%E2%80%94%20with%20examples">Report an error on this page</a></div>
+<nav class="pn-row" aria-label="Lesson navigation"><a class="pn pn--prev" href="/devops/pods/"><span>← Previous</span><strong>Kubernetes pods — manifest and commands with examples</strong></a><a class="pn pn--next" href="/devops/services/"><span>Next lesson →</span><strong>Kubernetes services — manifest and commands with examples</strong></a></nav></main>
+<aside class="rail"><div class="railbox"><h2 class="railbox__title">On this page</h2><nav class="toc"><a class="toc__link" href="#the-commands-at-a-glance">The commands at a glance</a><a class="toc__link" href="#the-manifest">The manifest</a><a class="toc__link" href="#three-objects-not-one">Three objects, not one</a><a class="toc__link" href="#a-rolling-update">A rolling update</a><a class="toc__link" href="#rolling-back">Rolling back</a><a class="toc__link" href="#maxsurge-and-maxunavailable">maxSurge and maxUnavailable</a><a class="toc__link" href="#why-it-works-the-rollout-is-arithmetic">Why it works — the rollout is arithmetic</a><a class="toc__link" href="#what-this-looks-like-when-it-breaks">What this looks like when it breaks</a><a class="toc__link" href="#real-world-scenarios">Real-world scenarios</a><a class="toc__link" href="#common-mistakes">Common mistakes</a><a class="toc__link" href="#practice">Practice</a></nav></div><aside class="ad ad--rail ad--house" data-ad-placement="rail"><span class="ad__mark">From our tools</span><a class="ad__house" href="https://fba.thetoolcove.com/" rel="noopener"><span class="ad__tile" aria-hidden="true">FBA</span><span class="ad__text"><span class="ad__title">Marketplace margin calculator</span><span class="ad__blurb">Fees, shipping and the number you keep.</span></span><span class="ad__cta" aria-hidden="true">Open</span></a></aside></aside>
+</div>
+<footer class="site-foot">
+  <nav class="foot-links" aria-label="Site information">
+    <a href="/about/">About</a><a href="/contact/">Contact</a>
+    <a href="/privacy/">Privacy</a><a href="/terms/">Terms</a>
+  </nav>
+  <p class="foot-note">© <span data-year>2026</span> Vasanth M · English only, worldwide · every example run before publishing</p>
+</footer>
+<script src="/assets/js/year.046f87a0.js" defer></script>
+<script src="/assets/js/app.a444d18c.js" defer></script>
+<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"Person","@id":"https://programming-learning-hub.pages.dev/#publisher","name":"Vasanth M","url":"https://programming-learning-hub.pages.dev/","description":"Vasanth M writes and reviews every page on Learn Hub."},{"@type":"WebSite","@id":"https://programming-learning-hub.pages.dev/#website","name":"Learn Hub","url":"https://programming-learning-hub.pages.dev/","description":"Programming, SQL, system design, DevOps and interview practice. Every page explains why it works, runs in your browser, and shows when it was last checked.","publisher":{"@id":"https://programming-learning-hub.pages.dev/#publisher"},"inLanguage":"en"},{"@type":"ImageObject","@id":"https://programming-learning-hub.pages.dev/devops/deployments-and-replicas/#primaryimage","url":"https://programming-learning-hub.pages.dev/assets/og-image.png","contentUrl":"https://programming-learning-hub.pages.dev/assets/og-image.png","width":1200,"height":630,"caption":"Kubernetes deployments and replicas — with examples"},{"@type":"WebPage","@id":"https://programming-learning-hub.pages.dev/devops/deployments-and-replicas/#webpage","url":"https://programming-learning-hub.pages.dev/devops/deployments-and-replicas/","name":"Kubernetes deployments and replicas — with examples","description":"A Deployment keeps a set number of pods running and replaces them gradually on a new version. The manifest, the rollout commands, and how to roll back.","isPartOf":{"@id":"https://programming-learning-hub.pages.dev/#website"},"primaryImageOfPage":{"@id":"https://programming-learning-hub.pages.dev/devops/deployments-and-replicas/#primaryimage"},"image":{"@id":"https://programming-learning-hub.pages.dev/devops/deployments-and-replicas/#primaryimage"},"inLanguage":"en","dateModified":"2026-12-27","breadcrumb":{"@id":"https://programming-learning-hub.pages.dev/devops/deployments-and-replicas/#breadcrumb"}},{"@type":"BreadcrumbList","@id":"https://programming-learning-hub.pages.dev/devops/deployments-and-replicas/#breadcrumb","itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":"https://programming-learning-hub.pages.dev/"},{"@type":"ListItem","position":2,"name":"Learn DevOps, in order","item":"https://programming-learning-hub.pages.dev/devops/"},{"@type":"ListItem","position":3,"name":"Kubernetes deployments and replicas — with examples","item":"https://programming-learning-hub.pages.dev/devops/deployments-and-replicas/"}]},{"@type":"FAQPage","@id":"https://programming-learning-hub.pages.dev/devops/deployments-and-replicas/#faq","mainEntityOfPage":{"@id":"https://programming-learning-hub.pages.dev/devops/deployments-and-replicas/#webpage"},"inLanguage":"en","mainEntity":[{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/devops/deployments-and-replicas/#faq-1","name":"What is a ReplicaSet and do I write one?","acceptedAnswer":{"@type":"Answer","text":"No. A Deployment creates a ReplicaSet for each version of the pod template, and the ReplicaSet keeps the pod count right. You manage the Deployment and let it manage the rest."}},{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/devops/deployments-and-replicas/#faq-2","name":"What do maxSurge and maxUnavailable do?","acceptedAnswer":{"@type":"Answer","text":"They control a rolling update. maxSurge is how many extra pods may exist above the replica count, and maxUnavailable is how many may be missing. Together they decide how fast the rollout goes and how much capacity you keep."}},{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/devops/deployments-and-replicas/#faq-3","name":"How do I undo a bad deploy?","acceptedAnswer":{"@type":"Answer","text":"kubectl rollout undo deployment/name puts the previous ReplicaSet back. It works because the old ReplicaSet is kept rather than deleted, so rolling back is just scaling one up and the other down."}},{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/devops/deployments-and-replicas/#faq-4","name":"Why is my rollout stuck halfway?","acceptedAnswer":{"@type":"Answer","text":"Usually the new pods never become ready, so Kubernetes correctly refuses to remove the old ones. Check kubectl get pods for the new pods and read their events and logs; a failing readiness probe or a bad image is the usual cause."}},{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/devops/deployments-and-replicas/#faq-5","name":"Does changing replicas cause a new rollout?","acceptedAnswer":{"@type":"Answer","text":"No. Scaling changes the count within the current ReplicaSet and does not touch the pod template. Only a change to the template, such as a new image, starts a rollout."}}]}]}</script>
+</body>
+</html>

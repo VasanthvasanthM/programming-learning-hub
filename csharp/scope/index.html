@@ -1,0 +1,288 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Scope in C# · Learn Hub</title>
+    <meta name="description" content="Which names are visible where, why C# forbids the shadowing that catches Go programmers, and what a captured variable&#39;s lifetime really is." />
+    <link rel="canonical" href="https://programming-learning-hub.pages.dev/csharp/scope/" />
+    <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1" />
+    <meta property="og:type" content="article" />
+    <meta property="og:title" content="Scope in C#" />
+    <meta property="og:description" content="Which names are visible where, why C# forbids the shadowing that catches Go programmers, and what a captured variable&#39;s lifetime really is." />
+    <meta property="og:url" content="https://programming-learning-hub.pages.dev/csharp/scope/" />
+    <meta property="og:site_name" content="Learn Hub" />
+    <meta property="og:image" content="https://programming-learning-hub.pages.dev/assets/og-image.png" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:image" content="https://programming-learning-hub.pages.dev/assets/og-image.png" />
+    <link rel="icon" href="/assets/favicon.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="/assets/icon/apple-touch-icon.png" />
+    <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#0f1216" media="(prefers-color-scheme: dark)" />
+    <link rel="stylesheet" href="/assets/css/app.ece6fca0.css" />
+    <script src="/assets/js/theme.7c9479cf.js"></script>
+</head>
+<body class="page--lesson">
+<a class="skip" href="#main">Skip to content</a>
+<header class="site-head">
+  <a class="brand" href="/"><svg class="brand__mark" viewBox="0 0 64 64" width="26" height="26" aria-hidden="true" focusable="false"><rect width="64" height="64" rx="12" fill="currentColor"/><path d="M16 20 L26 32 L16 44" fill="none" stroke="var(--paper)" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/><rect x="32" y="38" width="18" height="6" rx="3" fill="var(--paper)"/><rect x="12" y="52" width="40" height="4" rx="2" fill="var(--accent)"/></svg><span class="brand__word">learn<span>hub</span></span></a>
+  <nav class="nav" aria-label="Sections"><a class="nav__link" href="/cpp/">C++</a><a class="nav__link is-current" href="/csharp/" aria-current="page">C#</a><a class="nav__link" href="/css/">CSS</a><a class="nav__link" href="/devops/">DevOps</a><a class="nav__link" href="/go/">Go</a><a class="nav__link" href="/html/">HTML</a><a class="nav__link" href="/java/">Java</a><a class="nav__link" href="/javascript/">JavaScript</a><a class="nav__link" href="/k6/">K6</a><a class="nav__link" href="/lld/">LLD</a><a class="nav__link" href="/nextjs/">Next.js</a><a class="nav__link" href="/numpy/">NumPy</a><a class="nav__link" href="/python/">Python</a><a class="nav__link" href="/react/">React</a><a class="nav__link" href="/rust/">Rust</a><a class="nav__link" href="/sql/">SQL</a><a class="nav__link" href="/typescript/">TypeScript</a></nav>
+  <button class="theme-toggle" type="button" data-theme-toggle aria-label="Switch theme">◐</button>
+</header>
+<div class="shell">
+<aside class="side" aria-label="In this track"><a class="side__track" href="/csharp/">Learn C#, in order</a><p class="side__count" data-progress-for="csharp">45 lessons</p><div class="side__bar"><i data-progress-bar="csharp"></i></div><h3 class="side__block">A · Getting started</h3><ul class="side__list"><li><a href="/csharp/what-csharp-is/" data-lesson="/csharp/what-csharp-is/">What C# is, and where it runs</a></li><li><a href="/csharp/install-and-first-program/" data-lesson="/csharp/install-and-first-program/">Install .NET and run your first program</a></li><li><a href="/csharp/variables/" data-lesson="/csharp/variables/">Variables in C#</a></li><li><a href="/csharp/data-types/" data-lesson="/csharp/data-types/">C# data types</a></li><li><a href="/csharp/printing-and-input/" data-lesson="/csharp/printing-and-input/">Printing and reading input in C#</a></li><li><a href="/csharp/operators/" data-lesson="/csharp/operators/">C# operators</a></li><li><a href="/csharp/comments-and-style/" data-lesson="/csharp/comments-and-style/">Comments and style in C#</a></li><li><a href="/csharp/type-conversion/" data-lesson="/csharp/type-conversion/">Type conversion in C#</a></li></ul><h3 class="side__block">B · Control flow</h3><ul class="side__list"><li><a href="/csharp/if-else/" data-lesson="/csharp/if-else/">if, else if and else in C#</a></li><li><a href="/csharp/while-loops/" data-lesson="/csharp/while-loops/">while and do-while loops in C#</a></li><li><a href="/csharp/for-loops/" data-lesson="/csharp/for-loops/">for and foreach loops in C#</a></li><li><a href="/csharp/break-and-continue/" data-lesson="/csharp/break-and-continue/">break and continue in C#</a></li><li><a href="/csharp/nested-loops/" data-lesson="/csharp/nested-loops/">Nested loops in C#</a></li><li><a href="/csharp/switch/" data-lesson="/csharp/switch/">switch statements and switch expressions in C#</a></li></ul><h3 class="side__block">C · Data structures</h3><ul class="side__list"><li><a href="/csharp/strings/" data-lesson="/csharp/strings/">Strings in C#</a></li><li><a href="/csharp/arrays-and-lists/" data-lesson="/csharp/arrays-and-lists/">Arrays and List in C#</a></li><li><a href="/csharp/tuples-and-records/" data-lesson="/csharp/tuples-and-records/">Tuples and records in C#</a></li><li><a href="/csharp/dictionaries/" data-lesson="/csharp/dictionaries/">Dictionary in C#</a></li><li><a href="/csharp/sets/" data-lesson="/csharp/sets/">HashSet in C#</a></li><li><a href="/csharp/indexing-and-ranges/" data-lesson="/csharp/indexing-and-ranges/">Indexing and ranges in C#</a></li><li><a href="/csharp/looping-over-collections/" data-lesson="/csharp/looping-over-collections/">Looping over collections in C#</a></li><li><a href="/csharp/copy-vs-reference/" data-lesson="/csharp/copy-vs-reference/">Value types vs reference types in C#</a></li></ul><h3 class="side__block">D · Methods</h3><ul class="side__list"><li><a href="/csharp/defining-methods/" data-lesson="/csharp/defining-methods/">Defining and calling methods in C#</a></li><li><a href="/csharp/parameters-and-defaults/" data-lesson="/csharp/parameters-and-defaults/">Parameters, defaults and named arguments in C#</a></li><li><a href="/csharp/return-values/" data-lesson="/csharp/return-values/">Return values, out and tuples in C#</a></li><li class="is-current"><a href="/csharp/scope/" data-lesson="/csharp/scope/">Scope in C#</a></li><li><a href="/csharp/variable-arguments/" data-lesson="/csharp/variable-arguments/">params and variable arguments in C#</a></li><li><a href="/csharp/lambdas/" data-lesson="/csharp/lambdas/">Lambdas and delegates in C#</a></li><li><a href="/csharp/recursion/" data-lesson="/csharp/recursion/">Recursion in C#</a></li></ul><h3 class="side__block">E · Errors and files</h3><ul class="side__list"><li><a href="/csharp/try-catch/" data-lesson="/csharp/try-catch/">try, catch and finally in C#</a></li><li><a href="/csharp/throwing-exceptions/" data-lesson="/csharp/throwing-exceptions/">Throwing exceptions in C#</a></li><li><a href="/csharp/reading-and-writing-files/" data-lesson="/csharp/reading-and-writing-files/">Reading and writing files in C#</a></li><li><a href="/csharp/using-and-disposal/" data-lesson="/csharp/using-and-disposal/">using and IDisposable in C#</a></li><li><a href="/csharp/how-to-debug/" data-lesson="/csharp/how-to-debug/">How to debug C#, and how to read a stack trace</a></li></ul><h3 class="side__block">F · Classes and objects</h3><ul class="side__list"><li><a href="/csharp/classes-and-objects/" data-lesson="/csharp/classes-and-objects/">Classes and objects in C#</a></li><li><a href="/csharp/fields-and-properties/" data-lesson="/csharp/fields-and-properties/">Fields, properties and access in C#</a></li><li><a href="/csharp/constructors/" data-lesson="/csharp/constructors/">Constructors and object initialisers in C#</a></li><li><a href="/csharp/inheritance/" data-lesson="/csharp/inheritance/">Inheritance and virtual methods in C#</a></li><li><a href="/csharp/interfaces/" data-lesson="/csharp/interfaces/">Interfaces in C#</a></li><li><a href="/csharp/equality-and-printing/" data-lesson="/csharp/equality-and-printing/">Equality, GetHashCode and ToString in C#</a></li></ul><h3 class="side__block">G · Real code</h3><ul class="side__list"><li><a href="/csharp/namespaces-and-using/" data-lesson="/csharp/namespaces-and-using/">Namespaces and using in C#</a></li><li><a href="/csharp/projects-and-nuget/" data-lesson="/csharp/projects-and-nuget/">Projects, the SDK and NuGet in C#</a></li><li><a href="/csharp/async-and-await/" data-lesson="/csharp/async-and-await/">async and await in C#</a></li><li><a href="/csharp/cancellation-and-streams/" data-lesson="/csharp/cancellation-and-streams/">Cancellation and async streams in C#</a></li><li><a href="/csharp/build-a-project/" data-lesson="/csharp/build-a-project/">Build a small C# project end to end</a></li></ul></aside>
+<main class="main" id="main"><nav class="crumb" aria-label="Breadcrumb"><a href="/">Home</a><span class="crumb__sep" aria-hidden="true">›</span><a href="/csharp/">Learn C#, in order</a><span class="crumb__sep" aria-hidden="true">›</span><span aria-current="page">Scope in C#</span></nav><h1>Scope in C#</h1>
+<p class="meta"><span class="badge badge--ok">✓ code tested</span><span class="badge badge--ver">.NET 9</span><span class="meta__date">Last reviewed <time datetime="2026-12-26">26 December 2026</time></span></p>
+<div class="answer"><h2 class="answer__label" id="short-answer">Short answer</h2><p>A name is visible from its declaration to the end of its enclosing braces. Unlike Go, C# forbids declaring a local that hides another local in an enclosing block, which removes a whole class of silent bug.</p></div>
+<div class="prose"><p>A name is visible from where it is declared to the closing brace of its block.</p>
+<h2 id="block-scope">Block scope</h2>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">Program.cs</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-csharp"><span class="hljs-built_in">int</span> atMethodLevel = <span class="hljs-number">1</span>;
+
+<span class="hljs-keyword">if</span> (<span class="hljs-literal">true</span>)
+{
+    <span class="hljs-built_in">int</span> insideIf = <span class="hljs-number">2</span>;
+    Console.WriteLine(<span class="hljs-string">$&quot;<span class="hljs-subst">{atMethodLevel}</span> <span class="hljs-subst">{insideIf}</span>&quot;</span>);
+}
+
+<span class="hljs-keyword">for</span> (<span class="hljs-built_in">int</span> i = <span class="hljs-number">0</span>; i &lt; <span class="hljs-number">2</span>; i++)
+{
+    Console.WriteLine(<span class="hljs-string">$&quot;loop sees <span class="hljs-subst">{i}</span> and <span class="hljs-subst">{atMethodLevel}</span>&quot;</span>);
+}
+
+Console.WriteLine(atMethodLevel);</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>1 2
+loop sees 0 and 1
+loop sees 1 and 1
+1</pre></div>
+<aside class="ad ad--mid ad--house" data-ad-placement="mid"><span class="ad__mark">From our tools</span><a class="ad__house" href="https://pdf.thetoolcove.com/" rel="noopener"><span class="ad__tile" aria-hidden="true">PDF</span><span class="ad__text"><span class="ad__title">Compress and merge PDFs</span><span class="ad__blurb">Runs in your browser. Nothing is uploaded.</span></span><span class="ad__cta" aria-hidden="true">Open</span></a></aside>
+
+<p><code>insideIf</code> and <code>i</code> do not exist after their closing braces. Referring to either below is
+a compile error, not a null.</p>
+<h2 id="c-forbids-local-shadowing">C# forbids local shadowing</h2>
+<p>This is the big difference from Go:</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">Program.cs</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-csharp"><span class="hljs-built_in">int</span> count = <span class="hljs-number">1</span>;
+
+<span class="hljs-keyword">if</span> (<span class="hljs-literal">true</span>)
+{
+    <span class="hljs-built_in">int</span> count = <span class="hljs-number">99</span>;
+    Console.WriteLine(count);
+}
+
+Console.WriteLine(count);</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>Program.cs(5,9): error CS0136: A local or parameter named &#39;count&#39; cannot be declared in this scope because that name is used in an enclosing local scope to define a local or parameter</pre></div>
+<p>The compiler refuses. <code>CS0136</code> is long-winded and is doing you a favour.</p>
+<div class="callout callout--warning">
+<p class="callout__label">Watch out</p>
+<p>The equivalent Go code <strong>compiles</strong> and silently leaves the outer variable unchanged.
+That is Go's most expensive quiet bug — a shadowed <code>err</code> that leaves the outer one
+<code>nil</code>, so a failure appears never to have happened. C# makes it impossible.</p>
+</div>
+<p>To change the outer variable, just assign to it:</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">Program.cs</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-csharp"><span class="hljs-built_in">int</span> count = <span class="hljs-number">1</span>;
+
+<span class="hljs-keyword">if</span> (<span class="hljs-literal">true</span>)
+{
+    count = <span class="hljs-number">99</span>;
+    Console.WriteLine(<span class="hljs-string">$&quot;inside: <span class="hljs-subst">{count}</span>&quot;</span>);
+}
+
+Console.WriteLine(<span class="hljs-string">$&quot;outside: <span class="hljs-subst">{count}</span>&quot;</span>);</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>inside: 99
+outside: 99</pre></div>
+<p>No <code>int</code> on the second line. One keyword's absence is the whole difference, and C#
+will not let you get it wrong.</p>
+<h2 id="fields-can-be-shadowed-deliberately">Fields can be shadowed, deliberately</h2>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">Program.cs</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-csharp"><span class="hljs-keyword">var</span> p = <span class="hljs-keyword">new</span> Person(<span class="hljs-string">&quot;Ada&quot;</span>);
+Console.WriteLine(p.Describe());
+
+<span class="hljs-keyword">class</span> <span class="hljs-title">Person</span>
+{
+    <span class="hljs-keyword">private</span> <span class="hljs-keyword">readonly</span> <span class="hljs-built_in">string</span> name;
+
+    <span class="hljs-function"><span class="hljs-keyword">public</span> <span class="hljs-title">Person</span>(<span class="hljs-params"><span class="hljs-built_in">string</span> name</span>)</span>
+    {
+        <span class="hljs-keyword">this</span>.name = name;
+    }
+
+    <span class="hljs-function"><span class="hljs-keyword">public</span> <span class="hljs-built_in">string</span> <span class="hljs-title">Describe</span>()</span>
+    {
+        <span class="hljs-keyword">var</span> name = <span class="hljs-keyword">this</span>.name.ToUpper();
+        <span class="hljs-keyword">return</span> <span class="hljs-string">$&quot;field: <span class="hljs-subst">{<span class="hljs-keyword">this</span>.name}</span>, local: <span class="hljs-subst">{name}</span>&quot;</span>;
+    }
+}</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>field: Ada, local: ADA</pre></div>
+<p>A <strong>local</strong> may hide a <strong>field</strong>, which is why <code>this.name = name</code> in a constructor is
+idiomatic rather than a mistake. The rule only forbids a local hiding another local.</p>
+<p>Many teams avoid the ambiguity entirely by naming private fields <code>_name</code>, which is the
+.NET runtime's own convention.</p>
+<h2 id="captured-variables-outlive-their-method">Captured variables outlive their method</h2>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">Program.cs</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-csharp"><span class="hljs-keyword">var</span> counter = MakeCounter();
+
+Console.WriteLine(<span class="hljs-string">$&quot;<span class="hljs-subst">{counter()}</span> <span class="hljs-subst">{counter()}</span> <span class="hljs-subst">{counter()}</span>&quot;</span>);
+
+<span class="hljs-keyword">var</span> other = MakeCounter();
+Console.WriteLine(other());
+
+<span class="hljs-function">Func&lt;<span class="hljs-built_in">int</span>&gt; <span class="hljs-title">MakeCounter</span>()</span>
+{
+    <span class="hljs-built_in">int</span> n = <span class="hljs-number">0</span>;
+    <span class="hljs-keyword">return</span> () =&gt; ++n;
+}</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>1 2 3
+1</pre></div>
+<p><code>n</code> is a local of <code>MakeCounter</code>, which has returned — and the lambda still has it. The
+compiler noticed <code>n</code> escapes and moved it onto the heap.</p>
+<p>Each call to <code>MakeCounter</code> creates a fresh <code>n</code>, which is why <code>other</code> starts again at 1.</p>
+<h2 id="the-loop-variable-capture-difference">The loop-variable capture difference</h2>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">Program.cs</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-csharp"><span class="hljs-keyword">var</span> fromForeach = <span class="hljs-keyword">new</span> List&lt;Func&lt;<span class="hljs-built_in">int</span>&gt;&gt;();
+<span class="hljs-keyword">foreach</span> (<span class="hljs-keyword">var</span> i <span class="hljs-keyword">in</span> <span class="hljs-keyword">new</span>[] { <span class="hljs-number">0</span>, <span class="hljs-number">1</span>, <span class="hljs-number">2</span> })
+{
+    fromForeach.Add(() =&gt; i);
+}
+
+<span class="hljs-keyword">var</span> fromFor = <span class="hljs-keyword">new</span> List&lt;Func&lt;<span class="hljs-built_in">int</span>&gt;&gt;();
+<span class="hljs-keyword">for</span> (<span class="hljs-built_in">int</span> i = <span class="hljs-number">0</span>; i &lt; <span class="hljs-number">3</span>; i++)
+{
+    fromFor.Add(() =&gt; i);
+}
+
+Console.WriteLine(<span class="hljs-string">$&quot;foreach: <span class="hljs-subst">{<span class="hljs-built_in">string</span>.Join(<span class="hljs-string">&quot;,&quot;</span>, fromForeach.Select(f =&gt; f()))}</span>&quot;</span>);
+Console.WriteLine(<span class="hljs-string">$&quot;for:     <span class="hljs-subst">{<span class="hljs-built_in">string</span>.Join(<span class="hljs-string">&quot;,&quot;</span>, fromFor.Select(f =&gt; f()))}</span>&quot;</span>);</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>foreach: 0,1,2
+for:     3,3,3</pre></div>
+<p>Read both lines. <code>foreach</code> captures a <strong>new</strong> variable per iteration, so each lambda has
+its own. A classic <code>for</code> loop has <strong>one</strong> <code>i</code> for the whole loop, so all three lambdas
+share it — and by the time they run it is 3.</p>
+<div class="callout callout--warning">
+<p class="callout__label">Watch out</p>
+<p><code>foreach</code> was changed to capture per iteration in C# 5. A <code>for</code> loop was <strong>not</strong>, and
+still shares its variable. Go made the same change for all loops in 1.22, so Go code
+translated to a C# <code>for</code> loop will behave differently.</p>
+</div>
+<p>The fix in a <code>for</code> loop is a local copy:</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">Program.cs</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-csharp"><span class="hljs-keyword">var</span> captured = <span class="hljs-keyword">new</span> List&lt;Func&lt;<span class="hljs-built_in">int</span>&gt;&gt;();
+
+<span class="hljs-keyword">for</span> (<span class="hljs-built_in">int</span> i = <span class="hljs-number">0</span>; i &lt; <span class="hljs-number">3</span>; i++)
+{
+    <span class="hljs-built_in">int</span> copy = i;
+    captured.Add(() =&gt; copy);
+}
+
+Console.WriteLine(<span class="hljs-built_in">string</span>.Join(<span class="hljs-string">&quot;,&quot;</span>, captured.Select(f =&gt; f())));</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>0,1,2</pre></div>
+<h2 id="why-it-works">Why it works</h2>
+<p>Scope resolution looks outwards: the current block, then each enclosing block, then the
+class, then the namespace. The first match wins.</p>
+<p><code>CS0136</code> exists because C#'s designers judged that a local hiding another local is
+always a mistake. There is no case where you want two different variables with one name
+in nested scopes — you would just use two names. Forbidding it costs nothing and removes
+the bug entirely.</p>
+<p>Field shadowing is allowed because it is genuinely useful: a constructor parameter
+named after the field it sets reads better than <code>nameParam</code>.</p>
+<p>Capture works by <strong>lifting</strong>. When a lambda refers to a local, the compiler moves that
+local into a generated class and rewrites every use of it to go through an instance of
+that class. The lambda holds a reference to the instance, so the variable lives as long
+as the lambda does.</p>
+<p>That is why a captured variable can outlive its method, and why a long-lived lambda
+holding a large object keeps it alive — a real cause of memory growth in event handlers
+that are never unsubscribed.</p>
+<p>The <code>for</code>-versus-<code>foreach</code> difference follows from where the variable is declared.
+<code>foreach</code>'s variable is logically declared <strong>inside</strong> the loop body, so there is one
+per iteration. A <code>for</code> loop's initialiser runs once, so there is one for the whole loop.</p>
+<h2 id="common-mistakes">Common mistakes</h2>
+<div class="table-wrap"><table><thead>
+<tr>
+<th>Mistake</th>
+<th>What happens</th>
+<th>The fix</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Redeclaring a local in a nested block</td>
+<td><code>CS0136</code></td>
+<td>Assign, or use a different name</td>
+</tr>
+<tr>
+<td>Using a loop variable after the loop</td>
+<td><code>CS0103: does not exist</code></td>
+<td>Declare it before the loop</td>
+</tr>
+<tr>
+<td>Capturing a <code>for</code> loop variable in a lambda</td>
+<td>All lambdas see the final value</td>
+<td>Copy it inside the body</td>
+</tr>
+<tr>
+<td>A lambda outliving what it captured</td>
+<td>The captured object is never collected</td>
+<td>Unsubscribe, or do not capture</td>
+</tr>
+<tr>
+<td>Expecting Go's shadowing to work</td>
+<td>C# rejects it</td>
+<td>Assign to the outer variable</td>
+</tr>
+</tbody>
+</table></div><h2 id="practice">Practice</h2>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">Program.cs</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-csharp"><span class="hljs-built_in">string</span> name = <span class="hljs-string">&quot;outer&quot;</span>;
+
+<span class="hljs-keyword">if</span> (<span class="hljs-literal">true</span>)
+{
+    name = <span class="hljs-string">&quot;inner&quot;</span>;
+}
+
+Console.WriteLine(name);</code></pre></figure>
+<details><summary>What is printed, and what would Go do differently?</summary>
+<p><code>inner</code>. The assignment changed the one <code>name</code> there is.</p>
+<p>Writing <code>string name = &quot;inner&quot;;</code> inside the block would be <code>CS0136</code> in C#. In <strong>Go</strong>,
+<code>name := &quot;inner&quot;</code> compiles, creates a second variable, and leaves the outer one as
+<code>&quot;outer&quot;</code> — the shadowing bug C# prevents.</p>
+</details>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">Program.cs</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-csharp"><span class="hljs-keyword">var</span> actions = <span class="hljs-keyword">new</span> List&lt;Action&gt;();
+
+<span class="hljs-keyword">for</span> (<span class="hljs-built_in">int</span> i = <span class="hljs-number">0</span>; i &lt; <span class="hljs-number">3</span>; i++)
+{
+    actions.Add(() =&gt; Console.Write(<span class="hljs-string">$&quot;<span class="hljs-subst">{i}</span> &quot;</span>));
+}
+
+<span class="hljs-keyword">foreach</span> (<span class="hljs-keyword">var</span> action <span class="hljs-keyword">in</span> actions)
+{
+    action();
+}
+Console.WriteLine();</code></pre></figure>
+<details><summary>What is printed?</summary>
+<p><code>3 3 3 </code>.</p>
+<p>There is one <code>i</code> for the whole <code>for</code> loop, and all three lambdas captured that same
+variable. By the time they run, the loop has finished and <code>i</code> is 3.</p>
+<p>Declaring <code>int copy = i;</code> inside the body and capturing <code>copy</code> gives <code>0 1 2</code>. A
+<code>foreach</code> loop would also give <code>0 1 2</code>, because its variable is per-iteration.</p>
+</details>
+<div class="callout callout--keypoints">
+<p class="callout__label">Key points</p>
+<ul>
+<li>A name lives from its declaration to its closing brace.</li>
+<li>A local <strong>cannot</strong> hide another local — <code>CS0136</code>, unlike Go.</li>
+<li>A local <strong>can</strong> hide a field, which is why <code>this.name = name</code> is idiomatic.</li>
+<li>A captured variable is moved to the heap and outlives its method.</li>
+<li><code>foreach</code> captures per iteration; a classic <code>for</code> loop shares one variable.</li>
+</ul>
+</div></div>
+<section class="faq"><h2 id="questions-people-ask">Questions people ask</h2><details class="faq__item"><summary>Can I shadow a variable in C#?</summary><p>Not a local with another local — that is a compile error. You can shadow a FIELD with a local, which is why constructors often write this.name = name.</p></details><details class="faq__item"><summary>Why does Go allow what C# forbids?</summary><p>Go scopes by block and permits an inner declaration of the same name. It is occasionally useful and is the cause of its most expensive quiet bug — a shadowed err that leaves the outer one nil.</p></details><details class="faq__item"><summary>How long does a captured variable live?</summary><p>As long as the lambda that captured it. The compiler moves it to a heap object, so it outlives the method that declared it — which is what makes closures work and what can leak memory.</p></details><details class="faq__item"><summary>Is a loop variable captured per iteration?</summary><p>In foreach yes, since C# 5. In a classic for loop the variable is shared across all iterations, so a lambda capturing i sees its final value.</p></details></section>
+<aside class="ad ad--end ad--house" data-ad-placement="end"><span class="ad__mark">From our tools</span><a class="ad__house" href="https://walink.thetoolcove.com/" rel="noopener"><span class="ad__tile" aria-hidden="true">CHAT</span><span class="ad__text"><span class="ad__title">WhatsApp link builder</span><span class="ad__blurb">A click-to-chat link with the message ready.</span></span><span class="ad__cta" aria-hidden="true">Open</span></a></aside>
+<div class="trust"><p class="trust__who">Written by <strong>Vasanth M</strong> · checked against .NET 9</p><p class="trust__date">Last reviewed <time datetime="2026-12-26">26 December 2026</time></p><a class="trust__report" href="mailto:vasanthm996@gmail.com?subject=Correction%3A%20Scope%20in%20C%23">Report an error on this page</a></div>
+<nav class="pn-row" aria-label="Lesson navigation"><a class="pn pn--prev" href="/csharp/return-values/"><span>← Previous</span><strong>Return values, out and tuples in C#</strong></a><a class="pn pn--next" href="/csharp/variable-arguments/"><span>Next lesson →</span><strong>params and variable arguments in C#</strong></a></nav></main>
+<aside class="rail"><div class="railbox"><h2 class="railbox__title">On this page</h2><nav class="toc"><a class="toc__link" href="#block-scope">Block scope</a><a class="toc__link" href="#c-forbids-local-shadowing">C# forbids local shadowing</a><a class="toc__link" href="#fields-can-be-shadowed-deliberately">Fields can be shadowed, deliberately</a><a class="toc__link" href="#captured-variables-outlive-their-method">Captured variables outlive their method</a><a class="toc__link" href="#the-loop-variable-capture-difference">The loop-variable capture difference</a><a class="toc__link" href="#why-it-works">Why it works</a><a class="toc__link" href="#common-mistakes">Common mistakes</a><a class="toc__link" href="#practice">Practice</a></nav></div><aside class="ad ad--rail ad--house" data-ad-placement="rail"><span class="ad__mark">From our tools</span><a class="ad__house" href="https://waves.thetoolcove.com/" rel="noopener"><span class="ad__tile" aria-hidden="true">SVG</span><span class="ad__text"><span class="ad__title">CSS wave and blob generator</span><span class="ad__blurb">Copy the SVG or the CSS. No account.</span></span><span class="ad__cta" aria-hidden="true">Open</span></a></aside></aside>
+</div>
+<footer class="site-foot">
+  <nav class="foot-links" aria-label="Site information">
+    <a href="/about/">About</a><a href="/contact/">Contact</a>
+    <a href="/privacy/">Privacy</a><a href="/terms/">Terms</a>
+  </nav>
+  <p class="foot-note">© <span data-year>2026</span> Vasanth M · English only, worldwide · every example run before publishing</p>
+</footer>
+<script src="/assets/js/year.046f87a0.js" defer></script>
+<script src="/assets/js/app.a444d18c.js" defer></script>
+<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"Person","@id":"https://programming-learning-hub.pages.dev/#publisher","name":"Vasanth M","url":"https://programming-learning-hub.pages.dev/","description":"Vasanth M writes and reviews every page on Learn Hub."},{"@type":"WebSite","@id":"https://programming-learning-hub.pages.dev/#website","name":"Learn Hub","url":"https://programming-learning-hub.pages.dev/","description":"Programming, SQL, system design, DevOps and interview practice. Every page explains why it works, runs in your browser, and shows when it was last checked.","publisher":{"@id":"https://programming-learning-hub.pages.dev/#publisher"},"inLanguage":"en"},{"@type":"ImageObject","@id":"https://programming-learning-hub.pages.dev/csharp/scope/#primaryimage","url":"https://programming-learning-hub.pages.dev/assets/og-image.png","contentUrl":"https://programming-learning-hub.pages.dev/assets/og-image.png","width":1200,"height":630,"caption":"Scope in C#"},{"@type":"WebPage","@id":"https://programming-learning-hub.pages.dev/csharp/scope/#webpage","url":"https://programming-learning-hub.pages.dev/csharp/scope/","name":"Scope in C#","description":"Which names are visible where, why C# forbids the shadowing that catches Go programmers, and what a captured variable's lifetime really is.","isPartOf":{"@id":"https://programming-learning-hub.pages.dev/#website"},"primaryImageOfPage":{"@id":"https://programming-learning-hub.pages.dev/csharp/scope/#primaryimage"},"image":{"@id":"https://programming-learning-hub.pages.dev/csharp/scope/#primaryimage"},"inLanguage":"en","dateModified":"2026-12-26","breadcrumb":{"@id":"https://programming-learning-hub.pages.dev/csharp/scope/#breadcrumb"}},{"@type":"BreadcrumbList","@id":"https://programming-learning-hub.pages.dev/csharp/scope/#breadcrumb","itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":"https://programming-learning-hub.pages.dev/"},{"@type":"ListItem","position":2,"name":"Learn C#, in order","item":"https://programming-learning-hub.pages.dev/csharp/"},{"@type":"ListItem","position":3,"name":"Scope in C#","item":"https://programming-learning-hub.pages.dev/csharp/scope/"}]},{"@type":"FAQPage","@id":"https://programming-learning-hub.pages.dev/csharp/scope/#faq","mainEntityOfPage":{"@id":"https://programming-learning-hub.pages.dev/csharp/scope/#webpage"},"inLanguage":"en","mainEntity":[{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/csharp/scope/#faq-1","name":"Can I shadow a variable in C#?","acceptedAnswer":{"@type":"Answer","text":"Not a local with another local — that is a compile error. You can shadow a FIELD with a local, which is why constructors often write this.name = name."}},{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/csharp/scope/#faq-2","name":"Why does Go allow what C# forbids?","acceptedAnswer":{"@type":"Answer","text":"Go scopes by block and permits an inner declaration of the same name. It is occasionally useful and is the cause of its most expensive quiet bug — a shadowed err that leaves the outer one nil."}},{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/csharp/scope/#faq-3","name":"How long does a captured variable live?","acceptedAnswer":{"@type":"Answer","text":"As long as the lambda that captured it. The compiler moves it to a heap object, so it outlives the method that declared it — which is what makes closures work and what can leak memory."}},{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/csharp/scope/#faq-4","name":"Is a loop variable captured per iteration?","acceptedAnswer":{"@type":"Answer","text":"In foreach yes, since C# 5. In a classic for loop the variable is shared across all iterations, so a lambda capturing i sees its final value."}}]}]}</script>
+</body>
+</html>

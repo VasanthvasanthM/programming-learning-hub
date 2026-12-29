@@ -1,0 +1,538 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Design tic-tac-toe · Learn Hub</title>
+    <meta name="description" content="The question hidden in a trivial game: detect a win in constant time per move instead of scanning the board, and make the same code work for any board size." />
+    <link rel="canonical" href="https://programming-learning-hub.pages.dev/lld/tic-tac-toe/" />
+    <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1" />
+    <meta property="og:type" content="article" />
+    <meta property="og:title" content="Design tic-tac-toe" />
+    <meta property="og:description" content="The question hidden in a trivial game: detect a win in constant time per move instead of scanning the board, and make the same code work for any board size." />
+    <meta property="og:url" content="https://programming-learning-hub.pages.dev/lld/tic-tac-toe/" />
+    <meta property="og:site_name" content="Learn Hub" />
+    <meta property="og:image" content="https://programming-learning-hub.pages.dev/assets/og-image.png" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:image" content="https://programming-learning-hub.pages.dev/assets/og-image.png" />
+    <link rel="icon" href="/assets/favicon.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="/assets/icon/apple-touch-icon.png" />
+    <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#0f1216" media="(prefers-color-scheme: dark)" />
+    <link rel="stylesheet" href="/assets/css/app.ece6fca0.css" />
+    <script src="/assets/js/theme.7c9479cf.js"></script>
+</head>
+<body class="page--lesson">
+<a class="skip" href="#main">Skip to content</a>
+<header class="site-head">
+  <a class="brand" href="/"><svg class="brand__mark" viewBox="0 0 64 64" width="26" height="26" aria-hidden="true" focusable="false"><rect width="64" height="64" rx="12" fill="currentColor"/><path d="M16 20 L26 32 L16 44" fill="none" stroke="var(--paper)" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/><rect x="32" y="38" width="18" height="6" rx="3" fill="var(--paper)"/><rect x="12" y="52" width="40" height="4" rx="2" fill="var(--accent)"/></svg><span class="brand__word">learn<span>hub</span></span></a>
+  <nav class="nav" aria-label="Sections"><a class="nav__link" href="/cpp/">C++</a><a class="nav__link" href="/csharp/">C#</a><a class="nav__link" href="/css/">CSS</a><a class="nav__link" href="/devops/">DevOps</a><a class="nav__link" href="/go/">Go</a><a class="nav__link" href="/html/">HTML</a><a class="nav__link" href="/java/">Java</a><a class="nav__link" href="/javascript/">JavaScript</a><a class="nav__link" href="/k6/">K6</a><a class="nav__link is-current" href="/lld/" aria-current="page">LLD</a><a class="nav__link" href="/nextjs/">Next.js</a><a class="nav__link" href="/numpy/">NumPy</a><a class="nav__link" href="/python/">Python</a><a class="nav__link" href="/react/">React</a><a class="nav__link" href="/rust/">Rust</a><a class="nav__link" href="/sql/">SQL</a><a class="nav__link" href="/typescript/">TypeScript</a></nav>
+  <button class="theme-toggle" type="button" data-theme-toggle aria-label="Switch theme">◐</button>
+</header>
+<div class="shell">
+<aside class="side" aria-label="In this track"><a class="side__track" href="/lld/">Low-level design, in order</a><p class="side__count" data-progress-for="lld">43 lessons</p><div class="side__bar"><i data-progress-bar="lld"></i></div><h3 class="side__block">Principles</h3><ul class="side__list"><li><a href="/lld/single-responsibility/" data-lesson="/lld/single-responsibility/">Single responsibility: one reason to change</a></li><li><a href="/lld/open-closed/" data-lesson="/lld/open-closed/">Open for extension, closed for modification</a></li><li><a href="/lld/liskov-substitution/" data-lesson="/lld/liskov-substitution/">Liskov substitution: when a subclass lies</a></li><li><a href="/lld/interface-segregation/" data-lesson="/lld/interface-segregation/">Interface segregation: methods a client cannot use</a></li><li><a href="/lld/dependency-inversion/" data-lesson="/lld/dependency-inversion/">Dependency inversion: who owns the interface</a></li><li><a href="/lld/dry-kiss-yagni/" data-lesson="/lld/dry-kiss-yagni/">DRY, KISS and YAGNI, and when each one is wrong</a></li><li><a href="/lld/composition-over-inheritance/" data-lesson="/lld/composition-over-inheritance/">Composition over inheritance, and when to still inherit</a></li><li><a href="/lld/coupling-and-cohesion/" data-lesson="/lld/coupling-and-cohesion/">Coupling and cohesion, measured not felt</a></li><li><a href="/lld/reading-a-class-diagram/" data-lesson="/lld/reading-a-class-diagram/">Reading a class diagram, and drawing one fast</a></li><li><a href="/lld/sequence-diagrams/" data-lesson="/lld/sequence-diagrams/">Sequence diagrams: proving the objects can talk</a></li></ul><h3 class="side__block">Patterns</h3><ul class="side__list"><li><a href="/lld/strategy/" data-lesson="/lld/strategy/">Strategy: swapping an algorithm at run time</a></li><li><a href="/lld/factory-method/" data-lesson="/lld/factory-method/">Factory method: letting a subclass choose the class</a></li><li><a href="/lld/abstract-factory/" data-lesson="/lld/abstract-factory/">Abstract factory: families that must match</a></li><li><a href="/lld/builder/" data-lesson="/lld/builder/">Builder: assembling something with many parts</a></li><li><a href="/lld/singleton/" data-lesson="/lld/singleton/">Singleton, and why interviewers dislike it</a></li><li><a href="/lld/observer/" data-lesson="/lld/observer/">Observer: telling others without knowing who</a></li><li><a href="/lld/decorator/" data-lesson="/lld/decorator/">Decorator: adding behaviour by wrapping</a></li><li><a href="/lld/adapter/" data-lesson="/lld/adapter/">Adapter: making a foreign interface fit</a></li><li><a href="/lld/facade/" data-lesson="/lld/facade/">Facade: one door into a complicated subsystem</a></li><li><a href="/lld/command/" data-lesson="/lld/command/">Command: a request you can store, queue and undo</a></li><li><a href="/lld/state/" data-lesson="/lld/state/">State: when behaviour depends on the state</a></li><li><a href="/lld/template-method/" data-lesson="/lld/template-method/">Template method: an algorithm with holes in it</a></li><li><a href="/lld/chain-of-responsibility/" data-lesson="/lld/chain-of-responsibility/">Chain of responsibility: pass it on until handled</a></li><li><a href="/lld/proxy/" data-lesson="/lld/proxy/">Proxy: standing in for the real object</a></li><li><a href="/lld/repository/" data-lesson="/lld/repository/">Repository: a collection that hides a database</a></li><li><a href="/lld/dependency-injection/" data-lesson="/lld/dependency-injection/">Dependency injection: three ways to pass a collaborator</a></li><li><a href="/lld/null-object/" data-lesson="/lld/null-object/">Null object: a do-nothing that removes the checks</a></li><li><a href="/lld/iterator/" data-lesson="/lld/iterator/">Iterator: walking a collection without exposing it</a></li></ul><h3 class="side__block">Design problems</h3><ul class="side__list"><li><a href="/lld/parking-lot/" data-lesson="/lld/parking-lot/">Design a parking lot</a></li><li><a href="/lld/elevator-bank/" data-lesson="/lld/elevator-bank/">Design an elevator bank</a></li><li><a href="/lld/atm/" data-lesson="/lld/atm/">Design an ATM</a></li><li><a href="/lld/vending-machine/" data-lesson="/lld/vending-machine/">Design a vending machine</a></li><li><a href="/lld/library/" data-lesson="/lld/library/">Design a library system</a></li><li><a href="/lld/movie-ticket-booking/" data-lesson="/lld/movie-ticket-booking/">Design movie ticket booking</a></li><li><a href="/lld/expense-splitting/" data-lesson="/lld/expense-splitting/">Design an expense splitting app</a></li><li class="is-current"><a href="/lld/tic-tac-toe/" data-lesson="/lld/tic-tac-toe/">Design tic-tac-toe</a></li><li><a href="/lld/chess/" data-lesson="/lld/chess/">Design chess</a></li><li><a href="/lld/snakes-and-ladders/" data-lesson="/lld/snakes-and-ladders/">Design snakes and ladders</a></li><li><a href="/lld/food-ordering/" data-lesson="/lld/food-ordering/">Design a food ordering system</a></li><li><a href="/lld/car-rental/" data-lesson="/lld/car-rental/">Design a car rental system</a></li><li><a href="/lld/hotel-booking/" data-lesson="/lld/hotel-booking/">Design a hotel booking system</a></li><li><a href="/lld/lru-cache/" data-lesson="/lld/lru-cache/">Design an LRU cache</a></li><li><a href="/lld/key-value-store/" data-lesson="/lld/key-value-store/">Design an in-memory key-value store</a></li></ul></aside>
+<main class="main" id="main"><nav class="crumb" aria-label="Breadcrumb"><a href="/">Home</a><span class="crumb__sep" aria-hidden="true">›</span><a href="/lld/">Low-level design, in order</a><span class="crumb__sep" aria-hidden="true">›</span><span aria-current="page">Design tic-tac-toe</span></nav><h1>Design tic-tac-toe</h1>
+<p class="meta"><span class="badge badge--ok">✓ code tested</span><span class="badge badge--ver">Python 3.13</span><span class="meta__date">Last reviewed <time datetime="2026-12-20">20 December 2026</time></span></p>
+<div class="answer"><h2 class="answer__label" id="short-answer">Short answer</h2><p>Keep a running count per row, column and diagonal — plus one for X, minus one for O — and a line is won when a count reaches plus or minus n. That makes win detection constant time per move rather than a scan of the board, and the same code works for any board size.</p></div>
+<div class="prose"><p>Keep a running signed count per row, column and diagonal — plus one for X, minus
+one for O. A line is won when a count reaches plus or minus <code>n</code>.</p>
+<p>On this page you will learn:</p>
+<ul>
+<li>why one signed integer per line holds both players</li>
+<li>why win detection is constant time per move rather than a scan</li>
+<li>which object owns move validation, and which owns whose turn it is</li>
+<li>exactly what breaks when the win condition stops spanning the board</li>
+</ul>
+<div class="callout callout--syntax">
+<p class="callout__label">Syntax</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">Python</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-python">rows[r]  += +<span class="hljs-number">1</span> <span class="hljs-keyword">if</span> mark <span class="hljs-keyword">is</span> Mark.<span class="hljs-property">X</span> <span class="hljs-keyword">else</span> -<span class="hljs-number">1</span>
+cols[c]  += +<span class="hljs-number">1</span> <span class="hljs-keyword">if</span> mark <span class="hljs-keyword">is</span> Mark.<span class="hljs-property">X</span> <span class="hljs-keyword">else</span> -<span class="hljs-number">1</span>
+<span class="hljs-comment"># won when abs(count) == n</span></code></pre></figure>
+<p>A row reaching <code>+n</code> means X owns it, <code>-n</code> means O does — and a row containing
+both marks can never reach either bound.</p>
+</div>
+<div class="table-wrap"><table><thead>
+<tr>
+<th>What is actually graded</th>
+<th>The answer</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>How a win is detected</td>
+<td>Running counts, updated on each move: constant time, and the same code for any board size</td>
+</tr>
+<tr>
+<td>Why signed rather than two counters</td>
+<td>One integer per line holds both players, and mixed lines are self-cancelling</td>
+</tr>
+<tr>
+<td>Who validates a move</td>
+<td>The board, which owns the cells. The game owns whose turn it is</td>
+</tr>
+<tr>
+<td>What makes undo and replay possible</td>
+<td>Storing the move list and deriving the board — the same reasoning as derived balances</td>
+</tr>
+</tbody>
+</table></div><div class="callout callout--note">
+<p class="callout__label">Note</p>
+<p><code>place</code> returns the outcome rather than setting a flag. That is what keeps the
+board free of turn logic: the game asks &quot;what happened&quot; and decides what it
+means.</p>
+</div>
+<h2 id="clarify-first">Clarify first</h2>
+<div class="table-wrap"><table><thead>
+<tr>
+<th>Ask</th>
+<th>Why it matters</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>What size board, and how many in a row to win?</td>
+<td>The whole question. Three in a row on three by three is the special case where a winning line always spans the board — which is exactly what makes the counting trick work</td>
+</tr>
+<tr>
+<td>Two players, or is one a computer?</td>
+<td>An opponent needs a move-selection strategy behind an interface. It does not change the board</td>
+</tr>
+<tr>
+<td>Does the game need undo or replay?</td>
+<td>If yes, store the move list and derive the board from it</td>
+</tr>
+<tr>
+<td>Is the board square?</td>
+<td>Assume yes, and say that you are assuming it</td>
+</tr>
+</tbody>
+</table></div><h2 id="entities-and-relationships">Entities and relationships</h2>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">text</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-text">  +------------------+ o-- 1  +--------------------+
+  |      Game        |-------&gt;|       Board        |
+  +------------------+        +--------------------+
+  | players: (Mark,  |        | n                  |
+  |           Mark)  |        | cells: {(r,c):Mark}|
+  | turn: int        |        | rows[], cols[]     |
+  | outcome          |        | diag, anti         |
+  | play(row, col)   |        | place(r, c, mark)  |
+  +------------------+        |   -&gt; Outcome       |
+          |  o-- 1            +--------------------+
+          v
+  +------------------+        +--------------------+
+  |      Mark        |        |      Outcome       |
+  |     &lt;&lt;enum&gt;&gt;     |        |      &lt;&lt;enum&gt;&gt;      |
+  |      X, O        |        | IN_PROGRESS        |
+  +------------------+        | WIN, DRAW          |
+                              +--------------------+</code></pre></figure>
+<aside class="ad ad--mid ad--house" data-ad-placement="mid"><span class="ad__mark">From our tools</span><a class="ad__house" href="https://time.thetoolcove.com/" rel="noopener"><span class="ad__tile" aria-hidden="true">TIME</span><span class="ad__text"><span class="ad__title">Time, date and age tools</span><span class="ad__blurb">Differences, timezones and working days.</span></span><span class="ad__cta" aria-hidden="true">Open</span></a></aside>
+
+<p>The split is worth stating because interviewers listen for it: <strong>the board owns
+the cells and whether a line is complete; the game owns whose turn it is and
+whether the game has ended.</strong> A board does not know about turns, so it can be
+used by a solver exploring hypothetical positions, and a game does not know how
+a win is detected, so the detection can change.</p>
+<h2 id="why-it-works-a-signed-count-per-line">Why it works — a signed count per line</h2>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">Python</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-python"><span class="hljs-keyword">from</span> dataclasses <span class="hljs-keyword">import</span> dataclass
+<span class="hljs-keyword">from</span> enum <span class="hljs-keyword">import</span> Enum
+
+
+<span class="hljs-keyword">class</span> <span class="hljs-title class_">Mark</span>(<span class="hljs-title class_ inherited__">Enum</span>):
+    X = <span class="hljs-string">&quot;X&quot;</span>
+    O = <span class="hljs-string">&quot;O&quot;</span>
+
+
+<span class="hljs-keyword">class</span> <span class="hljs-title class_">Outcome</span>(<span class="hljs-title class_ inherited__">Enum</span>):
+    IN_PROGRESS = <span class="hljs-string">&quot;in progress&quot;</span>
+    WIN = <span class="hljs-string">&quot;win&quot;</span>
+    DRAW = <span class="hljs-string">&quot;draw&quot;</span>
+
+
+<span class="hljs-keyword">class</span> <span class="hljs-title class_">Board</span>:
+    <span class="hljs-string">&quot;&quot;&quot;n x n. Win detection is O(1) per move, not a scan of the board.&quot;&quot;&quot;</span>
+
+    <span class="hljs-keyword">def</span> <span class="hljs-title function_">__init__</span>(<span class="hljs-params">self, n: <span class="hljs-built_in">int</span></span>) -&gt; <span class="hljs-literal">None</span>:
+        <span class="hljs-variable language_">self</span>.<span class="hljs-property">n</span> = n
+        <span class="hljs-variable language_">self</span>.<span class="hljs-property">cells</span>: <span class="hljs-built_in">dict</span>[<span class="hljs-built_in">tuple</span>[<span class="hljs-built_in">int</span>, <span class="hljs-built_in">int</span>], Mark] = {}
+        <span class="hljs-comment"># +1 for X, -1 for O. A line is won when its count reaches +n or -n,</span>
+        <span class="hljs-comment"># and a line holding both marks can never reach either bound.</span>
+        <span class="hljs-variable language_">self</span>.<span class="hljs-property">rows</span> = [<span class="hljs-number">0</span>] * n
+        <span class="hljs-variable language_">self</span>.<span class="hljs-property">cols</span> = [<span class="hljs-number">0</span>] * n
+        <span class="hljs-variable language_">self</span>.<span class="hljs-property">diag</span> = <span class="hljs-number">0</span>
+        <span class="hljs-variable language_">self</span>.<span class="hljs-property">anti</span> = <span class="hljs-number">0</span>
+
+    <span class="hljs-keyword">def</span> <span class="hljs-title function_">place</span>(<span class="hljs-params">self, row: <span class="hljs-built_in">int</span>, col: <span class="hljs-built_in">int</span>, mark: Mark</span>) -&gt; Outcome:
+        <span class="hljs-keyword">if</span> <span class="hljs-keyword">not</span> (<span class="hljs-number">0</span> &lt;= row &lt; <span class="hljs-variable language_">self</span>.<span class="hljs-property">n</span> <span class="hljs-keyword">and</span> <span class="hljs-number">0</span> &lt;= col &lt; <span class="hljs-variable language_">self</span>.<span class="hljs-property">n</span>):
+            <span class="hljs-keyword">raise</span> ValueError(<span class="hljs-string">f&quot;(<span class="hljs-subst">{row}</span>, <span class="hljs-subst">{col}</span>) is off the board&quot;</span>)
+        <span class="hljs-keyword">if</span> (row, col) <span class="hljs-keyword">in</span> <span class="hljs-variable language_">self</span>.<span class="hljs-property">cells</span>:
+            taken = <span class="hljs-variable language_">self</span>.<span class="hljs-property">cell</span>s[(row, col)].<span class="hljs-property">value</span>
+            <span class="hljs-keyword">raise</span> ValueError(<span class="hljs-string">f&quot;(<span class="hljs-subst">{row}</span>, <span class="hljs-subst">{col}</span>) is taken by <span class="hljs-subst">{taken}</span>&quot;</span>)
+
+        <span class="hljs-variable language_">self</span>.<span class="hljs-property">cell</span>s[(row, col)] = mark
+        delta = <span class="hljs-number">1</span> <span class="hljs-keyword">if</span> mark <span class="hljs-keyword">is</span> Mark.<span class="hljs-property">X</span> <span class="hljs-keyword">else</span> -<span class="hljs-number">1</span>
+        <span class="hljs-variable language_">self</span>.<span class="hljs-property">row</span>s[row] += delta
+        <span class="hljs-variable language_">self</span>.<span class="hljs-property">col</span>s[col] += delta
+        <span class="hljs-keyword">if</span> row == col:
+            <span class="hljs-variable language_">self</span>.<span class="hljs-property">diag</span> += delta
+        <span class="hljs-keyword">if</span> row + col == <span class="hljs-variable language_">self</span>.<span class="hljs-property">n</span> - <span class="hljs-number">1</span>:
+            <span class="hljs-variable language_">self</span>.<span class="hljs-property">anti</span> += delta
+
+        target = <span class="hljs-variable language_">self</span>.<span class="hljs-property">n</span> * delta
+        <span class="hljs-keyword">if</span> target <span class="hljs-keyword">in</span> (<span class="hljs-variable language_">self</span>.<span class="hljs-property">row</span>s[row], <span class="hljs-variable language_">self</span>.<span class="hljs-property">col</span>s[col], <span class="hljs-variable language_">self</span>.<span class="hljs-property">diag</span>, <span class="hljs-variable language_">self</span>.<span class="hljs-property">anti</span>):
+            <span class="hljs-keyword">return</span> Outcome.<span class="hljs-property">WIN</span>
+        <span class="hljs-keyword">if</span> <span class="hljs-built_in">len</span>(<span class="hljs-variable language_">self</span>.<span class="hljs-property">cells</span>) == <span class="hljs-variable language_">self</span>.<span class="hljs-property">n</span> * <span class="hljs-variable language_">self</span>.<span class="hljs-property">n</span>:
+            <span class="hljs-keyword">return</span> Outcome.<span class="hljs-property">DRAW</span>
+        <span class="hljs-keyword">return</span> Outcome.<span class="hljs-property">IN_PROGRESS</span>
+
+    <span class="hljs-keyword">def</span> <span class="hljs-title function_">render</span>(<span class="hljs-params">self</span>) -&gt; <span class="hljs-built_in">str</span>:
+        <span class="hljs-keyword">return</span> <span class="hljs-string">&quot;\n&quot;</span>.<span class="hljs-title function_ invoke__">join</span>(
+            <span class="hljs-string">&quot; &quot;</span>.<span class="hljs-title function_ invoke__">join</span>(
+                <span class="hljs-variable language_">self</span>.<span class="hljs-property">cell</span>s[(r, c)].<span class="hljs-property">value</span> <span class="hljs-keyword">if</span> (r, c) <span class="hljs-keyword">in</span> <span class="hljs-variable language_">self</span>.<span class="hljs-property">cells</span> <span class="hljs-keyword">else</span> <span class="hljs-string">&quot;.&quot;</span>
+                <span class="hljs-keyword">for</span> c <span class="hljs-keyword">in</span> <span class="hljs-built_in">range</span>(<span class="hljs-variable language_">self</span>.<span class="hljs-property">n</span>)
+            )
+            <span class="hljs-keyword">for</span> r <span class="hljs-keyword">in</span> <span class="hljs-built_in">range</span>(<span class="hljs-variable language_">self</span>.<span class="hljs-property">n</span>)
+        )
+
+
+<span class="hljs-meta">@dataclass</span>
+<span class="hljs-keyword">class</span> <span class="hljs-title class_">Game</span>:
+    board: Board
+    players: <span class="hljs-built_in">tuple</span>[Mark, Mark] = (Mark.<span class="hljs-property">X</span>, Mark.<span class="hljs-property">O</span>)
+    turn: <span class="hljs-built_in">int</span> = <span class="hljs-number">0</span>
+    outcome: Outcome = Outcome.<span class="hljs-property">IN_PROGRESS</span>
+
+    <span class="hljs-keyword">def</span> <span class="hljs-title function_">play</span>(<span class="hljs-params">self, row: <span class="hljs-built_in">int</span>, col: <span class="hljs-built_in">int</span></span>) -&gt; <span class="hljs-built_in">str</span>:
+        <span class="hljs-keyword">if</span> <span class="hljs-variable language_">self</span>.<span class="hljs-property">outcome</span> <span class="hljs-keyword">is</span> <span class="hljs-keyword">not</span> Outcome.<span class="hljs-property">IN_PROGRESS</span>:
+            <span class="hljs-keyword">return</span> <span class="hljs-string">f&quot;game over: <span class="hljs-subst">{self.outcome.value}</span>&quot;</span>
+        mark = <span class="hljs-variable language_">self</span>.<span class="hljs-property">player</span>s[<span class="hljs-variable language_">self</span>.<span class="hljs-property">turn</span> % <span class="hljs-number">2</span>]
+        <span class="hljs-variable language_">self</span>.<span class="hljs-property">outcome</span> = <span class="hljs-variable language_">self</span>.<span class="hljs-property">board</span>.<span class="hljs-title function_ invoke__">place</span>(row, col, mark)
+        <span class="hljs-variable language_">self</span>.<span class="hljs-property">turn</span> += <span class="hljs-number">1</span>
+        <span class="hljs-keyword">if</span> <span class="hljs-variable language_">self</span>.<span class="hljs-property">outcome</span> <span class="hljs-keyword">is</span> Outcome.<span class="hljs-property">WIN</span>:
+            <span class="hljs-keyword">return</span> <span class="hljs-string">f&quot;<span class="hljs-subst">{mark.value}</span> wins on move <span class="hljs-subst">{self.turn}</span>&quot;</span>
+        <span class="hljs-keyword">if</span> <span class="hljs-variable language_">self</span>.<span class="hljs-property">outcome</span> <span class="hljs-keyword">is</span> Outcome.<span class="hljs-property">DRAW</span>:
+            <span class="hljs-keyword">return</span> <span class="hljs-string">&quot;draw&quot;</span>
+        <span class="hljs-keyword">return</span> <span class="hljs-string">f&quot;<span class="hljs-subst">{mark.value}</span> -&gt; (<span class="hljs-subst">{row}</span>, <span class="hljs-subst">{col}</span>)&quot;</span>
+
+
+game = Game(Board(<span class="hljs-number">3</span>))
+<span class="hljs-keyword">for</span> row, col <span class="hljs-keyword">in</span> [(<span class="hljs-number">0</span>, <span class="hljs-number">0</span>), (<span class="hljs-number">1</span>, <span class="hljs-number">1</span>), (<span class="hljs-number">0</span>, <span class="hljs-number">1</span>), (<span class="hljs-number">2</span>, <span class="hljs-number">2</span>), (<span class="hljs-number">0</span>, <span class="hljs-number">2</span>)]:
+    <span class="hljs-built_in">print</span>(game.<span class="hljs-title function_ invoke__">play</span>(row, col))
+<span class="hljs-built_in">print</span>(game.<span class="hljs-property">board</span>.<span class="hljs-title function_ invoke__">render</span>())
+<span class="hljs-built_in">print</span>(game.<span class="hljs-title function_ invoke__">play</span>(<span class="hljs-number">1</span>, <span class="hljs-number">0</span>))
+
+taken = Game(Board(<span class="hljs-number">3</span>))
+taken.<span class="hljs-title function_ invoke__">play</span>(<span class="hljs-number">0</span>, <span class="hljs-number">0</span>)
+<span class="hljs-keyword">try</span>:
+    taken.<span class="hljs-title function_ invoke__">play</span>(<span class="hljs-number">0</span>, <span class="hljs-number">0</span>)
+<span class="hljs-keyword">except</span> ValueError <span class="hljs-keyword">as</span> error:
+    <span class="hljs-built_in">print</span>(<span class="hljs-string">&quot;rejected:&quot;</span>, error)
+
+<span class="hljs-built_in">print</span>()
+<span class="hljs-built_in">print</span>(<span class="hljs-string">&quot;same code, 4x4, won on the anti-diagonal:&quot;</span>)
+big = Game(Board(<span class="hljs-number">4</span>))
+<span class="hljs-keyword">for</span> row, col <span class="hljs-keyword">in</span> [(<span class="hljs-number">0</span>, <span class="hljs-number">3</span>), (<span class="hljs-number">0</span>, <span class="hljs-number">0</span>), (<span class="hljs-number">1</span>, <span class="hljs-number">2</span>), (<span class="hljs-number">1</span>, <span class="hljs-number">0</span>), (<span class="hljs-number">2</span>, <span class="hljs-number">1</span>), (<span class="hljs-number">2</span>, <span class="hljs-number">0</span>), (<span class="hljs-number">3</span>, <span class="hljs-number">0</span>)]:
+    <span class="hljs-built_in">print</span>(big.<span class="hljs-title function_ invoke__">play</span>(row, col))</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>X -&gt; (0, 0)
+O -&gt; (1, 1)
+X -&gt; (0, 1)
+O -&gt; (2, 2)
+X wins on move 5
+X X X
+. O .
+. . O
+game over: win
+rejected: (0, 0) is taken by X
+
+same code, 4x4, won on the anti-diagonal:
+X -&gt; (0, 3)
+O -&gt; (0, 0)
+X -&gt; (1, 2)
+O -&gt; (1, 0)
+X -&gt; (2, 1)
+O -&gt; (2, 0)
+X wins on move 7</pre></div>
+<p>Three things in there are the answer to the actual question.</p>
+<p><strong>No loop looked at the board to find the win.</strong> <code>place</code> touches at most four
+integers and compares four values, whatever the board size. The scanning version
+is eight lines of nested loops for three by three and has to be rewritten to
+generalise; this one did not change at all between the 3x3 game and the 4x4
+one below it.</p>
+<p><strong>One signed counter holds both players.</strong> <code>rows[0]</code> went 1, 1, 2, 2, 3 as X
+filled the top row. Had O played there, it would have moved back towards zero,
+and a row containing both marks can never reach <code>+n</code> or <code>-n</code>. Two separate
+counters per line would work and would be twice the state for no gain.</p>
+<p><strong>The invalid move was rejected by the board, not the game.</strong> <code>(0, 0) is taken by X</code> comes from the object that owns the cells. Put that check in <code>Game</code> and the
+next caller — a solver, a replay, a test fixture — has to repeat it.</p>
+<h2 id="key-method-signatures">Key method signatures</h2>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">text</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-text">  Board.place(row: int, col: int, mark: Mark) -&gt; Outcome
+  Board.render() -&gt; str
+  Game.play(row: int, col: int) -&gt; str
+  Player.choose(board: Board) -&gt; tuple[int, int]      # for a computer opponent</code></pre></figure>
+<p><code>place</code> returning the outcome rather than setting a flag is what keeps the board
+free of turn logic. The game asks &quot;what happened&quot;, and decides what that means.</p>
+<h2 id="concurrency-concerns">Concurrency concerns</h2>
+<p>A two-player local game has none, and saying so briefly is the right answer. An
+online version has exactly one real problem.</p>
+<div class="table-wrap"><table><thead>
+<tr>
+<th>The concern</th>
+<th>The answer</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Two players submitting a move at once</td>
+<td>Turn order is the invariant, so make the move conditional on the turn number: <code>UPDATE games SET board = :board, turn = :turn + 1 WHERE id = :id AND turn = :turn</code>. No row changed means somebody moved first</td>
+</tr>
+<tr>
+<td>Locking the game while a player thinks</td>
+<td>Never. A lock held across a human decision is held for minutes — <strong>the turn number is the lock</strong></td>
+</tr>
+<tr>
+<td>Reconnection</td>
+<td>Keep the move list rather than just the final grid, so the board is derived — which gives replay and undo for free</td>
+</tr>
+</tbody>
+</table></div><h2 id="the-same-design-in-java">The same design in Java</h2>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">Java</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-java"><span class="hljs-keyword">import</span> java.util.HashMap;
+<span class="hljs-keyword">import</span> java.util.List;
+<span class="hljs-keyword">import</span> java.util.Map;
+
+<span class="hljs-keyword">public</span> <span class="hljs-keyword">class</span> <span class="hljs-title class_">TicTacToeDemo</span> {
+
+    <span class="hljs-keyword">enum</span> <span class="hljs-title class_">Mark</span> { X, O }
+
+    <span class="hljs-comment">/**
+     * The label is not decoration. Without overriding toString(), string
+     * concatenation prints the constant name -- &quot;game over: WIN&quot; -- and any
+     * text a user reads is then tied to the identifier you happened to choose.
+     */</span>
+    <span class="hljs-keyword">enum</span> <span class="hljs-title class_">Outcome</span> {
+        IN_PROGRESS(<span class="hljs-string">&quot;in progress&quot;</span>), WIN(<span class="hljs-string">&quot;win&quot;</span>), DRAW(<span class="hljs-string">&quot;draw&quot;</span>);
+
+        <span class="hljs-keyword">private</span> <span class="hljs-keyword">final</span> String label;
+
+        Outcome(String label) { <span class="hljs-built_in">this</span>.label = label; }
+
+        <span class="hljs-meta">@Override</span>
+        <span class="hljs-keyword">public</span> <span class="hljs-type">String</span> <span class="hljs-title function_">toString</span><span class="hljs-params">()</span> { <span class="hljs-keyword">return</span> label; }
+    }
+
+    <span class="hljs-keyword">record</span> <span class="hljs-title class_">Cell</span><span class="hljs-params">(<span class="hljs-type">int</span> row, <span class="hljs-type">int</span> col)</span> {}
+
+    <span class="hljs-keyword">static</span> <span class="hljs-keyword">final</span> <span class="hljs-keyword">class</span> <span class="hljs-title class_">Board</span> {
+        <span class="hljs-keyword">final</span> <span class="hljs-type">int</span> n;
+        <span class="hljs-keyword">private</span> <span class="hljs-keyword">final</span> <span class="hljs-type">Map</span>&lt;Cell, Mark&gt; <span class="hljs-variable">cells</span> <span class="hljs-operator">=</span> <span class="hljs-keyword">new</span> <span class="hljs-title class_">HashMap</span>&lt;&gt;();
+        <span class="hljs-keyword">private</span> <span class="hljs-keyword">final</span> <span class="hljs-type">int</span>[] rows;
+        <span class="hljs-keyword">private</span> <span class="hljs-keyword">final</span> <span class="hljs-type">int</span>[] cols;
+        <span class="hljs-keyword">private</span> <span class="hljs-type">int</span> <span class="hljs-variable">diag</span> <span class="hljs-operator">=</span> <span class="hljs-number">0</span>;
+        <span class="hljs-keyword">private</span> <span class="hljs-type">int</span> <span class="hljs-variable">anti</span> <span class="hljs-operator">=</span> <span class="hljs-number">0</span>;
+
+        Board(<span class="hljs-type">int</span> n) {
+            <span class="hljs-built_in">this</span>.n = n;
+            <span class="hljs-built_in">this</span>.rows = <span class="hljs-keyword">new</span> <span class="hljs-title class_">int</span>[n];
+            <span class="hljs-built_in">this</span>.cols = <span class="hljs-keyword">new</span> <span class="hljs-title class_">int</span>[n];
+        }
+
+        <span class="hljs-type">Outcome</span> <span class="hljs-title function_">place</span><span class="hljs-params">(<span class="hljs-type">int</span> row, <span class="hljs-type">int</span> col, Mark mark)</span> {
+            <span class="hljs-keyword">if</span> (row &lt; <span class="hljs-number">0</span> || row &gt;= n || col &lt; <span class="hljs-number">0</span> || col &gt;= n) {
+                <span class="hljs-keyword">throw</span> <span class="hljs-keyword">new</span> <span class="hljs-title class_">IllegalArgumentException</span>(<span class="hljs-string">&quot;(&quot;</span> + row + <span class="hljs-string">&quot;, &quot;</span> + col + <span class="hljs-string">&quot;) is off the board&quot;</span>);
+            }
+            <span class="hljs-type">Cell</span> <span class="hljs-variable">cell</span> <span class="hljs-operator">=</span> <span class="hljs-keyword">new</span> <span class="hljs-title class_">Cell</span>(row, col);
+            <span class="hljs-keyword">if</span> (cells.containsKey(cell)) {
+                <span class="hljs-keyword">throw</span> <span class="hljs-keyword">new</span> <span class="hljs-title class_">IllegalArgumentException</span>(
+                    <span class="hljs-string">&quot;(&quot;</span> + row + <span class="hljs-string">&quot;, &quot;</span> + col + <span class="hljs-string">&quot;) is taken by &quot;</span> + cells.get(cell));
+            }
+
+            cells.put(cell, mark);
+            <span class="hljs-type">int</span> <span class="hljs-variable">delta</span> <span class="hljs-operator">=</span> mark == Mark.X ? <span class="hljs-number">1</span> : -<span class="hljs-number">1</span>;
+            rows[row] += delta;
+            cols[col] += delta;
+            <span class="hljs-keyword">if</span> (row == col) { diag += delta; }
+            <span class="hljs-keyword">if</span> (row + col == n - <span class="hljs-number">1</span>) { anti += delta; }
+
+            <span class="hljs-type">int</span> <span class="hljs-variable">target</span> <span class="hljs-operator">=</span> n * delta;
+            <span class="hljs-keyword">if</span> (rows[row] == target || cols[col] == target
+                    || diag == target || anti == target) {
+                <span class="hljs-keyword">return</span> Outcome.WIN;
+            }
+            <span class="hljs-keyword">return</span> cells.size() == n * n ? Outcome.DRAW : Outcome.IN_PROGRESS;
+        }
+
+        <span class="hljs-type">String</span> <span class="hljs-title function_">render</span><span class="hljs-params">()</span> {
+            <span class="hljs-type">StringBuilder</span> <span class="hljs-variable">out</span> <span class="hljs-operator">=</span> <span class="hljs-keyword">new</span> <span class="hljs-title class_">StringBuilder</span>();
+            <span class="hljs-keyword">for</span> (<span class="hljs-type">int</span> <span class="hljs-variable">r</span> <span class="hljs-operator">=</span> <span class="hljs-number">0</span>; r &lt; n; r++) {
+                <span class="hljs-keyword">if</span> (r &gt; <span class="hljs-number">0</span>) { out.append(<span class="hljs-string">&quot;\n&quot;</span>); }
+                <span class="hljs-keyword">for</span> (<span class="hljs-type">int</span> <span class="hljs-variable">c</span> <span class="hljs-operator">=</span> <span class="hljs-number">0</span>; c &lt; n; c++) {
+                    <span class="hljs-keyword">if</span> (c &gt; <span class="hljs-number">0</span>) { out.append(<span class="hljs-string">&quot; &quot;</span>); }
+                    <span class="hljs-type">Mark</span> <span class="hljs-variable">mark</span> <span class="hljs-operator">=</span> cells.get(<span class="hljs-keyword">new</span> <span class="hljs-title class_">Cell</span>(r, c));
+                    out.append(mark == <span class="hljs-literal">null</span> ? <span class="hljs-string">&quot;.&quot;</span> : mark.toString());
+                }
+            }
+            <span class="hljs-keyword">return</span> out.toString();
+        }
+    }
+
+    <span class="hljs-keyword">static</span> <span class="hljs-keyword">final</span> <span class="hljs-keyword">class</span> <span class="hljs-title class_">Game</span> {
+        <span class="hljs-keyword">final</span> Board board;
+        <span class="hljs-keyword">private</span> <span class="hljs-keyword">final</span> <span class="hljs-type">Mark</span>[] <span class="hljs-variable">players</span> <span class="hljs-operator">=</span> {Mark.X, Mark.O};
+        <span class="hljs-keyword">private</span> <span class="hljs-type">int</span> <span class="hljs-variable">turn</span> <span class="hljs-operator">=</span> <span class="hljs-number">0</span>;
+        <span class="hljs-keyword">private</span> <span class="hljs-type">Outcome</span> <span class="hljs-variable">outcome</span> <span class="hljs-operator">=</span> Outcome.IN_PROGRESS;
+
+        Game(Board board) { <span class="hljs-built_in">this</span>.board = board; }
+
+        <span class="hljs-type">String</span> <span class="hljs-title function_">play</span><span class="hljs-params">(<span class="hljs-type">int</span> row, <span class="hljs-type">int</span> col)</span> {
+            <span class="hljs-keyword">if</span> (outcome != Outcome.IN_PROGRESS) {
+                <span class="hljs-keyword">return</span> <span class="hljs-string">&quot;game over: &quot;</span> + outcome;
+            }
+            <span class="hljs-type">Mark</span> <span class="hljs-variable">mark</span> <span class="hljs-operator">=</span> players[turn % <span class="hljs-number">2</span>];
+            outcome = board.place(row, col, mark);
+            turn++;
+            <span class="hljs-keyword">if</span> (outcome == Outcome.WIN) { <span class="hljs-keyword">return</span> mark + <span class="hljs-string">&quot; wins on move &quot;</span> + turn; }
+            <span class="hljs-keyword">if</span> (outcome == Outcome.DRAW) { <span class="hljs-keyword">return</span> <span class="hljs-string">&quot;draw&quot;</span>; }
+            <span class="hljs-keyword">return</span> mark + <span class="hljs-string">&quot; -&gt; (&quot;</span> + row + <span class="hljs-string">&quot;, &quot;</span> + col + <span class="hljs-string">&quot;)&quot;</span>;
+        }
+    }
+
+    <span class="hljs-keyword">public</span> <span class="hljs-keyword">static</span> <span class="hljs-type">void</span> <span class="hljs-title function_">main</span><span class="hljs-params">(String[] args)</span> {
+        <span class="hljs-type">Game</span> <span class="hljs-variable">game</span> <span class="hljs-operator">=</span> <span class="hljs-keyword">new</span> <span class="hljs-title class_">Game</span>(<span class="hljs-keyword">new</span> <span class="hljs-title class_">Board</span>(<span class="hljs-number">3</span>));
+        <span class="hljs-keyword">for</span> (Cell move : List.of(<span class="hljs-keyword">new</span> <span class="hljs-title class_">Cell</span>(<span class="hljs-number">0</span>, <span class="hljs-number">0</span>), <span class="hljs-keyword">new</span> <span class="hljs-title class_">Cell</span>(<span class="hljs-number">1</span>, <span class="hljs-number">1</span>), <span class="hljs-keyword">new</span> <span class="hljs-title class_">Cell</span>(<span class="hljs-number">0</span>, <span class="hljs-number">1</span>),
+                                 <span class="hljs-keyword">new</span> <span class="hljs-title class_">Cell</span>(<span class="hljs-number">2</span>, <span class="hljs-number">2</span>), <span class="hljs-keyword">new</span> <span class="hljs-title class_">Cell</span>(<span class="hljs-number">0</span>, <span class="hljs-number">2</span>))) {
+            System.out.println(game.play(move.row(), move.col()));
+        }
+        System.out.println(game.board.render());
+        System.out.println(game.play(<span class="hljs-number">1</span>, <span class="hljs-number">0</span>));
+
+        <span class="hljs-type">Game</span> <span class="hljs-variable">taken</span> <span class="hljs-operator">=</span> <span class="hljs-keyword">new</span> <span class="hljs-title class_">Game</span>(<span class="hljs-keyword">new</span> <span class="hljs-title class_">Board</span>(<span class="hljs-number">3</span>));
+        taken.play(<span class="hljs-number">0</span>, <span class="hljs-number">0</span>);
+        <span class="hljs-keyword">try</span> {
+            taken.play(<span class="hljs-number">0</span>, <span class="hljs-number">0</span>);
+        } <span class="hljs-keyword">catch</span> (IllegalArgumentException e) {
+            System.out.println(<span class="hljs-string">&quot;rejected: &quot;</span> + e.getMessage());
+        }
+
+        System.out.println();
+        System.out.println(<span class="hljs-string">&quot;same code, 4x4, won on the anti-diagonal:&quot;</span>);
+        <span class="hljs-type">Game</span> <span class="hljs-variable">big</span> <span class="hljs-operator">=</span> <span class="hljs-keyword">new</span> <span class="hljs-title class_">Game</span>(<span class="hljs-keyword">new</span> <span class="hljs-title class_">Board</span>(<span class="hljs-number">4</span>));
+        <span class="hljs-keyword">for</span> (Cell move : List.of(<span class="hljs-keyword">new</span> <span class="hljs-title class_">Cell</span>(<span class="hljs-number">0</span>, <span class="hljs-number">3</span>), <span class="hljs-keyword">new</span> <span class="hljs-title class_">Cell</span>(<span class="hljs-number">0</span>, <span class="hljs-number">0</span>), <span class="hljs-keyword">new</span> <span class="hljs-title class_">Cell</span>(<span class="hljs-number">1</span>, <span class="hljs-number">2</span>),
+                                 <span class="hljs-keyword">new</span> <span class="hljs-title class_">Cell</span>(<span class="hljs-number">1</span>, <span class="hljs-number">0</span>), <span class="hljs-keyword">new</span> <span class="hljs-title class_">Cell</span>(<span class="hljs-number">2</span>, <span class="hljs-number">1</span>), <span class="hljs-keyword">new</span> <span class="hljs-title class_">Cell</span>(<span class="hljs-number">2</span>, <span class="hljs-number">0</span>),
+                                 <span class="hljs-keyword">new</span> <span class="hljs-title class_">Cell</span>(<span class="hljs-number">3</span>, <span class="hljs-number">0</span>))) {
+            System.out.println(big.play(move.row(), move.col()));
+        }
+    }
+}</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>X -&gt; (0, 0)
+O -&gt; (1, 1)
+X -&gt; (0, 1)
+O -&gt; (2, 2)
+X wins on move 5
+X X X
+. O .
+. . O
+game over: win
+rejected: (0, 0) is taken by X
+
+same code, 4x4, won on the anti-diagonal:
+X -&gt; (0, 3)
+O -&gt; (0, 0)
+X -&gt; (1, 2)
+O -&gt; (1, 0)
+X -&gt; (2, 1)
+O -&gt; (2, 0)
+X wins on move 7</pre></div>
+<p>The <code>Cell</code> record is the Java equivalent of Python's tuple key, and the reason it
+is a record rather than a plain class is the same as on the ATM page: <code>equals</code>
+and <code>hashCode</code> come for free, so it works as a <code>HashMap</code> key with no boilerplate
+and no chance of the classic bug where a key class overrides <code>equals</code> and forgets
+<code>hashCode</code>.</p>
+<p><code>game.board.render()</code> reaching into a public field is a shortcut for the
+demonstration. Production code would expose a read-only view rather than the board
+itself, because a caller holding the board can call <code>place</code> on it and bypass the
+turn order entirely.</p>
+<h2 id="common-mistakes">Common mistakes</h2>
+<div class="table-wrap"><table><thead>
+<tr>
+<th>Mistake</th>
+<th>What happens</th>
+<th>The fix</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Scanning the whole board after every move</td>
+<td>Harmless at three by three, and the reason the question is asked at all</td>
+<td>Running counts per row, column and diagonal</td>
+</tr>
+<tr>
+<td>Two counters per line instead of one signed count</td>
+<td>Twice the state, and mixed lines still need a special case</td>
+<td>One signed integer: <code>+n</code> is X, <code>-n</code> is O, and mixed can reach neither</td>
+</tr>
+<tr>
+<td>Putting bounds checks in the game</td>
+<td>Every future caller has to repeat them</td>
+<td>Validation belongs on the board, which owns the cells</td>
+</tr>
+<tr>
+<td>Letting the board know whose turn it is</td>
+<td>Turn logic and cell logic change for different reasons</td>
+<td><code>place</code> returns an outcome; the game decides what it means</td>
+</tr>
+<tr>
+<td>Storing only the final grid</td>
+<td>No undo, no replay, and nothing to reconstruct after a reconnection</td>
+<td>Store the move list and derive the board</td>
+</tr>
+<tr>
+<td>Holding a lock across a player's thinking time</td>
+<td>A lock held for minutes</td>
+<td>Make the move conditional on the turn number</td>
+</tr>
+</tbody>
+</table></div><h2 id="the-extension-question">The extension question</h2>
+<p><strong>&quot;Now it is five in a row on a nineteen by nineteen board. What breaks?&quot;</strong></p>
+<p>The counting trick, and saying so immediately is the right first move. It works
+only because a winning line in tic-tac-toe spans the whole board, so &quot;this row
+has n of my marks&quot; and &quot;I have a winning line&quot; are the same statement. With five
+in a row on nineteen by nineteen they are not: five in the middle of a row wins
+and the row count is only five out of nineteen.</p>
+<p>The replacement keeps the spirit and changes the scope. After placing at
+<code>(r, c)</code>, walk outwards from that cell in each of the four directions —
+horizontal, vertical, and the two diagonals — counting consecutive matching
+marks on both sides. The move just played must be part of any new winning line,
+so there is nothing else to check. That is at most <code>4 × 2 × (k − 1)</code> cell reads,
+where <code>k</code> is the number in a row, which is constant in the board size and makes
+the check independent of how large the board grows.</p>
+<p>The detail worth volunteering: this is also how you support Connect Four, which
+is the same win condition with gravity — the only difference is that the column
+chooses the row, so <code>place(col)</code> replaces <code>place(row, col)</code>. Keeping win
+detection on the board, rather than in the game, is what makes that a new board
+class instead of a rewrite.</p>
+<div class="callout callout--keypoints">
+<p class="callout__label">Key points</p>
+<ul>
+<li>One signed count per row, column and diagonal: <code>+1</code> for X, <code>-1</code> for O, won at <code>±n</code>.</li>
+<li>A line holding both marks can never reach either bound, which is why one integer is enough.</li>
+<li>Win detection is constant time per move and unchanged for any board size.</li>
+<li>The board owns the cells and validation; the game owns whose turn it is.</li>
+<li>Store the move list and derive the board — that is undo, replay and reconnection for free.</li>
+<li>The counting trick works only because a winning line spans the board; five in a row on a large board needs an outward walk from the cell just played.</li>
+</ul>
+</div></div>
+<section class="faq"><h2 id="questions-people-ask">Questions people ask</h2><details class="faq__item"><summary>Why not just check the board after each move?</summary><p>For a three by three board it does not matter. The question exists because the counting version is constant time per move and generalises to n by n without changing a line, and an interviewer wants to see whether you reach for it.</p></details><details class="faq__item"><summary>Why plus one and minus one instead of two counters?</summary><p>Because one signed integer per line holds both players. A row reaching plus n means X owns it, minus n means O does, and a row containing both can never reach either bound.</p></details><details class="faq__item"><summary>Where does the move validation belong?</summary><p>On the board, which owns the cells. The game owns whose turn it is. Putting bounds checks in the game means every future caller has to repeat them.</p></details><details class="faq__item"><summary>What is the usual extension question?</summary><p>Make it n in a row on a larger board, like Connect Four or Gomoku. The running counts stop being enough, because a winning line no longer has to span the whole board.</p></details></section>
+<aside class="ad ad--end ad--house" data-ad-placement="end"><span class="ad__mark">From our tools</span><a class="ad__house" href="https://fba.thetoolcove.com/" rel="noopener"><span class="ad__tile" aria-hidden="true">FBA</span><span class="ad__text"><span class="ad__title">Marketplace margin calculator</span><span class="ad__blurb">Fees, shipping and the number you keep.</span></span><span class="ad__cta" aria-hidden="true">Open</span></a></aside>
+<div class="trust"><p class="trust__who">Written by <strong>Vasanth M</strong> · checked against Python 3.13</p><p class="trust__date">Last reviewed <time datetime="2026-12-20">20 December 2026</time></p><a class="trust__report" href="mailto:vasanthm996@gmail.com?subject=Correction%3A%20Design%20tic-tac-toe">Report an error on this page</a></div>
+<nav class="pn-row" aria-label="Lesson navigation"><a class="pn pn--prev" href="/lld/expense-splitting/"><span>← Previous</span><strong>Design an expense splitting app</strong></a><a class="pn pn--next" href="/lld/chess/"><span>Next lesson →</span><strong>Design chess</strong></a></nav></main>
+<aside class="rail"><div class="railbox"><h2 class="railbox__title">On this page</h2><nav class="toc"><a class="toc__link" href="#clarify-first">Clarify first</a><a class="toc__link" href="#entities-and-relationships">Entities and relationships</a><a class="toc__link" href="#why-it-works-a-signed-count-per-line">Why it works — a signed count per line</a><a class="toc__link" href="#key-method-signatures">Key method signatures</a><a class="toc__link" href="#concurrency-concerns">Concurrency concerns</a><a class="toc__link" href="#the-same-design-in-java">The same design in Java</a><a class="toc__link" href="#common-mistakes">Common mistakes</a><a class="toc__link" href="#the-extension-question">The extension question</a></nav></div><aside class="ad ad--rail ad--house" data-ad-placement="rail"><span class="ad__mark">From our tools</span><a class="ad__house" href="https://walink.thetoolcove.com/" rel="noopener"><span class="ad__tile" aria-hidden="true">CHAT</span><span class="ad__text"><span class="ad__title">WhatsApp link builder</span><span class="ad__blurb">A click-to-chat link with the message ready.</span></span><span class="ad__cta" aria-hidden="true">Open</span></a></aside></aside>
+</div>
+<footer class="site-foot">
+  <nav class="foot-links" aria-label="Site information">
+    <a href="/about/">About</a><a href="/contact/">Contact</a>
+    <a href="/privacy/">Privacy</a><a href="/terms/">Terms</a>
+  </nav>
+  <p class="foot-note">© <span data-year>2026</span> Vasanth M · English only, worldwide · every example run before publishing</p>
+</footer>
+<script src="/assets/js/year.046f87a0.js" defer></script>
+<script src="/assets/js/app.a444d18c.js" defer></script>
+<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"Person","@id":"https://programming-learning-hub.pages.dev/#publisher","name":"Vasanth M","url":"https://programming-learning-hub.pages.dev/","description":"Vasanth M writes and reviews every page on Learn Hub."},{"@type":"WebSite","@id":"https://programming-learning-hub.pages.dev/#website","name":"Learn Hub","url":"https://programming-learning-hub.pages.dev/","description":"Programming, SQL, system design, DevOps and interview practice. Every page explains why it works, runs in your browser, and shows when it was last checked.","publisher":{"@id":"https://programming-learning-hub.pages.dev/#publisher"},"inLanguage":"en"},{"@type":"ImageObject","@id":"https://programming-learning-hub.pages.dev/lld/tic-tac-toe/#primaryimage","url":"https://programming-learning-hub.pages.dev/assets/og-image.png","contentUrl":"https://programming-learning-hub.pages.dev/assets/og-image.png","width":1200,"height":630,"caption":"Design tic-tac-toe"},{"@type":"WebPage","@id":"https://programming-learning-hub.pages.dev/lld/tic-tac-toe/#webpage","url":"https://programming-learning-hub.pages.dev/lld/tic-tac-toe/","name":"Design tic-tac-toe","description":"The question hidden in a trivial game: detect a win in constant time per move instead of scanning the board, and make the same code work for any board size.","isPartOf":{"@id":"https://programming-learning-hub.pages.dev/#website"},"primaryImageOfPage":{"@id":"https://programming-learning-hub.pages.dev/lld/tic-tac-toe/#primaryimage"},"image":{"@id":"https://programming-learning-hub.pages.dev/lld/tic-tac-toe/#primaryimage"},"inLanguage":"en","dateModified":"2026-12-20","breadcrumb":{"@id":"https://programming-learning-hub.pages.dev/lld/tic-tac-toe/#breadcrumb"}},{"@type":"BreadcrumbList","@id":"https://programming-learning-hub.pages.dev/lld/tic-tac-toe/#breadcrumb","itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":"https://programming-learning-hub.pages.dev/"},{"@type":"ListItem","position":2,"name":"Low-level design, in order","item":"https://programming-learning-hub.pages.dev/lld/"},{"@type":"ListItem","position":3,"name":"Design tic-tac-toe","item":"https://programming-learning-hub.pages.dev/lld/tic-tac-toe/"}]},{"@type":"FAQPage","@id":"https://programming-learning-hub.pages.dev/lld/tic-tac-toe/#faq","mainEntityOfPage":{"@id":"https://programming-learning-hub.pages.dev/lld/tic-tac-toe/#webpage"},"inLanguage":"en","mainEntity":[{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/lld/tic-tac-toe/#faq-1","name":"Why not just check the board after each move?","acceptedAnswer":{"@type":"Answer","text":"For a three by three board it does not matter. The question exists because the counting version is constant time per move and generalises to n by n without changing a line, and an interviewer wants to see whether you reach for it."}},{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/lld/tic-tac-toe/#faq-2","name":"Why plus one and minus one instead of two counters?","acceptedAnswer":{"@type":"Answer","text":"Because one signed integer per line holds both players. A row reaching plus n means X owns it, minus n means O does, and a row containing both can never reach either bound."}},{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/lld/tic-tac-toe/#faq-3","name":"Where does the move validation belong?","acceptedAnswer":{"@type":"Answer","text":"On the board, which owns the cells. The game owns whose turn it is. Putting bounds checks in the game means every future caller has to repeat them."}},{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/lld/tic-tac-toe/#faq-4","name":"What is the usual extension question?","acceptedAnswer":{"@type":"Answer","text":"Make it n in a row on a larger board, like Connect Four or Gomoku. The running counts stop being enough, because a winning line no longer has to span the whole board."}}]}]}</script>
+</body>
+</html>

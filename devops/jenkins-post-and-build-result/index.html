@@ -1,0 +1,483 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Jenkins post, retry, timeout and build result · Learn Hub</title>
+    <meta name="description" content="Which post blocks run for each build result, why a result can only ever get worse, and how unstable differs from failure in practice." />
+    <link rel="canonical" href="https://programming-learning-hub.pages.dev/devops/jenkins-post-and-build-result/" />
+    <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1" />
+    <meta property="og:type" content="article" />
+    <meta property="og:title" content="Jenkins post, retry, timeout and build result" />
+    <meta property="og:description" content="Which post blocks run for each build result, why a result can only ever get worse, and how unstable differs from failure in practice." />
+    <meta property="og:url" content="https://programming-learning-hub.pages.dev/devops/jenkins-post-and-build-result/" />
+    <meta property="og:site_name" content="Learn Hub" />
+    <meta property="og:image" content="https://programming-learning-hub.pages.dev/assets/og-image.png" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:image" content="https://programming-learning-hub.pages.dev/assets/og-image.png" />
+    <link rel="icon" href="/assets/favicon.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="/assets/icon/apple-touch-icon.png" />
+    <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#0f1216" media="(prefers-color-scheme: dark)" />
+    <link rel="stylesheet" href="/assets/css/app.ece6fca0.css" />
+    <script src="/assets/js/theme.7c9479cf.js"></script>
+</head>
+<body class="page--lesson">
+<a class="skip" href="#main">Skip to content</a>
+<header class="site-head">
+  <a class="brand" href="/"><svg class="brand__mark" viewBox="0 0 64 64" width="26" height="26" aria-hidden="true" focusable="false"><rect width="64" height="64" rx="12" fill="currentColor"/><path d="M16 20 L26 32 L16 44" fill="none" stroke="var(--paper)" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/><rect x="32" y="38" width="18" height="6" rx="3" fill="var(--paper)"/><rect x="12" y="52" width="40" height="4" rx="2" fill="var(--accent)"/></svg><span class="brand__word">learn<span>hub</span></span></a>
+  <nav class="nav" aria-label="Sections"><a class="nav__link" href="/cpp/">C++</a><a class="nav__link" href="/csharp/">C#</a><a class="nav__link" href="/css/">CSS</a><a class="nav__link is-current" href="/devops/" aria-current="page">DevOps</a><a class="nav__link" href="/go/">Go</a><a class="nav__link" href="/html/">HTML</a><a class="nav__link" href="/java/">Java</a><a class="nav__link" href="/javascript/">JavaScript</a><a class="nav__link" href="/k6/">K6</a><a class="nav__link" href="/lld/">LLD</a><a class="nav__link" href="/nextjs/">Next.js</a><a class="nav__link" href="/numpy/">NumPy</a><a class="nav__link" href="/python/">Python</a><a class="nav__link" href="/react/">React</a><a class="nav__link" href="/rust/">Rust</a><a class="nav__link" href="/sql/">SQL</a><a class="nav__link" href="/typescript/">TypeScript</a></nav>
+  <button class="theme-toggle" type="button" data-theme-toggle aria-label="Switch theme">◐</button>
+</header>
+<div class="shell">
+<aside class="side" aria-label="In this track"><a class="side__track" href="/devops/">Learn DevOps, in order</a><p class="side__count" data-progress-for="devops">74 lessons</p><div class="side__bar"><i data-progress-bar="devops"></i></div><h3 class="side__block">A · Linux and networking</h3><ul class="side__list"><li><a href="/devops/files-and-permissions/" data-lesson="/devops/files-and-permissions/">Linux files and permissions — commands with examples</a></li><li><a href="/devops/processes-and-signals/" data-lesson="/devops/processes-and-signals/">Linux processes and signals — commands with examples</a></li><li><a href="/devops/ssh-and-keys/" data-lesson="/devops/ssh-and-keys/">SSH and keys — commands with examples</a></li><li><a href="/devops/bash-scripting-basics/" data-lesson="/devops/bash-scripting-basics/">Bash scripting basics — commands with examples</a></li><li><a href="/devops/cron-and-systemd/" data-lesson="/devops/cron-and-systemd/">Cron and systemd — commands with examples</a></li><li><a href="/devops/reading-logs/" data-lesson="/devops/reading-logs/">Reading logs on Linux — commands with examples</a></li><li><a href="/devops/ports-dns-and-curl/" data-lesson="/devops/ports-dns-and-curl/">Ports, DNS and curl — commands with examples</a></li><li><a href="/devops/environment-variables-and-secrets/" data-lesson="/devops/environment-variables-and-secrets/">Environment variables and secrets — commands with examples</a></li></ul><h3 class="side__block">B · Git</h3><ul class="side__list"><li><a href="/devops/commits-and-branches/" data-lesson="/devops/commits-and-branches/">Git commits and branches — commands with examples</a></li><li><a href="/devops/merge-vs-rebase/" data-lesson="/devops/merge-vs-rebase/">Git merge vs rebase — commands with examples</a></li><li><a href="/devops/resolving-conflicts/" data-lesson="/devops/resolving-conflicts/">Resolving Git merge conflicts — commands with examples</a></li><li><a href="/devops/reset-revert-restore/" data-lesson="/devops/reset-revert-restore/">Git reset vs revert vs restore — undo with examples</a></li><li><a href="/devops/pull-request-flow/" data-lesson="/devops/pull-request-flow/">The pull request flow — Git commands with examples</a></li><li><a href="/devops/tags-and-releases/" data-lesson="/devops/tags-and-releases/">Git tags and releases — commands with examples</a></li></ul><h3 class="side__block">C · Docker</h3><ul class="side__list"><li><a href="/devops/image-vs-container/" data-lesson="/devops/image-vs-container/">Docker image vs container — commands with examples</a></li><li><a href="/devops/writing-a-dockerfile/" data-lesson="/devops/writing-a-dockerfile/">Writing a Dockerfile — instructions with examples</a></li><li><a href="/devops/layers-and-build-cache/" data-lesson="/devops/layers-and-build-cache/">Docker layers and the build cache — with examples</a></li><li><a href="/devops/volumes-and-persistence/" data-lesson="/devops/volumes-and-persistence/">Docker volumes and persistence — commands with examples</a></li><li><a href="/devops/networks-and-port-mapping/" data-lesson="/devops/networks-and-port-mapping/">Docker networks and port mapping — commands with examples</a></li><li><a href="/devops/docker-compose/" data-lesson="/devops/docker-compose/">Docker Compose — commands and file reference with examples</a></li><li><a href="/devops/multi-stage-builds/" data-lesson="/devops/multi-stage-builds/">Docker multi-stage builds — with examples</a></li><li><a href="/devops/shrinking-an-image/" data-lesson="/devops/shrinking-an-image/">Shrinking a Docker image — techniques with examples</a></li><li><a href="/devops/containers-vs-virtual-machines/" data-lesson="/devops/containers-vs-virtual-machines/">Containers vs virtual machines — the real difference</a></li></ul><h3 class="side__block">D · CI/CD</h3><ul class="side__list"><li><a href="/devops/what-ci-actually-is/" data-lesson="/devops/what-ci-actually-is/">What continuous integration actually is</a></li><li><a href="/devops/first-github-actions-workflow/" data-lesson="/devops/first-github-actions-workflow/">A first GitHub Actions workflow — with examples</a></li><li><a href="/devops/build-test-deploy/" data-lesson="/devops/build-test-deploy/">Build, test and deploy — chaining jobs with examples</a></li><li><a href="/devops/secrets-in-ci/" data-lesson="/devops/secrets-in-ci/">Secrets in CI — commands and examples</a></li><li><a href="/devops/caching-dependencies-in-ci/" data-lesson="/devops/caching-dependencies-in-ci/">Caching dependencies in CI — with examples</a></li><li><a href="/devops/matrix-builds/" data-lesson="/devops/matrix-builds/">Matrix builds in GitHub Actions — with examples</a></li><li><a href="/devops/green-pipeline-nothing-ran/" data-lesson="/devops/green-pipeline-nothing-ran/">Why a green pipeline can mean nothing ran</a></li></ul><h3 class="side__block">E · Kubernetes</h3><ul class="side__list"><li><a href="/devops/why-kubernetes-and-when-not-to/" data-lesson="/devops/why-kubernetes-and-when-not-to/">Why Kubernetes, and when not to use it</a></li><li><a href="/devops/pods/" data-lesson="/devops/pods/">Kubernetes pods — manifest and commands with examples</a></li><li><a href="/devops/deployments-and-replicas/" data-lesson="/devops/deployments-and-replicas/">Kubernetes deployments and replicas — with examples</a></li><li><a href="/devops/services/" data-lesson="/devops/services/">Kubernetes services — manifest and commands with examples</a></li><li><a href="/devops/ingress/" data-lesson="/devops/ingress/">Kubernetes ingress — manifest and commands with examples</a></li><li><a href="/devops/configmaps-and-secrets/" data-lesson="/devops/configmaps-and-secrets/">Kubernetes ConfigMaps and Secrets — with examples</a></li><li><a href="/devops/liveness-and-readiness-probes/" data-lesson="/devops/liveness-and-readiness-probes/">Kubernetes liveness and readiness probes — with examples</a></li><li><a href="/devops/autoscaling/" data-lesson="/devops/autoscaling/">Kubernetes autoscaling — HPA manifest and commands</a></li><li><a href="/devops/init-containers-and-sidecars/" data-lesson="/devops/init-containers-and-sidecars/">Kubernetes init containers and sidecars — with examples</a></li><li><a href="/devops/taints-tolerations-and-node-selection/" data-lesson="/devops/taints-tolerations-and-node-selection/">Kubernetes taints, tolerations and node selection</a></li><li><a href="/devops/persistent-volumes-and-claims/" data-lesson="/devops/persistent-volumes-and-claims/">Kubernetes persistent volumes and claims — with examples</a></li><li><a href="/devops/jobs-and-cronjobs/" data-lesson="/devops/jobs-and-cronjobs/">Kubernetes Jobs and CronJobs — manifest and commands</a></li><li><a href="/devops/statefulsets-and-daemonsets/" data-lesson="/devops/statefulsets-and-daemonsets/">Kubernetes StatefulSets and DaemonSets — with examples</a></li><li><a href="/devops/namespaces-quotas-and-rbac/" data-lesson="/devops/namespaces-quotas-and-rbac/">Kubernetes namespaces, quotas and RBAC — with examples</a></li></ul><h3 class="side__block">F · Helm</h3><ul class="side__list"><li><a href="/devops/what-helm-is/" data-lesson="/devops/what-helm-is/">What Helm is — charts, releases and commands</a></li><li><a href="/devops/chart-structure-and-values/" data-lesson="/devops/chart-structure-and-values/">Helm chart structure and values — with examples</a></li><li><a href="/devops/writing-helm-templates/" data-lesson="/devops/writing-helm-templates/">Writing Helm templates — functions and examples</a></li><li><a href="/devops/helm-named-templates/" data-lesson="/devops/helm-named-templates/">Helm named templates and helpers — with examples</a></li><li><a href="/devops/helm-control-flow/" data-lesson="/devops/helm-control-flow/">Helm control flow — if, range and with, with examples</a></li><li><a href="/devops/helm-upgrades-and-rollbacks/" data-lesson="/devops/helm-upgrades-and-rollbacks/">Helm upgrades and rollbacks — commands with examples</a></li><li><a href="/devops/helm-dependencies-and-subcharts/" data-lesson="/devops/helm-dependencies-and-subcharts/">Helm dependencies and subcharts — with examples</a></li><li><a href="/devops/helm-hooks-and-debugging/" data-lesson="/devops/helm-hooks-and-debugging/">Helm hooks and debugging — commands with examples</a></li></ul><h3 class="side__block">G · Terraform</h3><ul class="side__list"><li><a href="/devops/why-infrastructure-as-code/" data-lesson="/devops/why-infrastructure-as-code/">Why infrastructure as code</a></li><li><a href="/devops/terraform-basics/" data-lesson="/devops/terraform-basics/">Terraform basics — commands with examples</a></li><li><a href="/devops/terraform-variables-and-outputs/" data-lesson="/devops/terraform-variables-and-outputs/">Terraform variables, outputs and expressions</a></li><li><a href="/devops/terraform-count-for-each-lifecycle/" data-lesson="/devops/terraform-count-for-each-lifecycle/">Terraform count, for_each and lifecycle</a></li><li><a href="/devops/terraform-state-and-locking/" data-lesson="/devops/terraform-state-and-locking/">Terraform state files and locking</a></li><li><a href="/devops/terraform-modules-and-reuse/" data-lesson="/devops/terraform-modules-and-reuse/">Terraform modules and reuse — with examples</a></li></ul><h3 class="side__block">H · Jenkins</h3><ul class="side__list"><li><a href="/devops/what-jenkins-is/" data-lesson="/devops/what-jenkins-is/">What Jenkins is — controller, agents and executors</a></li><li><a href="/devops/your-first-jenkinsfile/" data-lesson="/devops/your-first-jenkinsfile/">Your first Jenkinsfile — declarative pipeline basics</a></li><li><a href="/devops/jenkins-agents-and-labels/" data-lesson="/devops/jenkins-agents-and-labels/">Jenkins agents, labels and workspaces — with examples</a></li><li><a href="/devops/jenkins-stages-parallel-and-when/" data-lesson="/devops/jenkins-stages-parallel-and-when/">Jenkins parallel stages and when conditions</a></li><li><a href="/devops/jenkins-credentials/" data-lesson="/devops/jenkins-credentials/">Credentials in Jenkins — withCredentials and masking</a></li><li class="is-current"><a href="/devops/jenkins-post-and-build-result/" data-lesson="/devops/jenkins-post-and-build-result/">Jenkins post, retry, timeout and build result</a></li><li><a href="/devops/jenkins-triggers-and-cron/" data-lesson="/devops/jenkins-triggers-and-cron/">Jenkins triggers — webhooks, polling and the H in cron</a></li><li><a href="/devops/jenkins-shared-libraries/" data-lesson="/devops/jenkins-shared-libraries/">Jenkins shared libraries — reusing pipeline code</a></li></ul><h3 class="side__block">I · Ansible</h3><ul class="side__list"><li><a href="/devops/what-ansible-is/" data-lesson="/devops/what-ansible-is/">What Ansible is, and how the inventory picks hosts</a></li><li><a href="/devops/your-first-ansible-playbook/" data-lesson="/devops/your-first-ansible-playbook/">Your first Ansible playbook, and what idempotence means</a></li><li><a href="/devops/ansible-modules-you-actually-use/" data-lesson="/devops/ansible-modules-you-actually-use/">The Ansible modules you actually use</a></li><li><a href="/devops/ansible-variables-and-precedence/" data-lesson="/devops/ansible-variables-and-precedence/">Ansible variables and the precedence ladder</a></li><li><a href="/devops/ansible-facts-and-templates/" data-lesson="/devops/ansible-facts-and-templates/">Ansible facts and templates — with examples</a></li><li><a href="/devops/ansible-loops-conditions-handlers/" data-lesson="/devops/ansible-loops-conditions-handlers/">Ansible loops, conditions and handlers</a></li><li><a href="/devops/ansible-roles-and-reuse/" data-lesson="/devops/ansible-roles-and-reuse/">Ansible roles and reuse — structure and variables</a></li><li><a href="/devops/ansible-rolling-updates/" data-lesson="/devops/ansible-rolling-updates/">Ansible rolling updates — serial, forks and failure</a></li></ul></aside>
+<main class="main" id="main"><nav class="crumb" aria-label="Breadcrumb"><a href="/">Home</a><span class="crumb__sep" aria-hidden="true">›</span><a href="/devops/">Learn DevOps, in order</a><span class="crumb__sep" aria-hidden="true">›</span><span aria-current="page">Jenkins post, retry, timeout and build result</span></nav><h1>Jenkins post, retry, timeout and build result</h1>
+<p class="meta"><span class="meta__date">Last reviewed <time datetime="2026-12-27">27 December 2026</time></span></p>
+<div class="answer"><h2 class="answer__label" id="short-answer">Short answer</h2><p>A build result can only move downwards through success, unstable, failure and aborted, so once a step marks it unstable nothing can raise it back. The post blocks then fire according to that final result, with always and cleanup running no matter what.</p></div>
+<div class="prose"><p>A build does not simply pass or fail. Jenkins has four results, they are ordered,
+and a build can only ever move down that order — never back up. Once you
+understand that one rule, the <code>post</code> section stops being mysterious.</p>
+<div class="callout callout--note">
+<p class="callout__label">Note</p>
+<p>Nothing on this page can be run here, so there is no captured output. Jenkins
+needs a running server to validate a Jenkinsfile, and the service here cannot be
+started without elevation.</p>
+<p>The tables below are worked examples, and the commands are transcripts.</p>
+</div>
+<p>On this page you will learn how to:</p>
+<ul>
+<li>tell the four build results apart, and why <code>UNSTABLE</code> is the odd one</li>
+<li>read which <code>post</code> blocks fire for a given result</li>
+<li>put cleanup, reports and notifications where they will actually run</li>
+<li>lower a result deliberately with <code>catchError</code></li>
+<li>wrap the right thing in <code>retry</code> and <code>timeout</code></li>
+</ul>
+<div class="callout callout--syntax">
+<p class="callout__label">Syntax</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">groovy</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-groovy">post {
+  always  { junit <span class="hljs-string">&#x27;&lt;report.xml&gt;&#x27;</span> }
+  failure { mail <span class="hljs-attr">to:</span> <span class="hljs-string">&#x27;&lt;address&gt;&#x27;</span>, <span class="hljs-attr">subject:</span> <span class="hljs-string">&#x27;&lt;text&gt;&#x27;</span> }
+  cleanup { deleteDir() }
+}</code></pre></figure>
+<p><code>post</code> sits beside <code>stages</code>, not inside it.</p>
+</div>
+<h2 id="the-four-results">The four results</h2>
+<div class="table-wrap"><table><thead>
+<tr>
+<th>Result</th>
+<th>Means</th>
+<th>Colour</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>SUCCESS</code></td>
+<td>Everything worked</td>
+<td>Blue or green</td>
+</tr>
+<tr>
+<td><code>UNSTABLE</code></td>
+<td>Finished, but something is wrong</td>
+<td>Yellow</td>
+</tr>
+<tr>
+<td><code>FAILURE</code></td>
+<td>A step failed</td>
+<td>Red</td>
+</tr>
+<tr>
+<td><code>ABORTED</code></td>
+<td>Cancelled, or timed out</td>
+<td>Grey</td>
+</tr>
+</tbody>
+</table></div><div class="callout callout--note">
+<p class="callout__label">Note</p>
+<p><code>UNSTABLE</code> is the one that does not exist in most other CI tools. It means the
+build completed and produced its artifacts, but a quality signal came back bad —
+most commonly, tests failed. The build is yellow, not red.</p>
+</div>
+<div class="callout callout--warning">
+<p class="callout__label">Watch out</p>
+<p>Unstable builds still do things. They still publish artifacts and still trigger
+downstream jobs unless you explicitly check the result. Yellow is not a warning
+colour in Jenkins; it is a result that runs your deploy stage.</p>
+</div>
+<h2 id="the-post-section">The <code>post</code> section</h2>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">groovy</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-groovy">pipeline {
+    agent { label <span class="hljs-string">&#x27;linux&#x27;</span> }
+
+    stages {
+        stage(<span class="hljs-string">&#x27;Test&#x27;</span>) {
+            steps {
+                sh <span class="hljs-string">&#x27;npm test&#x27;</span>
+            }
+        }
+    }
+
+    post {
+        always {
+            junit <span class="hljs-string">&#x27;reports/junit.xml&#x27;</span>
+            archiveArtifacts <span class="hljs-attr">artifacts:</span> <span class="hljs-string">&#x27;dist/**&#x27;</span>, <span class="hljs-attr">fingerprint:</span> <span class="hljs-literal">true</span>
+        }
+        success {
+            echo <span class="hljs-string">&#x27;Build is good&#x27;</span>
+        }
+        unstable {
+            echo <span class="hljs-string">&#x27;Tests failed -- not deploying&#x27;</span>
+        }
+        failure {
+            mail <span class="hljs-attr">to:</span> <span class="hljs-string">&#x27;team@example.com&#x27;</span>,
+                 <span class="hljs-symbol">subject:</span> <span class="hljs-string">&quot;Build failed: ${env.JOB_NAME} #${env.BUILD_NUMBER}&quot;</span>,
+                 <span class="hljs-symbol">body:</span> <span class="hljs-string">&quot;${env.BUILD_URL}&quot;</span>
+        }
+        changed {
+            echo <span class="hljs-string">&#x27;The result is different from the previous build&#x27;</span>
+        }
+        cleanup {
+            deleteDir()
+        }
+    }
+}</code></pre></figure>
+<aside class="ad ad--mid ad--house" data-ad-placement="mid"><span class="ad__mark">From our tools</span><a class="ad__house" href="https://text.thetoolcove.com/" rel="noopener"><span class="ad__tile" aria-hidden="true">TXT</span><span class="ad__text"><span class="ad__title">Text and copywriting toolkit</span><span class="ad__blurb">Case, counts, slugs and cleanup in one place.</span></span><span class="ad__cta" aria-hidden="true">Open</span></a></aside>
+
+<div class="table-wrap"><table><thead>
+<tr>
+<th>Block</th>
+<th>Runs when</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>always</code></td>
+<td>Every time, whatever the result</td>
+</tr>
+<tr>
+<td><code>success</code></td>
+<td>Result is <code>SUCCESS</code></td>
+</tr>
+<tr>
+<td><code>unstable</code></td>
+<td>Result is <code>UNSTABLE</code></td>
+</tr>
+<tr>
+<td><code>failure</code></td>
+<td>Result is <code>FAILURE</code></td>
+</tr>
+<tr>
+<td><code>aborted</code></td>
+<td>Result is <code>ABORTED</code></td>
+</tr>
+<tr>
+<td><code>changed</code></td>
+<td>The result differs from the previous build</td>
+</tr>
+<tr>
+<td><code>fixed</code></td>
+<td>Previous build was bad, this one is <code>SUCCESS</code></td>
+</tr>
+<tr>
+<td><code>regression</code></td>
+<td>Previous build was good, this one is worse</td>
+</tr>
+<tr>
+<td><code>cleanup</code></td>
+<td>Every time, and <strong>last</strong> of all</td>
+</tr>
+</tbody>
+</table></div><div class="callout callout--warning">
+<p class="callout__label">Watch out</p>
+<p><code>always</code> and <code>cleanup</code> both run every time; the difference is ordering. <code>cleanup</code>
+runs after everything else, which makes it the only safe place to <code>deleteDir()</code>.
+Put it in <code>always</code> and you may delete the workspace before <code>junit</code> has read the
+test report out of it.</p>
+</div>
+<h2 id="why-it-works-the-result-only-moves-downwards">Why it works — the result only moves downwards</h2>
+<p>Jenkins keeps one result for the build and applies a simple rule: a new result
+replaces the current one <strong>only if it is worse</strong>. Nothing can improve a build's
+result once it has been lowered.</p>
+<p>This is why <code>catchError(buildResult: 'UNSTABLE')</code> is permanent, why a passing
+later stage does not rescue an earlier failure, and why <code>post { success { } }</code>
+simply does not fire.</p>
+<p>Here is that lattice applied to a real sequence of events:</p>
+<p>The walk-through below is a worked example rather than captured output, for the
+reason given at the top of the page:</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">text</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-text">event                                      proposes  build result note
+--------------------------------------------------------------------------------------
+pipeline starts                            SUCCESS   SUCCESS
+Install: npm ci passes                     SUCCESS   SUCCESS
+Test: 3 tests fail, junit marks it         UNSTABLE  UNSTABLE     lowered from SUCCESS
+Lint: passes cleanly                       SUCCESS   UNSTABLE     ignored -- cannot improve
+Package: builds the artifact               SUCCESS   UNSTABLE     ignored -- cannot improve
+post: archiveArtifacts succeeds            SUCCESS   UNSTABLE     ignored -- cannot improve
+
+final result: UNSTABLE
+previous build was SUCCESS, so the post blocks that run are:
+  always      RUNS
+  success     skipped
+  unstable    RUNS
+  failure     skipped
+  aborted     skipped
+  changed     RUNS
+  fixed       skipped
+  regression  RUNS
+  cleanup     RUNS
+
+5 of 9 blocks run: always, unstable, changed, regression, cleanup
+note that &#x27;success&#x27; is not among them, even though every stage
+after the test stage succeeded.</code></pre></figure>
+<p>Row four is the whole lesson. <code>Lint</code> passed, and the build result did not change.
+It <em>cannot</em>: by then the result was <code>UNSTABLE</code>, and <code>SUCCESS</code> is better than
+<code>UNSTABLE</code>, so Jenkins ignores it. Every subsequent passing stage is ignored the
+same way.</p>
+<div class="callout callout--warning">
+<p class="callout__label">Watch out</p>
+<p>This is why people think <code>post { success { } }</code> is broken. Every stage after the
+failing test passed, the console log ends with success messages, and the <code>success</code>
+block still never runs. It is not broken — the build is <code>UNSTABLE</code>, so <code>unstable</code>
+runs instead.</p>
+</div>
+<div class="callout callout--tip">
+<p class="callout__label">Tip</p>
+<p>Notice <code>regression</code> fired. The previous build was <code>SUCCESS</code> and this one is worse,
+which is usually the condition you actually want to notify on. A <code>failure</code> block
+tells you about every failed build, including the twelfth in a row; <code>regression</code>
+tells you about the one where it started.</p>
+</div>
+<div class="table-wrap"><table><thead>
+<tr>
+<th>You want to be told</th>
+<th>Use</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Every bad build</td>
+<td><code>failure</code></td>
+</tr>
+<tr>
+<td>The build where it broke</td>
+<td><code>regression</code></td>
+</tr>
+<tr>
+<td>The build where it was fixed</td>
+<td><code>fixed</code></td>
+</tr>
+<tr>
+<td>Any change in either direction</td>
+<td><code>changed</code></td>
+</tr>
+</tbody>
+</table></div><h2 id="catcherror-deliberately-lowering-the-result"><code>catchError</code> — deliberately lowering the result</h2>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">groovy</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-groovy">        stage(<span class="hljs-string">&#x27;Security scan&#x27;</span>) {
+            steps {
+                catchError(<span class="hljs-attr">buildResult:</span> <span class="hljs-string">&#x27;UNSTABLE&#x27;</span>, <span class="hljs-attr">stageResult:</span> <span class="hljs-string">&#x27;FAILURE&#x27;</span>) {
+                    sh <span class="hljs-string">&#x27;npm audit --audit-level=high&#x27;</span>
+                }
+            }
+        }</code></pre></figure>
+<p>This says: if the scan fails, mark the <em>stage</em> red so it is visible, but only
+lower the <em>build</em> to unstable so the pipeline continues. It is the right tool for
+a check you want to see but not be blocked by.</p>
+<div class="callout callout--warning">
+<p class="callout__label">Watch out</p>
+<p>It is permanent. Once <code>catchError</code> sets <code>UNSTABLE</code>, the build ends unstable no
+matter what follows — including a <code>post { success { } }</code> block you were counting
+on.</p>
+</div>
+<h2 id="retry-and-timeout"><code>retry</code> and <code>timeout</code></h2>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">groovy</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-groovy">        stage(<span class="hljs-string">&#x27;Deploy&#x27;</span>) {
+            steps {
+                timeout(<span class="hljs-attr">time:</span> <span class="hljs-number">5</span>, <span class="hljs-attr">unit:</span> <span class="hljs-string">&#x27;MINUTES&#x27;</span>) {
+                    retry(<span class="hljs-number">3</span>) {
+                        sh <span class="hljs-string">&#x27;./wait-for-healthy.sh&#x27;</span>
+                    }
+                }
+            }
+        }</code></pre></figure>
+<div class="table-wrap"><table><thead>
+<tr>
+<th>Step</th>
+<th>What it does</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>retry(n) { }</code></td>
+<td>Re-run the block up to <code>n</code> times if it throws</td>
+</tr>
+<tr>
+<td><code>timeout(time: n, unit: 'MINUTES') { }</code></td>
+<td>Abort the block if it takes too long</td>
+</tr>
+<tr>
+<td><code>sleep(n)</code></td>
+<td>Wait, in seconds</td>
+</tr>
+<tr>
+<td><code>waitUntil { }</code></td>
+<td>Repeat a check until it returns true</td>
+</tr>
+</tbody>
+</table></div><div class="callout callout--warning">
+<p class="callout__label">Watch out</p>
+<p>Wrap the smallest thing that is flaky. <code>retry(3)</code> around an entire deploy stage
+runs the deploy up to three times — and if the deploy partly succeeded, you have
+now done it one and a half times. Wrap only the command whose failure is genuinely
+transient, usually a health check or a network fetch.</p>
+</div>
+<div class="table-wrap"><table><thead>
+<tr>
+<th>Nesting</th>
+<th>What the timeout covers</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>timeout { retry { } }</code></td>
+<td>All three attempts together — five minutes total</td>
+</tr>
+<tr>
+<td><code>retry { timeout { } }</code></td>
+<td>Each attempt separately — a stuck deploy holds the executor for fifteen</td>
+</tr>
+</tbody>
+</table></div><div class="callout callout--warning">
+<p class="callout__label">Watch out</p>
+<p><code>waitUntil</code> needs its own timeout. By itself it retries forever, with increasing
+delay, so it is only safe inside a <code>timeout</code> block.</p>
+</div>
+<h2 id="real-world-scenarios">Real-world scenarios</h2>
+<p><strong>&quot;Our builds are yellow and nobody knows why.&quot;</strong></p>
+<p>Something marked them <code>UNSTABLE</code> — almost always <code>junit</code> finding failures in a test
+report. The stage that published the report is green, because publishing worked;
+the build is yellow, because the report had failures in it.</p>
+<p><strong>&quot;<code>post { success { } }</code> never runs even though the build looks fine.&quot;</strong></p>
+<p>The result was lowered earlier and never came back up. Check for a <code>junit</code> step or
+a <code>catchError</code> with <code>buildResult: 'UNSTABLE'</code>.</p>
+<p><strong>&quot;We got twelve failure emails for one broken build.&quot;</strong></p>
+<p><code>failure</code> fires on every bad build. Switch the notification to <code>regression</code> so it
+fires on the transition, and add <code>fixed</code> so you hear when it recovers.</p>
+<p><strong>&quot;Our test report is missing when the build fails.&quot;</strong></p>
+<p><code>junit</code> was in <code>success</code> or inside the stage's own steps, which do not run after a
+failing command. Put it in <code>post { always { } }</code>.</p>
+<p><strong>&quot;The workspace was deleted before the artifacts were archived.&quot;</strong></p>
+<p><code>deleteDir()</code> in <code>always</code> instead of <code>cleanup</code>. <code>cleanup</code> runs last, which is the
+whole reason it exists.</p>
+<p><strong>&quot;A retry deployed our application twice.&quot;</strong></p>
+<p><code>retry</code> wrapped the deploy rather than the health check. Wrap only the part whose
+failure is transient and has no side effects.</p>
+<h2 id="common-mistakes">Common mistakes</h2>
+<div class="table-wrap"><table><thead>
+<tr>
+<th>Mistake</th>
+<th>What happens</th>
+<th>The fix</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Expecting a later stage to fix the result</td>
+<td>Nothing happens — a result only moves downwards</td>
+<td>Check <code>currentBuild.result</code> if a later stage must know</td>
+</tr>
+<tr>
+<td><code>deleteDir()</code> in <code>always</code></td>
+<td>The workspace can go before <code>junit</code> has read the report out of it</td>
+<td>Use <code>cleanup</code>, which runs last</td>
+</tr>
+<tr>
+<td><code>junit</code> inside the stage steps</td>
+<td>It does not run when the tests fail, which is exactly when you need it</td>
+<td><code>post { always { junit '...' } }</code></td>
+</tr>
+<tr>
+<td>Notifying on <code>failure</code> instead of <code>regression</code></td>
+<td>An email per bad build, including the twelfth in a row</td>
+<td><code>regression</code> for the breakage, <code>fixed</code> for the recovery</td>
+</tr>
+<tr>
+<td><code>retry</code> around a whole stage</td>
+<td>The side effects repeat — a partly succeeded deploy runs again</td>
+<td>Wrap only the transient command</td>
+</tr>
+<tr>
+<td><code>timeout</code> inside <code>retry</code></td>
+<td>Each attempt gets the full timeout, so three attempts hold an executor three times as long</td>
+<td>Put <code>timeout</code> on the outside</td>
+</tr>
+<tr>
+<td><code>waitUntil</code> with no timeout</td>
+<td>It retries forever and holds the executor</td>
+<td>Wrap it in <code>timeout</code></td>
+</tr>
+<tr>
+<td>Treating unstable as safe</td>
+<td>Unstable builds still publish artifacts and still trigger downstream jobs</td>
+<td>Guard the deploy on the result, not only the branch</td>
+</tr>
+<tr>
+<td>A <code>when</code> condition that checks the branch only</td>
+<td>A yellow build with failing tests deploys anyway</td>
+<td>Add <code>expression { currentBuild.result == null }</code></td>
+</tr>
+</tbody>
+</table></div><h2 id="practice">Practice</h2>
+<p>A pipeline has a <code>Test</code> stage that publishes a report with <code>junit</code>, and a
+<code>Deploy</code> stage guarded by <code>when { branch 'main' }</code>. Three tests are failing, and
+the team reports that &quot;the build is yellow but it deployed anyway&quot;. Is that
+possible, and what do you change?</p>
+<p><strong>Yes, and this is the most common way an unstable build does damage.</strong> <code>junit</code>
+lowered the result to <code>UNSTABLE</code>, and the measurement above shows what that does:
+nothing afterwards can raise it, so the build ends yellow. But <code>when { branch 'main' }</code> says nothing about the result — it only checks the branch. The branch is
+still <code>main</code>, so the <code>Deploy</code> stage runs, and three failing tests get deployed
+behind a yellow icon that nobody treats as urgent.</p>
+<p><strong>The fix is to make the condition say what you mean:</strong></p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">groovy</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-groovy">        stage(<span class="hljs-string">&#x27;Deploy&#x27;</span>) {
+            when {
+                beforeAgent <span class="hljs-literal">true</span>
+                allOf {
+                    branch <span class="hljs-string">&#x27;main&#x27;</span>
+                    expression { currentBuild.result == <span class="hljs-literal">null</span> }
+                }
+            }
+            steps { sh <span class="hljs-string">&#x27;./deploy.sh&#x27;</span> }
+        }</code></pre></figure>
+<p><code>currentBuild.result</code> is <code>null</code> while the build is still clean — Jenkins only sets
+it once something has lowered it — so that expression means &quot;nothing has gone
+wrong yet&quot;.</p>
+<p><strong>The broader point is worth keeping.</strong> Yellow is not a warning colour in Jenkins;
+it is a result that still runs your deploy stages. If your pipeline treats
+unstable as &quot;mostly fine&quot;, decide that deliberately rather than by default, and if
+it should block a deploy, say so in the <code>when</code> condition — because no part of
+Jenkins will infer it for you.</p>
+<div class="callout callout--keypoints">
+<p class="callout__label">Key points</p>
+<ul>
+<li>A result only ever moves <strong>downwards</strong>. A passing later stage cannot rescue an earlier failure.</li>
+<li><code>UNSTABLE</code> means the build finished and a quality signal came back bad — and an unstable build still deploys and still triggers downstream jobs.</li>
+<li><code>post { success { } }</code> not firing almost always means <code>junit</code> or <code>catchError</code> lowered the result earlier.</li>
+<li><code>junit</code> belongs in <code>post { always { } }</code>; inside the stage it will not run when the tests fail.</li>
+<li><code>cleanup</code> runs last, which is the only safe place for <code>deleteDir()</code>.</li>
+<li>Notify on <code>regression</code> and <code>fixed</code> for the transitions; <code>failure</code> fires on every bad build.</li>
+<li>Wrap only the flaky command in <code>retry</code>, and keep <code>timeout</code> on the outside of it.</li>
+</ul>
+</div></div>
+<section class="faq"><h2 id="questions-people-ask">Questions people ask</h2><details class="faq__item"><summary>What is the difference between unstable and failure?</summary><p>Failure means the build broke. Unstable means it completed but something is wrong, which is what a failing test report produces. Unstable builds still publish artifacts and still trigger downstream jobs unless you check for it.</p></details><details class="faq__item"><summary>Can a later stage make a failed build succeed again?</summary><p>No. A build result only ever moves downwards, so once it is unstable or failed, nothing in a later stage raises it. This is why a catchError with a buildResult of unstable is permanent for that build.</p></details><details class="faq__item"><summary>Which post blocks always run?</summary><p>always and cleanup run for every result. cleanup runs last, after all the others, which makes it the right place to delete a workspace or remove a temporary resource.</p></details><details class="faq__item"><summary>Does retry re-run the whole stage?</summary><p>retry re-runs the block you wrapped, so if you wrap only the flaky command you repeat only that. Wrapping a whole stage repeats its side effects too, which can mean deploying twice.</p></details><details class="faq__item"><summary>Why did junit turn my passing build yellow?</summary><p>Because the junit step marks a build unstable when the report contains failures. The step itself succeeded at publishing, so the stage is green while the build is yellow.</p></details></section>
+<aside class="ad ad--end ad--house" data-ad-placement="end"><span class="ad__mark">From our tools</span><a class="ad__house" href="https://time.thetoolcove.com/" rel="noopener"><span class="ad__tile" aria-hidden="true">TIME</span><span class="ad__text"><span class="ad__title">Time, date and age tools</span><span class="ad__blurb">Differences, timezones and working days.</span></span><span class="ad__cta" aria-hidden="true">Open</span></a></aside>
+<div class="trust"><p class="trust__who">Written by <strong>Vasanth M</strong></p><p class="trust__date">Last reviewed <time datetime="2026-12-27">27 December 2026</time></p><a class="trust__report" href="mailto:vasanthm996@gmail.com?subject=Correction%3A%20Jenkins%20post%2C%20retry%2C%20timeout%20and%20build%20result">Report an error on this page</a></div>
+<nav class="pn-row" aria-label="Lesson navigation"><a class="pn pn--prev" href="/devops/jenkins-credentials/"><span>← Previous</span><strong>Credentials in Jenkins — withCredentials and masking</strong></a><a class="pn pn--next" href="/devops/jenkins-triggers-and-cron/"><span>Next lesson →</span><strong>Jenkins triggers — webhooks, polling and the H in cron</strong></a></nav></main>
+<aside class="rail"><div class="railbox"><h2 class="railbox__title">On this page</h2><nav class="toc"><a class="toc__link" href="#the-four-results">The four results</a><a class="toc__link" href="#the-post-section">The `post` section</a><a class="toc__link" href="#why-it-works-the-result-only-moves-downwards">Why it works — the result only moves downwards</a><a class="toc__link" href="#catcherror-deliberately-lowering-the-result">`catchError` — deliberately lowering the result</a><a class="toc__link" href="#retry-and-timeout">`retry` and `timeout`</a><a class="toc__link" href="#real-world-scenarios">Real-world scenarios</a><a class="toc__link" href="#common-mistakes">Common mistakes</a><a class="toc__link" href="#practice">Practice</a></nav></div><aside class="ad ad--rail ad--house" data-ad-placement="rail"><span class="ad__mark">From our tools</span><a class="ad__house" href="https://legal.thetoolcove.com/" rel="noopener"><span class="ad__tile" aria-hidden="true">DOC</span><span class="ad__text"><span class="ad__title">Privacy policy generator</span><span class="ad__blurb">Answer the questions, get the page.</span></span><span class="ad__cta" aria-hidden="true">Open</span></a></aside></aside>
+</div>
+<footer class="site-foot">
+  <nav class="foot-links" aria-label="Site information">
+    <a href="/about/">About</a><a href="/contact/">Contact</a>
+    <a href="/privacy/">Privacy</a><a href="/terms/">Terms</a>
+  </nav>
+  <p class="foot-note">© <span data-year>2026</span> Vasanth M · English only, worldwide · every example run before publishing</p>
+</footer>
+<script src="/assets/js/year.046f87a0.js" defer></script>
+<script src="/assets/js/app.a444d18c.js" defer></script>
+<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"Person","@id":"https://programming-learning-hub.pages.dev/#publisher","name":"Vasanth M","url":"https://programming-learning-hub.pages.dev/","description":"Vasanth M writes and reviews every page on Learn Hub."},{"@type":"WebSite","@id":"https://programming-learning-hub.pages.dev/#website","name":"Learn Hub","url":"https://programming-learning-hub.pages.dev/","description":"Programming, SQL, system design, DevOps and interview practice. Every page explains why it works, runs in your browser, and shows when it was last checked.","publisher":{"@id":"https://programming-learning-hub.pages.dev/#publisher"},"inLanguage":"en"},{"@type":"ImageObject","@id":"https://programming-learning-hub.pages.dev/devops/jenkins-post-and-build-result/#primaryimage","url":"https://programming-learning-hub.pages.dev/assets/og-image.png","contentUrl":"https://programming-learning-hub.pages.dev/assets/og-image.png","width":1200,"height":630,"caption":"Jenkins post, retry, timeout and build result"},{"@type":"WebPage","@id":"https://programming-learning-hub.pages.dev/devops/jenkins-post-and-build-result/#webpage","url":"https://programming-learning-hub.pages.dev/devops/jenkins-post-and-build-result/","name":"Jenkins post, retry, timeout and build result","description":"Which post blocks run for each build result, why a result can only ever get worse, and how unstable differs from failure in practice.","isPartOf":{"@id":"https://programming-learning-hub.pages.dev/#website"},"primaryImageOfPage":{"@id":"https://programming-learning-hub.pages.dev/devops/jenkins-post-and-build-result/#primaryimage"},"image":{"@id":"https://programming-learning-hub.pages.dev/devops/jenkins-post-and-build-result/#primaryimage"},"inLanguage":"en","dateModified":"2026-12-27","breadcrumb":{"@id":"https://programming-learning-hub.pages.dev/devops/jenkins-post-and-build-result/#breadcrumb"}},{"@type":"BreadcrumbList","@id":"https://programming-learning-hub.pages.dev/devops/jenkins-post-and-build-result/#breadcrumb","itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":"https://programming-learning-hub.pages.dev/"},{"@type":"ListItem","position":2,"name":"Learn DevOps, in order","item":"https://programming-learning-hub.pages.dev/devops/"},{"@type":"ListItem","position":3,"name":"Jenkins post, retry, timeout and build result","item":"https://programming-learning-hub.pages.dev/devops/jenkins-post-and-build-result/"}]},{"@type":"FAQPage","@id":"https://programming-learning-hub.pages.dev/devops/jenkins-post-and-build-result/#faq","mainEntityOfPage":{"@id":"https://programming-learning-hub.pages.dev/devops/jenkins-post-and-build-result/#webpage"},"inLanguage":"en","mainEntity":[{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/devops/jenkins-post-and-build-result/#faq-1","name":"What is the difference between unstable and failure?","acceptedAnswer":{"@type":"Answer","text":"Failure means the build broke. Unstable means it completed but something is wrong, which is what a failing test report produces. Unstable builds still publish artifacts and still trigger downstream jobs unless you check for it."}},{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/devops/jenkins-post-and-build-result/#faq-2","name":"Can a later stage make a failed build succeed again?","acceptedAnswer":{"@type":"Answer","text":"No. A build result only ever moves downwards, so once it is unstable or failed, nothing in a later stage raises it. This is why a catchError with a buildResult of unstable is permanent for that build."}},{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/devops/jenkins-post-and-build-result/#faq-3","name":"Which post blocks always run?","acceptedAnswer":{"@type":"Answer","text":"always and cleanup run for every result. cleanup runs last, after all the others, which makes it the right place to delete a workspace or remove a temporary resource."}},{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/devops/jenkins-post-and-build-result/#faq-4","name":"Does retry re-run the whole stage?","acceptedAnswer":{"@type":"Answer","text":"retry re-runs the block you wrapped, so if you wrap only the flaky command you repeat only that. Wrapping a whole stage repeats its side effects too, which can mean deploying twice."}},{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/devops/jenkins-post-and-build-result/#faq-5","name":"Why did junit turn my passing build yellow?","acceptedAnswer":{"@type":"Answer","text":"Because the junit step marks a build unstable when the report contains failures. The step itself succeeded at publishing, so the stage is green while the build is yellow."}}]}]}</script>
+</body>
+</html>

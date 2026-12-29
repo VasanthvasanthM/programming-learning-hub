@@ -1,0 +1,421 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>DELETE — removing rows · Learn Hub</title>
+    <meta name="description" content="DELETE vs TRUNCATE vs DROP, what a foreign key does to a delete, deleting in batches, and why soft deletes exist." />
+    <link rel="canonical" href="https://programming-learning-hub.pages.dev/sql/delete/" />
+    <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1" />
+    <meta property="og:type" content="article" />
+    <meta property="og:title" content="DELETE — removing rows" />
+    <meta property="og:description" content="DELETE vs TRUNCATE vs DROP, what a foreign key does to a delete, deleting in batches, and why soft deletes exist." />
+    <meta property="og:url" content="https://programming-learning-hub.pages.dev/sql/delete/" />
+    <meta property="og:site_name" content="Learn Hub" />
+    <meta property="og:image" content="https://programming-learning-hub.pages.dev/assets/og-image.png" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:image" content="https://programming-learning-hub.pages.dev/assets/og-image.png" />
+    <link rel="icon" href="/assets/favicon.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="/assets/icon/apple-touch-icon.png" />
+    <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#0f1216" media="(prefers-color-scheme: dark)" />
+    <link rel="stylesheet" href="/assets/css/app.ece6fca0.css" />
+    <script src="/assets/js/theme.7c9479cf.js"></script>
+</head>
+<body class="page--lesson">
+<a class="skip" href="#main">Skip to content</a>
+<header class="site-head">
+  <a class="brand" href="/"><svg class="brand__mark" viewBox="0 0 64 64" width="26" height="26" aria-hidden="true" focusable="false"><rect width="64" height="64" rx="12" fill="currentColor"/><path d="M16 20 L26 32 L16 44" fill="none" stroke="var(--paper)" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/><rect x="32" y="38" width="18" height="6" rx="3" fill="var(--paper)"/><rect x="12" y="52" width="40" height="4" rx="2" fill="var(--accent)"/></svg><span class="brand__word">learn<span>hub</span></span></a>
+  <nav class="nav" aria-label="Sections"><a class="nav__link" href="/cpp/">C++</a><a class="nav__link" href="/csharp/">C#</a><a class="nav__link" href="/css/">CSS</a><a class="nav__link" href="/devops/">DevOps</a><a class="nav__link" href="/go/">Go</a><a class="nav__link" href="/html/">HTML</a><a class="nav__link" href="/java/">Java</a><a class="nav__link" href="/javascript/">JavaScript</a><a class="nav__link" href="/k6/">K6</a><a class="nav__link" href="/lld/">LLD</a><a class="nav__link" href="/nextjs/">Next.js</a><a class="nav__link" href="/numpy/">NumPy</a><a class="nav__link" href="/python/">Python</a><a class="nav__link" href="/react/">React</a><a class="nav__link" href="/rust/">Rust</a><a class="nav__link is-current" href="/sql/" aria-current="page">SQL</a><a class="nav__link" href="/typescript/">TypeScript</a></nav>
+  <button class="theme-toggle" type="button" data-theme-toggle aria-label="Switch theme">◐</button>
+</header>
+<div class="shell">
+<aside class="side" aria-label="In this track"><a class="side__track" href="/sql/">Learn SQL, in order</a><p class="side__count" data-progress-for="sql">82 lessons</p><div class="side__bar"><i data-progress-bar="sql"></i></div><h3 class="side__block">A · Getting started</h3><ul class="side__list"><li><a href="/sql/what-a-table-is/" data-lesson="/sql/what-a-table-is/">What a table really is</a></li><li><a href="/sql/select/" data-lesson="/sql/select/">SELECT — choosing columns</a></li><li><a href="/sql/where/" data-lesson="/sql/where/">WHERE — choosing rows</a></li><li><a href="/sql/order-by/" data-lesson="/sql/order-by/">ORDER BY — putting rows in order</a></li><li><a href="/sql/limit/" data-lesson="/sql/limit/">LIMIT and OFFSET — taking a few rows</a></li><li><a href="/sql/distinct/" data-lesson="/sql/distinct/">DISTINCT — removing duplicate rows</a></li><li><a href="/sql/aliases/" data-lesson="/sql/aliases/">Aliases — naming columns and tables</a></li></ul><h3 class="side__block">B · Filtering</h3><ul class="side__list"><li><a href="/sql/comparison-operators/" data-lesson="/sql/comparison-operators/">Comparison operators</a></li><li><a href="/sql/in-operator/" data-lesson="/sql/in-operator/">IN and NOT IN</a></li><li><a href="/sql/between/" data-lesson="/sql/between/">BETWEEN — matching a range</a></li><li><a href="/sql/like-and-wildcards/" data-lesson="/sql/like-and-wildcards/">LIKE and wildcards</a></li><li><a href="/sql/null-and-is-null/" data-lesson="/sql/null-and-is-null/">NULL and IS NULL</a></li><li><a href="/sql/case-when/" data-lesson="/sql/case-when/">CASE WHEN — conditions inside a query</a></li></ul><h3 class="side__block">C · Aggregation</h3><ul class="side__list"><li><a href="/sql/aggregate-functions/" data-lesson="/sql/aggregate-functions/">COUNT, SUM, AVG, MIN and MAX</a></li><li><a href="/sql/group-by/" data-lesson="/sql/group-by/">GROUP BY — one row per group</a></li><li><a href="/sql/having/" data-lesson="/sql/having/">HAVING — filtering groups</a></li><li><a href="/sql/where-vs-having/" data-lesson="/sql/where-vs-having/">WHERE vs HAVING</a></li><li><a href="/sql/conditional-counts/" data-lesson="/sql/conditional-counts/">Counting with a condition</a></li></ul><h3 class="side__block">D · Joins</h3><ul class="side__list"><li><a href="/sql/what-a-join-is/" data-lesson="/sql/what-a-join-is/">What a join really is</a></li><li><a href="/sql/inner-join/" data-lesson="/sql/inner-join/">INNER JOIN</a></li><li><a href="/sql/left-join/" data-lesson="/sql/left-join/">LEFT JOIN</a></li><li><a href="/sql/right-and-full-outer-join/" data-lesson="/sql/right-and-full-outer-join/">RIGHT JOIN and FULL OUTER JOIN</a></li><li><a href="/sql/cross-join/" data-lesson="/sql/cross-join/">CROSS JOIN</a></li><li><a href="/sql/self-join/" data-lesson="/sql/self-join/">Self join — joining a table to itself</a></li><li><a href="/sql/joining-three-tables/" data-lesson="/sql/joining-three-tables/">Joining three or more tables</a></li><li><a href="/sql/join-vs-subquery/" data-lesson="/sql/join-vs-subquery/">Join vs subquery</a></li></ul><h3 class="side__block">E · Subqueries and CTEs</h3><ul class="side__list"><li><a href="/sql/scalar-subquery/" data-lesson="/sql/scalar-subquery/">Scalar subqueries</a></li><li><a href="/sql/subquery-in-where/" data-lesson="/sql/subquery-in-where/">Subqueries in WHERE</a></li><li><a href="/sql/correlated-subquery/" data-lesson="/sql/correlated-subquery/">Correlated subqueries</a></li><li><a href="/sql/exists-vs-in/" data-lesson="/sql/exists-vs-in/">EXISTS vs IN</a></li><li><a href="/sql/common-table-expressions/" data-lesson="/sql/common-table-expressions/">Common table expressions (WITH)</a></li><li><a href="/sql/recursive-cte/" data-lesson="/sql/recursive-cte/">Recursive CTEs</a></li></ul><h3 class="side__block">F · Window functions</h3><ul class="side__list"><li><a href="/sql/what-a-window-is/" data-lesson="/sql/what-a-window-is/">What a window function is</a></li><li><a href="/sql/row-number/" data-lesson="/sql/row-number/">ROW_NUMBER</a></li><li><a href="/sql/rank-vs-dense-rank/" data-lesson="/sql/rank-vs-dense-rank/">RANK vs DENSE_RANK</a></li><li><a href="/sql/partition-by/" data-lesson="/sql/partition-by/">PARTITION BY</a></li><li><a href="/sql/lag-and-lead/" data-lesson="/sql/lag-and-lead/">LAG and LEAD</a></li><li><a href="/sql/running-total/" data-lesson="/sql/running-total/">Running totals and the frame clause</a></li><li><a href="/sql/window-vs-group-by/" data-lesson="/sql/window-vs-group-by/">Window functions vs GROUP BY</a></li></ul><h3 class="side__block">G · Changing data</h3><ul class="side__list"><li><a href="/sql/insert/" data-lesson="/sql/insert/">INSERT — adding rows</a></li><li><a href="/sql/update/" data-lesson="/sql/update/">UPDATE — changing rows</a></li><li class="is-current"><a href="/sql/delete/" data-lesson="/sql/delete/">DELETE — removing rows</a></li><li><a href="/sql/upsert/" data-lesson="/sql/upsert/">UPSERT — insert or update</a></li><li><a href="/sql/transactions/" data-lesson="/sql/transactions/">Transactions — BEGIN, COMMIT, ROLLBACK</a></li><li><a href="/sql/acid/" data-lesson="/sql/acid/">ACID — what the guarantees actually mean</a></li></ul><h3 class="side__block">H · Schema and keys</h3><ul class="side__list"><li><a href="/sql/create-table/" data-lesson="/sql/create-table/">CREATE TABLE</a></li><li><a href="/sql/data-types/" data-lesson="/sql/data-types/">Data types — picking the right column</a></li><li><a href="/sql/primary-key/" data-lesson="/sql/primary-key/">Primary keys</a></li><li><a href="/sql/foreign-key/" data-lesson="/sql/foreign-key/">Foreign keys</a></li><li><a href="/sql/unique-and-not-null/" data-lesson="/sql/unique-and-not-null/">UNIQUE and NOT NULL</a></li><li><a href="/sql/indexes/" data-lesson="/sql/indexes/">Indexes</a></li><li><a href="/sql/normalisation/" data-lesson="/sql/normalisation/">Normalisation</a></li><li><a href="/sql/denormalisation/" data-lesson="/sql/denormalisation/">Denormalisation</a></li></ul><h3 class="side__block">I · Performance</h3><ul class="side__list"><li><a href="/sql/reading-explain/" data-lesson="/sql/reading-explain/">Reading EXPLAIN</a></li><li><a href="/sql/when-an-index-is-ignored/" data-lesson="/sql/when-an-index-is-ignored/">When an index is ignored</a></li><li><a href="/sql/n-plus-one/" data-lesson="/sql/n-plus-one/">The N+1 query problem</a></li><li><a href="/sql/select-star/" data-lesson="/sql/select-star/">Why SELECT * is a problem</a></li></ul><h3 class="side__block">J · Interview queries</h3><ul class="side__list"><li><a href="/sql/second-highest-salary/" data-lesson="/sql/second-highest-salary/">Second-highest salary</a></li><li><a href="/sql/nth-highest-salary/" data-lesson="/sql/nth-highest-salary/">Nth-highest salary</a></li><li><a href="/sql/find-duplicates/" data-lesson="/sql/find-duplicates/">Find duplicates</a></li><li><a href="/sql/delete-duplicates/" data-lesson="/sql/delete-duplicates/">Deleting duplicates</a></li><li><a href="/sql/employees-earning-more-than-manager/" data-lesson="/sql/employees-earning-more-than-manager/">Employees earning more than their manager</a></li><li><a href="/sql/department-top-earner/" data-lesson="/sql/department-top-earner/">Department top earner</a></li><li><a href="/sql/running-total-per-group/" data-lesson="/sql/running-total-per-group/">Running total per group</a></li><li><a href="/sql/month-over-month-growth/" data-lesson="/sql/month-over-month-growth/">Month-over-month growth</a></li><li><a href="/sql/gaps-and-islands/" data-lesson="/sql/gaps-and-islands/">Gaps and islands</a></li><li><a href="/sql/consecutive-login-days/" data-lesson="/sql/consecutive-login-days/">Consecutive-day streaks</a></li><li><a href="/sql/pivot-rows-to-columns/" data-lesson="/sql/pivot-rows-to-columns/">Pivoting rows into columns</a></li><li><a href="/sql/median-without-median/" data-lesson="/sql/median-without-median/">Median without a median function</a></li><li><a href="/sql/first-and-last-event/" data-lesson="/sql/first-and-last-event/">First and last event per group</a></li><li><a href="/sql/customers-with-no-orders/" data-lesson="/sql/customers-with-no-orders/">Customers with no orders</a></li><li><a href="/sql/self-join-pairs/" data-lesson="/sql/self-join-pairs/">Pairing rows with a self join</a></li><li><a href="/sql/percentage-of-total/" data-lesson="/sql/percentage-of-total/">Percentage of total</a></li><li><a href="/sql/rank-with-ties/" data-lesson="/sql/rank-with-ties/">Ranking with ties</a></li><li><a href="/sql/date-range-overlap/" data-lesson="/sql/date-range-overlap/">Finding overlapping date ranges</a></li><li><a href="/sql/cumulative-distinct-count/" data-lesson="/sql/cumulative-distinct-count/">Cumulative distinct count</a></li><li><a href="/sql/top-n-per-category/" data-lesson="/sql/top-n-per-category/">Top N per category</a></li><li><a href="/sql/dedupe-by-latest-timestamp/" data-lesson="/sql/dedupe-by-latest-timestamp/">The latest row per key</a></li><li><a href="/sql/funnel-conversion/" data-lesson="/sql/funnel-conversion/">Funnel conversion rates</a></li><li><a href="/sql/hierarchical-manager-chain/" data-lesson="/sql/hierarchical-manager-chain/">Walking a manager chain</a></li><li><a href="/sql/retention-cohort/" data-lesson="/sql/retention-cohort/">Retention cohorts</a></li><li><a href="/sql/sessionising-events-by-gap/" data-lesson="/sql/sessionising-events-by-gap/">Grouping events into sessions</a></li></ul></aside>
+<main class="main" id="main"><nav class="crumb" aria-label="Breadcrumb"><a href="/">Home</a><span class="crumb__sep" aria-hidden="true">›</span><a href="/sql/">Learn SQL, in order</a><span class="crumb__sep" aria-hidden="true">›</span><span aria-current="page">DELETE — removing rows</span></nav><h1>DELETE — removing rows</h1>
+<p class="meta"><span class="badge badge--ok">✓ code tested</span><span class="badge badge--ver">SQLite 3</span><span class="meta__date">Last reviewed <time datetime="2026-12-21">21 December 2026</time></span></p>
+<div class="answer"><h2 class="answer__label" id="short-answer">Short answer</h2><p>DELETE removes rows that match its WHERE clause. With no WHERE it removes every row but keeps the table; DROP TABLE removes the table itself, and TRUNCATE empties it faster without being undoable row by row.</p></div>
+<div class="prose"><p>Every example on this page runs against <strong>a fresh copy</strong> of the tables below.
+Nothing an example deletes stays deleted for the next one.</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">SQL</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-sql"><span class="hljs-keyword">CREATE TABLE</span> authors (
+    id   <span class="hljs-type">INTEGER</span> <span class="hljs-keyword">PRIMARY KEY</span>,
+    name TEXT    <span class="hljs-keyword">NOT NULL</span>
+);
+
+<span class="hljs-keyword">CREATE TABLE</span> articles (
+    id        <span class="hljs-type">INTEGER</span> <span class="hljs-keyword">PRIMARY KEY</span>,
+    author_id <span class="hljs-type">INTEGER</span> <span class="hljs-keyword">REFERENCES</span> authors(id),
+    title     TEXT    <span class="hljs-keyword">NOT NULL</span>,
+    views     <span class="hljs-type">INTEGER</span> <span class="hljs-keyword">NOT NULL</span> <span class="hljs-keyword">DEFAULT</span> <span class="hljs-number">0</span>,
+    status    TEXT    <span class="hljs-keyword">NOT NULL</span> <span class="hljs-keyword">DEFAULT</span> <span class="hljs-string">&#x27;draft&#x27;</span>
+);
+
+<span class="hljs-keyword">INSERT INTO</span> authors (id, name) <span class="hljs-keyword">VALUES</span>
+    (<span class="hljs-number">1</span>, <span class="hljs-string">&#x27;Ada Okoye&#x27;</span>),
+    (<span class="hljs-number">2</span>, <span class="hljs-string">&#x27;Bruno Sato&#x27;</span>),
+    (<span class="hljs-number">3</span>, <span class="hljs-string">&#x27;Chen Yu&#x27;</span>);
+
+<span class="hljs-keyword">INSERT INTO</span> articles (id, author_id, title, views, status) <span class="hljs-keyword">VALUES</span>
+    (<span class="hljs-number">1</span>, <span class="hljs-number">1</span>, <span class="hljs-string">&#x27;Indexes explained&#x27;</span>,  <span class="hljs-number">4200</span>, <span class="hljs-string">&#x27;published&#x27;</span>),
+    (<span class="hljs-number">2</span>, <span class="hljs-number">1</span>, <span class="hljs-string">&#x27;Draft about joins&#x27;</span>,     <span class="hljs-number">0</span>, <span class="hljs-string">&#x27;draft&#x27;</span>),
+    (<span class="hljs-number">3</span>, <span class="hljs-number">2</span>, <span class="hljs-string">&#x27;Window functions&#x27;</span>,   <span class="hljs-number">1800</span>, <span class="hljs-string">&#x27;published&#x27;</span>),
+    (<span class="hljs-number">4</span>, <span class="hljs-number">2</span>, <span class="hljs-string">&#x27;Another draft&#x27;</span>,         <span class="hljs-number">0</span>, <span class="hljs-string">&#x27;draft&#x27;</span>),
+    (<span class="hljs-number">5</span>, <span class="hljs-number">3</span>, <span class="hljs-string">&#x27;Normalisation&#x27;</span>,       <span class="hljs-number">600</span>, <span class="hljs-string">&#x27;archived&#x27;</span>),
+    (<span class="hljs-number">6</span>, <span class="hljs-keyword">NULL</span>, <span class="hljs-string">&#x27;Orphan post&#x27;</span>,        <span class="hljs-number">12</span>, <span class="hljs-string">&#x27;draft&#x27;</span>);</code></pre></figure>
+<aside class="ad ad--mid ad--house" data-ad-placement="mid"><span class="ad__mark">From our tools</span><a class="ad__house" href="https://pdf.thetoolcove.com/" rel="noopener"><span class="ad__tile" aria-hidden="true">PDF</span><span class="ad__text"><span class="ad__title">Compress and merge PDFs</span><span class="ad__blurb">Runs in your browser. Nothing is uploaded.</span></span><span class="ad__cta" aria-hidden="true">Open</span></a></aside>
+
+<figure class="code"><figcaption class="code__bar"><span class="code__name">SQL</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-sql"><span class="hljs-keyword">DELETE</span> <span class="hljs-keyword">FROM</span> articles <span class="hljs-keyword">WHERE</span> status <span class="hljs-operator">=</span> <span class="hljs-string">&#x27;draft&#x27;</span>;
+
+<span class="hljs-keyword">SELECT</span> id, title, status <span class="hljs-keyword">FROM</span> articles <span class="hljs-keyword">ORDER</span> <span class="hljs-keyword">BY</span> id;</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>id | title             | status
+---+-------------------+----------
+1  | Indexes explained | published
+3  | Window functions  | published
+5  | Normalisation     | archived
+(3 rows)</pre></div>
+<p>Three drafts gone, the rest untouched, and the table still exists. <code>DELETE</code>
+removes <strong>rows</strong>, never the table.</p>
+<div class="callout callout--syntax">
+<p class="callout__label">Syntax</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">SQL</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-sql"><span class="hljs-keyword">DELETE</span> <span class="hljs-keyword">FROM</span> <span class="hljs-keyword">table</span> <span class="hljs-keyword">WHERE</span> <span class="hljs-keyword">condition</span>;   <span class="hljs-comment">-- never omit the WHERE</span></code></pre></figure>
+</div>
+<div class="callout callout--warning">
+<p class="callout__label">Watch out</p>
+<p><code>DELETE</code> with no <code>WHERE</code> empties the table. Preview with the same <code>WHERE</code> as a
+<code>SELECT</code> first — always.</p>
+</div>
+<div class="table-wrap"><table><thead>
+<tr>
+<th></th>
+<th><code>DELETE</code></th>
+<th><code>TRUNCATE</code></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Takes a <code>WHERE</code></td>
+<td>Yes</td>
+<td><strong>No</strong></td>
+</tr>
+<tr>
+<td>Rollback-able</td>
+<td>Yes</td>
+<td>Not on several databases</td>
+</tr>
+<tr>
+<td>Fires triggers and cascades</td>
+<td>Yes</td>
+<td>Usually not</td>
+</tr>
+<tr>
+<td>Use for</td>
+<td>Some rows</td>
+<td>Emptying a whole table fast</td>
+</tr>
+</tbody>
+</table></div><h2 id="no-where-means-every-row">No WHERE means every row</h2>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">SQL</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-sql"><span class="hljs-keyword">DELETE</span> <span class="hljs-keyword">FROM</span> articles;
+
+<span class="hljs-keyword">SELECT</span> <span class="hljs-built_in">COUNT</span>(<span class="hljs-operator">*</span>) <span class="hljs-keyword">AS</span> articles <span class="hljs-keyword">FROM</span> articles;</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>articles
+--------
+0
+(1 row)</pre></div>
+<p>Empty, and still a table — you can insert into it immediately. This is the
+same trap as <code>UPDATE</code> with no <code>WHERE</code>, and the same habit fixes it: run the
+<code>SELECT</code> first, then replace <code>SELECT *</code> with <code>DELETE</code>.</p>
+<h2 id="delete-vs-truncate-vs-drop">DELETE vs TRUNCATE vs DROP</h2>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">text</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-text">DELETE FROM t WHERE ...   rows that match        transactional, fires triggers
+DELETE FROM t             all rows               transactional, fires triggers
+TRUNCATE TABLE t          all rows, fast         usually resets identity counters
+DROP TABLE t              the table itself       definition and all</code></pre></figure>
+<p><code>TRUNCATE</code> is the one people reach for by mistake. It does not take a <code>WHERE</code>
+clause, it generally cannot be rolled back on MySQL and Oracle, and it does
+not fire per-row triggers — so an audit trigger that records deletions
+records nothing.</p>
+<p>SQLite has no <code>TRUNCATE</code>; it optimises <code>DELETE FROM t</code> with no <code>WHERE</code> into
+the same bulk operation internally.</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">SQL</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-sql"><span class="hljs-keyword">DROP</span> <span class="hljs-keyword">TABLE</span> articles;
+
+<span class="hljs-keyword">SELECT</span> <span class="hljs-built_in">COUNT</span>(<span class="hljs-operator">*</span>) <span class="hljs-keyword">AS</span> articles <span class="hljs-keyword">FROM</span> articles;</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>Error: no such table: articles</pre></div>
+<p>That is the difference stated plainly. After <code>DELETE FROM articles</code> the query
+returns <code>0</code>; after <code>DROP TABLE articles</code> the query cannot run at all.</p>
+<h2 id="foreign-keys-decide-what-happens-next">Foreign keys decide what happens next</h2>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">SQL</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-sql"><span class="hljs-keyword">DELETE</span> <span class="hljs-keyword">FROM</span> authors <span class="hljs-keyword">WHERE</span> id <span class="hljs-operator">=</span> <span class="hljs-number">1</span>;</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>Error: FOREIGN KEY constraint failed</pre></div>
+<p>The delete was refused. Author 1 has articles, <code>articles.author_id</code>
+references <code>authors(id)</code>, and the default behaviour — <code>NO ACTION</code> — will not
+leave a reference pointing at a row that no longer exists.</p>
+<p>That refusal is the feature. The database is telling you the deletion is
+ambiguous and asking you to say what you meant.</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">SQL</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-sql"><span class="hljs-keyword">DELETE</span> <span class="hljs-keyword">FROM</span> authors <span class="hljs-keyword">WHERE</span> id <span class="hljs-operator">=</span> <span class="hljs-number">3</span> <span class="hljs-keyword">AND</span> <span class="hljs-keyword">NOT</span> <span class="hljs-keyword">EXISTS</span> (
+    <span class="hljs-keyword">SELECT</span> <span class="hljs-number">1</span> <span class="hljs-keyword">FROM</span> articles <span class="hljs-keyword">WHERE</span> articles.author_id <span class="hljs-operator">=</span> <span class="hljs-number">3</span>
+);
+
+<span class="hljs-keyword">SELECT</span> <span class="hljs-built_in">COUNT</span>(<span class="hljs-operator">*</span>) <span class="hljs-keyword">AS</span> authors <span class="hljs-keyword">FROM</span> authors;</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>authors
+-------
+3
+(1 row)</pre></div>
+<p>Still three: the guard matched nothing because author 3 does have an article.
+A delete that silently does nothing is a bug waiting to be filed, which is
+why <code>changes()</code> is worth checking.</p>
+<p>Now the three answers you can give instead.</p>
+<h3 id="cascade-delete-the-children-too">CASCADE — delete the children too</h3>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">SQL</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-sql"><span class="hljs-keyword">CREATE TABLE</span> teams (
+    id   <span class="hljs-type">INTEGER</span> <span class="hljs-keyword">PRIMARY KEY</span>,
+    name TEXT    <span class="hljs-keyword">NOT NULL</span>
+);
+
+<span class="hljs-keyword">CREATE TABLE</span> members (
+    id      <span class="hljs-type">INTEGER</span> <span class="hljs-keyword">PRIMARY KEY</span>,
+    team_id <span class="hljs-type">INTEGER</span> <span class="hljs-keyword">REFERENCES</span> teams(id) <span class="hljs-keyword">ON</span> <span class="hljs-keyword">DELETE</span> CASCADE,
+    name    TEXT    <span class="hljs-keyword">NOT NULL</span>
+);
+
+<span class="hljs-keyword">INSERT INTO</span> teams (id, name) <span class="hljs-keyword">VALUES</span> (<span class="hljs-number">1</span>, <span class="hljs-string">&#x27;Platform&#x27;</span>), (<span class="hljs-number">2</span>, <span class="hljs-string">&#x27;Design&#x27;</span>);
+<span class="hljs-keyword">INSERT INTO</span> members (id, team_id, name) <span class="hljs-keyword">VALUES</span>
+    (<span class="hljs-number">1</span>, <span class="hljs-number">1</span>, <span class="hljs-string">&#x27;Ada&#x27;</span>), (<span class="hljs-number">2</span>, <span class="hljs-number">1</span>, <span class="hljs-string">&#x27;Bruno&#x27;</span>), (<span class="hljs-number">3</span>, <span class="hljs-number">2</span>, <span class="hljs-string">&#x27;Chen&#x27;</span>), (<span class="hljs-number">4</span>, <span class="hljs-number">2</span>, <span class="hljs-string">&#x27;Dalia&#x27;</span>);</code></pre></figure>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">SQL</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-sql"><span class="hljs-keyword">DELETE</span> <span class="hljs-keyword">FROM</span> teams <span class="hljs-keyword">WHERE</span> id <span class="hljs-operator">=</span> <span class="hljs-number">1</span>;
+
+<span class="hljs-keyword">SELECT</span> <span class="hljs-built_in">COUNT</span>(<span class="hljs-operator">*</span>) <span class="hljs-keyword">AS</span> teams <span class="hljs-keyword">FROM</span> teams;
+<span class="hljs-keyword">SELECT</span> id, team_id, name <span class="hljs-keyword">FROM</span> members <span class="hljs-keyword">ORDER</span> <span class="hljs-keyword">BY</span> id;</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>teams
+-----
+1
+(1 row)
+
+id | team_id | name
+---+---------+------
+3  | 2       | Chen
+4  | 2       | Dalia
+(2 rows)</pre></div>
+<p>One statement, three rows gone. <code>ON DELETE CASCADE</code> is convenient and worth
+respecting: on a deep schema a single-row delete can cascade through several
+tables, and the statement that looked cheap in review is the one holding
+locks in production.</p>
+<h3 id="set-null-keep-the-child-drop-the-link">SET NULL — keep the child, drop the link</h3>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">SQL</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-sql"><span class="hljs-keyword">CREATE TABLE</span> categories (
+    id   <span class="hljs-type">INTEGER</span> <span class="hljs-keyword">PRIMARY KEY</span>,
+    name TEXT    <span class="hljs-keyword">NOT NULL</span>
+);
+
+<span class="hljs-keyword">CREATE TABLE</span> posts (
+    id          <span class="hljs-type">INTEGER</span> <span class="hljs-keyword">PRIMARY KEY</span>,
+    category_id <span class="hljs-type">INTEGER</span> <span class="hljs-keyword">REFERENCES</span> categories(id) <span class="hljs-keyword">ON</span> <span class="hljs-keyword">DELETE</span> <span class="hljs-keyword">SET</span> <span class="hljs-keyword">NULL</span>,
+    title       TEXT    <span class="hljs-keyword">NOT NULL</span>
+);
+
+<span class="hljs-keyword">INSERT INTO</span> categories (id, name) <span class="hljs-keyword">VALUES</span> (<span class="hljs-number">1</span>, <span class="hljs-string">&#x27;SQL&#x27;</span>), (<span class="hljs-number">2</span>, <span class="hljs-string">&#x27;Python&#x27;</span>);
+<span class="hljs-keyword">INSERT INTO</span> posts (id, category_id, title) <span class="hljs-keyword">VALUES</span>
+    (<span class="hljs-number">1</span>, <span class="hljs-number">1</span>, <span class="hljs-string">&#x27;Joins&#x27;</span>), (<span class="hljs-number">2</span>, <span class="hljs-number">1</span>, <span class="hljs-string">&#x27;Indexes&#x27;</span>), (<span class="hljs-number">3</span>, <span class="hljs-number">2</span>, <span class="hljs-string">&#x27;Decorators&#x27;</span>);</code></pre></figure>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">SQL</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-sql"><span class="hljs-keyword">DELETE</span> <span class="hljs-keyword">FROM</span> categories <span class="hljs-keyword">WHERE</span> id <span class="hljs-operator">=</span> <span class="hljs-number">1</span>;
+
+<span class="hljs-keyword">SELECT</span> id, category_id, title <span class="hljs-keyword">FROM</span> posts <span class="hljs-keyword">ORDER</span> <span class="hljs-keyword">BY</span> id;</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>id | category_id | title
+---+-------------+-----------
+1  | NULL        | Joins
+2  | NULL        | Indexes
+3  | 2           | Decorators
+(3 rows)</pre></div>
+<p>The posts survive, uncategorised. This is right when the reference is
+descriptive rather than structural — a post without a category is still a
+post; an order line without an order is not an order line.</p>
+<h3 id="restrict-refuse-and-say-so">RESTRICT — refuse, and say so</h3>
+<p>The default you already saw. <code>RESTRICT</code> and <code>NO ACTION</code> differ only in when
+the check runs inside a transaction, and in SQLite with immediate constraints
+they behave identically for this purpose.</p>
+<h2 id="deleting-in-batches">Deleting in batches</h2>
+<p>A delete over millions of rows holds a transaction open, grows the undo log,
+and blocks other writers. The fix is to do it in pieces.</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">SQL</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-sql"><span class="hljs-keyword">CREATE TABLE</span> events (
+    id      <span class="hljs-type">INTEGER</span> <span class="hljs-keyword">PRIMARY KEY</span>,
+    kind    TEXT    <span class="hljs-keyword">NOT NULL</span>,
+    <span class="hljs-keyword">day</span>     TEXT    <span class="hljs-keyword">NOT NULL</span>
+);
+
+<span class="hljs-keyword">INSERT INTO</span> events (id, kind, <span class="hljs-keyword">day</span>)
+<span class="hljs-keyword">WITH</span> <span class="hljs-keyword">RECURSIVE</span> n(i) <span class="hljs-keyword">AS</span> (
+    <span class="hljs-keyword">SELECT</span> <span class="hljs-number">1</span> <span class="hljs-keyword">UNION</span> <span class="hljs-keyword">ALL</span> <span class="hljs-keyword">SELECT</span> i <span class="hljs-operator">+</span> <span class="hljs-number">1</span> <span class="hljs-keyword">FROM</span> n <span class="hljs-keyword">WHERE</span> i <span class="hljs-operator">&lt;</span> <span class="hljs-number">50</span>
+)
+<span class="hljs-keyword">SELECT</span> i,
+       <span class="hljs-keyword">CASE</span> <span class="hljs-keyword">WHEN</span> i <span class="hljs-operator">%</span> <span class="hljs-number">5</span> <span class="hljs-operator">=</span> <span class="hljs-number">0</span> <span class="hljs-keyword">THEN</span> <span class="hljs-string">&#x27;debug&#x27;</span> <span class="hljs-keyword">ELSE</span> <span class="hljs-string">&#x27;info&#x27;</span> <span class="hljs-keyword">END</span>,
+       <span class="hljs-string">&#x27;2026-&#x27;</span> <span class="hljs-operator">||</span> printf(<span class="hljs-string">&#x27;%02d&#x27;</span>, <span class="hljs-number">1</span> <span class="hljs-operator">+</span> (i <span class="hljs-operator">%</span> <span class="hljs-number">12</span>)) <span class="hljs-operator">||</span> <span class="hljs-string">&#x27;-01&#x27;</span>
+<span class="hljs-keyword">FROM</span> n;</code></pre></figure>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">SQL</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-sql"><span class="hljs-keyword">SELECT</span> <span class="hljs-built_in">COUNT</span>(<span class="hljs-operator">*</span>) <span class="hljs-keyword">AS</span> total,
+       <span class="hljs-built_in">SUM</span>(kind <span class="hljs-operator">=</span> <span class="hljs-string">&#x27;debug&#x27;</span>) <span class="hljs-keyword">AS</span> debug_rows
+<span class="hljs-keyword">FROM</span> events;</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>total | debug_rows
+------+-----------
+50    | 10
+(1 row)</pre></div>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">SQL</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-sql"><span class="hljs-keyword">DELETE</span> <span class="hljs-keyword">FROM</span> events
+<span class="hljs-keyword">WHERE</span> id <span class="hljs-keyword">IN</span> (<span class="hljs-keyword">SELECT</span> id <span class="hljs-keyword">FROM</span> events <span class="hljs-keyword">WHERE</span> kind <span class="hljs-operator">=</span> <span class="hljs-string">&#x27;debug&#x27;</span> <span class="hljs-keyword">ORDER</span> <span class="hljs-keyword">BY</span> id LIMIT <span class="hljs-number">4</span>);
+
+<span class="hljs-keyword">SELECT</span> changes() <span class="hljs-keyword">AS</span> deleted_this_batch,
+       (<span class="hljs-keyword">SELECT</span> <span class="hljs-built_in">COUNT</span>(<span class="hljs-operator">*</span>) <span class="hljs-keyword">FROM</span> events <span class="hljs-keyword">WHERE</span> kind <span class="hljs-operator">=</span> <span class="hljs-string">&#x27;debug&#x27;</span>) <span class="hljs-keyword">AS</span> debug_left;</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>deleted_this_batch | debug_left
+-------------------+-----------
+4                  | 6
+(1 row)</pre></div>
+<p>Four at a time, and a loop in your application repeats it until
+<code>changes()</code> returns <code>0</code>. The <code>ORDER BY</code> inside the subquery makes each batch
+deterministic, which is what lets you resume after an interruption.</p>
+<p>Real batch sizes are thousands, not four. The shape is the point: a bounded
+statement, a commit between batches, and a termination condition read from
+the affected-row count rather than guessed.</p>
+<h2 id="soft-delete">Soft delete</h2>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">SQL</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-sql"><span class="hljs-keyword">CREATE TABLE</span> accounts (
+    id         <span class="hljs-type">INTEGER</span> <span class="hljs-keyword">PRIMARY KEY</span>,
+    email      TEXT    <span class="hljs-keyword">NOT NULL</span>,
+    deleted_at TEXT
+);
+
+<span class="hljs-keyword">INSERT INTO</span> accounts (id, email) <span class="hljs-keyword">VALUES</span>
+    (<span class="hljs-number">1</span>, <span class="hljs-string">&#x27;ada@example.com&#x27;</span>),
+    (<span class="hljs-number">2</span>, <span class="hljs-string">&#x27;bruno@example.com&#x27;</span>),
+    (<span class="hljs-number">3</span>, <span class="hljs-string">&#x27;chen@example.com&#x27;</span>);</code></pre></figure>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">SQL</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-sql"><span class="hljs-keyword">UPDATE</span> accounts <span class="hljs-keyword">SET</span> deleted_at <span class="hljs-operator">=</span> <span class="hljs-string">&#x27;2026-12-21&#x27;</span> <span class="hljs-keyword">WHERE</span> id <span class="hljs-operator">=</span> <span class="hljs-number">2</span>;
+
+<span class="hljs-keyword">SELECT</span> id, email, deleted_at <span class="hljs-keyword">FROM</span> accounts <span class="hljs-keyword">ORDER</span> <span class="hljs-keyword">BY</span> id;
+
+<span class="hljs-keyword">SELECT</span> id, email <span class="hljs-keyword">FROM</span> accounts <span class="hljs-keyword">WHERE</span> deleted_at <span class="hljs-keyword">IS</span> <span class="hljs-keyword">NULL</span> <span class="hljs-keyword">ORDER</span> <span class="hljs-keyword">BY</span> id;</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>id | email             | deleted_at
+---+-------------------+-----------
+1  | ada@example.com   | NULL
+2  | bruno@example.com | 2026-12-21
+3  | chen@example.com  | NULL
+(3 rows)
+
+id | email
+---+-----------------
+1  | ada@example.com
+3  | chen@example.com
+(2 rows)</pre></div>
+<p>The row is still there; every query now has to say <code>WHERE deleted_at IS NULL</code>. That is the real cost, and it is paid by every future query rather
+than by the delete.</p>
+<p>Pick soft delete when the row is referenced from elsewhere, needed for audit,
+or restorable by a user. Pick a hard delete when the row is transient or you
+have a legal duty to remove it — a soft-deleted account is still personal
+data.</p>
+<p>The failure mode to know about: a <code>UNIQUE</code> constraint on <code>email</code> plus soft
+deletes means the address can never be reused. The usual answer is a partial
+unique index that only covers live rows.</p>
+<h2 id="why-it-works">Why it works</h2>
+<p><code>DELETE</code> is the third statement built on the same row-finding machinery as
+<code>SELECT</code> and <code>UPDATE</code>. The <code>WHERE</code> clause chooses rows; only the verb
+differs. So the <code>SELECT</code>-first habit, the index question, and the
+missing-filter trap all transfer without change.</p>
+<p>Referential actions sit at a different level. A foreign key is a
+<strong>constraint</strong>, a statement about which database states are legal, and
+<code>CASCADE</code> or <code>SET NULL</code> are instructions for restoring legality when your
+delete would break it. That is why they are declared on the table rather than
+written in the statement: the rule belongs to the schema, and every delete
+anybody writes has to obey it.</p>
+<p>This also explains why cascades surprise people. The statement names one
+table; the constraint graph decides how far the work actually reaches. The
+statement is not lying — it is simply not the whole story, and the schema is.</p>
+<p>Batching works because the transaction, not the row, is the unit of cost. One
+statement is one transaction, and a transaction has to retain enough
+information to undo everything it did. Fifty small transactions do the same
+total work while never holding more than a fraction of it at once, which is
+why a batched delete finishes on a table where the single-statement version
+runs out of log space.</p>
+<h2 id="common-mistakes">Common mistakes</h2>
+<div class="table-wrap"><table><thead>
+<tr>
+<th>Mistake</th>
+<th>What happens</th>
+<th>The fix</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>No <code>WHERE</code></td>
+<td>The table is emptied</td>
+<td>Preview with a <code>SELECT</code></td>
+</tr>
+<tr>
+<td><code>TRUNCATE</code> to delete some rows</td>
+<td>It takes no <code>WHERE</code>, and often cannot be rolled back</td>
+<td><code>DELETE</code></td>
+</tr>
+<tr>
+<td>Not knowing the referential action</td>
+<td><code>CASCADE</code> deletes far more than you named; <code>NO ACTION</code> refuses</td>
+<td>Check the foreign keys first</td>
+</tr>
+<tr>
+<td>Deleting millions of rows in one statement</td>
+<td>Long locks and a huge undo log</td>
+<td>Batch it</td>
+</tr>
+<tr>
+<td>Soft-deleting and forgetting the filter</td>
+<td>Deleted rows reappear in reports</td>
+<td>A view over live rows only</td>
+</tr>
+<tr>
+<td>Soft delete with a plain <code>UNIQUE</code> column</td>
+<td>The value can never be reused</td>
+<td>A partial unique index</td>
+</tr>
+</tbody>
+</table></div><h2 id="practice">Practice</h2>
+<details><summary>Delete every order item belonging to a cancelled order, and check what is left.</summary>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">SQL</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-sql"><span class="hljs-keyword">CREATE TABLE</span> item_copy <span class="hljs-keyword">AS</span> <span class="hljs-keyword">SELECT</span> <span class="hljs-operator">*</span> <span class="hljs-keyword">FROM</span> order_items;</code></pre></figure>
+<p>The preview:</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">SQL</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-sql"><span class="hljs-keyword">SELECT</span> <span class="hljs-built_in">COUNT</span>(<span class="hljs-operator">*</span>) <span class="hljs-keyword">AS</span> doomed_items
+<span class="hljs-keyword">FROM</span> item_copy <span class="hljs-keyword">AS</span> ic
+<span class="hljs-keyword">JOIN</span> orders    <span class="hljs-keyword">AS</span> o <span class="hljs-keyword">ON</span> o.id <span class="hljs-operator">=</span> ic.order_id
+<span class="hljs-keyword">WHERE</span> o.status <span class="hljs-operator">=</span> <span class="hljs-string">&#x27;cancelled&#x27;</span>;</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>doomed_items
+------------
+2
+(1 row)</pre></div>
+<p>The delete, with the join expressed as a subquery — <code>DELETE</code> names exactly
+one table, so a <code>JOIN</code> cannot appear in it:</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">SQL</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-sql"><span class="hljs-keyword">DELETE</span> <span class="hljs-keyword">FROM</span> item_copy
+<span class="hljs-keyword">WHERE</span> order_id <span class="hljs-keyword">IN</span> (<span class="hljs-keyword">SELECT</span> id <span class="hljs-keyword">FROM</span> orders <span class="hljs-keyword">WHERE</span> status <span class="hljs-operator">=</span> <span class="hljs-string">&#x27;cancelled&#x27;</span>);
+
+<span class="hljs-keyword">SELECT</span> changes() <span class="hljs-keyword">AS</span> deleted,
+       (<span class="hljs-keyword">SELECT</span> <span class="hljs-built_in">COUNT</span>(<span class="hljs-operator">*</span>) <span class="hljs-keyword">FROM</span> item_copy)    <span class="hljs-keyword">AS</span> items_left,
+       (<span class="hljs-keyword">SELECT</span> <span class="hljs-built_in">COUNT</span>(<span class="hljs-operator">*</span>) <span class="hljs-keyword">FROM</span> order_items)  <span class="hljs-keyword">AS</span> original_table;</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>deleted | items_left | original_table
+--------+------------+---------------
+2       | 15         | 17
+(1 row)</pre></div>
+<p>The count matches the preview, and <code>order_items</code> itself is untouched — the
+copy is what was modified.</p>
+<p>That <code>DELETE … WHERE … IN (SELECT …)</code> shape is worth memorising. It is how
+every &quot;delete rows related to those rows&quot; task is expressed in standard SQL,
+and it is why <code>DELETE</code> needs no join syntax of its own.</p>
+</details>
+<div class="callout callout--keypoints">
+<p class="callout__label">Key points</p>
+<ul>
+<li>Run the <code>WHERE</code> as a <code>SELECT</code> before you run it as a <code>DELETE</code>.</li>
+<li>Know the foreign keys first — <code>CASCADE</code> can remove far more than you named.</li>
+<li><code>TRUNCATE</code> cannot filter, and on several engines cannot be rolled back.</li>
+<li>Large deletes should be batched, to keep locks and the undo log small.</li>
+<li>Soft delete means every later query must filter; a view is the reliable way.</li>
+</ul>
+</div></div>
+<section class="faq"><h2 id="questions-people-ask">Questions people ask</h2><details class="faq__item"><summary>What is the difference between DELETE, TRUNCATE and DROP?</summary><p>DELETE removes matching rows and is transactional. TRUNCATE empties the whole table quickly without logging each row. DROP removes the table definition as well.</p></details><details class="faq__item"><summary>What happens to rows that reference the row I delete?</summary><p>Whatever the foreign key says. RESTRICT or NO ACTION blocks the delete, CASCADE deletes the children too, and SET NULL blanks the reference.</p></details><details class="faq__item"><summary>Why is my DELETE slow?</summary><p>Usually an unindexed WHERE clause, a large transaction, or cascading deletes touching far more rows than you asked for. Delete in batches and check the plan.</p></details><details class="faq__item"><summary>Should I delete or soft-delete?</summary><p>Soft delete when the row is referenced elsewhere, needed for audit, or recoverable by a user. Hard delete when the row is genuinely transient or you have a legal duty to remove it.</p></details></section>
+<aside class="ad ad--end ad--house" data-ad-placement="end"><span class="ad__mark">From our tools</span><a class="ad__house" href="https://rental.thetoolcove.com/" rel="noopener"><span class="ad__tile" aria-hidden="true">ROI</span><span class="ad__text"><span class="ad__title">Rental yield calculator</span><span class="ad__blurb">Gross and net yield, and the break-even rent.</span></span><span class="ad__cta" aria-hidden="true">Open</span></a></aside>
+<div class="trust"><p class="trust__who">Written by <strong>Vasanth M</strong> · checked against SQLite 3</p><p class="trust__date">Last reviewed <time datetime="2026-12-21">21 December 2026</time></p><a class="trust__report" href="mailto:vasanthm996@gmail.com?subject=Correction%3A%20DELETE%20%E2%80%94%20removing%20rows">Report an error on this page</a></div>
+<nav class="pn-row" aria-label="Lesson navigation"><a class="pn pn--prev" href="/sql/update/"><span>← Previous</span><strong>UPDATE — changing rows</strong></a><a class="pn pn--next" href="/sql/upsert/"><span>Next lesson →</span><strong>UPSERT — insert or update</strong></a></nav></main>
+<aside class="rail"><div class="railbox"><h2 class="railbox__title">On this page</h2><nav class="toc"><a class="toc__link" href="#no-where-means-every-row">No WHERE means every row</a><a class="toc__link" href="#delete-vs-truncate-vs-drop">DELETE vs TRUNCATE vs DROP</a><a class="toc__link" href="#foreign-keys-decide-what-happens-next">Foreign keys decide what happens next</a><a class="toc__link" href="#deleting-in-batches">Deleting in batches</a><a class="toc__link" href="#soft-delete">Soft delete</a><a class="toc__link" href="#why-it-works">Why it works</a><a class="toc__link" href="#common-mistakes">Common mistakes</a><a class="toc__link" href="#practice">Practice</a></nav></div><aside class="ad ad--rail ad--house" data-ad-placement="rail"><span class="ad__mark">From our tools</span><a class="ad__house" href="https://text.thetoolcove.com/" rel="noopener"><span class="ad__tile" aria-hidden="true">TXT</span><span class="ad__text"><span class="ad__title">Text and copywriting toolkit</span><span class="ad__blurb">Case, counts, slugs and cleanup in one place.</span></span><span class="ad__cta" aria-hidden="true">Open</span></a></aside></aside>
+</div>
+<footer class="site-foot">
+  <nav class="foot-links" aria-label="Site information">
+    <a href="/about/">About</a><a href="/contact/">Contact</a>
+    <a href="/privacy/">Privacy</a><a href="/terms/">Terms</a>
+  </nav>
+  <p class="foot-note">© <span data-year>2026</span> Vasanth M · English only, worldwide · every example run before publishing</p>
+</footer>
+<script src="/assets/js/year.046f87a0.js" defer></script>
+<script src="/assets/js/app.a444d18c.js" defer></script>
+<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"Person","@id":"https://programming-learning-hub.pages.dev/#publisher","name":"Vasanth M","url":"https://programming-learning-hub.pages.dev/","description":"Vasanth M writes and reviews every page on Learn Hub."},{"@type":"WebSite","@id":"https://programming-learning-hub.pages.dev/#website","name":"Learn Hub","url":"https://programming-learning-hub.pages.dev/","description":"Programming, SQL, system design, DevOps and interview practice. Every page explains why it works, runs in your browser, and shows when it was last checked.","publisher":{"@id":"https://programming-learning-hub.pages.dev/#publisher"},"inLanguage":"en"},{"@type":"ImageObject","@id":"https://programming-learning-hub.pages.dev/sql/delete/#primaryimage","url":"https://programming-learning-hub.pages.dev/assets/og-image.png","contentUrl":"https://programming-learning-hub.pages.dev/assets/og-image.png","width":1200,"height":630,"caption":"DELETE — removing rows"},{"@type":"WebPage","@id":"https://programming-learning-hub.pages.dev/sql/delete/#webpage","url":"https://programming-learning-hub.pages.dev/sql/delete/","name":"DELETE — removing rows","description":"DELETE vs TRUNCATE vs DROP, what a foreign key does to a delete, deleting in batches, and why soft deletes exist.","isPartOf":{"@id":"https://programming-learning-hub.pages.dev/#website"},"primaryImageOfPage":{"@id":"https://programming-learning-hub.pages.dev/sql/delete/#primaryimage"},"image":{"@id":"https://programming-learning-hub.pages.dev/sql/delete/#primaryimage"},"inLanguage":"en","dateModified":"2026-12-21","breadcrumb":{"@id":"https://programming-learning-hub.pages.dev/sql/delete/#breadcrumb"}},{"@type":"BreadcrumbList","@id":"https://programming-learning-hub.pages.dev/sql/delete/#breadcrumb","itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":"https://programming-learning-hub.pages.dev/"},{"@type":"ListItem","position":2,"name":"Learn SQL, in order","item":"https://programming-learning-hub.pages.dev/sql/"},{"@type":"ListItem","position":3,"name":"DELETE — removing rows","item":"https://programming-learning-hub.pages.dev/sql/delete/"}]},{"@type":"FAQPage","@id":"https://programming-learning-hub.pages.dev/sql/delete/#faq","mainEntityOfPage":{"@id":"https://programming-learning-hub.pages.dev/sql/delete/#webpage"},"inLanguage":"en","mainEntity":[{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/sql/delete/#faq-1","name":"What is the difference between DELETE, TRUNCATE and DROP?","acceptedAnswer":{"@type":"Answer","text":"DELETE removes matching rows and is transactional. TRUNCATE empties the whole table quickly without logging each row. DROP removes the table definition as well."}},{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/sql/delete/#faq-2","name":"What happens to rows that reference the row I delete?","acceptedAnswer":{"@type":"Answer","text":"Whatever the foreign key says. RESTRICT or NO ACTION blocks the delete, CASCADE deletes the children too, and SET NULL blanks the reference."}},{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/sql/delete/#faq-3","name":"Why is my DELETE slow?","acceptedAnswer":{"@type":"Answer","text":"Usually an unindexed WHERE clause, a large transaction, or cascading deletes touching far more rows than you asked for. Delete in batches and check the plan."}},{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/sql/delete/#faq-4","name":"Should I delete or soft-delete?","acceptedAnswer":{"@type":"Answer","text":"Soft delete when the row is referenced elsewhere, needed for audit, or recoverable by a user. Hard delete when the row is genuinely transient or you have a legal duty to remove it."}}]}]}</script>
+</body>
+</html>

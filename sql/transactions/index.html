@@ -1,0 +1,427 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Transactions — BEGIN, COMMIT, ROLLBACK · Learn Hub</title>
+    <meta name="description" content="Grouping statements so they succeed or fail together, savepoints for partial rollback, what autocommit really does, and the deadlock you will eventually meet." />
+    <link rel="canonical" href="https://programming-learning-hub.pages.dev/sql/transactions/" />
+    <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1" />
+    <meta property="og:type" content="article" />
+    <meta property="og:title" content="Transactions — BEGIN, COMMIT, ROLLBACK" />
+    <meta property="og:description" content="Grouping statements so they succeed or fail together, savepoints for partial rollback, what autocommit really does, and the deadlock you will eventually meet." />
+    <meta property="og:url" content="https://programming-learning-hub.pages.dev/sql/transactions/" />
+    <meta property="og:site_name" content="Learn Hub" />
+    <meta property="og:image" content="https://programming-learning-hub.pages.dev/assets/og-image.png" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:image" content="https://programming-learning-hub.pages.dev/assets/og-image.png" />
+    <link rel="icon" href="/assets/favicon.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="/assets/icon/apple-touch-icon.png" />
+    <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#0f1216" media="(prefers-color-scheme: dark)" />
+    <link rel="stylesheet" href="/assets/css/app.ece6fca0.css" />
+    <script src="/assets/js/theme.7c9479cf.js"></script>
+</head>
+<body class="page--lesson">
+<a class="skip" href="#main">Skip to content</a>
+<header class="site-head">
+  <a class="brand" href="/"><svg class="brand__mark" viewBox="0 0 64 64" width="26" height="26" aria-hidden="true" focusable="false"><rect width="64" height="64" rx="12" fill="currentColor"/><path d="M16 20 L26 32 L16 44" fill="none" stroke="var(--paper)" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/><rect x="32" y="38" width="18" height="6" rx="3" fill="var(--paper)"/><rect x="12" y="52" width="40" height="4" rx="2" fill="var(--accent)"/></svg><span class="brand__word">learn<span>hub</span></span></a>
+  <nav class="nav" aria-label="Sections"><a class="nav__link" href="/cpp/">C++</a><a class="nav__link" href="/csharp/">C#</a><a class="nav__link" href="/css/">CSS</a><a class="nav__link" href="/devops/">DevOps</a><a class="nav__link" href="/go/">Go</a><a class="nav__link" href="/html/">HTML</a><a class="nav__link" href="/java/">Java</a><a class="nav__link" href="/javascript/">JavaScript</a><a class="nav__link" href="/k6/">K6</a><a class="nav__link" href="/lld/">LLD</a><a class="nav__link" href="/nextjs/">Next.js</a><a class="nav__link" href="/numpy/">NumPy</a><a class="nav__link" href="/python/">Python</a><a class="nav__link" href="/react/">React</a><a class="nav__link" href="/rust/">Rust</a><a class="nav__link is-current" href="/sql/" aria-current="page">SQL</a><a class="nav__link" href="/typescript/">TypeScript</a></nav>
+  <button class="theme-toggle" type="button" data-theme-toggle aria-label="Switch theme">◐</button>
+</header>
+<div class="shell">
+<aside class="side" aria-label="In this track"><a class="side__track" href="/sql/">Learn SQL, in order</a><p class="side__count" data-progress-for="sql">82 lessons</p><div class="side__bar"><i data-progress-bar="sql"></i></div><h3 class="side__block">A · Getting started</h3><ul class="side__list"><li><a href="/sql/what-a-table-is/" data-lesson="/sql/what-a-table-is/">What a table really is</a></li><li><a href="/sql/select/" data-lesson="/sql/select/">SELECT — choosing columns</a></li><li><a href="/sql/where/" data-lesson="/sql/where/">WHERE — choosing rows</a></li><li><a href="/sql/order-by/" data-lesson="/sql/order-by/">ORDER BY — putting rows in order</a></li><li><a href="/sql/limit/" data-lesson="/sql/limit/">LIMIT and OFFSET — taking a few rows</a></li><li><a href="/sql/distinct/" data-lesson="/sql/distinct/">DISTINCT — removing duplicate rows</a></li><li><a href="/sql/aliases/" data-lesson="/sql/aliases/">Aliases — naming columns and tables</a></li></ul><h3 class="side__block">B · Filtering</h3><ul class="side__list"><li><a href="/sql/comparison-operators/" data-lesson="/sql/comparison-operators/">Comparison operators</a></li><li><a href="/sql/in-operator/" data-lesson="/sql/in-operator/">IN and NOT IN</a></li><li><a href="/sql/between/" data-lesson="/sql/between/">BETWEEN — matching a range</a></li><li><a href="/sql/like-and-wildcards/" data-lesson="/sql/like-and-wildcards/">LIKE and wildcards</a></li><li><a href="/sql/null-and-is-null/" data-lesson="/sql/null-and-is-null/">NULL and IS NULL</a></li><li><a href="/sql/case-when/" data-lesson="/sql/case-when/">CASE WHEN — conditions inside a query</a></li></ul><h3 class="side__block">C · Aggregation</h3><ul class="side__list"><li><a href="/sql/aggregate-functions/" data-lesson="/sql/aggregate-functions/">COUNT, SUM, AVG, MIN and MAX</a></li><li><a href="/sql/group-by/" data-lesson="/sql/group-by/">GROUP BY — one row per group</a></li><li><a href="/sql/having/" data-lesson="/sql/having/">HAVING — filtering groups</a></li><li><a href="/sql/where-vs-having/" data-lesson="/sql/where-vs-having/">WHERE vs HAVING</a></li><li><a href="/sql/conditional-counts/" data-lesson="/sql/conditional-counts/">Counting with a condition</a></li></ul><h3 class="side__block">D · Joins</h3><ul class="side__list"><li><a href="/sql/what-a-join-is/" data-lesson="/sql/what-a-join-is/">What a join really is</a></li><li><a href="/sql/inner-join/" data-lesson="/sql/inner-join/">INNER JOIN</a></li><li><a href="/sql/left-join/" data-lesson="/sql/left-join/">LEFT JOIN</a></li><li><a href="/sql/right-and-full-outer-join/" data-lesson="/sql/right-and-full-outer-join/">RIGHT JOIN and FULL OUTER JOIN</a></li><li><a href="/sql/cross-join/" data-lesson="/sql/cross-join/">CROSS JOIN</a></li><li><a href="/sql/self-join/" data-lesson="/sql/self-join/">Self join — joining a table to itself</a></li><li><a href="/sql/joining-three-tables/" data-lesson="/sql/joining-three-tables/">Joining three or more tables</a></li><li><a href="/sql/join-vs-subquery/" data-lesson="/sql/join-vs-subquery/">Join vs subquery</a></li></ul><h3 class="side__block">E · Subqueries and CTEs</h3><ul class="side__list"><li><a href="/sql/scalar-subquery/" data-lesson="/sql/scalar-subquery/">Scalar subqueries</a></li><li><a href="/sql/subquery-in-where/" data-lesson="/sql/subquery-in-where/">Subqueries in WHERE</a></li><li><a href="/sql/correlated-subquery/" data-lesson="/sql/correlated-subquery/">Correlated subqueries</a></li><li><a href="/sql/exists-vs-in/" data-lesson="/sql/exists-vs-in/">EXISTS vs IN</a></li><li><a href="/sql/common-table-expressions/" data-lesson="/sql/common-table-expressions/">Common table expressions (WITH)</a></li><li><a href="/sql/recursive-cte/" data-lesson="/sql/recursive-cte/">Recursive CTEs</a></li></ul><h3 class="side__block">F · Window functions</h3><ul class="side__list"><li><a href="/sql/what-a-window-is/" data-lesson="/sql/what-a-window-is/">What a window function is</a></li><li><a href="/sql/row-number/" data-lesson="/sql/row-number/">ROW_NUMBER</a></li><li><a href="/sql/rank-vs-dense-rank/" data-lesson="/sql/rank-vs-dense-rank/">RANK vs DENSE_RANK</a></li><li><a href="/sql/partition-by/" data-lesson="/sql/partition-by/">PARTITION BY</a></li><li><a href="/sql/lag-and-lead/" data-lesson="/sql/lag-and-lead/">LAG and LEAD</a></li><li><a href="/sql/running-total/" data-lesson="/sql/running-total/">Running totals and the frame clause</a></li><li><a href="/sql/window-vs-group-by/" data-lesson="/sql/window-vs-group-by/">Window functions vs GROUP BY</a></li></ul><h3 class="side__block">G · Changing data</h3><ul class="side__list"><li><a href="/sql/insert/" data-lesson="/sql/insert/">INSERT — adding rows</a></li><li><a href="/sql/update/" data-lesson="/sql/update/">UPDATE — changing rows</a></li><li><a href="/sql/delete/" data-lesson="/sql/delete/">DELETE — removing rows</a></li><li><a href="/sql/upsert/" data-lesson="/sql/upsert/">UPSERT — insert or update</a></li><li class="is-current"><a href="/sql/transactions/" data-lesson="/sql/transactions/">Transactions — BEGIN, COMMIT, ROLLBACK</a></li><li><a href="/sql/acid/" data-lesson="/sql/acid/">ACID — what the guarantees actually mean</a></li></ul><h3 class="side__block">H · Schema and keys</h3><ul class="side__list"><li><a href="/sql/create-table/" data-lesson="/sql/create-table/">CREATE TABLE</a></li><li><a href="/sql/data-types/" data-lesson="/sql/data-types/">Data types — picking the right column</a></li><li><a href="/sql/primary-key/" data-lesson="/sql/primary-key/">Primary keys</a></li><li><a href="/sql/foreign-key/" data-lesson="/sql/foreign-key/">Foreign keys</a></li><li><a href="/sql/unique-and-not-null/" data-lesson="/sql/unique-and-not-null/">UNIQUE and NOT NULL</a></li><li><a href="/sql/indexes/" data-lesson="/sql/indexes/">Indexes</a></li><li><a href="/sql/normalisation/" data-lesson="/sql/normalisation/">Normalisation</a></li><li><a href="/sql/denormalisation/" data-lesson="/sql/denormalisation/">Denormalisation</a></li></ul><h3 class="side__block">I · Performance</h3><ul class="side__list"><li><a href="/sql/reading-explain/" data-lesson="/sql/reading-explain/">Reading EXPLAIN</a></li><li><a href="/sql/when-an-index-is-ignored/" data-lesson="/sql/when-an-index-is-ignored/">When an index is ignored</a></li><li><a href="/sql/n-plus-one/" data-lesson="/sql/n-plus-one/">The N+1 query problem</a></li><li><a href="/sql/select-star/" data-lesson="/sql/select-star/">Why SELECT * is a problem</a></li></ul><h3 class="side__block">J · Interview queries</h3><ul class="side__list"><li><a href="/sql/second-highest-salary/" data-lesson="/sql/second-highest-salary/">Second-highest salary</a></li><li><a href="/sql/nth-highest-salary/" data-lesson="/sql/nth-highest-salary/">Nth-highest salary</a></li><li><a href="/sql/find-duplicates/" data-lesson="/sql/find-duplicates/">Find duplicates</a></li><li><a href="/sql/delete-duplicates/" data-lesson="/sql/delete-duplicates/">Deleting duplicates</a></li><li><a href="/sql/employees-earning-more-than-manager/" data-lesson="/sql/employees-earning-more-than-manager/">Employees earning more than their manager</a></li><li><a href="/sql/department-top-earner/" data-lesson="/sql/department-top-earner/">Department top earner</a></li><li><a href="/sql/running-total-per-group/" data-lesson="/sql/running-total-per-group/">Running total per group</a></li><li><a href="/sql/month-over-month-growth/" data-lesson="/sql/month-over-month-growth/">Month-over-month growth</a></li><li><a href="/sql/gaps-and-islands/" data-lesson="/sql/gaps-and-islands/">Gaps and islands</a></li><li><a href="/sql/consecutive-login-days/" data-lesson="/sql/consecutive-login-days/">Consecutive-day streaks</a></li><li><a href="/sql/pivot-rows-to-columns/" data-lesson="/sql/pivot-rows-to-columns/">Pivoting rows into columns</a></li><li><a href="/sql/median-without-median/" data-lesson="/sql/median-without-median/">Median without a median function</a></li><li><a href="/sql/first-and-last-event/" data-lesson="/sql/first-and-last-event/">First and last event per group</a></li><li><a href="/sql/customers-with-no-orders/" data-lesson="/sql/customers-with-no-orders/">Customers with no orders</a></li><li><a href="/sql/self-join-pairs/" data-lesson="/sql/self-join-pairs/">Pairing rows with a self join</a></li><li><a href="/sql/percentage-of-total/" data-lesson="/sql/percentage-of-total/">Percentage of total</a></li><li><a href="/sql/rank-with-ties/" data-lesson="/sql/rank-with-ties/">Ranking with ties</a></li><li><a href="/sql/date-range-overlap/" data-lesson="/sql/date-range-overlap/">Finding overlapping date ranges</a></li><li><a href="/sql/cumulative-distinct-count/" data-lesson="/sql/cumulative-distinct-count/">Cumulative distinct count</a></li><li><a href="/sql/top-n-per-category/" data-lesson="/sql/top-n-per-category/">Top N per category</a></li><li><a href="/sql/dedupe-by-latest-timestamp/" data-lesson="/sql/dedupe-by-latest-timestamp/">The latest row per key</a></li><li><a href="/sql/funnel-conversion/" data-lesson="/sql/funnel-conversion/">Funnel conversion rates</a></li><li><a href="/sql/hierarchical-manager-chain/" data-lesson="/sql/hierarchical-manager-chain/">Walking a manager chain</a></li><li><a href="/sql/retention-cohort/" data-lesson="/sql/retention-cohort/">Retention cohorts</a></li><li><a href="/sql/sessionising-events-by-gap/" data-lesson="/sql/sessionising-events-by-gap/">Grouping events into sessions</a></li></ul></aside>
+<main class="main" id="main"><nav class="crumb" aria-label="Breadcrumb"><a href="/">Home</a><span class="crumb__sep" aria-hidden="true">›</span><a href="/sql/">Learn SQL, in order</a><span class="crumb__sep" aria-hidden="true">›</span><span aria-current="page">Transactions — BEGIN, COMMIT, ROLLBACK</span></nav><h1>Transactions — BEGIN, COMMIT, ROLLBACK</h1>
+<p class="meta"><span class="badge badge--ok">✓ code tested</span><span class="badge badge--ver">SQLite 3</span><span class="meta__date">Last reviewed <time datetime="2026-12-21">21 December 2026</time></span></p>
+<div class="answer"><h2 class="answer__label" id="short-answer">Short answer</h2><p>A transaction groups statements so that either all of them apply or none do. BEGIN starts one, COMMIT makes it permanent, and ROLLBACK discards everything since BEGIN.</p></div>
+<div class="prose"><figure class="code"><figcaption class="code__bar"><span class="code__name">text</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-text">BEGIN;        everything from here ...
+  statement
+  statement
+COMMIT;       ... happens, or
+ROLLBACK;     ... none of it did</code></pre></figure>
+<aside class="ad ad--mid ad--house" data-ad-placement="mid"><span class="ad__mark">From our tools</span><a class="ad__house" href="https://fba.thetoolcove.com/" rel="noopener"><span class="ad__tile" aria-hidden="true">FBA</span><span class="ad__text"><span class="ad__title">Marketplace margin calculator</span><span class="ad__blurb">Fees, shipping and the number you keep.</span></span><span class="ad__cta" aria-hidden="true">Open</span></a></aside>
+
+<p>That is the whole feature. The rest of this page is what it costs and where
+it bites.</p>
+<p>Every example on this page runs against <strong>a fresh copy</strong> of the table below.</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">SQL</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-sql"><span class="hljs-keyword">CREATE TABLE</span> accounts (
+    id      <span class="hljs-type">INTEGER</span> <span class="hljs-keyword">PRIMARY KEY</span>,
+    owner   TEXT    <span class="hljs-keyword">NOT NULL</span>,
+    balance <span class="hljs-type">INTEGER</span> <span class="hljs-keyword">NOT NULL</span> <span class="hljs-keyword">CHECK</span> (balance <span class="hljs-operator">&gt;=</span> <span class="hljs-number">0</span>)
+);
+
+<span class="hljs-keyword">INSERT INTO</span> accounts (id, owner, balance) <span class="hljs-keyword">VALUES</span>
+    (<span class="hljs-number">1</span>, <span class="hljs-string">&#x27;Ada&#x27;</span>,   <span class="hljs-number">500</span>),
+    (<span class="hljs-number">2</span>, <span class="hljs-string">&#x27;Bruno&#x27;</span>, <span class="hljs-number">300</span>),
+    (<span class="hljs-number">3</span>, <span class="hljs-string">&#x27;Chen&#x27;</span>,   <span class="hljs-number">50</span>);</code></pre></figure>
+<div class="callout callout--syntax">
+<p class="callout__label">Syntax</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">SQL</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-sql"><span class="hljs-keyword">BEGIN</span>;
+  <span class="hljs-keyword">UPDATE</span> accounts <span class="hljs-keyword">SET</span> balance <span class="hljs-operator">=</span> balance <span class="hljs-operator">-</span> <span class="hljs-number">100</span> <span class="hljs-keyword">WHERE</span> id <span class="hljs-operator">=</span> <span class="hljs-number">1</span>;
+  <span class="hljs-keyword">UPDATE</span> accounts <span class="hljs-keyword">SET</span> balance <span class="hljs-operator">=</span> balance <span class="hljs-operator">+</span> <span class="hljs-number">100</span> <span class="hljs-keyword">WHERE</span> id <span class="hljs-operator">=</span> <span class="hljs-number">2</span>;
+<span class="hljs-keyword">COMMIT</span>;      <span class="hljs-comment">-- or ROLLBACK</span></code></pre></figure>
+</div>
+<div class="table-wrap"><table><thead>
+<tr>
+<th></th>
+<th></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>A transaction is</td>
+<td>All of it, or none of it</td>
+</tr>
+<tr>
+<td>A failed <strong>statement</strong></td>
+<td>Usually rolls back only itself — the transaction stays open</td>
+</tr>
+<tr>
+<td>An open transaction</td>
+<td>Holds its locks until you commit or roll back</td>
+</tr>
+<tr>
+<td>A deadlock</td>
+<td><strong>Expected</strong> under concurrency — retry it</td>
+</tr>
+<tr>
+<td>Bulk loading</td>
+<td>One transaction, not one per row</td>
+</tr>
+</tbody>
+</table></div><h2 id="the-transfer">The transfer</h2>
+<p>Moving money is two statements, and there is no acceptable state between
+them.</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">SQL</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-sql"><span class="hljs-keyword">BEGIN</span>;
+
+<span class="hljs-keyword">UPDATE</span> accounts <span class="hljs-keyword">SET</span> balance <span class="hljs-operator">=</span> balance <span class="hljs-operator">-</span> <span class="hljs-number">200</span> <span class="hljs-keyword">WHERE</span> id <span class="hljs-operator">=</span> <span class="hljs-number">1</span>;
+<span class="hljs-keyword">UPDATE</span> accounts <span class="hljs-keyword">SET</span> balance <span class="hljs-operator">=</span> balance <span class="hljs-operator">+</span> <span class="hljs-number">200</span> <span class="hljs-keyword">WHERE</span> id <span class="hljs-operator">=</span> <span class="hljs-number">2</span>;
+
+<span class="hljs-keyword">COMMIT</span>;
+
+<span class="hljs-keyword">SELECT</span> id, owner, balance <span class="hljs-keyword">FROM</span> accounts <span class="hljs-keyword">ORDER</span> <span class="hljs-keyword">BY</span> id;</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>id | owner | balance
+---+-------+--------
+1  | Ada   | 300
+2  | Bruno | 500
+3  | Chen  | 50
+(3 rows)</pre></div>
+<p>Both updates applied. Had the process died between them, the <code>COMMIT</code> would
+never have run and <strong>neither</strong> update would survive — the money would not
+have been invented or destroyed.</p>
+<h2 id="rollback-undoes-everything-since-begin">ROLLBACK undoes everything since BEGIN</h2>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">SQL</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-sql"><span class="hljs-keyword">BEGIN</span>;
+
+<span class="hljs-keyword">UPDATE</span> accounts <span class="hljs-keyword">SET</span> balance <span class="hljs-operator">=</span> <span class="hljs-number">0</span> <span class="hljs-keyword">WHERE</span> id <span class="hljs-operator">=</span> <span class="hljs-number">1</span>;
+<span class="hljs-keyword">DELETE</span> <span class="hljs-keyword">FROM</span> accounts <span class="hljs-keyword">WHERE</span> id <span class="hljs-operator">=</span> <span class="hljs-number">3</span>;
+
+<span class="hljs-keyword">SELECT</span> <span class="hljs-built_in">COUNT</span>(<span class="hljs-operator">*</span>) <span class="hljs-keyword">AS</span> rows_visible_inside, <span class="hljs-built_in">SUM</span>(balance) <span class="hljs-keyword">AS</span> total_inside <span class="hljs-keyword">FROM</span> accounts;
+
+<span class="hljs-keyword">ROLLBACK</span>;
+
+<span class="hljs-keyword">SELECT</span> <span class="hljs-built_in">COUNT</span>(<span class="hljs-operator">*</span>) <span class="hljs-keyword">AS</span> rows_after, <span class="hljs-built_in">SUM</span>(balance) <span class="hljs-keyword">AS</span> total_after <span class="hljs-keyword">FROM</span> accounts;</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>rows_visible_inside | total_inside
+--------------------+-------------
+2                   | 300
+(1 row)
+
+rows_after | total_after
+-----------+------------
+3          | 850
+(1 row)</pre></div>
+<p>Two rows and 300 inside the transaction; three rows and 850 after the
+rollback. Your own session sees its uncommitted changes — nobody else does,
+and after <code>ROLLBACK</code> neither do you.</p>
+<p>This is the single most useful habit in a SQL client: <code>BEGIN</code>, run the
+dangerous statement, look at the result, then <code>COMMIT</code> or <code>ROLLBACK</code>. It
+turns the <code>UPDATE</code> with the missing <code>WHERE</code> from an incident into a story.</p>
+<h2 id="a-constraint-rolls-back-the-statement-not-the-transaction">A constraint rolls back the statement, not the transaction</h2>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">SQL</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-sql"><span class="hljs-keyword">BEGIN</span>;
+
+<span class="hljs-keyword">UPDATE</span> accounts <span class="hljs-keyword">SET</span> balance <span class="hljs-operator">=</span> balance <span class="hljs-operator">-</span> <span class="hljs-number">100</span> <span class="hljs-keyword">WHERE</span> id <span class="hljs-operator">=</span> <span class="hljs-number">2</span>;
+
+<span class="hljs-keyword">UPDATE</span> accounts <span class="hljs-keyword">SET</span> balance <span class="hljs-operator">=</span> balance <span class="hljs-operator">-</span> <span class="hljs-number">999</span> <span class="hljs-keyword">WHERE</span> id <span class="hljs-operator">=</span> <span class="hljs-number">3</span>;
+
+<span class="hljs-keyword">SELECT</span> id, owner, balance <span class="hljs-keyword">FROM</span> accounts <span class="hljs-keyword">ORDER</span> <span class="hljs-keyword">BY</span> id;
+
+<span class="hljs-keyword">COMMIT</span>;</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>Error: CHECK constraint failed: balance &gt;= 0
+
+id | owner | balance
+---+-------+--------
+1  | Ada   | 500
+2  | Bruno | 200
+3  | Chen  | 50
+(3 rows)</pre></div>
+<p>Read that output carefully, because it contains the thing people get wrong.</p>
+<p>The second update violated <code>CHECK (balance &gt;= 0)</code> and failed. It undid
+<strong>itself</strong> — Chen is still at 50 — and then the transaction carried on. The
+first update was still pending, the <code>SELECT</code> saw it, and the <code>COMMIT</code>
+committed it.</p>
+<p>So a failed statement is <strong>not</strong> an automatic rollback of the whole
+transaction. Bruno is down 100 and nothing else happened, which may well be
+the state you least wanted.</p>
+<p>Your application has to decide, which is why almost every database library
+wraps transactions in a construct that rolls back on exception:</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">text</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-text">try:
+    BEGIN
+    ...
+    COMMIT
+except:
+    ROLLBACK        &lt;- without this you commit a half-finished transaction,
+                       or leave it open holding its locks</code></pre></figure>
+<p>Both failure modes are real. Omit the <code>ROLLBACK</code> and reach a <code>COMMIT</code> anyway,
+and you persist partial work; omit both and the transaction stays open until
+the connection dies.</p>
+<h2 id="savepoints-rolling-back-part-of-the-work">Savepoints — rolling back part of the work</h2>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">SQL</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-sql"><span class="hljs-keyword">BEGIN</span>;
+
+<span class="hljs-keyword">UPDATE</span> accounts <span class="hljs-keyword">SET</span> balance <span class="hljs-operator">=</span> balance <span class="hljs-operator">+</span> <span class="hljs-number">1000</span> <span class="hljs-keyword">WHERE</span> id <span class="hljs-operator">=</span> <span class="hljs-number">1</span>;
+
+<span class="hljs-keyword">SAVEPOINT</span> before_risky;
+
+<span class="hljs-keyword">UPDATE</span> accounts <span class="hljs-keyword">SET</span> balance <span class="hljs-operator">=</span> balance <span class="hljs-operator">-</span> <span class="hljs-number">250</span> <span class="hljs-keyword">WHERE</span> id <span class="hljs-operator">=</span> <span class="hljs-number">2</span>;
+<span class="hljs-keyword">SELECT</span> id, balance <span class="hljs-keyword">AS</span> inside_savepoint <span class="hljs-keyword">FROM</span> accounts <span class="hljs-keyword">WHERE</span> id <span class="hljs-operator">=</span> <span class="hljs-number">2</span>;
+
+<span class="hljs-keyword">ROLLBACK</span> <span class="hljs-keyword">TO</span> before_risky;
+
+<span class="hljs-keyword">SELECT</span> id, owner, balance <span class="hljs-keyword">FROM</span> accounts <span class="hljs-keyword">ORDER</span> <span class="hljs-keyword">BY</span> id;
+
+<span class="hljs-keyword">COMMIT</span>;</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>id | inside_savepoint
+---+-----------------
+2  | 50
+(1 row)
+
+id | owner | balance
+---+-------+--------
+1  | Ada   | 1500
+2  | Bruno | 300
+3  | Chen  | 50
+(3 rows)</pre></div>
+<p>Bruno went to 50 and came back to 300, while Ada kept the 1000 that was
+added <strong>before</strong> the savepoint. Note that the inner update <strong>succeeded</strong> —
+this is a deliberate undo of valid work, not a constraint rejecting it.</p>
+<p><code>ROLLBACK TO</code> rewinds to a marker and leaves the transaction open, so the
+<code>COMMIT</code> at the end still persisted Ada's credit. A plain <code>ROLLBACK</code> would
+have discarded that too.</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">text</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-text">BEGIN
+  work A
+  SAVEPOINT s
+    work B
+  ROLLBACK TO s     discards B, keeps A, transaction still open
+  work C
+COMMIT              commits A and C</code></pre></figure>
+<p>Savepoints nest, and <code>RELEASE</code> discards the marker without undoing anything —
+it is the savepoint equivalent of a commit, and it does not commit the
+transaction.</p>
+<p>This is how an importer processes a thousand records in one transaction while
+skipping the twelve that are malformed.</p>
+<h2 id="autocommit">Autocommit</h2>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">SQL</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-sql"><span class="hljs-keyword">UPDATE</span> accounts <span class="hljs-keyword">SET</span> balance <span class="hljs-operator">=</span> balance <span class="hljs-operator">-</span> <span class="hljs-number">50</span> <span class="hljs-keyword">WHERE</span> id <span class="hljs-operator">=</span> <span class="hljs-number">1</span>;
+
+<span class="hljs-keyword">SELECT</span> id, owner, balance <span class="hljs-keyword">FROM</span> accounts <span class="hljs-keyword">ORDER</span> <span class="hljs-keyword">BY</span> id;</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>id | owner | balance
+---+-------+--------
+1  | Ada   | 450
+2  | Bruno | 300
+3  | Chen  | 50
+(3 rows)</pre></div>
+<p>No <code>BEGIN</code>, no <code>COMMIT</code>, and the change is permanent. Every statement runs
+inside a transaction whether you write one or not — if you do not open one,
+the database opens and commits one around each statement.</p>
+<p>That is worth internalising, because it explains two things people find
+surprising:</p>
+<p>A single statement is already atomic. A multi-row <code>INSERT</code> or a <code>DELETE</code>
+matching ten thousand rows does not need wrapping; it either applies entirely
+or not at all.</p>
+<p>And a thousand separate statements is a thousand commits. Each one waits for
+durability — historically a disk flush. Wrapping them in one explicit
+transaction is routinely 10× to 100× faster, which is why bulk-load scripts
+all begin with <code>BEGIN</code>.</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">SQL</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-sql"><span class="hljs-keyword">BEGIN</span>;
+<span class="hljs-keyword">INSERT INTO</span> accounts (id, owner, balance) <span class="hljs-keyword">VALUES</span> (<span class="hljs-number">4</span>, <span class="hljs-string">&#x27;Dalia&#x27;</span>, <span class="hljs-number">10</span>);
+<span class="hljs-keyword">INSERT INTO</span> accounts (id, owner, balance) <span class="hljs-keyword">VALUES</span> (<span class="hljs-number">5</span>, <span class="hljs-string">&#x27;Elif&#x27;</span>,  <span class="hljs-number">20</span>);
+<span class="hljs-keyword">INSERT INTO</span> accounts (id, owner, balance) <span class="hljs-keyword">VALUES</span> (<span class="hljs-number">6</span>, <span class="hljs-string">&#x27;Faisal&#x27;</span>, <span class="hljs-number">30</span>);
+<span class="hljs-keyword">COMMIT</span>;
+
+<span class="hljs-keyword">SELECT</span> <span class="hljs-built_in">COUNT</span>(<span class="hljs-operator">*</span>) <span class="hljs-keyword">AS</span> accounts, <span class="hljs-built_in">SUM</span>(balance) <span class="hljs-keyword">AS</span> total <span class="hljs-keyword">FROM</span> accounts;</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>accounts | total
+---------+------
+6        | 910
+(1 row)</pre></div>
+<p>Three inserts, one commit, one durability wait.</p>
+<h2 id="keep-them-short">Keep them short</h2>
+<p>A transaction holds its locks and retains its undo information for its entire
+lifetime. Two consequences:</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">text</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-text">BAD                                   WHY
+BEGIN                                 the lock is held across a network
+  SELECT ... FOR UPDATE               round trip and a human decision
+  &lt;show the user a form&gt;
+  &lt;wait for them to click Save&gt;
+  UPDATE ...
+COMMIT</code></pre></figure>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">text</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-text">BETTER
+&lt;show the user a form&gt;
+&lt;wait for them to click Save&gt;
+BEGIN
+  UPDATE ... WHERE id = ? AND version = ?
+COMMIT
+&lt;if zero rows changed, somebody else edited it first&gt;</code></pre></figure>
+<p>The second form is optimistic locking: no lock is held while the user
+thinks, and the <code>version</code> check detects the conflict at write time. The cost
+is having to handle &quot;somebody beat you to it&quot;; the benefit is that one person
+going to lunch with a form open does not block the table.</p>
+<p>The other reason to keep them short is size. Every uncommitted change has to
+be recoverable, so a transaction that modifies ten million rows holds ten
+million rows worth of undo. This is why the delete page recommends batching —
+each batch is its own transaction, and the undo log is released at each
+commit.</p>
+<h2 id="deadlocks">Deadlocks</h2>
+<p>Two transactions, each holding what the other wants:</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">text</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-text">T1: BEGIN                          T2: BEGIN
+T1: UPDATE accounts WHERE id = 1   T2: UPDATE accounts WHERE id = 2
+                                       (T1 holds row 1, T2 holds row 2)
+T1: UPDATE accounts WHERE id = 2   T2: UPDATE accounts WHERE id = 1
+       waits for T2 ...                   waits for T1 ...</code></pre></figure>
+<p>Neither can proceed. The database detects the cycle, kills one of them with
+a deadlock error, and the survivor completes.</p>
+<p>Two things follow. <strong>Lock rows in a consistent order</strong> — if both transactions
+had touched the lower id first, one would simply have waited. And <strong>expect
+the error</strong>: a deadlock is not a bug in your SQL, it is the database
+resolving a race, so a retry loop around the transaction is the correct
+response rather than an admission of defeat.</p>
+<p>SQLite is the exception that proves the rule: it serialises writers, so you
+get <code>SQLITE_BUSY</code> rather than a deadlock. Every client-server database needs
+the retry.</p>
+<h2 id="why-it-works">Why it works</h2>
+<p>A transaction is a promise about <strong>visibility and persistence</strong>, and both
+halves come from the same mechanism: the database does not apply your changes
+to the shared state as you make them. It records them somewhere only your
+transaction can see, along with enough information to undo them.</p>
+<p><code>COMMIT</code> makes that record durable and the changes visible. <code>ROLLBACK</code>
+discards it. A crash is a rollback that nobody asked for, which is why
+recovery after a power cut is not a special case — the database replays its
+log, and any transaction without a commit record simply never happened.</p>
+<p>Atomicity is therefore not a feature layered on top of statements. It is what
+you get for free once changes are staged rather than applied, and it is why a
+single statement is atomic too: the engine stages it the same way, it just
+commits immediately afterwards.</p>
+<p>Locks exist for the visibility half. For your changes to be invisible until
+commit, other transactions have to be prevented from reading or writing the
+same rows in ways that would expose the intermediate state. That is the real
+cost of a transaction, and the reason every piece of advice on this page
+reduces to the same instruction: hold them for as little time as possible.</p>
+<h2 id="common-mistakes">Common mistakes</h2>
+<div class="table-wrap"><table><thead>
+<tr>
+<th>Mistake</th>
+<th>What happens</th>
+<th>The fix</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Forgetting <code>ROLLBACK</code> in the error path</td>
+<td>The transaction stays open and keeps its locks</td>
+<td>Roll back on every failure path</td>
+</tr>
+<tr>
+<td>Assuming a failed statement aborted the transaction</td>
+<td>It usually rolled back only itself</td>
+<td>Check, and roll back explicitly</td>
+</tr>
+<tr>
+<td>A transaction spanning a user interaction</td>
+<td>Locks held across human time</td>
+<td>Optimistic locking</td>
+</tr>
+<tr>
+<td>One commit per row in a bulk load</td>
+<td>Orders of magnitude slower</td>
+<td>One transaction</td>
+</tr>
+<tr>
+<td>Treating a deadlock as a bug</td>
+<td>It is expected</td>
+<td>Retry</td>
+</tr>
+<tr>
+<td>Locking rows in inconsistent order</td>
+<td>The direct cause of most deadlocks</td>
+<td>Always lock in the same order</td>
+</tr>
+</tbody>
+</table></div><h2 id="practice">Practice</h2>
+<details><summary>Transfer money safely: refuse the transfer rather than allowing a negative balance.</summary>
+<p>The naive version, with the sender's balance checked in application code,
+has the familiar race: between your <code>SELECT</code> and your <code>UPDATE</code> another
+transfer can drain the account. Put the check in the statement instead.</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">SQL</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-sql"><span class="hljs-keyword">BEGIN</span>;
+
+<span class="hljs-keyword">UPDATE</span> accounts <span class="hljs-keyword">SET</span> balance <span class="hljs-operator">=</span> balance <span class="hljs-operator">-</span> <span class="hljs-number">100</span>
+<span class="hljs-keyword">WHERE</span> id <span class="hljs-operator">=</span> <span class="hljs-number">3</span> <span class="hljs-keyword">AND</span> balance <span class="hljs-operator">&gt;=</span> <span class="hljs-number">100</span>;
+
+<span class="hljs-keyword">SELECT</span> changes() <span class="hljs-keyword">AS</span> sender_rows;</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>sender_rows
+-----------
+0
+(1 row)</pre></div>
+<p>Zero rows: Chen has 50, so the guard refused. Because no row changed, the
+matching credit must not happen either — and the application can see that
+from the affected-row count before deciding to commit.</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">SQL</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-sql"><span class="hljs-keyword">BEGIN</span>;
+
+<span class="hljs-keyword">UPDATE</span> accounts <span class="hljs-keyword">SET</span> balance <span class="hljs-operator">=</span> balance <span class="hljs-operator">-</span> <span class="hljs-number">100</span> <span class="hljs-keyword">WHERE</span> id <span class="hljs-operator">=</span> <span class="hljs-number">3</span> <span class="hljs-keyword">AND</span> balance <span class="hljs-operator">&gt;=</span> <span class="hljs-number">100</span>;
+<span class="hljs-keyword">UPDATE</span> accounts <span class="hljs-keyword">SET</span> balance <span class="hljs-operator">=</span> balance <span class="hljs-operator">+</span> <span class="hljs-number">100</span> <span class="hljs-keyword">WHERE</span> id <span class="hljs-operator">=</span> <span class="hljs-number">2</span>;
+
+<span class="hljs-keyword">ROLLBACK</span>;
+
+<span class="hljs-keyword">SELECT</span> id, owner, balance <span class="hljs-keyword">FROM</span> accounts <span class="hljs-keyword">ORDER</span> <span class="hljs-keyword">BY</span> id;</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>id | owner | balance
+---+-------+--------
+1  | Ada   | 500
+2  | Bruno | 300
+3  | Chen  | 50
+(3 rows)</pre></div>
+<p>That is the bug the rollback saved you from: the debit matched nothing, the
+credit matched a row, and committing would have created 100 out of nothing.
+The <code>WHERE balance &gt;= 100</code> guard is necessary but not sufficient — you still
+have to <strong>check the affected-row count and roll back</strong> when it is zero.</p>
+<p>The <code>CHECK (balance &gt;= 0)</code> constraint is the backstop that makes the mistake
+impossible rather than merely unlikely:</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">SQL</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-sql"><span class="hljs-keyword">BEGIN</span>;
+<span class="hljs-keyword">UPDATE</span> accounts <span class="hljs-keyword">SET</span> balance <span class="hljs-operator">=</span> balance <span class="hljs-operator">-</span> <span class="hljs-number">100</span> <span class="hljs-keyword">WHERE</span> id <span class="hljs-operator">=</span> <span class="hljs-number">3</span>;</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>Error: CHECK constraint failed: balance &gt;= 0</pre></div>
+<p>With the constraint in place the debit cannot silently succeed at all. Guard
+clauses express intent; constraints enforce it — and on a value as
+consequential as a balance you want both.</p>
+</details>
+<div class="callout callout--keypoints">
+<p class="callout__label">Key points</p>
+<ul>
+<li>A transaction makes several statements one unit: all of them, or none.</li>
+<li>A failed statement does not end the transaction — you must roll back.</li>
+<li>An open transaction holds locks, so keep them short and never span user input.</li>
+<li>Deadlocks are a normal outcome of concurrency; the fix is a retry, plus consistent lock ordering.</li>
+<li>Batching writes into one transaction is a large and easy speed-up.</li>
+</ul>
+</div></div>
+<section class="faq"><h2 id="questions-people-ask">Questions people ask</h2><details class="faq__item"><summary>Do I need BEGIN if I only run one statement?</summary><p>No. Every statement already runs in its own transaction — that is what autocommit means. BEGIN is for making several statements into one unit.</p></details><details class="faq__item"><summary>What happens if my connection drops mid-transaction?</summary><p>The database rolls it back. An uncommitted transaction has no effect, which is exactly the guarantee you are buying.</p></details><details class="faq__item"><summary>Can I roll back part of a transaction?</summary><p>Yes, with SAVEPOINT and ROLLBACK TO. The outer transaction stays open, so you can retry a step without discarding the work before it.</p></details><details class="faq__item"><summary>Why should transactions be short?</summary><p>They hold locks and retain undo information for their whole lifetime. A transaction left open across a user interaction blocks other writers for as long as the person takes to answer.</p></details></section>
+<aside class="ad ad--end ad--house" data-ad-placement="end"><span class="ad__mark">From our tools</span><a class="ad__house" href="https://time.thetoolcove.com/" rel="noopener"><span class="ad__tile" aria-hidden="true">TIME</span><span class="ad__text"><span class="ad__title">Time, date and age tools</span><span class="ad__blurb">Differences, timezones and working days.</span></span><span class="ad__cta" aria-hidden="true">Open</span></a></aside>
+<div class="trust"><p class="trust__who">Written by <strong>Vasanth M</strong> · checked against SQLite 3</p><p class="trust__date">Last reviewed <time datetime="2026-12-21">21 December 2026</time></p><a class="trust__report" href="mailto:vasanthm996@gmail.com?subject=Correction%3A%20Transactions%20%E2%80%94%20BEGIN%2C%20COMMIT%2C%20ROLLBACK">Report an error on this page</a></div>
+<nav class="pn-row" aria-label="Lesson navigation"><a class="pn pn--prev" href="/sql/upsert/"><span>← Previous</span><strong>UPSERT — insert or update</strong></a><a class="pn pn--next" href="/sql/acid/"><span>Next lesson →</span><strong>ACID — what the guarantees actually mean</strong></a></nav></main>
+<aside class="rail"><div class="railbox"><h2 class="railbox__title">On this page</h2><nav class="toc"><a class="toc__link" href="#the-transfer">The transfer</a><a class="toc__link" href="#rollback-undoes-everything-since-begin">ROLLBACK undoes everything since BEGIN</a><a class="toc__link" href="#a-constraint-rolls-back-the-statement-not-the-transaction">A constraint rolls back the statement, not the transaction</a><a class="toc__link" href="#savepoints-rolling-back-part-of-the-work">Savepoints — rolling back part of the work</a><a class="toc__link" href="#autocommit">Autocommit</a><a class="toc__link" href="#keep-them-short">Keep them short</a><a class="toc__link" href="#deadlocks">Deadlocks</a><a class="toc__link" href="#why-it-works">Why it works</a><a class="toc__link" href="#common-mistakes">Common mistakes</a><a class="toc__link" href="#practice">Practice</a></nav></div><aside class="ad ad--rail ad--house" data-ad-placement="rail"><span class="ad__mark">From our tools</span><a class="ad__house" href="https://pdf.thetoolcove.com/" rel="noopener"><span class="ad__tile" aria-hidden="true">PDF</span><span class="ad__text"><span class="ad__title">Compress and merge PDFs</span><span class="ad__blurb">Runs in your browser. Nothing is uploaded.</span></span><span class="ad__cta" aria-hidden="true">Open</span></a></aside></aside>
+</div>
+<footer class="site-foot">
+  <nav class="foot-links" aria-label="Site information">
+    <a href="/about/">About</a><a href="/contact/">Contact</a>
+    <a href="/privacy/">Privacy</a><a href="/terms/">Terms</a>
+  </nav>
+  <p class="foot-note">© <span data-year>2026</span> Vasanth M · English only, worldwide · every example run before publishing</p>
+</footer>
+<script src="/assets/js/year.046f87a0.js" defer></script>
+<script src="/assets/js/app.a444d18c.js" defer></script>
+<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"Person","@id":"https://programming-learning-hub.pages.dev/#publisher","name":"Vasanth M","url":"https://programming-learning-hub.pages.dev/","description":"Vasanth M writes and reviews every page on Learn Hub."},{"@type":"WebSite","@id":"https://programming-learning-hub.pages.dev/#website","name":"Learn Hub","url":"https://programming-learning-hub.pages.dev/","description":"Programming, SQL, system design, DevOps and interview practice. Every page explains why it works, runs in your browser, and shows when it was last checked.","publisher":{"@id":"https://programming-learning-hub.pages.dev/#publisher"},"inLanguage":"en"},{"@type":"ImageObject","@id":"https://programming-learning-hub.pages.dev/sql/transactions/#primaryimage","url":"https://programming-learning-hub.pages.dev/assets/og-image.png","contentUrl":"https://programming-learning-hub.pages.dev/assets/og-image.png","width":1200,"height":630,"caption":"Transactions — BEGIN, COMMIT, ROLLBACK"},{"@type":"WebPage","@id":"https://programming-learning-hub.pages.dev/sql/transactions/#webpage","url":"https://programming-learning-hub.pages.dev/sql/transactions/","name":"Transactions — BEGIN, COMMIT, ROLLBACK","description":"Grouping statements so they succeed or fail together, savepoints for partial rollback, what autocommit really does, and the deadlock you will eventually meet.","isPartOf":{"@id":"https://programming-learning-hub.pages.dev/#website"},"primaryImageOfPage":{"@id":"https://programming-learning-hub.pages.dev/sql/transactions/#primaryimage"},"image":{"@id":"https://programming-learning-hub.pages.dev/sql/transactions/#primaryimage"},"inLanguage":"en","dateModified":"2026-12-21","breadcrumb":{"@id":"https://programming-learning-hub.pages.dev/sql/transactions/#breadcrumb"}},{"@type":"BreadcrumbList","@id":"https://programming-learning-hub.pages.dev/sql/transactions/#breadcrumb","itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":"https://programming-learning-hub.pages.dev/"},{"@type":"ListItem","position":2,"name":"Learn SQL, in order","item":"https://programming-learning-hub.pages.dev/sql/"},{"@type":"ListItem","position":3,"name":"Transactions — BEGIN, COMMIT, ROLLBACK","item":"https://programming-learning-hub.pages.dev/sql/transactions/"}]},{"@type":"FAQPage","@id":"https://programming-learning-hub.pages.dev/sql/transactions/#faq","mainEntityOfPage":{"@id":"https://programming-learning-hub.pages.dev/sql/transactions/#webpage"},"inLanguage":"en","mainEntity":[{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/sql/transactions/#faq-1","name":"Do I need BEGIN if I only run one statement?","acceptedAnswer":{"@type":"Answer","text":"No. Every statement already runs in its own transaction — that is what autocommit means. BEGIN is for making several statements into one unit."}},{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/sql/transactions/#faq-2","name":"What happens if my connection drops mid-transaction?","acceptedAnswer":{"@type":"Answer","text":"The database rolls it back. An uncommitted transaction has no effect, which is exactly the guarantee you are buying."}},{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/sql/transactions/#faq-3","name":"Can I roll back part of a transaction?","acceptedAnswer":{"@type":"Answer","text":"Yes, with SAVEPOINT and ROLLBACK TO. The outer transaction stays open, so you can retry a step without discarding the work before it."}},{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/sql/transactions/#faq-4","name":"Why should transactions be short?","acceptedAnswer":{"@type":"Answer","text":"They hold locks and retain undo information for their whole lifetime. A transaction left open across a user interaction blocks other writers for as long as the person takes to answer."}}]}]}</script>
+</body>
+</html>

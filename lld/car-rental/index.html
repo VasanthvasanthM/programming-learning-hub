@@ -1,0 +1,505 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Design a car rental system · Learn Hub</title>
+    <meta name="description" content="Availability over a date range is an interval overlap problem. The half-open interval that makes a same-day handover legal, and the off-by-one everyone ships." />
+    <link rel="canonical" href="https://programming-learning-hub.pages.dev/lld/car-rental/" />
+    <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1" />
+    <meta property="og:type" content="article" />
+    <meta property="og:title" content="Design a car rental system" />
+    <meta property="og:description" content="Availability over a date range is an interval overlap problem. The half-open interval that makes a same-day handover legal, and the off-by-one everyone ships." />
+    <meta property="og:url" content="https://programming-learning-hub.pages.dev/lld/car-rental/" />
+    <meta property="og:site_name" content="Learn Hub" />
+    <meta property="og:image" content="https://programming-learning-hub.pages.dev/assets/og-image.png" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:image" content="https://programming-learning-hub.pages.dev/assets/og-image.png" />
+    <link rel="icon" href="/assets/favicon.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="/assets/icon/apple-touch-icon.png" />
+    <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#0f1216" media="(prefers-color-scheme: dark)" />
+    <link rel="stylesheet" href="/assets/css/app.ece6fca0.css" />
+    <script src="/assets/js/theme.7c9479cf.js"></script>
+</head>
+<body class="page--lesson">
+<a class="skip" href="#main">Skip to content</a>
+<header class="site-head">
+  <a class="brand" href="/"><svg class="brand__mark" viewBox="0 0 64 64" width="26" height="26" aria-hidden="true" focusable="false"><rect width="64" height="64" rx="12" fill="currentColor"/><path d="M16 20 L26 32 L16 44" fill="none" stroke="var(--paper)" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/><rect x="32" y="38" width="18" height="6" rx="3" fill="var(--paper)"/><rect x="12" y="52" width="40" height="4" rx="2" fill="var(--accent)"/></svg><span class="brand__word">learn<span>hub</span></span></a>
+  <nav class="nav" aria-label="Sections"><a class="nav__link" href="/cpp/">C++</a><a class="nav__link" href="/csharp/">C#</a><a class="nav__link" href="/css/">CSS</a><a class="nav__link" href="/devops/">DevOps</a><a class="nav__link" href="/go/">Go</a><a class="nav__link" href="/html/">HTML</a><a class="nav__link" href="/java/">Java</a><a class="nav__link" href="/javascript/">JavaScript</a><a class="nav__link" href="/k6/">K6</a><a class="nav__link is-current" href="/lld/" aria-current="page">LLD</a><a class="nav__link" href="/nextjs/">Next.js</a><a class="nav__link" href="/numpy/">NumPy</a><a class="nav__link" href="/python/">Python</a><a class="nav__link" href="/react/">React</a><a class="nav__link" href="/rust/">Rust</a><a class="nav__link" href="/sql/">SQL</a><a class="nav__link" href="/typescript/">TypeScript</a></nav>
+  <button class="theme-toggle" type="button" data-theme-toggle aria-label="Switch theme">◐</button>
+</header>
+<div class="shell">
+<aside class="side" aria-label="In this track"><a class="side__track" href="/lld/">Low-level design, in order</a><p class="side__count" data-progress-for="lld">43 lessons</p><div class="side__bar"><i data-progress-bar="lld"></i></div><h3 class="side__block">Principles</h3><ul class="side__list"><li><a href="/lld/single-responsibility/" data-lesson="/lld/single-responsibility/">Single responsibility: one reason to change</a></li><li><a href="/lld/open-closed/" data-lesson="/lld/open-closed/">Open for extension, closed for modification</a></li><li><a href="/lld/liskov-substitution/" data-lesson="/lld/liskov-substitution/">Liskov substitution: when a subclass lies</a></li><li><a href="/lld/interface-segregation/" data-lesson="/lld/interface-segregation/">Interface segregation: methods a client cannot use</a></li><li><a href="/lld/dependency-inversion/" data-lesson="/lld/dependency-inversion/">Dependency inversion: who owns the interface</a></li><li><a href="/lld/dry-kiss-yagni/" data-lesson="/lld/dry-kiss-yagni/">DRY, KISS and YAGNI, and when each one is wrong</a></li><li><a href="/lld/composition-over-inheritance/" data-lesson="/lld/composition-over-inheritance/">Composition over inheritance, and when to still inherit</a></li><li><a href="/lld/coupling-and-cohesion/" data-lesson="/lld/coupling-and-cohesion/">Coupling and cohesion, measured not felt</a></li><li><a href="/lld/reading-a-class-diagram/" data-lesson="/lld/reading-a-class-diagram/">Reading a class diagram, and drawing one fast</a></li><li><a href="/lld/sequence-diagrams/" data-lesson="/lld/sequence-diagrams/">Sequence diagrams: proving the objects can talk</a></li></ul><h3 class="side__block">Patterns</h3><ul class="side__list"><li><a href="/lld/strategy/" data-lesson="/lld/strategy/">Strategy: swapping an algorithm at run time</a></li><li><a href="/lld/factory-method/" data-lesson="/lld/factory-method/">Factory method: letting a subclass choose the class</a></li><li><a href="/lld/abstract-factory/" data-lesson="/lld/abstract-factory/">Abstract factory: families that must match</a></li><li><a href="/lld/builder/" data-lesson="/lld/builder/">Builder: assembling something with many parts</a></li><li><a href="/lld/singleton/" data-lesson="/lld/singleton/">Singleton, and why interviewers dislike it</a></li><li><a href="/lld/observer/" data-lesson="/lld/observer/">Observer: telling others without knowing who</a></li><li><a href="/lld/decorator/" data-lesson="/lld/decorator/">Decorator: adding behaviour by wrapping</a></li><li><a href="/lld/adapter/" data-lesson="/lld/adapter/">Adapter: making a foreign interface fit</a></li><li><a href="/lld/facade/" data-lesson="/lld/facade/">Facade: one door into a complicated subsystem</a></li><li><a href="/lld/command/" data-lesson="/lld/command/">Command: a request you can store, queue and undo</a></li><li><a href="/lld/state/" data-lesson="/lld/state/">State: when behaviour depends on the state</a></li><li><a href="/lld/template-method/" data-lesson="/lld/template-method/">Template method: an algorithm with holes in it</a></li><li><a href="/lld/chain-of-responsibility/" data-lesson="/lld/chain-of-responsibility/">Chain of responsibility: pass it on until handled</a></li><li><a href="/lld/proxy/" data-lesson="/lld/proxy/">Proxy: standing in for the real object</a></li><li><a href="/lld/repository/" data-lesson="/lld/repository/">Repository: a collection that hides a database</a></li><li><a href="/lld/dependency-injection/" data-lesson="/lld/dependency-injection/">Dependency injection: three ways to pass a collaborator</a></li><li><a href="/lld/null-object/" data-lesson="/lld/null-object/">Null object: a do-nothing that removes the checks</a></li><li><a href="/lld/iterator/" data-lesson="/lld/iterator/">Iterator: walking a collection without exposing it</a></li></ul><h3 class="side__block">Design problems</h3><ul class="side__list"><li><a href="/lld/parking-lot/" data-lesson="/lld/parking-lot/">Design a parking lot</a></li><li><a href="/lld/elevator-bank/" data-lesson="/lld/elevator-bank/">Design an elevator bank</a></li><li><a href="/lld/atm/" data-lesson="/lld/atm/">Design an ATM</a></li><li><a href="/lld/vending-machine/" data-lesson="/lld/vending-machine/">Design a vending machine</a></li><li><a href="/lld/library/" data-lesson="/lld/library/">Design a library system</a></li><li><a href="/lld/movie-ticket-booking/" data-lesson="/lld/movie-ticket-booking/">Design movie ticket booking</a></li><li><a href="/lld/expense-splitting/" data-lesson="/lld/expense-splitting/">Design an expense splitting app</a></li><li><a href="/lld/tic-tac-toe/" data-lesson="/lld/tic-tac-toe/">Design tic-tac-toe</a></li><li><a href="/lld/chess/" data-lesson="/lld/chess/">Design chess</a></li><li><a href="/lld/snakes-and-ladders/" data-lesson="/lld/snakes-and-ladders/">Design snakes and ladders</a></li><li><a href="/lld/food-ordering/" data-lesson="/lld/food-ordering/">Design a food ordering system</a></li><li class="is-current"><a href="/lld/car-rental/" data-lesson="/lld/car-rental/">Design a car rental system</a></li><li><a href="/lld/hotel-booking/" data-lesson="/lld/hotel-booking/">Design a hotel booking system</a></li><li><a href="/lld/lru-cache/" data-lesson="/lld/lru-cache/">Design an LRU cache</a></li><li><a href="/lld/key-value-store/" data-lesson="/lld/key-value-store/">Design an in-memory key-value store</a></li></ul></aside>
+<main class="main" id="main"><nav class="crumb" aria-label="Breadcrumb"><a href="/">Home</a><span class="crumb__sep" aria-hidden="true">›</span><a href="/lld/">Low-level design, in order</a><span class="crumb__sep" aria-hidden="true">›</span><span aria-current="page">Design a car rental system</span></nav><h1>Design a car rental system</h1>
+<p class="meta"><span class="badge badge--ok">✓ code tested</span><span class="badge badge--ver">Python 3.13</span><span class="meta__date">Last reviewed <time datetime="2026-12-20">20 December 2026</time></span></p>
+<div class="answer"><h2 class="answer__label" id="short-answer">Short answer</h2><p>A vehicle is not available or unavailable — it is available for a date range, which makes this an interval overlap problem. Treat a booking as half-open, from pickup inclusive to dropoff exclusive, and a car returned on the fifth can be collected on the fifth without a false conflict.</p></div>
+<div class="prose"><p>A vehicle is not available or unavailable — it is available <strong>for a date range</strong>,
+which makes this an interval overlap problem.</p>
+<p>On this page you will learn:</p>
+<ul>
+<li>why a boolean on the vehicle cannot express a future booking</li>
+<li>the overlap condition, and why both comparisons must be strict</li>
+<li>why half-open ranges remove the day-subtraction everyone forgets</li>
+<li>why allocating the specific car as late as possible reduces contention</li>
+</ul>
+<div class="callout callout--syntax">
+<p class="callout__label">Syntax</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">Python</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-python"><span class="hljs-comment"># half-open: pickup inclusive, dropoff exclusive</span>
+<span class="hljs-keyword">def</span> <span class="hljs-title function_">overlaps</span>(<span class="hljs-params">a_start, a_end, b_start, b_end</span>) -&gt; <span class="hljs-built_in">bool</span>:
+    <span class="hljs-keyword">return</span> a_start &lt; b_end <span class="hljs-keyword">and</span> b_start &lt; a_end      <span class="hljs-comment"># BOTH comparisons strict</span></code></pre></figure>
+<p>A car returned on the fifth can be collected on the fifth, with no false
+conflict. Loosen either comparison and a same-day handover looks like a double
+booking.</p>
+</div>
+<div class="table-wrap"><table><thead>
+<tr>
+<th>What is actually graded</th>
+<th>The answer</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>How availability is modelled</td>
+<td>As a range question, never a flag. There is nowhere to put a stale boolean</td>
+</tr>
+<tr>
+<td>The overlap condition</td>
+<td><code>a.start &lt; b.end and b.start &lt; a.end</code> — both strict</td>
+</tr>
+<tr>
+<td>Why half-open</td>
+<td>The dropoff day is a boundary, not a day of use. Inclusive ends force a subtraction that gets forgotten in exactly one place</td>
+</tr>
+<tr>
+<td>Whether a customer books a car or a category</td>
+<td>A category. Which car they get is an allocation decision made as late as possible</td>
+</tr>
+</tbody>
+</table></div><div class="table-wrap"><table><thead>
+<tr>
+<th>The question</th>
+<th>Car rental</th>
+<th>Hotel booking</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Is the unit unique?</td>
+<td>Yes — this plate, this car</td>
+<td>No — rooms of a type are interchangeable</td>
+</tr>
+<tr>
+<td>So availability is</td>
+<td>Interval overlap, per vehicle</td>
+<td>A count of rooms taken, per night</td>
+</tr>
+<tr>
+<td>And a conflict is</td>
+<td>Two ranges overlapping on one plate</td>
+<td>A night whose free count has reached zero</td>
+</tr>
+</tbody>
+</table></div><p>Same booking problem, two different data structures — and knowing which you have
+is the decision.</p>
+<h2 id="clarify-first">Clarify first</h2>
+<div class="table-wrap"><table><thead>
+<tr>
+<th>Ask</th>
+<th>Why it matters</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Does the customer book a specific car, or a class of car?</td>
+<td>A class, almost always — and that matters, because allocation can then be deferred</td>
+</tr>
+<tr>
+<td>Are pickup and dropoff dates or timestamps?</td>
+<td>Dates keep the example readable; real systems use timestamps plus a turnaround window for cleaning</td>
+</tr>
+<tr>
+<td>One branch or several?</td>
+<td>Several means one-way rentals, which is the extension question</td>
+</tr>
+<tr>
+<td>Is pricing per day, with weekend and seasonal rates?</td>
+<td>Then it is a strategy, for the same reason as the parking lot's fee</td>
+</tr>
+<tr>
+<td>What happens when a car is returned late?</td>
+<td>It makes the next booking of that car unservable — a real operational problem, and worth naming</td>
+</tr>
+</tbody>
+</table></div><h2 id="entities-and-relationships">Entities and relationships</h2>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">text</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-text">  +------------------+ 1    0..* +---------------------+
+  |     Vehicle      |o---------*|     Reservation     |
+  +------------------+           +---------------------+
+  | plate (identity) |           | id                  |
+  | category         |           | plate               |
+  +------------------+           | pickup   (INCLUSIVE)|
+          ^ *                    | dropoff  (EXCLUSIVE)|
+          |                      | overlaps(from, to)  |
+  +------------------+           +---------------------+
+  |   RentalBranch   |
+  +------------------+           +---------------------+
+  | vehicles         |           |   &lt;&lt;Protocol&gt;&gt;      |
+  | reservations     |           |     PriceRule       |
+  | available(cat,   |           | price(days, cat)    |
+  |   from, to)      |           +---------------------+
+  | reserve(...)     |
+  +------------------+</code></pre></figure>
+<aside class="ad ad--mid ad--house" data-ad-placement="mid"><span class="ad__mark">From our tools</span><a class="ad__house" href="https://emi.thetoolcove.com/" rel="noopener"><span class="ad__tile" aria-hidden="true">EMI</span><span class="ad__text"><span class="ad__title">Loan and EMI planner</span><span class="ad__blurb">See what an extra payment actually saves.</span></span><span class="ad__cta" aria-hidden="true">Open</span></a></aside>
+
+<p>The two capitalised words are the design. A reservation is a <strong>half-open
+interval</strong>: the car is in use from <code>pickup</code>, and free again on <code>dropoff</code>. Get
+that wrong and you either refuse a legitimate same-day handover or accept a
+genuine double booking, and both bugs look like rounding errors in a date
+library.</p>
+<h2 id="why-it-works-two-strict-comparisons-and-nothing-else">Why it works — two strict comparisons and nothing else</h2>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">Python</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-python"><span class="hljs-keyword">from</span> dataclasses <span class="hljs-keyword">import</span> dataclass
+<span class="hljs-keyword">from</span> datetime <span class="hljs-keyword">import</span> date
+<span class="hljs-keyword">from</span> enum <span class="hljs-keyword">import</span> Enum
+
+
+<span class="hljs-keyword">class</span> <span class="hljs-title class_">Category</span>(<span class="hljs-title class_ inherited__">Enum</span>):
+    SMALL = <span class="hljs-string">&quot;small&quot;</span>
+    ESTATE = <span class="hljs-string">&quot;estate&quot;</span>
+    VAN = <span class="hljs-string">&quot;van&quot;</span>
+
+
+<span class="hljs-meta">@dataclass(<span class="hljs-params">frozen=<span class="hljs-literal">True</span></span>)</span>
+<span class="hljs-keyword">class</span> <span class="hljs-title class_">Vehicle</span>:
+    plate: <span class="hljs-built_in">str</span>
+    category: Category
+
+
+<span class="hljs-meta">@dataclass(<span class="hljs-params">frozen=<span class="hljs-literal">True</span></span>)</span>
+<span class="hljs-keyword">class</span> <span class="hljs-title class_">Reservation</span>:
+    <span class="hljs-built_in">id</span>: <span class="hljs-built_in">str</span>
+    plate: <span class="hljs-built_in">str</span>
+    pickup: date        <span class="hljs-comment"># inclusive: the car is in use from this day</span>
+    dropoff: date       <span class="hljs-comment"># EXCLUSIVE: the car is free again on this day</span>
+
+    <span class="hljs-keyword">def</span> <span class="hljs-title function_">overlaps</span>(<span class="hljs-params">self, pickup: date, dropoff: date</span>) -&gt; <span class="hljs-built_in">bool</span>:
+        <span class="hljs-string">&quot;&quot;&quot;Half-open [pickup, dropoff). Touching at a boundary is not overlap.&quot;&quot;&quot;</span>
+        <span class="hljs-keyword">return</span> <span class="hljs-variable language_">self</span>.<span class="hljs-property">pickup</span> &lt; dropoff <span class="hljs-keyword">and</span> pickup &lt; <span class="hljs-variable language_">self</span>.<span class="hljs-property">dropoff</span>
+
+
+<span class="hljs-keyword">class</span> <span class="hljs-title class_">RentalBranch</span>:
+    <span class="hljs-keyword">def</span> <span class="hljs-title function_">__init__</span>(<span class="hljs-params">self, vehicles: <span class="hljs-built_in">list</span>[Vehicle]</span>) -&gt; <span class="hljs-literal">None</span>:
+        <span class="hljs-variable language_">self</span>.<span class="hljs-property">vehicles</span> = vehicles
+        <span class="hljs-variable language_">self</span>.<span class="hljs-property">reservations</span>: <span class="hljs-built_in">list</span>[Reservation] = []
+        <span class="hljs-variable language_">self</span>.<span class="hljs-property">_issued</span> = <span class="hljs-number">0</span>
+
+    <span class="hljs-keyword">def</span> <span class="hljs-title function_">available</span>(<span class="hljs-params">self, category: Category, pickup: date, dropoff: date</span>) -&gt; <span class="hljs-built_in">list</span>[<span class="hljs-built_in">str</span>]:
+        <span class="hljs-keyword">if</span> pickup &gt;= dropoff:
+            <span class="hljs-keyword">raise</span> ValueError(<span class="hljs-string">&quot;dropoff must be after pickup&quot;</span>)
+        busy = {r.<span class="hljs-property">plate</span> <span class="hljs-keyword">for</span> r <span class="hljs-keyword">in</span> <span class="hljs-variable language_">self</span>.<span class="hljs-property">reservations</span> <span class="hljs-keyword">if</span> r.<span class="hljs-title function_ invoke__">overlaps</span>(pickup, dropoff)}
+        <span class="hljs-keyword">return</span> [
+            vehicle.<span class="hljs-property">plate</span>
+            <span class="hljs-keyword">for</span> vehicle <span class="hljs-keyword">in</span> <span class="hljs-variable language_">self</span>.<span class="hljs-property">vehicles</span>
+            <span class="hljs-keyword">if</span> vehicle.<span class="hljs-property">category</span> <span class="hljs-keyword">is</span> category <span class="hljs-keyword">and</span> vehicle.<span class="hljs-property">plate</span> <span class="hljs-keyword">not</span> <span class="hljs-keyword">in</span> busy
+        ]
+
+    <span class="hljs-keyword">def</span> <span class="hljs-title function_">reserve</span>(<span class="hljs-params">self, category: Category, pickup: date, dropoff: date</span>) -&gt; <span class="hljs-built_in">str</span>:
+        free = <span class="hljs-variable language_">self</span>.<span class="hljs-title function_ invoke__">available</span>(category, pickup, dropoff)
+        <span class="hljs-keyword">if</span> <span class="hljs-keyword">not</span> free:
+            <span class="hljs-keyword">return</span> <span class="hljs-string">f&quot;no <span class="hljs-subst">{category.value}</span> free <span class="hljs-subst">{pickup.isoformat()}</span> to <span class="hljs-subst">{dropoff.isoformat()}</span>&quot;</span>
+        <span class="hljs-variable language_">self</span>.<span class="hljs-property">_issued</span> += <span class="hljs-number">1</span>
+        booking = Reservation(<span class="hljs-string">f&quot;R-<span class="hljs-subst">{self._issued}</span>&quot;</span>, free[<span class="hljs-number">0</span>], pickup, dropoff)
+        <span class="hljs-variable language_">self</span>.<span class="hljs-property">reservations</span>.<span class="hljs-title function_ invoke__">append</span>(booking)
+        <span class="hljs-keyword">return</span> (<span class="hljs-string">f&quot;<span class="hljs-subst">{booking.<span class="hljs-built_in">id</span>}</span>: <span class="hljs-subst">{booking.plate}</span> &quot;</span>
+                <span class="hljs-string">f&quot;<span class="hljs-subst">{pickup.isoformat()}</span> to <span class="hljs-subst">{dropoff.isoformat()}</span>&quot;</span>)
+
+
+day = date.<span class="hljs-property">fromisoformat</span>
+
+branch = RentalBranch([
+    Vehicle(<span class="hljs-string">&quot;S-1&quot;</span>, Category.<span class="hljs-property">SMALL</span>),
+    Vehicle(<span class="hljs-string">&quot;S-2&quot;</span>, Category.<span class="hljs-property">SMALL</span>),
+    Vehicle(<span class="hljs-string">&quot;V-1&quot;</span>, Category.<span class="hljs-property">VAN</span>),
+])
+
+<span class="hljs-built_in">print</span>(branch.<span class="hljs-title function_ invoke__">reserve</span>(Category.<span class="hljs-property">SMALL</span>, day(<span class="hljs-string">&quot;2026-06-01&quot;</span>), day(<span class="hljs-string">&quot;2026-06-05&quot;</span>)))
+<span class="hljs-built_in">print</span>(branch.<span class="hljs-title function_ invoke__">reserve</span>(Category.<span class="hljs-property">SMALL</span>, day(<span class="hljs-string">&quot;2026-06-03&quot;</span>), day(<span class="hljs-string">&quot;2026-06-08&quot;</span>)))
+<span class="hljs-built_in">print</span>(branch.<span class="hljs-title function_ invoke__">reserve</span>(Category.<span class="hljs-property">SMALL</span>, day(<span class="hljs-string">&quot;2026-06-04&quot;</span>), day(<span class="hljs-string">&quot;2026-06-06&quot;</span>)))
+<span class="hljs-built_in">print</span>(branch.<span class="hljs-title function_ invoke__">reserve</span>(Category.<span class="hljs-property">SMALL</span>, day(<span class="hljs-string">&quot;2026-06-05&quot;</span>), day(<span class="hljs-string">&quot;2026-06-07&quot;</span>)))
+<span class="hljs-built_in">print</span>(<span class="hljs-string">&quot;small free 1 to 5 June:&quot;</span>,
+      branch.<span class="hljs-title function_ invoke__">available</span>(Category.<span class="hljs-property">SMALL</span>, day(<span class="hljs-string">&quot;2026-06-01&quot;</span>), day(<span class="hljs-string">&quot;2026-06-05&quot;</span>)))
+<span class="hljs-built_in">print</span>(branch.<span class="hljs-title function_ invoke__">reserve</span>(Category.<span class="hljs-property">VAN</span>, day(<span class="hljs-string">&quot;2026-06-01&quot;</span>), day(<span class="hljs-string">&quot;2026-06-02&quot;</span>)))
+
+<span class="hljs-keyword">try</span>:
+    branch.<span class="hljs-title function_ invoke__">available</span>(Category.<span class="hljs-property">SMALL</span>, day(<span class="hljs-string">&quot;2026-06-05&quot;</span>), day(<span class="hljs-string">&quot;2026-06-05&quot;</span>))
+<span class="hljs-keyword">except</span> ValueError <span class="hljs-keyword">as</span> error:
+    <span class="hljs-built_in">print</span>(<span class="hljs-string">&quot;rejected:&quot;</span>, error)</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>R-1: S-1 2026-06-01 to 2026-06-05
+R-2: S-2 2026-06-03 to 2026-06-08
+no small free 2026-06-04 to 2026-06-06
+R-3: S-1 2026-06-05 to 2026-06-07
+small free 1 to 5 June: []
+R-4: V-1 2026-06-01 to 2026-06-02
+rejected: dropoff must be after pickup</pre></div>
+<p>The fourth line is the whole page. <code>S-1</code> was booked from 1 June to 5 June, and
+the same car was booked again <strong>from 5 June</strong> — no conflict, because the dropoff
+is exclusive. A fleet of two cars served three overlapping bookings, and the
+system neither double-booked nor invented a shortage.</p>
+<p>Write the condition with <code>&lt;=</code> on either side and that fourth line becomes
+&quot;no small free&quot;. Nobody notices in testing, because the test data rarely has a
+booking that starts exactly when another ends. In production it is the most
+common day of all: cars are returned in the morning and collected in the
+afternoon.</p>
+<p>The third line shows the other half working. 4 June to 6 June genuinely overlaps
+both existing bookings, so it is refused rather than squeezed in.</p>
+<p>And the last line is the guard. A zero-length range is not a rental, and allowing
+it means <code>overlaps</code> returns <code>False</code> for everything — a range that conflicts with
+nothing and so appears bookable against every car at once.</p>
+<p>Notice what is missing: there is no <code>is_available</code> flag on <code>Vehicle</code>. Availability
+is not a property of a car, it is a question about a car <em>and</em> a date range, and a
+boolean cannot hold the answer.</p>
+<h2 id="key-method-signatures">Key method signatures</h2>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">text</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-text">  Reservation.overlaps(pickup: date, dropoff: date) -&gt; bool
+  RentalBranch.available(category: Category, pickup: date, dropoff: date) -&gt; list[str]
+  RentalBranch.reserve(category: Category, pickup: date, dropoff: date) -&gt; Reservation | Refusal
+  PriceRule.price_cents(days: int, category: Category) -&gt; int</code></pre></figure>
+<p><code>available</code> taking a range rather than returning a boolean is the signature that
+makes the design correct by construction — there is nowhere to put a stale flag.</p>
+<p>The scan over all reservations is honest at this scale and wrong at a large one.
+Say so: in a real system this is an index on <code>(plate, pickup, dropoff)</code> and the
+overlap becomes a range query, or a per-day availability table if the ranges are
+short and bounded.</p>
+<h2 id="concurrency-concerns">Concurrency concerns</h2>
+<p><strong>The booking race is check-then-act over a range.</strong> Two customers asking for the
+last small car on overlapping dates both see it free. The fix is the same as every
+other claim on this track, with one extra wrinkle: the condition is a range
+rather than an equality.</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">text</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-text">  INSERT INTO reservations (plate, pickup, dropoff)
+  SELECT :plate, :pickup, :dropoff
+   WHERE NOT EXISTS (
+     SELECT 1 FROM reservations
+      WHERE plate = :plate AND pickup &lt; :dropoff AND :pickup &lt; dropoff)</code></pre></figure>
+<p>One statement, and a zero row count means somebody booked it first. Databases
+that support exclusion constraints can enforce the same thing declaratively,
+which is better still because then no query can get it wrong.</p>
+<p><strong>Allocating the specific car as late as possible reduces contention.</strong> If a
+customer books a category and the plate is assigned at pickup, two bookings of the
+same category never conflict until the fleet is actually full. That turns a
+per-vehicle race into a per-category counter.</p>
+<p><strong>A late return is not a concurrency bug, and should not be modelled as one.</strong> The
+car exists, the next booking exists, and reality has broken the schedule. The
+design needs a path for it — reassign the next customer to another vehicle in the
+category — which is another reason to allocate late.</p>
+<p>Collected:</p>
+<div class="table-wrap"><table><thead>
+<tr>
+<th>The concern</th>
+<th>The answer</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>The booking race</td>
+<td>Check-then-act over a <em>range</em>. One conditional <code>INSERT ... WHERE NOT EXISTS (...overlap...)</code>, where a zero row count means somebody booked first — or an exclusion constraint, which is better still because then no query can get it wrong</td>
+</tr>
+<tr>
+<td>Reducing contention</td>
+<td>Allocate the plate at pickup, not at booking. Two bookings of one category then never conflict until the fleet is actually full — a per-vehicle race becomes a per-category counter</td>
+</tr>
+<tr>
+<td>A late return</td>
+<td>Not a concurrency bug and should not be modelled as one. The car exists, the next booking exists, and reality broke the schedule — the design needs a reassignment path, which is another reason to allocate late</td>
+</tr>
+<tr>
+<td>The scan over reservations</td>
+<td>Honest at this scale, wrong at a large one. An index on <code>(plate, pickup, dropoff)</code> turns the overlap into a range query</td>
+</tr>
+</tbody>
+</table></div><h2 id="the-same-design-in-java">The same design in Java</h2>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">Java</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-java"><span class="hljs-keyword">import</span> java.time.LocalDate;
+<span class="hljs-keyword">import</span> java.util.ArrayList;
+<span class="hljs-keyword">import</span> java.util.HashSet;
+<span class="hljs-keyword">import</span> java.util.List;
+<span class="hljs-keyword">import</span> java.util.Set;
+
+<span class="hljs-keyword">public</span> <span class="hljs-keyword">class</span> <span class="hljs-title class_">CarRentalDemo</span> {
+
+    <span class="hljs-keyword">enum</span> <span class="hljs-title class_">Category</span> {
+        SMALL(<span class="hljs-string">&quot;small&quot;</span>), ESTATE(<span class="hljs-string">&quot;estate&quot;</span>), VAN(<span class="hljs-string">&quot;van&quot;</span>);
+
+        <span class="hljs-keyword">private</span> <span class="hljs-keyword">final</span> String label;
+        Category(String label) { <span class="hljs-built_in">this</span>.label = label; }
+        <span class="hljs-meta">@Override</span> <span class="hljs-keyword">public</span> <span class="hljs-type">String</span> <span class="hljs-title function_">toString</span><span class="hljs-params">()</span> { <span class="hljs-keyword">return</span> label; }
+    }
+
+    <span class="hljs-keyword">record</span> <span class="hljs-title class_">Vehicle</span><span class="hljs-params">(String plate, Category category)</span> {}
+
+    <span class="hljs-keyword">record</span> <span class="hljs-title class_">Reservation</span><span class="hljs-params">(String id, String plate, LocalDate pickup, LocalDate dropoff)</span> {
+
+        <span class="hljs-comment">/** Half-open [pickup, dropoff). Touching at a boundary is not overlap. */</span>
+        <span class="hljs-type">boolean</span> <span class="hljs-title function_">overlaps</span><span class="hljs-params">(LocalDate from, LocalDate to)</span> {
+            <span class="hljs-keyword">return</span> pickup.isBefore(to) &amp;&amp; from.isBefore(dropoff);
+        }
+    }
+
+    <span class="hljs-keyword">static</span> <span class="hljs-keyword">final</span> <span class="hljs-keyword">class</span> <span class="hljs-title class_">RentalBranch</span> {
+        <span class="hljs-keyword">private</span> <span class="hljs-keyword">final</span> List&lt;Vehicle&gt; vehicles;
+        <span class="hljs-keyword">private</span> <span class="hljs-keyword">final</span> <span class="hljs-type">List</span>&lt;Reservation&gt; <span class="hljs-variable">reservations</span> <span class="hljs-operator">=</span> <span class="hljs-keyword">new</span> <span class="hljs-title class_">ArrayList</span>&lt;&gt;();
+        <span class="hljs-keyword">private</span> <span class="hljs-type">int</span> <span class="hljs-variable">issued</span> <span class="hljs-operator">=</span> <span class="hljs-number">0</span>;
+
+        RentalBranch(List&lt;Vehicle&gt; vehicles) { <span class="hljs-built_in">this</span>.vehicles = vehicles; }
+
+        <span class="hljs-type">List</span>&lt;String&gt; <span class="hljs-title function_">available</span><span class="hljs-params">(Category category, LocalDate pickup, LocalDate dropoff)</span> {
+            <span class="hljs-keyword">if</span> (!pickup.isBefore(dropoff)) {
+                <span class="hljs-keyword">throw</span> <span class="hljs-keyword">new</span> <span class="hljs-title class_">IllegalArgumentException</span>(<span class="hljs-string">&quot;dropoff must be after pickup&quot;</span>);
+            }
+            <span class="hljs-type">Set</span>&lt;String&gt; <span class="hljs-variable">busy</span> <span class="hljs-operator">=</span> <span class="hljs-keyword">new</span> <span class="hljs-title class_">HashSet</span>&lt;&gt;();
+            <span class="hljs-keyword">for</span> (Reservation reservation : reservations) {
+                <span class="hljs-keyword">if</span> (reservation.overlaps(pickup, dropoff)) { busy.add(reservation.plate()); }
+            }
+            <span class="hljs-keyword">return</span> vehicles.stream()
+                .filter(v -&gt; v.category() == category &amp;&amp; !busy.contains(v.plate()))
+                .map(Vehicle::plate)
+                .toList();
+        }
+
+        <span class="hljs-type">String</span> <span class="hljs-title function_">reserve</span><span class="hljs-params">(Category category, LocalDate pickup, LocalDate dropoff)</span> {
+            <span class="hljs-type">List</span>&lt;String&gt; <span class="hljs-variable">free</span> <span class="hljs-operator">=</span> available(category, pickup, dropoff);
+            <span class="hljs-keyword">if</span> (free.isEmpty()) {
+                <span class="hljs-keyword">return</span> <span class="hljs-string">&quot;no &quot;</span> + category + <span class="hljs-string">&quot; free &quot;</span> + pickup + <span class="hljs-string">&quot; to &quot;</span> + dropoff;
+            }
+            issued++;
+            <span class="hljs-type">Reservation</span> <span class="hljs-variable">booking</span> <span class="hljs-operator">=</span> <span class="hljs-keyword">new</span> <span class="hljs-title class_">Reservation</span>(<span class="hljs-string">&quot;R-&quot;</span> + issued, free.get(<span class="hljs-number">0</span>), pickup, dropoff);
+            reservations.add(booking);
+            <span class="hljs-keyword">return</span> booking.id() + <span class="hljs-string">&quot;: &quot;</span> + booking.plate() + <span class="hljs-string">&quot; &quot;</span> + pickup + <span class="hljs-string">&quot; to &quot;</span> + dropoff;
+        }
+    }
+
+    <span class="hljs-keyword">public</span> <span class="hljs-keyword">static</span> <span class="hljs-type">void</span> <span class="hljs-title function_">main</span><span class="hljs-params">(String[] args)</span> {
+        <span class="hljs-type">RentalBranch</span> <span class="hljs-variable">branch</span> <span class="hljs-operator">=</span> <span class="hljs-keyword">new</span> <span class="hljs-title class_">RentalBranch</span>(List.of(
+            <span class="hljs-keyword">new</span> <span class="hljs-title class_">Vehicle</span>(<span class="hljs-string">&quot;S-1&quot;</span>, Category.SMALL),
+            <span class="hljs-keyword">new</span> <span class="hljs-title class_">Vehicle</span>(<span class="hljs-string">&quot;S-2&quot;</span>, Category.SMALL),
+            <span class="hljs-keyword">new</span> <span class="hljs-title class_">Vehicle</span>(<span class="hljs-string">&quot;V-1&quot;</span>, Category.VAN)));
+
+        System.out.println(branch.reserve(Category.SMALL,
+            LocalDate.parse(<span class="hljs-string">&quot;2026-06-01&quot;</span>), LocalDate.parse(<span class="hljs-string">&quot;2026-06-05&quot;</span>)));
+        System.out.println(branch.reserve(Category.SMALL,
+            LocalDate.parse(<span class="hljs-string">&quot;2026-06-03&quot;</span>), LocalDate.parse(<span class="hljs-string">&quot;2026-06-08&quot;</span>)));
+        System.out.println(branch.reserve(Category.SMALL,
+            LocalDate.parse(<span class="hljs-string">&quot;2026-06-04&quot;</span>), LocalDate.parse(<span class="hljs-string">&quot;2026-06-06&quot;</span>)));
+        System.out.println(branch.reserve(Category.SMALL,
+            LocalDate.parse(<span class="hljs-string">&quot;2026-06-05&quot;</span>), LocalDate.parse(<span class="hljs-string">&quot;2026-06-07&quot;</span>)));
+        System.out.println(<span class="hljs-string">&quot;small free 1 to 5 June: &quot;</span> + branch.available(Category.SMALL,
+            LocalDate.parse(<span class="hljs-string">&quot;2026-06-01&quot;</span>), LocalDate.parse(<span class="hljs-string">&quot;2026-06-05&quot;</span>)));
+        System.out.println(branch.reserve(Category.VAN,
+            LocalDate.parse(<span class="hljs-string">&quot;2026-06-01&quot;</span>), LocalDate.parse(<span class="hljs-string">&quot;2026-06-02&quot;</span>)));
+
+        <span class="hljs-keyword">try</span> {
+            branch.available(Category.SMALL,
+                LocalDate.parse(<span class="hljs-string">&quot;2026-06-05&quot;</span>), LocalDate.parse(<span class="hljs-string">&quot;2026-06-05&quot;</span>));
+        } <span class="hljs-keyword">catch</span> (IllegalArgumentException e) {
+            System.out.println(<span class="hljs-string">&quot;rejected: &quot;</span> + e.getMessage());
+        }
+    }
+}</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>R-1: S-1 2026-06-01 to 2026-06-05
+R-2: S-2 2026-06-03 to 2026-06-08
+no small free 2026-06-04 to 2026-06-06
+R-3: S-1 2026-06-05 to 2026-06-07
+small free 1 to 5 June: []
+R-4: V-1 2026-06-01 to 2026-06-02
+rejected: dropoff must be after pickup</pre></div>
+<p><code>!pickup.isBefore(dropoff)</code> rather than <code>pickup.isAfter(dropoff)</code> is the guard
+written correctly: the second form lets an equal pair through, which is the
+zero-length range that conflicts with nothing. Java's date API has no <code>&gt;=</code>, so
+the negation has to be done by hand, and this is the spot where it is most often
+done wrong.</p>
+<p><code>pickup.isBefore(to) &amp;&amp; from.isBefore(dropoff)</code> is the same two strict
+comparisons as the Python. Both comparisons are strict, both directions — and
+that symmetry is the thing to remember, because the condition reads correctly even
+when you cannot recall which end is exclusive.</p>
+<h2 id="common-mistakes">Common mistakes</h2>
+<div class="table-wrap"><table><thead>
+<tr>
+<th>Mistake</th>
+<th>What happens</th>
+<th>The fix</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>An <code>is_available</code> boolean on the vehicle</td>
+<td>It cannot express a future booking, so the system can only answer &quot;free right now&quot;</td>
+<td>Make availability a question about a range</td>
+</tr>
+<tr>
+<td>An inclusive dropoff date</td>
+<td>Either phantom conflicts on handover days, or real double bookings — depending on which comparison you loosened</td>
+<td>Half-open: pickup inclusive, dropoff exclusive, both comparisons strict</td>
+</tr>
+<tr>
+<td>Allowing a zero-length range</td>
+<td>It overlaps nothing, so it is bookable against every car at once</td>
+<td>Reject it at the boundary</td>
+</tr>
+<tr>
+<td>Assigning a specific car at booking time</td>
+<td>More contention, and the branch loses the ability to shuffle its fleet</td>
+<td>Book a category; allocate the plate at pickup</td>
+</tr>
+<tr>
+<td>Scanning reservations with no index</td>
+<td>Fine on a page, quadratic in a fleet</td>
+<td>An index on <code>(plate, pickup, dropoff)</code>, and a range query</td>
+</tr>
+<tr>
+<td>Modelling the counter staff, the keys and the car park</td>
+<td>No decisions in any of them</td>
+<td>Name them and move on</td>
+</tr>
+</tbody>
+</table></div><h2 id="the-extension-question">The extension question</h2>
+<p><strong>&quot;The customer collects in one city and drops off in another. What changes?&quot;</strong></p>
+<p>Availability stops being a question about a vehicle and becomes a question about a
+vehicle <em>and a place</em>, and saying that first is the answer.</p>
+<p>Concretely: a reservation gains <code>pickup_branch</code> and <code>dropoff_branch</code>, and a
+vehicle no longer has a home. To know whether a car can serve a booking you need
+to know where it will be when the booking starts, which means availability is
+computed by walking that vehicle's reservations in order and tracking where each
+one leaves it. A car dropped in another city on the fifth is simply not available
+at the original branch on the sixth, however empty its calendar looks.</p>
+<p>The part worth volunteering is that this makes the fleet drift. One-way rentals
+accumulate cars where people travel to and strip them from where people travel
+from, so the system needs <strong>repositioning</strong> — empty moves between branches that
+occupy a vehicle without earning anything. Those are reservations too, with no
+customer, and modelling them as such means the availability logic does not need a
+special case. The pricing consequence is the familiar one: one-way fees exist to
+pay for the repositioning, which is why they are sometimes larger than the rental.</p>
+<div class="callout callout--keypoints">
+<p class="callout__label">Key points</p>
+<ul>
+<li>A vehicle is available for a range, never simply available — a boolean cannot hold a future booking.</li>
+<li>Two half-open ranges overlap when <code>a.start &lt; b.end and b.start &lt; a.end</code>, with both comparisons strict.</li>
+<li>Half-open ranges mean the dropoff day is a boundary, so no subtraction is needed anywhere.</li>
+<li>A zero-length range overlaps nothing and would be bookable against every car, so reject it.</li>
+<li>Customers book a category; allocate the plate as late as possible, which turns a per-vehicle race into a per-category counter.</li>
+<li>A late return is reality breaking the schedule, not a race — the design needs a reassignment path for it.</li>
+</ul>
+</div></div>
+<section class="faq"><h2 id="questions-people-ask">Questions people ask</h2><details class="faq__item"><summary>What is the overlap condition?</summary><p>Two half-open ranges overlap when a.start is before b.end and b.start is before a.end. Both comparisons are strict. Using less-than-or-equal on either side makes a same-day handover look like a double booking.</p></details><details class="faq__item"><summary>Why half-open rather than inclusive on both ends?</summary><p>Because the dropoff day is a boundary, not a day of use. With inclusive ends you must subtract one day somewhere, and that subtraction is forgotten in exactly one of the places it is needed.</p></details><details class="faq__item"><summary>Should a customer book a category or a specific car?</summary><p>A category. Which car they get is an allocation decision made as late as possible, which lets the branch move vehicles around and still honour every booking.</p></details><details class="faq__item"><summary>What is the usual extension question?</summary><p>One-way rental, where the car is dropped at a different branch. It breaks the assumption that a vehicle belongs to one location and turns availability into a question about where the car will be, not only when.</p></details></section>
+<aside class="ad ad--end ad--house" data-ad-placement="end"><span class="ad__mark">From our tools</span><a class="ad__house" href="https://time.thetoolcove.com/" rel="noopener"><span class="ad__tile" aria-hidden="true">TIME</span><span class="ad__text"><span class="ad__title">Time, date and age tools</span><span class="ad__blurb">Differences, timezones and working days.</span></span><span class="ad__cta" aria-hidden="true">Open</span></a></aside>
+<div class="trust"><p class="trust__who">Written by <strong>Vasanth M</strong> · checked against Python 3.13</p><p class="trust__date">Last reviewed <time datetime="2026-12-20">20 December 2026</time></p><a class="trust__report" href="mailto:vasanthm996@gmail.com?subject=Correction%3A%20Design%20a%20car%20rental%20system">Report an error on this page</a></div>
+<nav class="pn-row" aria-label="Lesson navigation"><a class="pn pn--prev" href="/lld/food-ordering/"><span>← Previous</span><strong>Design a food ordering system</strong></a><a class="pn pn--next" href="/lld/hotel-booking/"><span>Next lesson →</span><strong>Design a hotel booking system</strong></a></nav></main>
+<aside class="rail"><div class="railbox"><h2 class="railbox__title">On this page</h2><nav class="toc"><a class="toc__link" href="#clarify-first">Clarify first</a><a class="toc__link" href="#entities-and-relationships">Entities and relationships</a><a class="toc__link" href="#why-it-works-two-strict-comparisons-and-nothing-else">Why it works — two strict comparisons and nothing else</a><a class="toc__link" href="#key-method-signatures">Key method signatures</a><a class="toc__link" href="#concurrency-concerns">Concurrency concerns</a><a class="toc__link" href="#the-same-design-in-java">The same design in Java</a><a class="toc__link" href="#common-mistakes">Common mistakes</a><a class="toc__link" href="#the-extension-question">The extension question</a></nav></div><aside class="ad ad--rail ad--house" data-ad-placement="rail"><span class="ad__mark">From our tools</span><a class="ad__house" href="https://media.thetoolcove.com/" rel="noopener"><span class="ad__tile" aria-hidden="true">AV</span><span class="ad__text"><span class="ad__title">Audio and video studio</span><span class="ad__blurb">Trim, convert and compress without an upload.</span></span><span class="ad__cta" aria-hidden="true">Open</span></a></aside></aside>
+</div>
+<footer class="site-foot">
+  <nav class="foot-links" aria-label="Site information">
+    <a href="/about/">About</a><a href="/contact/">Contact</a>
+    <a href="/privacy/">Privacy</a><a href="/terms/">Terms</a>
+  </nav>
+  <p class="foot-note">© <span data-year>2026</span> Vasanth M · English only, worldwide · every example run before publishing</p>
+</footer>
+<script src="/assets/js/year.046f87a0.js" defer></script>
+<script src="/assets/js/app.a444d18c.js" defer></script>
+<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"Person","@id":"https://programming-learning-hub.pages.dev/#publisher","name":"Vasanth M","url":"https://programming-learning-hub.pages.dev/","description":"Vasanth M writes and reviews every page on Learn Hub."},{"@type":"WebSite","@id":"https://programming-learning-hub.pages.dev/#website","name":"Learn Hub","url":"https://programming-learning-hub.pages.dev/","description":"Programming, SQL, system design, DevOps and interview practice. Every page explains why it works, runs in your browser, and shows when it was last checked.","publisher":{"@id":"https://programming-learning-hub.pages.dev/#publisher"},"inLanguage":"en"},{"@type":"ImageObject","@id":"https://programming-learning-hub.pages.dev/lld/car-rental/#primaryimage","url":"https://programming-learning-hub.pages.dev/assets/og-image.png","contentUrl":"https://programming-learning-hub.pages.dev/assets/og-image.png","width":1200,"height":630,"caption":"Design a car rental system"},{"@type":"WebPage","@id":"https://programming-learning-hub.pages.dev/lld/car-rental/#webpage","url":"https://programming-learning-hub.pages.dev/lld/car-rental/","name":"Design a car rental system","description":"Availability over a date range is an interval overlap problem. The half-open interval that makes a same-day handover legal, and the off-by-one everyone ships.","isPartOf":{"@id":"https://programming-learning-hub.pages.dev/#website"},"primaryImageOfPage":{"@id":"https://programming-learning-hub.pages.dev/lld/car-rental/#primaryimage"},"image":{"@id":"https://programming-learning-hub.pages.dev/lld/car-rental/#primaryimage"},"inLanguage":"en","dateModified":"2026-12-20","breadcrumb":{"@id":"https://programming-learning-hub.pages.dev/lld/car-rental/#breadcrumb"}},{"@type":"BreadcrumbList","@id":"https://programming-learning-hub.pages.dev/lld/car-rental/#breadcrumb","itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":"https://programming-learning-hub.pages.dev/"},{"@type":"ListItem","position":2,"name":"Low-level design, in order","item":"https://programming-learning-hub.pages.dev/lld/"},{"@type":"ListItem","position":3,"name":"Design a car rental system","item":"https://programming-learning-hub.pages.dev/lld/car-rental/"}]},{"@type":"FAQPage","@id":"https://programming-learning-hub.pages.dev/lld/car-rental/#faq","mainEntityOfPage":{"@id":"https://programming-learning-hub.pages.dev/lld/car-rental/#webpage"},"inLanguage":"en","mainEntity":[{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/lld/car-rental/#faq-1","name":"What is the overlap condition?","acceptedAnswer":{"@type":"Answer","text":"Two half-open ranges overlap when a.start is before b.end and b.start is before a.end. Both comparisons are strict. Using less-than-or-equal on either side makes a same-day handover look like a double booking."}},{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/lld/car-rental/#faq-2","name":"Why half-open rather than inclusive on both ends?","acceptedAnswer":{"@type":"Answer","text":"Because the dropoff day is a boundary, not a day of use. With inclusive ends you must subtract one day somewhere, and that subtraction is forgotten in exactly one of the places it is needed."}},{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/lld/car-rental/#faq-3","name":"Should a customer book a category or a specific car?","acceptedAnswer":{"@type":"Answer","text":"A category. Which car they get is an allocation decision made as late as possible, which lets the branch move vehicles around and still honour every booking."}},{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/lld/car-rental/#faq-4","name":"What is the usual extension question?","acceptedAnswer":{"@type":"Answer","text":"One-way rental, where the car is dropped at a different branch. It breaks the assumption that a vehicle belongs to one location and turns availability into a question about where the car will be, not only when."}}]}]}</script>
+</body>
+</html>

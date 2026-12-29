@@ -1,0 +1,386 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Common table expressions (WITH) · Learn Hub</title>
+    <meta name="description" content="Naming a subquery so the query reads top to bottom, chaining several, when a CTE is materialised, and why it is not automatically faster." />
+    <link rel="canonical" href="https://programming-learning-hub.pages.dev/sql/common-table-expressions/" />
+    <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1" />
+    <meta property="og:type" content="article" />
+    <meta property="og:title" content="Common table expressions (WITH)" />
+    <meta property="og:description" content="Naming a subquery so the query reads top to bottom, chaining several, when a CTE is materialised, and why it is not automatically faster." />
+    <meta property="og:url" content="https://programming-learning-hub.pages.dev/sql/common-table-expressions/" />
+    <meta property="og:site_name" content="Learn Hub" />
+    <meta property="og:image" content="https://programming-learning-hub.pages.dev/assets/og-image.png" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:image" content="https://programming-learning-hub.pages.dev/assets/og-image.png" />
+    <link rel="icon" href="/assets/favicon.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="/assets/icon/apple-touch-icon.png" />
+    <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#0f1216" media="(prefers-color-scheme: dark)" />
+    <link rel="stylesheet" href="/assets/css/app.ece6fca0.css" />
+    <script src="/assets/js/theme.7c9479cf.js"></script>
+</head>
+<body class="page--lesson">
+<a class="skip" href="#main">Skip to content</a>
+<header class="site-head">
+  <a class="brand" href="/"><svg class="brand__mark" viewBox="0 0 64 64" width="26" height="26" aria-hidden="true" focusable="false"><rect width="64" height="64" rx="12" fill="currentColor"/><path d="M16 20 L26 32 L16 44" fill="none" stroke="var(--paper)" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/><rect x="32" y="38" width="18" height="6" rx="3" fill="var(--paper)"/><rect x="12" y="52" width="40" height="4" rx="2" fill="var(--accent)"/></svg><span class="brand__word">learn<span>hub</span></span></a>
+  <nav class="nav" aria-label="Sections"><a class="nav__link" href="/cpp/">C++</a><a class="nav__link" href="/csharp/">C#</a><a class="nav__link" href="/css/">CSS</a><a class="nav__link" href="/devops/">DevOps</a><a class="nav__link" href="/go/">Go</a><a class="nav__link" href="/html/">HTML</a><a class="nav__link" href="/java/">Java</a><a class="nav__link" href="/javascript/">JavaScript</a><a class="nav__link" href="/k6/">K6</a><a class="nav__link" href="/lld/">LLD</a><a class="nav__link" href="/nextjs/">Next.js</a><a class="nav__link" href="/numpy/">NumPy</a><a class="nav__link" href="/python/">Python</a><a class="nav__link" href="/react/">React</a><a class="nav__link" href="/rust/">Rust</a><a class="nav__link is-current" href="/sql/" aria-current="page">SQL</a><a class="nav__link" href="/typescript/">TypeScript</a></nav>
+  <button class="theme-toggle" type="button" data-theme-toggle aria-label="Switch theme">◐</button>
+</header>
+<div class="shell">
+<aside class="side" aria-label="In this track"><a class="side__track" href="/sql/">Learn SQL, in order</a><p class="side__count" data-progress-for="sql">82 lessons</p><div class="side__bar"><i data-progress-bar="sql"></i></div><h3 class="side__block">A · Getting started</h3><ul class="side__list"><li><a href="/sql/what-a-table-is/" data-lesson="/sql/what-a-table-is/">What a table really is</a></li><li><a href="/sql/select/" data-lesson="/sql/select/">SELECT — choosing columns</a></li><li><a href="/sql/where/" data-lesson="/sql/where/">WHERE — choosing rows</a></li><li><a href="/sql/order-by/" data-lesson="/sql/order-by/">ORDER BY — putting rows in order</a></li><li><a href="/sql/limit/" data-lesson="/sql/limit/">LIMIT and OFFSET — taking a few rows</a></li><li><a href="/sql/distinct/" data-lesson="/sql/distinct/">DISTINCT — removing duplicate rows</a></li><li><a href="/sql/aliases/" data-lesson="/sql/aliases/">Aliases — naming columns and tables</a></li></ul><h3 class="side__block">B · Filtering</h3><ul class="side__list"><li><a href="/sql/comparison-operators/" data-lesson="/sql/comparison-operators/">Comparison operators</a></li><li><a href="/sql/in-operator/" data-lesson="/sql/in-operator/">IN and NOT IN</a></li><li><a href="/sql/between/" data-lesson="/sql/between/">BETWEEN — matching a range</a></li><li><a href="/sql/like-and-wildcards/" data-lesson="/sql/like-and-wildcards/">LIKE and wildcards</a></li><li><a href="/sql/null-and-is-null/" data-lesson="/sql/null-and-is-null/">NULL and IS NULL</a></li><li><a href="/sql/case-when/" data-lesson="/sql/case-when/">CASE WHEN — conditions inside a query</a></li></ul><h3 class="side__block">C · Aggregation</h3><ul class="side__list"><li><a href="/sql/aggregate-functions/" data-lesson="/sql/aggregate-functions/">COUNT, SUM, AVG, MIN and MAX</a></li><li><a href="/sql/group-by/" data-lesson="/sql/group-by/">GROUP BY — one row per group</a></li><li><a href="/sql/having/" data-lesson="/sql/having/">HAVING — filtering groups</a></li><li><a href="/sql/where-vs-having/" data-lesson="/sql/where-vs-having/">WHERE vs HAVING</a></li><li><a href="/sql/conditional-counts/" data-lesson="/sql/conditional-counts/">Counting with a condition</a></li></ul><h3 class="side__block">D · Joins</h3><ul class="side__list"><li><a href="/sql/what-a-join-is/" data-lesson="/sql/what-a-join-is/">What a join really is</a></li><li><a href="/sql/inner-join/" data-lesson="/sql/inner-join/">INNER JOIN</a></li><li><a href="/sql/left-join/" data-lesson="/sql/left-join/">LEFT JOIN</a></li><li><a href="/sql/right-and-full-outer-join/" data-lesson="/sql/right-and-full-outer-join/">RIGHT JOIN and FULL OUTER JOIN</a></li><li><a href="/sql/cross-join/" data-lesson="/sql/cross-join/">CROSS JOIN</a></li><li><a href="/sql/self-join/" data-lesson="/sql/self-join/">Self join — joining a table to itself</a></li><li><a href="/sql/joining-three-tables/" data-lesson="/sql/joining-three-tables/">Joining three or more tables</a></li><li><a href="/sql/join-vs-subquery/" data-lesson="/sql/join-vs-subquery/">Join vs subquery</a></li></ul><h3 class="side__block">E · Subqueries and CTEs</h3><ul class="side__list"><li><a href="/sql/scalar-subquery/" data-lesson="/sql/scalar-subquery/">Scalar subqueries</a></li><li><a href="/sql/subquery-in-where/" data-lesson="/sql/subquery-in-where/">Subqueries in WHERE</a></li><li><a href="/sql/correlated-subquery/" data-lesson="/sql/correlated-subquery/">Correlated subqueries</a></li><li><a href="/sql/exists-vs-in/" data-lesson="/sql/exists-vs-in/">EXISTS vs IN</a></li><li class="is-current"><a href="/sql/common-table-expressions/" data-lesson="/sql/common-table-expressions/">Common table expressions (WITH)</a></li><li><a href="/sql/recursive-cte/" data-lesson="/sql/recursive-cte/">Recursive CTEs</a></li></ul><h3 class="side__block">F · Window functions</h3><ul class="side__list"><li><a href="/sql/what-a-window-is/" data-lesson="/sql/what-a-window-is/">What a window function is</a></li><li><a href="/sql/row-number/" data-lesson="/sql/row-number/">ROW_NUMBER</a></li><li><a href="/sql/rank-vs-dense-rank/" data-lesson="/sql/rank-vs-dense-rank/">RANK vs DENSE_RANK</a></li><li><a href="/sql/partition-by/" data-lesson="/sql/partition-by/">PARTITION BY</a></li><li><a href="/sql/lag-and-lead/" data-lesson="/sql/lag-and-lead/">LAG and LEAD</a></li><li><a href="/sql/running-total/" data-lesson="/sql/running-total/">Running totals and the frame clause</a></li><li><a href="/sql/window-vs-group-by/" data-lesson="/sql/window-vs-group-by/">Window functions vs GROUP BY</a></li></ul><h3 class="side__block">G · Changing data</h3><ul class="side__list"><li><a href="/sql/insert/" data-lesson="/sql/insert/">INSERT — adding rows</a></li><li><a href="/sql/update/" data-lesson="/sql/update/">UPDATE — changing rows</a></li><li><a href="/sql/delete/" data-lesson="/sql/delete/">DELETE — removing rows</a></li><li><a href="/sql/upsert/" data-lesson="/sql/upsert/">UPSERT — insert or update</a></li><li><a href="/sql/transactions/" data-lesson="/sql/transactions/">Transactions — BEGIN, COMMIT, ROLLBACK</a></li><li><a href="/sql/acid/" data-lesson="/sql/acid/">ACID — what the guarantees actually mean</a></li></ul><h3 class="side__block">H · Schema and keys</h3><ul class="side__list"><li><a href="/sql/create-table/" data-lesson="/sql/create-table/">CREATE TABLE</a></li><li><a href="/sql/data-types/" data-lesson="/sql/data-types/">Data types — picking the right column</a></li><li><a href="/sql/primary-key/" data-lesson="/sql/primary-key/">Primary keys</a></li><li><a href="/sql/foreign-key/" data-lesson="/sql/foreign-key/">Foreign keys</a></li><li><a href="/sql/unique-and-not-null/" data-lesson="/sql/unique-and-not-null/">UNIQUE and NOT NULL</a></li><li><a href="/sql/indexes/" data-lesson="/sql/indexes/">Indexes</a></li><li><a href="/sql/normalisation/" data-lesson="/sql/normalisation/">Normalisation</a></li><li><a href="/sql/denormalisation/" data-lesson="/sql/denormalisation/">Denormalisation</a></li></ul><h3 class="side__block">I · Performance</h3><ul class="side__list"><li><a href="/sql/reading-explain/" data-lesson="/sql/reading-explain/">Reading EXPLAIN</a></li><li><a href="/sql/when-an-index-is-ignored/" data-lesson="/sql/when-an-index-is-ignored/">When an index is ignored</a></li><li><a href="/sql/n-plus-one/" data-lesson="/sql/n-plus-one/">The N+1 query problem</a></li><li><a href="/sql/select-star/" data-lesson="/sql/select-star/">Why SELECT * is a problem</a></li></ul><h3 class="side__block">J · Interview queries</h3><ul class="side__list"><li><a href="/sql/second-highest-salary/" data-lesson="/sql/second-highest-salary/">Second-highest salary</a></li><li><a href="/sql/nth-highest-salary/" data-lesson="/sql/nth-highest-salary/">Nth-highest salary</a></li><li><a href="/sql/find-duplicates/" data-lesson="/sql/find-duplicates/">Find duplicates</a></li><li><a href="/sql/delete-duplicates/" data-lesson="/sql/delete-duplicates/">Deleting duplicates</a></li><li><a href="/sql/employees-earning-more-than-manager/" data-lesson="/sql/employees-earning-more-than-manager/">Employees earning more than their manager</a></li><li><a href="/sql/department-top-earner/" data-lesson="/sql/department-top-earner/">Department top earner</a></li><li><a href="/sql/running-total-per-group/" data-lesson="/sql/running-total-per-group/">Running total per group</a></li><li><a href="/sql/month-over-month-growth/" data-lesson="/sql/month-over-month-growth/">Month-over-month growth</a></li><li><a href="/sql/gaps-and-islands/" data-lesson="/sql/gaps-and-islands/">Gaps and islands</a></li><li><a href="/sql/consecutive-login-days/" data-lesson="/sql/consecutive-login-days/">Consecutive-day streaks</a></li><li><a href="/sql/pivot-rows-to-columns/" data-lesson="/sql/pivot-rows-to-columns/">Pivoting rows into columns</a></li><li><a href="/sql/median-without-median/" data-lesson="/sql/median-without-median/">Median without a median function</a></li><li><a href="/sql/first-and-last-event/" data-lesson="/sql/first-and-last-event/">First and last event per group</a></li><li><a href="/sql/customers-with-no-orders/" data-lesson="/sql/customers-with-no-orders/">Customers with no orders</a></li><li><a href="/sql/self-join-pairs/" data-lesson="/sql/self-join-pairs/">Pairing rows with a self join</a></li><li><a href="/sql/percentage-of-total/" data-lesson="/sql/percentage-of-total/">Percentage of total</a></li><li><a href="/sql/rank-with-ties/" data-lesson="/sql/rank-with-ties/">Ranking with ties</a></li><li><a href="/sql/date-range-overlap/" data-lesson="/sql/date-range-overlap/">Finding overlapping date ranges</a></li><li><a href="/sql/cumulative-distinct-count/" data-lesson="/sql/cumulative-distinct-count/">Cumulative distinct count</a></li><li><a href="/sql/top-n-per-category/" data-lesson="/sql/top-n-per-category/">Top N per category</a></li><li><a href="/sql/dedupe-by-latest-timestamp/" data-lesson="/sql/dedupe-by-latest-timestamp/">The latest row per key</a></li><li><a href="/sql/funnel-conversion/" data-lesson="/sql/funnel-conversion/">Funnel conversion rates</a></li><li><a href="/sql/hierarchical-manager-chain/" data-lesson="/sql/hierarchical-manager-chain/">Walking a manager chain</a></li><li><a href="/sql/retention-cohort/" data-lesson="/sql/retention-cohort/">Retention cohorts</a></li><li><a href="/sql/sessionising-events-by-gap/" data-lesson="/sql/sessionising-events-by-gap/">Grouping events into sessions</a></li></ul></aside>
+<main class="main" id="main"><nav class="crumb" aria-label="Breadcrumb"><a href="/">Home</a><span class="crumb__sep" aria-hidden="true">›</span><a href="/sql/">Learn SQL, in order</a><span class="crumb__sep" aria-hidden="true">›</span><span aria-current="page">Common table expressions (WITH)</span></nav><h1>Common table expressions (WITH)</h1>
+<p class="meta"><span class="badge badge--ok">✓ code tested</span><span class="badge badge--ver">SQLite 3</span><span class="meta__date">Last reviewed <time datetime="2026-12-21">21 December 2026</time></span></p>
+<div class="answer"><h2 class="answer__label" id="short-answer">Short answer</h2><p>A CTE gives a subquery a name and puts it before the query that uses it, so a nested query becomes a sequence of named steps. It is primarily a readability tool — the plan is usually the same as the equivalent subquery.</p></div>
+<div class="prose"><figure class="code"><figcaption class="code__bar"><span class="code__name">SQL</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-sql"><span class="hljs-keyword">WITH</span> order_totals <span class="hljs-keyword">AS</span> (
+    <span class="hljs-keyword">SELECT</span> order_id, <span class="hljs-built_in">SUM</span>(quantity <span class="hljs-operator">*</span> unit_price) <span class="hljs-keyword">AS</span> total
+    <span class="hljs-keyword">FROM</span> order_items
+    <span class="hljs-keyword">GROUP</span> <span class="hljs-keyword">BY</span> order_id
+)
+<span class="hljs-keyword">SELECT</span> o.id, c.name <span class="hljs-keyword">AS</span> customer, ROUND(ot.total, <span class="hljs-number">2</span>) <span class="hljs-keyword">AS</span> total
+<span class="hljs-keyword">FROM</span> orders        <span class="hljs-keyword">AS</span> o
+<span class="hljs-keyword">JOIN</span> customers     <span class="hljs-keyword">AS</span> c  <span class="hljs-keyword">ON</span> c.id <span class="hljs-operator">=</span> o.customer_id
+<span class="hljs-keyword">JOIN</span> order_totals  <span class="hljs-keyword">AS</span> ot <span class="hljs-keyword">ON</span> ot.order_id <span class="hljs-operator">=</span> o.id
+<span class="hljs-keyword">WHERE</span> ot.total <span class="hljs-operator">&gt;</span> <span class="hljs-number">300</span>
+<span class="hljs-keyword">ORDER</span> <span class="hljs-keyword">BY</span> ot.total <span class="hljs-keyword">DESC</span>;</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>id  | customer    | total
+----+-------------+-------
+103 | Ravi Kumar  | 480.0
+106 | Lin Wei     | 470.5
+101 | Ana Silva   | 411.0
+111 | Yuki Tanaka | 320.0
+109 | Ana Silva   | 315.25
+(5 rows)</pre></div>
+<aside class="ad ad--mid ad--house" data-ad-placement="mid"><span class="ad__mark">From our tools</span><a class="ad__house" href="https://time.thetoolcove.com/" rel="noopener"><span class="ad__tile" aria-hidden="true">TIME</span><span class="ad__text"><span class="ad__title">Time, date and age tools</span><span class="ad__blurb">Differences, timezones and working days.</span></span><span class="ad__cta" aria-hidden="true">Open</span></a></aside>
+
+<p><code>WITH name AS (query)</code> defines a named result the main query can use as if it
+were a table. The definition comes <strong>first</strong>, so the query reads in the order
+it happens.</p>
+<div class="callout callout--syntax">
+<p class="callout__label">Syntax</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">SQL</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-sql"><span class="hljs-keyword">WITH</span> step_one <span class="hljs-keyword">AS</span> (
+    <span class="hljs-keyword">SELECT</span> ...
+),
+step_two <span class="hljs-keyword">AS</span> (
+    <span class="hljs-keyword">SELECT</span> ... <span class="hljs-keyword">FROM</span> step_one      <span class="hljs-comment">-- can reference earlier steps</span>
+)
+<span class="hljs-keyword">SELECT</span> ... <span class="hljs-keyword">FROM</span> step_two;</code></pre></figure>
+</div>
+<div class="table-wrap"><table><thead>
+<tr>
+<th>Fact</th>
+<th>Consequence</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>A CTE names a step</td>
+<td>Long queries become readable top to bottom</td>
+</tr>
+<tr>
+<td>Scope is <strong>earlier steps only</strong></td>
+<td>You cannot reference one defined below</td>
+</tr>
+<tr>
+<td>It has <strong>no index</strong></td>
+<td>Joining a big CTE on an unindexed column is a scan</td>
+</tr>
+<tr>
+<td>Usually the same plan as a subquery</td>
+<td>It is for readability, not speed</td>
+</tr>
+</tbody>
+</table></div><h2 id="the-same-thing-without-one">The same thing without one</h2>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">SQL</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-sql"><span class="hljs-keyword">SELECT</span> o.id, c.name <span class="hljs-keyword">AS</span> customer, ROUND(ot.total, <span class="hljs-number">2</span>) <span class="hljs-keyword">AS</span> total
+<span class="hljs-keyword">FROM</span> orders    <span class="hljs-keyword">AS</span> o
+<span class="hljs-keyword">JOIN</span> customers <span class="hljs-keyword">AS</span> c <span class="hljs-keyword">ON</span> c.id <span class="hljs-operator">=</span> o.customer_id
+<span class="hljs-keyword">JOIN</span> (
+    <span class="hljs-keyword">SELECT</span> order_id, <span class="hljs-built_in">SUM</span>(quantity <span class="hljs-operator">*</span> unit_price) <span class="hljs-keyword">AS</span> total
+    <span class="hljs-keyword">FROM</span> order_items
+    <span class="hljs-keyword">GROUP</span> <span class="hljs-keyword">BY</span> order_id
+) <span class="hljs-keyword">AS</span> ot <span class="hljs-keyword">ON</span> ot.order_id <span class="hljs-operator">=</span> o.id
+<span class="hljs-keyword">WHERE</span> ot.total <span class="hljs-operator">&gt;</span> <span class="hljs-number">300</span>
+<span class="hljs-keyword">ORDER</span> <span class="hljs-keyword">BY</span> ot.total <span class="hljs-keyword">DESC</span>;</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>id  | customer    | total
+----+-------------+-------
+103 | Ravi Kumar  | 480.0
+106 | Lin Wei     | 470.5
+101 | Ana Silva   | 411.0
+111 | Yuki Tanaka | 320.0
+109 | Ana Silva   | 315.25
+(5 rows)</pre></div>
+<p>Identical result and, on most databases, an identical plan. The difference is
+that a reader meets the derived table in the middle of the <code>FROM</code> clause and
+has to hold it in their head while the rest of the join is described.</p>
+<p>With three such subqueries, the CTE version stays readable and the nested one
+does not.</p>
+<h2 id="chaining">Chaining</h2>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">SQL</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-sql"><span class="hljs-keyword">WITH</span> shipped <span class="hljs-keyword">AS</span> (
+    <span class="hljs-keyword">SELECT</span> id, customer_id <span class="hljs-keyword">FROM</span> orders <span class="hljs-keyword">WHERE</span> status <span class="hljs-operator">=</span> <span class="hljs-string">&#x27;shipped&#x27;</span>
+),
+shipped_lines <span class="hljs-keyword">AS</span> (
+    <span class="hljs-keyword">SELECT</span> s.customer_id, oi.quantity <span class="hljs-operator">*</span> oi.unit_price <span class="hljs-keyword">AS</span> line_total
+    <span class="hljs-keyword">FROM</span> shipped          <span class="hljs-keyword">AS</span> s
+    <span class="hljs-keyword">JOIN</span> order_items      <span class="hljs-keyword">AS</span> oi <span class="hljs-keyword">ON</span> oi.order_id <span class="hljs-operator">=</span> s.id
+),
+per_customer <span class="hljs-keyword">AS</span> (
+    <span class="hljs-keyword">SELECT</span> customer_id, ROUND(<span class="hljs-built_in">SUM</span>(line_total), <span class="hljs-number">2</span>) <span class="hljs-keyword">AS</span> revenue, <span class="hljs-built_in">COUNT</span>(<span class="hljs-operator">*</span>) <span class="hljs-keyword">AS</span> lines
+    <span class="hljs-keyword">FROM</span> shipped_lines
+    <span class="hljs-keyword">GROUP</span> <span class="hljs-keyword">BY</span> customer_id
+)
+<span class="hljs-keyword">SELECT</span> c.name, pc.revenue, pc.lines
+<span class="hljs-keyword">FROM</span> per_customer <span class="hljs-keyword">AS</span> pc
+<span class="hljs-keyword">JOIN</span> customers    <span class="hljs-keyword">AS</span> c <span class="hljs-keyword">ON</span> c.id <span class="hljs-operator">=</span> pc.customer_id
+<span class="hljs-keyword">ORDER</span> <span class="hljs-keyword">BY</span> pc.revenue <span class="hljs-keyword">DESC</span>;</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>name        | revenue | lines
+------------+---------+------
+Ana Silva   | 754.25  | 5
+Lin Wei     | 636.5   | 4
+Ravi Kumar  | 248.0   | 2
+Sam Okafor  | 136.5   | 1
+Yuki Tanaka | 112.0   | 1
+(5 rows)</pre></div>
+<p>Each CTE may reference any CTE defined <strong>before</strong> it. The query becomes four
+named steps — filter, expand, aggregate, label — each of which can be read
+and checked on its own.</p>
+<p>That is the real argument for CTEs. The nested equivalent is the same logic
+written inside-out.</p>
+<h2 id="debugging-a-step">Debugging a step</h2>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">SQL</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-sql"><span class="hljs-keyword">WITH</span> shipped <span class="hljs-keyword">AS</span> (
+    <span class="hljs-keyword">SELECT</span> id, customer_id <span class="hljs-keyword">FROM</span> orders <span class="hljs-keyword">WHERE</span> status <span class="hljs-operator">=</span> <span class="hljs-string">&#x27;shipped&#x27;</span>
+),
+shipped_lines <span class="hljs-keyword">AS</span> (
+    <span class="hljs-keyword">SELECT</span> s.customer_id, oi.quantity <span class="hljs-operator">*</span> oi.unit_price <span class="hljs-keyword">AS</span> line_total
+    <span class="hljs-keyword">FROM</span> shipped     <span class="hljs-keyword">AS</span> s
+    <span class="hljs-keyword">JOIN</span> order_items <span class="hljs-keyword">AS</span> oi <span class="hljs-keyword">ON</span> oi.order_id <span class="hljs-operator">=</span> s.id
+)
+<span class="hljs-keyword">SELECT</span> <span class="hljs-operator">*</span> <span class="hljs-keyword">FROM</span> shipped_lines <span class="hljs-keyword">ORDER</span> <span class="hljs-keyword">BY</span> customer_id, line_total <span class="hljs-keyword">DESC</span> LIMIT <span class="hljs-number">5</span>;</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>customer_id | line_total
+------------+-----------
+1           | 320.0
+1           | 240.0
+1           | 91.0
+1           | 75.25
+1           | 28.0
+(5 rows)</pre></div>
+<p>Change the final <code>SELECT</code> to read any intermediate step. With nested
+subqueries you have to cut the fragment out and rebuild a query around it;
+here it is a one-line edit, and the step you are inspecting is the same text
+the full query runs.</p>
+<h2 id="referencing-one-twice">Referencing one twice</h2>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">SQL</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-sql"><span class="hljs-keyword">WITH</span> department_stats <span class="hljs-keyword">AS</span> (
+    <span class="hljs-keyword">SELECT</span> department, <span class="hljs-built_in">COUNT</span>(<span class="hljs-operator">*</span>) <span class="hljs-keyword">AS</span> people, ROUND(<span class="hljs-built_in">AVG</span>(salary)) <span class="hljs-keyword">AS</span> avg_salary
+    <span class="hljs-keyword">FROM</span> employees
+    <span class="hljs-keyword">GROUP</span> <span class="hljs-keyword">BY</span> department
+)
+<span class="hljs-keyword">SELECT</span>
+    big.department   <span class="hljs-keyword">AS</span> larger_department,
+    big.people,
+    small.department <span class="hljs-keyword">AS</span> smaller_department,
+    small.people     <span class="hljs-keyword">AS</span> smaller_people
+<span class="hljs-keyword">FROM</span> department_stats <span class="hljs-keyword">AS</span> big
+<span class="hljs-keyword">JOIN</span> department_stats <span class="hljs-keyword">AS</span> small <span class="hljs-keyword">ON</span> small.people <span class="hljs-operator">&lt;</span> big.people
+<span class="hljs-keyword">ORDER</span> <span class="hljs-keyword">BY</span> big.people <span class="hljs-keyword">DESC</span>, small.people <span class="hljs-keyword">DESC</span>;</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>larger_department | people | smaller_department | smaller_people
+------------------+--------+--------------------+---------------
+Engineering       | 4      | Sales              | 3
+Engineering       | 4      | Support            | 2
+Engineering       | 4      | Executive          | 1
+Sales             | 3      | Support            | 2
+Sales             | 3      | Executive          | 1
+Support           | 2      | Executive          | 1
+(6 rows)</pre></div>
+<p>One definition, used twice under different aliases. Writing it as a subquery
+would mean repeating the whole aggregate — and then keeping the two copies in
+step forever.</p>
+<h2 id="materialised-or-not">Materialised or not</h2>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">SQL</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-sql">EXPLAIN QUERY PLAN
+<span class="hljs-keyword">WITH</span> t <span class="hljs-keyword">AS</span> (<span class="hljs-keyword">SELECT</span> customer_id, <span class="hljs-built_in">COUNT</span>(<span class="hljs-operator">*</span>) <span class="hljs-keyword">AS</span> n <span class="hljs-keyword">FROM</span> orders <span class="hljs-keyword">GROUP</span> <span class="hljs-keyword">BY</span> customer_id)
+<span class="hljs-keyword">SELECT</span> c.name, t.n <span class="hljs-keyword">FROM</span> customers <span class="hljs-keyword">AS</span> c <span class="hljs-keyword">JOIN</span> t <span class="hljs-keyword">ON</span> t.customer_id <span class="hljs-operator">=</span> c.id;</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>id | parent | notused | detail
+---+--------+---------+---------------------------------------------
+2  | 0      | 0       | CO-ROUTINE t
+8  | 2      | 0       | SCAN orders
+10 | 2      | 0       | USE TEMP B-TREE FOR GROUP BY
+45 | 0      | 0       | SCAN t
+48 | 0      | 0       | SEARCH c USING INTEGER PRIMARY KEY (rowid=?)
+(5 rows)</pre></div>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">SQL</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-sql">EXPLAIN QUERY PLAN
+<span class="hljs-keyword">SELECT</span> c.name, t.n
+<span class="hljs-keyword">FROM</span> customers <span class="hljs-keyword">AS</span> c
+<span class="hljs-keyword">JOIN</span> (<span class="hljs-keyword">SELECT</span> customer_id, <span class="hljs-built_in">COUNT</span>(<span class="hljs-operator">*</span>) <span class="hljs-keyword">AS</span> n <span class="hljs-keyword">FROM</span> orders <span class="hljs-keyword">GROUP</span> <span class="hljs-keyword">BY</span> customer_id) <span class="hljs-keyword">AS</span> t
+  <span class="hljs-keyword">ON</span> t.customer_id <span class="hljs-operator">=</span> c.id;</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>id | parent | notused | detail
+---+--------+---------+---------------------------------------------
+2  | 0      | 0       | CO-ROUTINE t
+8  | 2      | 0       | SCAN orders
+10 | 2      | 0       | USE TEMP B-TREE FOR GROUP BY
+45 | 0      | 0       | SCAN t
+48 | 0      | 0       | SEARCH c USING INTEGER PRIMARY KEY (rowid=?)
+(5 rows)</pre></div>
+<p>The same plan. SQLite treats the CTE as a view to be inlined, exactly like
+the derived table.</p>
+<p>Databases differ here, and it is one of the few places a CTE is more than
+cosmetic:</p>
+<div class="table-wrap"><table><thead>
+<tr>
+<th>Database</th>
+<th>Default</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>PostgreSQL 12+</td>
+<td>inlined, unless referenced twice or marked <code>MATERIALIZED</code></td>
+</tr>
+<tr>
+<td>PostgreSQL 11 and earlier</td>
+<td><strong>always materialised</strong> — an optimisation fence</td>
+</tr>
+<tr>
+<td>SQLite</td>
+<td>inlined; <code>MATERIALIZED</code> / <code>NOT MATERIALIZED</code> hints available</td>
+</tr>
+<tr>
+<td>MySQL 8</td>
+<td>inlined where possible</td>
+</tr>
+<tr>
+<td>SQL Server</td>
+<td>always inlined</td>
+</tr>
+</tbody>
+</table></div><p>PostgreSQL's old behaviour is why some older advice says CTEs are slow: the
+planner could not push a filter through them. That stopped being true in
+version 12.</p>
+<h2 id="ctes-with-insert-update-and-delete">CTEs with INSERT, UPDATE and DELETE</h2>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">SQL</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-sql"><span class="hljs-keyword">CREATE TABLE</span> audit_log (note TEXT <span class="hljs-keyword">NOT NULL</span>);</code></pre></figure>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">SQL</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-sql"><span class="hljs-keyword">WITH</span> big_orders <span class="hljs-keyword">AS</span> (
+    <span class="hljs-keyword">SELECT</span> order_id <span class="hljs-keyword">FROM</span> order_items
+    <span class="hljs-keyword">GROUP</span> <span class="hljs-keyword">BY</span> order_id
+    <span class="hljs-keyword">HAVING</span> <span class="hljs-built_in">SUM</span>(quantity <span class="hljs-operator">*</span> unit_price) <span class="hljs-operator">&gt;</span> <span class="hljs-number">400</span>
+)
+<span class="hljs-keyword">INSERT INTO</span> audit_log (note)
+<span class="hljs-keyword">SELECT</span> <span class="hljs-string">&#x27;large order: &#x27;</span> <span class="hljs-operator">||</span> order_id <span class="hljs-keyword">FROM</span> big_orders;</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre></pre></div>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">SQL</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-sql"><span class="hljs-keyword">SELECT</span> note <span class="hljs-keyword">FROM</span> audit_log <span class="hljs-keyword">ORDER</span> <span class="hljs-keyword">BY</span> note;</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>note
+----
+(0 rows)</pre></div>
+<p>No output from the <code>INSERT</code> itself — it returns no rows — so the following
+<code>SELECT</code> shows what it did. That is the pattern for every statement that
+changes data, and block G is about those.</p>
+<h2 id="why-it-works">Why it works</h2>
+<p>A CTE is a <strong>named subquery scoped to one statement</strong>. It is not a table, not
+a view and not a temporary object: nothing is created, nothing persists, and
+no index exists on it.</p>
+<p>Because of that, the planner is free to treat <code>WITH t AS (…) SELECT … FROM t</code>
+exactly as it would treat the same query with <code>t</code> substituted inline — and
+most do. The query is rewritten before planning, so the optimiser sees one
+flat statement and can push filters down into the CTE, reorder joins across
+it, and use indexes on the underlying tables.</p>
+<p>Materialisation is the alternative: compute the CTE once into a temporary
+result and join against that. It wins when a CTE is referenced several times
+or when the computation is expensive and the filter cannot be pushed down. It
+loses when inlining would have let an index do the work — a materialised CTE
+has no indexes, so every access to it is a scan.</p>
+<p>The practical consequence is that a CTE is a <strong>readability</strong> decision rather
+than a performance one, with two exceptions: PostgreSQL before version 12,
+where it was an optimisation fence, and any database where you reference the
+same CTE several times and want the work done once.</p>
+<h2 id="common-mistakes">Common mistakes</h2>
+<div class="table-wrap"><table><thead>
+<tr>
+<th>Mistake</th>
+<th>What happens</th>
+<th>The fix</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Expecting a CTE to be faster</td>
+<td>Usually the same plan</td>
+<td>Measure; use it for readability</td>
+</tr>
+<tr>
+<td>Expecting it to have an index</td>
+<td>It does not</td>
+<td>A temp table, if the size demands it</td>
+</tr>
+<tr>
+<td>Referencing a CTE defined later</td>
+<td>Not in scope</td>
+<td>Reorder, unless it is recursive</td>
+</tr>
+<tr>
+<td>Leaving unused <code>WITH</code> steps</td>
+<td>Planners drop them; readers do not</td>
+<td>Delete them</td>
+</tr>
+<tr>
+<td>A CTE plus a self join</td>
+<td>Often a window function in disguise</td>
+<td>Use the window function</td>
+</tr>
+</tbody>
+</table></div><h2 id="practice">Practice</h2>
+<details><summary>Which customers spent more than the average customer, on shipped orders only?</summary>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">SQL</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-sql"><span class="hljs-keyword">WITH</span> customer_revenue <span class="hljs-keyword">AS</span> (
+    <span class="hljs-keyword">SELECT</span> o.customer_id, <span class="hljs-built_in">SUM</span>(oi.quantity <span class="hljs-operator">*</span> oi.unit_price) <span class="hljs-keyword">AS</span> revenue
+    <span class="hljs-keyword">FROM</span> orders      <span class="hljs-keyword">AS</span> o
+    <span class="hljs-keyword">JOIN</span> order_items <span class="hljs-keyword">AS</span> oi <span class="hljs-keyword">ON</span> oi.order_id <span class="hljs-operator">=</span> o.id
+    <span class="hljs-keyword">WHERE</span> o.status <span class="hljs-operator">=</span> <span class="hljs-string">&#x27;shipped&#x27;</span>
+    <span class="hljs-keyword">GROUP</span> <span class="hljs-keyword">BY</span> o.customer_id
+),
+average <span class="hljs-keyword">AS</span> (
+    <span class="hljs-keyword">SELECT</span> <span class="hljs-built_in">AVG</span>(revenue) <span class="hljs-keyword">AS</span> mean_revenue <span class="hljs-keyword">FROM</span> customer_revenue
+)
+<span class="hljs-keyword">SELECT</span>
+    c.name,
+    ROUND(cr.revenue, <span class="hljs-number">2</span>)        <span class="hljs-keyword">AS</span> revenue,
+    ROUND(a.mean_revenue, <span class="hljs-number">2</span>)    <span class="hljs-keyword">AS</span> average_revenue
+<span class="hljs-keyword">FROM</span> customer_revenue <span class="hljs-keyword">AS</span> cr
+<span class="hljs-keyword">CROSS</span> <span class="hljs-keyword">JOIN</span> average    <span class="hljs-keyword">AS</span> a
+<span class="hljs-keyword">JOIN</span> customers        <span class="hljs-keyword">AS</span> c <span class="hljs-keyword">ON</span> c.id <span class="hljs-operator">=</span> cr.customer_id
+<span class="hljs-keyword">WHERE</span> cr.revenue <span class="hljs-operator">&gt;</span> a.mean_revenue
+<span class="hljs-keyword">ORDER</span> <span class="hljs-keyword">BY</span> cr.revenue <span class="hljs-keyword">DESC</span>;</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>name      | revenue | average_revenue
+----------+---------+----------------
+Ana Silva | 754.25  | 377.45
+Lin Wei   | 636.5   | 377.45
+(2 rows)</pre></div>
+<p>Two steps and a <code>CROSS JOIN</code> to a one-row CTE, which is how you bring a
+single scalar into every row without repeating the subquery. The average is
+over <strong>customers who shipped something</strong>, not over all eight — a distinction
+the CTE makes visible in a way a buried subquery would not.</p>
+</details>
+<div class="callout callout--keypoints">
+<p class="callout__label">Key points</p>
+<ul>
+<li>A CTE names a step so a long query reads top to bottom.</li>
+<li>Each step can see the ones <strong>above</strong> it, not below.</li>
+<li>Comment out the final <code>SELECT</code> and select a step instead — that is how you debug one.</li>
+<li>A CTE has no indexes, so a large one joined on an unindexed column scans.</li>
+<li>It is a readability tool; expect the same plan as the equivalent subquery.</li>
+</ul>
+</div></div>
+<section class="faq"><h2 id="questions-people-ask">Questions people ask</h2><details class="faq__item"><summary>Is a CTE faster than a subquery?</summary><p>Usually identical. Some databases materialise a CTE referenced several times, which helps; others inline it every time, which can be slower than writing it once.</p></details><details class="faq__item"><summary>Can a CTE reference another CTE?</summary><p>Yes, any earlier one in the same WITH clause. That is what makes a chain of named steps possible.</p></details><details class="faq__item"><summary>Is a CTE a temporary table?</summary><p>No. It exists only for the duration of the statement, has no index, and is not written to disk unless the planner chooses to materialise it.</p></details><details class="faq__item"><summary>Can I use a CTE with INSERT, UPDATE or DELETE?</summary><p>Yes in PostgreSQL, SQLite and SQL Server — the WITH clause goes before the statement. MySQL supports it for UPDATE and DELETE from version 8.</p></details></section>
+<aside class="ad ad--end ad--house" data-ad-placement="end"><span class="ad__mark">From our tools</span><a class="ad__house" href="https://emi.thetoolcove.com/" rel="noopener"><span class="ad__tile" aria-hidden="true">EMI</span><span class="ad__text"><span class="ad__title">Loan and EMI planner</span><span class="ad__blurb">See what an extra payment actually saves.</span></span><span class="ad__cta" aria-hidden="true">Open</span></a></aside>
+<div class="trust"><p class="trust__who">Written by <strong>Vasanth M</strong> · checked against SQLite 3</p><p class="trust__date">Last reviewed <time datetime="2026-12-21">21 December 2026</time></p><a class="trust__report" href="mailto:vasanthm996@gmail.com?subject=Correction%3A%20Common%20table%20expressions%20(WITH)">Report an error on this page</a></div>
+<nav class="pn-row" aria-label="Lesson navigation"><a class="pn pn--prev" href="/sql/exists-vs-in/"><span>← Previous</span><strong>EXISTS vs IN</strong></a><a class="pn pn--next" href="/sql/recursive-cte/"><span>Next lesson →</span><strong>Recursive CTEs</strong></a></nav></main>
+<aside class="rail"><div class="railbox"><h2 class="railbox__title">On this page</h2><nav class="toc"><a class="toc__link" href="#the-same-thing-without-one">The same thing without one</a><a class="toc__link" href="#chaining">Chaining</a><a class="toc__link" href="#debugging-a-step">Debugging a step</a><a class="toc__link" href="#referencing-one-twice">Referencing one twice</a><a class="toc__link" href="#materialised-or-not">Materialised or not</a><a class="toc__link" href="#ctes-with-insert-update-and-delete">CTEs with INSERT, UPDATE and DELETE</a><a class="toc__link" href="#why-it-works">Why it works</a><a class="toc__link" href="#common-mistakes">Common mistakes</a><a class="toc__link" href="#practice">Practice</a></nav></div><aside class="ad ad--rail ad--house" data-ad-placement="rail"><span class="ad__mark">From our tools</span><a class="ad__house" href="https://gst.thetoolcove.com/" rel="noopener"><span class="ad__tile" aria-hidden="true">GST</span><span class="ad__text"><span class="ad__title">GST and sales-tax calculator</span><span class="ad__blurb">Add it, strip it, or work back to the margin.</span></span><span class="ad__cta" aria-hidden="true">Open</span></a></aside></aside>
+</div>
+<footer class="site-foot">
+  <nav class="foot-links" aria-label="Site information">
+    <a href="/about/">About</a><a href="/contact/">Contact</a>
+    <a href="/privacy/">Privacy</a><a href="/terms/">Terms</a>
+  </nav>
+  <p class="foot-note">© <span data-year>2026</span> Vasanth M · English only, worldwide · every example run before publishing</p>
+</footer>
+<script src="/assets/js/year.046f87a0.js" defer></script>
+<script src="/assets/js/app.a444d18c.js" defer></script>
+<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"Person","@id":"https://programming-learning-hub.pages.dev/#publisher","name":"Vasanth M","url":"https://programming-learning-hub.pages.dev/","description":"Vasanth M writes and reviews every page on Learn Hub."},{"@type":"WebSite","@id":"https://programming-learning-hub.pages.dev/#website","name":"Learn Hub","url":"https://programming-learning-hub.pages.dev/","description":"Programming, SQL, system design, DevOps and interview practice. Every page explains why it works, runs in your browser, and shows when it was last checked.","publisher":{"@id":"https://programming-learning-hub.pages.dev/#publisher"},"inLanguage":"en"},{"@type":"ImageObject","@id":"https://programming-learning-hub.pages.dev/sql/common-table-expressions/#primaryimage","url":"https://programming-learning-hub.pages.dev/assets/og-image.png","contentUrl":"https://programming-learning-hub.pages.dev/assets/og-image.png","width":1200,"height":630,"caption":"Common table expressions (WITH)"},{"@type":"WebPage","@id":"https://programming-learning-hub.pages.dev/sql/common-table-expressions/#webpage","url":"https://programming-learning-hub.pages.dev/sql/common-table-expressions/","name":"Common table expressions (WITH)","description":"Naming a subquery so the query reads top to bottom, chaining several, when a CTE is materialised, and why it is not automatically faster.","isPartOf":{"@id":"https://programming-learning-hub.pages.dev/#website"},"primaryImageOfPage":{"@id":"https://programming-learning-hub.pages.dev/sql/common-table-expressions/#primaryimage"},"image":{"@id":"https://programming-learning-hub.pages.dev/sql/common-table-expressions/#primaryimage"},"inLanguage":"en","dateModified":"2026-12-21","breadcrumb":{"@id":"https://programming-learning-hub.pages.dev/sql/common-table-expressions/#breadcrumb"}},{"@type":"BreadcrumbList","@id":"https://programming-learning-hub.pages.dev/sql/common-table-expressions/#breadcrumb","itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":"https://programming-learning-hub.pages.dev/"},{"@type":"ListItem","position":2,"name":"Learn SQL, in order","item":"https://programming-learning-hub.pages.dev/sql/"},{"@type":"ListItem","position":3,"name":"Common table expressions (WITH)","item":"https://programming-learning-hub.pages.dev/sql/common-table-expressions/"}]},{"@type":"FAQPage","@id":"https://programming-learning-hub.pages.dev/sql/common-table-expressions/#faq","mainEntityOfPage":{"@id":"https://programming-learning-hub.pages.dev/sql/common-table-expressions/#webpage"},"inLanguage":"en","mainEntity":[{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/sql/common-table-expressions/#faq-1","name":"Is a CTE faster than a subquery?","acceptedAnswer":{"@type":"Answer","text":"Usually identical. Some databases materialise a CTE referenced several times, which helps; others inline it every time, which can be slower than writing it once."}},{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/sql/common-table-expressions/#faq-2","name":"Can a CTE reference another CTE?","acceptedAnswer":{"@type":"Answer","text":"Yes, any earlier one in the same WITH clause. That is what makes a chain of named steps possible."}},{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/sql/common-table-expressions/#faq-3","name":"Is a CTE a temporary table?","acceptedAnswer":{"@type":"Answer","text":"No. It exists only for the duration of the statement, has no index, and is not written to disk unless the planner chooses to materialise it."}},{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/sql/common-table-expressions/#faq-4","name":"Can I use a CTE with INSERT, UPDATE or DELETE?","acceptedAnswer":{"@type":"Answer","text":"Yes in PostgreSQL, SQLite and SQL Server — the WITH clause goes before the statement. MySQL supports it for UPDATE and DELETE from version 8."}}]}]}</script>
+</body>
+</html>

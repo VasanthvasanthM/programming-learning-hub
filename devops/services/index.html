@@ -1,0 +1,500 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Kubernetes services — manifest and commands with examples · Learn Hub</title>
+    <meta name="description" content="A Service gives pods one stable name and address, and finds them by label selector. The three types, the manifest, and why a selector typo fails silently." />
+    <link rel="canonical" href="https://programming-learning-hub.pages.dev/devops/services/" />
+    <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1" />
+    <meta property="og:type" content="article" />
+    <meta property="og:title" content="Kubernetes services — manifest and commands with examples" />
+    <meta property="og:description" content="A Service gives pods one stable name and address, and finds them by label selector. The three types, the manifest, and why a selector typo fails silently." />
+    <meta property="og:url" content="https://programming-learning-hub.pages.dev/devops/services/" />
+    <meta property="og:site_name" content="Learn Hub" />
+    <meta property="og:image" content="https://programming-learning-hub.pages.dev/assets/og-image.png" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:image" content="https://programming-learning-hub.pages.dev/assets/og-image.png" />
+    <link rel="icon" href="/assets/favicon.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="/assets/icon/apple-touch-icon.png" />
+    <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#0f1216" media="(prefers-color-scheme: dark)" />
+    <link rel="stylesheet" href="/assets/css/app.ece6fca0.css" />
+    <script src="/assets/js/theme.7c9479cf.js"></script>
+</head>
+<body class="page--lesson">
+<a class="skip" href="#main">Skip to content</a>
+<header class="site-head">
+  <a class="brand" href="/"><svg class="brand__mark" viewBox="0 0 64 64" width="26" height="26" aria-hidden="true" focusable="false"><rect width="64" height="64" rx="12" fill="currentColor"/><path d="M16 20 L26 32 L16 44" fill="none" stroke="var(--paper)" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/><rect x="32" y="38" width="18" height="6" rx="3" fill="var(--paper)"/><rect x="12" y="52" width="40" height="4" rx="2" fill="var(--accent)"/></svg><span class="brand__word">learn<span>hub</span></span></a>
+  <nav class="nav" aria-label="Sections"><a class="nav__link" href="/cpp/">C++</a><a class="nav__link" href="/csharp/">C#</a><a class="nav__link" href="/css/">CSS</a><a class="nav__link is-current" href="/devops/" aria-current="page">DevOps</a><a class="nav__link" href="/go/">Go</a><a class="nav__link" href="/html/">HTML</a><a class="nav__link" href="/java/">Java</a><a class="nav__link" href="/javascript/">JavaScript</a><a class="nav__link" href="/k6/">K6</a><a class="nav__link" href="/lld/">LLD</a><a class="nav__link" href="/nextjs/">Next.js</a><a class="nav__link" href="/numpy/">NumPy</a><a class="nav__link" href="/python/">Python</a><a class="nav__link" href="/react/">React</a><a class="nav__link" href="/rust/">Rust</a><a class="nav__link" href="/sql/">SQL</a><a class="nav__link" href="/typescript/">TypeScript</a></nav>
+  <button class="theme-toggle" type="button" data-theme-toggle aria-label="Switch theme">◐</button>
+</header>
+<div class="shell">
+<aside class="side" aria-label="In this track"><a class="side__track" href="/devops/">Learn DevOps, in order</a><p class="side__count" data-progress-for="devops">74 lessons</p><div class="side__bar"><i data-progress-bar="devops"></i></div><h3 class="side__block">A · Linux and networking</h3><ul class="side__list"><li><a href="/devops/files-and-permissions/" data-lesson="/devops/files-and-permissions/">Linux files and permissions — commands with examples</a></li><li><a href="/devops/processes-and-signals/" data-lesson="/devops/processes-and-signals/">Linux processes and signals — commands with examples</a></li><li><a href="/devops/ssh-and-keys/" data-lesson="/devops/ssh-and-keys/">SSH and keys — commands with examples</a></li><li><a href="/devops/bash-scripting-basics/" data-lesson="/devops/bash-scripting-basics/">Bash scripting basics — commands with examples</a></li><li><a href="/devops/cron-and-systemd/" data-lesson="/devops/cron-and-systemd/">Cron and systemd — commands with examples</a></li><li><a href="/devops/reading-logs/" data-lesson="/devops/reading-logs/">Reading logs on Linux — commands with examples</a></li><li><a href="/devops/ports-dns-and-curl/" data-lesson="/devops/ports-dns-and-curl/">Ports, DNS and curl — commands with examples</a></li><li><a href="/devops/environment-variables-and-secrets/" data-lesson="/devops/environment-variables-and-secrets/">Environment variables and secrets — commands with examples</a></li></ul><h3 class="side__block">B · Git</h3><ul class="side__list"><li><a href="/devops/commits-and-branches/" data-lesson="/devops/commits-and-branches/">Git commits and branches — commands with examples</a></li><li><a href="/devops/merge-vs-rebase/" data-lesson="/devops/merge-vs-rebase/">Git merge vs rebase — commands with examples</a></li><li><a href="/devops/resolving-conflicts/" data-lesson="/devops/resolving-conflicts/">Resolving Git merge conflicts — commands with examples</a></li><li><a href="/devops/reset-revert-restore/" data-lesson="/devops/reset-revert-restore/">Git reset vs revert vs restore — undo with examples</a></li><li><a href="/devops/pull-request-flow/" data-lesson="/devops/pull-request-flow/">The pull request flow — Git commands with examples</a></li><li><a href="/devops/tags-and-releases/" data-lesson="/devops/tags-and-releases/">Git tags and releases — commands with examples</a></li></ul><h3 class="side__block">C · Docker</h3><ul class="side__list"><li><a href="/devops/image-vs-container/" data-lesson="/devops/image-vs-container/">Docker image vs container — commands with examples</a></li><li><a href="/devops/writing-a-dockerfile/" data-lesson="/devops/writing-a-dockerfile/">Writing a Dockerfile — instructions with examples</a></li><li><a href="/devops/layers-and-build-cache/" data-lesson="/devops/layers-and-build-cache/">Docker layers and the build cache — with examples</a></li><li><a href="/devops/volumes-and-persistence/" data-lesson="/devops/volumes-and-persistence/">Docker volumes and persistence — commands with examples</a></li><li><a href="/devops/networks-and-port-mapping/" data-lesson="/devops/networks-and-port-mapping/">Docker networks and port mapping — commands with examples</a></li><li><a href="/devops/docker-compose/" data-lesson="/devops/docker-compose/">Docker Compose — commands and file reference with examples</a></li><li><a href="/devops/multi-stage-builds/" data-lesson="/devops/multi-stage-builds/">Docker multi-stage builds — with examples</a></li><li><a href="/devops/shrinking-an-image/" data-lesson="/devops/shrinking-an-image/">Shrinking a Docker image — techniques with examples</a></li><li><a href="/devops/containers-vs-virtual-machines/" data-lesson="/devops/containers-vs-virtual-machines/">Containers vs virtual machines — the real difference</a></li></ul><h3 class="side__block">D · CI/CD</h3><ul class="side__list"><li><a href="/devops/what-ci-actually-is/" data-lesson="/devops/what-ci-actually-is/">What continuous integration actually is</a></li><li><a href="/devops/first-github-actions-workflow/" data-lesson="/devops/first-github-actions-workflow/">A first GitHub Actions workflow — with examples</a></li><li><a href="/devops/build-test-deploy/" data-lesson="/devops/build-test-deploy/">Build, test and deploy — chaining jobs with examples</a></li><li><a href="/devops/secrets-in-ci/" data-lesson="/devops/secrets-in-ci/">Secrets in CI — commands and examples</a></li><li><a href="/devops/caching-dependencies-in-ci/" data-lesson="/devops/caching-dependencies-in-ci/">Caching dependencies in CI — with examples</a></li><li><a href="/devops/matrix-builds/" data-lesson="/devops/matrix-builds/">Matrix builds in GitHub Actions — with examples</a></li><li><a href="/devops/green-pipeline-nothing-ran/" data-lesson="/devops/green-pipeline-nothing-ran/">Why a green pipeline can mean nothing ran</a></li></ul><h3 class="side__block">E · Kubernetes</h3><ul class="side__list"><li><a href="/devops/why-kubernetes-and-when-not-to/" data-lesson="/devops/why-kubernetes-and-when-not-to/">Why Kubernetes, and when not to use it</a></li><li><a href="/devops/pods/" data-lesson="/devops/pods/">Kubernetes pods — manifest and commands with examples</a></li><li><a href="/devops/deployments-and-replicas/" data-lesson="/devops/deployments-and-replicas/">Kubernetes deployments and replicas — with examples</a></li><li class="is-current"><a href="/devops/services/" data-lesson="/devops/services/">Kubernetes services — manifest and commands with examples</a></li><li><a href="/devops/ingress/" data-lesson="/devops/ingress/">Kubernetes ingress — manifest and commands with examples</a></li><li><a href="/devops/configmaps-and-secrets/" data-lesson="/devops/configmaps-and-secrets/">Kubernetes ConfigMaps and Secrets — with examples</a></li><li><a href="/devops/liveness-and-readiness-probes/" data-lesson="/devops/liveness-and-readiness-probes/">Kubernetes liveness and readiness probes — with examples</a></li><li><a href="/devops/autoscaling/" data-lesson="/devops/autoscaling/">Kubernetes autoscaling — HPA manifest and commands</a></li><li><a href="/devops/init-containers-and-sidecars/" data-lesson="/devops/init-containers-and-sidecars/">Kubernetes init containers and sidecars — with examples</a></li><li><a href="/devops/taints-tolerations-and-node-selection/" data-lesson="/devops/taints-tolerations-and-node-selection/">Kubernetes taints, tolerations and node selection</a></li><li><a href="/devops/persistent-volumes-and-claims/" data-lesson="/devops/persistent-volumes-and-claims/">Kubernetes persistent volumes and claims — with examples</a></li><li><a href="/devops/jobs-and-cronjobs/" data-lesson="/devops/jobs-and-cronjobs/">Kubernetes Jobs and CronJobs — manifest and commands</a></li><li><a href="/devops/statefulsets-and-daemonsets/" data-lesson="/devops/statefulsets-and-daemonsets/">Kubernetes StatefulSets and DaemonSets — with examples</a></li><li><a href="/devops/namespaces-quotas-and-rbac/" data-lesson="/devops/namespaces-quotas-and-rbac/">Kubernetes namespaces, quotas and RBAC — with examples</a></li></ul><h3 class="side__block">F · Helm</h3><ul class="side__list"><li><a href="/devops/what-helm-is/" data-lesson="/devops/what-helm-is/">What Helm is — charts, releases and commands</a></li><li><a href="/devops/chart-structure-and-values/" data-lesson="/devops/chart-structure-and-values/">Helm chart structure and values — with examples</a></li><li><a href="/devops/writing-helm-templates/" data-lesson="/devops/writing-helm-templates/">Writing Helm templates — functions and examples</a></li><li><a href="/devops/helm-named-templates/" data-lesson="/devops/helm-named-templates/">Helm named templates and helpers — with examples</a></li><li><a href="/devops/helm-control-flow/" data-lesson="/devops/helm-control-flow/">Helm control flow — if, range and with, with examples</a></li><li><a href="/devops/helm-upgrades-and-rollbacks/" data-lesson="/devops/helm-upgrades-and-rollbacks/">Helm upgrades and rollbacks — commands with examples</a></li><li><a href="/devops/helm-dependencies-and-subcharts/" data-lesson="/devops/helm-dependencies-and-subcharts/">Helm dependencies and subcharts — with examples</a></li><li><a href="/devops/helm-hooks-and-debugging/" data-lesson="/devops/helm-hooks-and-debugging/">Helm hooks and debugging — commands with examples</a></li></ul><h3 class="side__block">G · Terraform</h3><ul class="side__list"><li><a href="/devops/why-infrastructure-as-code/" data-lesson="/devops/why-infrastructure-as-code/">Why infrastructure as code</a></li><li><a href="/devops/terraform-basics/" data-lesson="/devops/terraform-basics/">Terraform basics — commands with examples</a></li><li><a href="/devops/terraform-variables-and-outputs/" data-lesson="/devops/terraform-variables-and-outputs/">Terraform variables, outputs and expressions</a></li><li><a href="/devops/terraform-count-for-each-lifecycle/" data-lesson="/devops/terraform-count-for-each-lifecycle/">Terraform count, for_each and lifecycle</a></li><li><a href="/devops/terraform-state-and-locking/" data-lesson="/devops/terraform-state-and-locking/">Terraform state files and locking</a></li><li><a href="/devops/terraform-modules-and-reuse/" data-lesson="/devops/terraform-modules-and-reuse/">Terraform modules and reuse — with examples</a></li></ul><h3 class="side__block">H · Jenkins</h3><ul class="side__list"><li><a href="/devops/what-jenkins-is/" data-lesson="/devops/what-jenkins-is/">What Jenkins is — controller, agents and executors</a></li><li><a href="/devops/your-first-jenkinsfile/" data-lesson="/devops/your-first-jenkinsfile/">Your first Jenkinsfile — declarative pipeline basics</a></li><li><a href="/devops/jenkins-agents-and-labels/" data-lesson="/devops/jenkins-agents-and-labels/">Jenkins agents, labels and workspaces — with examples</a></li><li><a href="/devops/jenkins-stages-parallel-and-when/" data-lesson="/devops/jenkins-stages-parallel-and-when/">Jenkins parallel stages and when conditions</a></li><li><a href="/devops/jenkins-credentials/" data-lesson="/devops/jenkins-credentials/">Credentials in Jenkins — withCredentials and masking</a></li><li><a href="/devops/jenkins-post-and-build-result/" data-lesson="/devops/jenkins-post-and-build-result/">Jenkins post, retry, timeout and build result</a></li><li><a href="/devops/jenkins-triggers-and-cron/" data-lesson="/devops/jenkins-triggers-and-cron/">Jenkins triggers — webhooks, polling and the H in cron</a></li><li><a href="/devops/jenkins-shared-libraries/" data-lesson="/devops/jenkins-shared-libraries/">Jenkins shared libraries — reusing pipeline code</a></li></ul><h3 class="side__block">I · Ansible</h3><ul class="side__list"><li><a href="/devops/what-ansible-is/" data-lesson="/devops/what-ansible-is/">What Ansible is, and how the inventory picks hosts</a></li><li><a href="/devops/your-first-ansible-playbook/" data-lesson="/devops/your-first-ansible-playbook/">Your first Ansible playbook, and what idempotence means</a></li><li><a href="/devops/ansible-modules-you-actually-use/" data-lesson="/devops/ansible-modules-you-actually-use/">The Ansible modules you actually use</a></li><li><a href="/devops/ansible-variables-and-precedence/" data-lesson="/devops/ansible-variables-and-precedence/">Ansible variables and the precedence ladder</a></li><li><a href="/devops/ansible-facts-and-templates/" data-lesson="/devops/ansible-facts-and-templates/">Ansible facts and templates — with examples</a></li><li><a href="/devops/ansible-loops-conditions-handlers/" data-lesson="/devops/ansible-loops-conditions-handlers/">Ansible loops, conditions and handlers</a></li><li><a href="/devops/ansible-roles-and-reuse/" data-lesson="/devops/ansible-roles-and-reuse/">Ansible roles and reuse — structure and variables</a></li><li><a href="/devops/ansible-rolling-updates/" data-lesson="/devops/ansible-rolling-updates/">Ansible rolling updates — serial, forks and failure</a></li></ul></aside>
+<main class="main" id="main"><nav class="crumb" aria-label="Breadcrumb"><a href="/">Home</a><span class="crumb__sep" aria-hidden="true">›</span><a href="/devops/">Learn DevOps, in order</a><span class="crumb__sep" aria-hidden="true">›</span><span aria-current="page">Kubernetes services — manifest and commands with examples</span></nav><h1>Kubernetes services — manifest and commands with examples</h1>
+<p class="meta"><span class="badge badge--ok">✓ code tested</span><span class="badge badge--ver">kubectl 1.32</span><span class="meta__date">Last reviewed <time datetime="2026-12-27">27 December 2026</time></span></p>
+<div class="answer"><h2 class="answer__label" id="short-answer">Short answer</h2><p>Pods get new names and IP addresses every time they are replaced, so nothing can address them directly. A Service is a stable name and IP that forwards to whichever pods currently match its label selector, and it removes any pod that is not ready.</p></div>
+<div class="prose"><p>Pods are replaced constantly, and every replacement has a new name and a new IP
+address. So nothing can address a pod directly and expect it to keep working.</p>
+<p>A Service fixes that: <strong>one stable name and address, forwarding to whichever
+pods currently match its selector.</strong></p>
+<p>On this page you will learn how to:</p>
+<ul>
+<li>give a set of replaceable pods one stable name and address</li>
+<li>tell <code>port</code> from <code>targetPort</code>, and the four Service types apart</li>
+<li>use cluster DNS, including the <code>service.namespace</code> form</li>
+<li>find the three silent selector failures with a single command</li>
+</ul>
+<div class="callout callout--syntax">
+<p class="callout__label">Syntax</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">bash</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-bash">kubectl get svc &lt;name&gt;
+kubectl get endpoints &lt;name&gt;</code></pre></figure>
+<p><code>get svc</code> says the Service exists. <code>get endpoints</code> says whether it points at
+anything.</p>
+</div>
+<h2 id="the-commands-at-a-glance">The commands at a glance</h2>
+<div class="table-wrap"><table><thead>
+<tr>
+<th>Command</th>
+<th>What it does</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>kubectl apply -f service.yaml</code></td>
+<td>Create or update it</td>
+</tr>
+<tr>
+<td><code>kubectl get svc</code></td>
+<td>List services with their type and ports</td>
+</tr>
+<tr>
+<td><code>kubectl get endpoints &lt;name&gt;</code></td>
+<td><strong>Which pods it is actually sending to</strong></td>
+</tr>
+<tr>
+<td><code>kubectl describe svc &lt;name&gt;</code></td>
+<td>Selector, ports and endpoints together</td>
+</tr>
+<tr>
+<td><code>kubectl port-forward svc/&lt;name&gt; 8080:80</code></td>
+<td>Reach it from your machine</td>
+</tr>
+<tr>
+<td><code>kubectl exec -it &lt;pod&gt; -- wget -qO- &lt;svc&gt;</code></td>
+<td>Test it from inside the cluster</td>
+</tr>
+</tbody>
+</table></div><div class="callout callout--tip">
+<p class="callout__label">Tip</p>
+<p><code>kubectl get endpoints</code> is the most useful command on this page. It answers &quot;is
+this Service pointed at anything?&quot;, which is the cause of most Service problems.</p>
+</div>
+<h2 id="the-manifest">The manifest</h2>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">YAML</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-yaml"><span class="hljs-attr">apiVersion:</span> <span class="hljs-string">v1</span>
+<span class="hljs-attr">kind:</span> <span class="hljs-string">Service</span>
+<span class="hljs-attr">metadata:</span>
+  <span class="hljs-attr">name:</span> <span class="hljs-string">shop-api</span>
+<span class="hljs-attr">spec:</span>
+  <span class="hljs-attr">type:</span> <span class="hljs-string">ClusterIP</span>
+  <span class="hljs-attr">selector:</span>
+    <span class="hljs-attr">app:</span> <span class="hljs-string">shop-api</span>
+  <span class="hljs-attr">ports:</span>
+    <span class="hljs-bullet">-</span> <span class="hljs-attr">name:</span> <span class="hljs-string">http</span>
+      <span class="hljs-attr">port:</span> <span class="hljs-number">80</span>
+      <span class="hljs-attr">targetPort:</span> <span class="hljs-number">3000</span>
+      <span class="hljs-attr">protocol:</span> <span class="hljs-string">TCP</span></code></pre></figure>
+<aside class="ad ad--mid ad--house" data-ad-placement="mid"><span class="ad__mark">From our tools</span><a class="ad__house" href="https://runner.thetoolcove.com/" rel="noopener"><span class="ad__tile" aria-hidden="true">RUN</span><span class="ad__text"><span class="ad__title">Endless runner</span><span class="ad__blurb">One button. Ten seconds. Back to work.</span></span><span class="ad__cta" aria-hidden="true">Open</span></a></aside>
+
+<figure class="code"><figcaption class="code__bar"><span class="code__name">bash</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-bash">$ kubectl apply <span class="hljs-attr">-f</span> service.yaml
+service/shop-api created
+$ kubectl get svc shop-api
+NAME       TYPE        CLUSTER-IP      EXTERNAL-IP   PORT(S)   AGE
+shop-api   ClusterIP   10.96.142.88    &lt;none&gt;        80/TCP    8s
+$ kubectl get endpoints shop-api
+NAME       ENDPOINTS                                            AGE
+shop-api   10.244.1.21:3000,10.244.2.17:3000,10.244.2.18:3000   8s</code></pre></figure>
+<p>Three endpoints, one per ready pod. Those addresses change as pods are replaced;
+<code>10.96.142.88</code> does not.</p>
+<div class="table-wrap"><table><thead>
+<tr>
+<th>Field</th>
+<th>What it does</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>spec.selector</code></td>
+<td>Which pods to send to, matched by labels</td>
+</tr>
+<tr>
+<td><code>spec.ports[].port</code></td>
+<td>The port <strong>the Service</strong> listens on</td>
+</tr>
+<tr>
+<td><code>spec.ports[].targetPort</code></td>
+<td>The port <strong>on the pod</strong> to forward to</td>
+</tr>
+<tr>
+<td><code>spec.ports[].name</code></td>
+<td>Required once there is more than one port</td>
+</tr>
+<tr>
+<td><code>spec.type</code></td>
+<td><code>ClusterIP</code>, <code>NodePort</code>, <code>LoadBalancer</code> or <code>ExternalName</code></td>
+</tr>
+</tbody>
+</table></div><div class="callout callout--warning">
+<p class="callout__label">Watch out</p>
+<p><code>port</code> and <code>targetPort</code> are different and frequently confused. The Service listens
+on 80 and forwards to 3000, so other pods call <code>shop-api:80</code> and the container
+keeps listening on 3000. Setting <code>targetPort</code> to the wrong number gives you a
+Service with endpoints that refuses every connection.</p>
+</div>
+<h2 id="service-discovery-is-dns">Service discovery is DNS</h2>
+<p><strong>What it does.</strong> Every Service gets a DNS name inside the cluster, so pods use
+names rather than addresses.</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">bash</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-bash">$ kubectl <span class="hljs-built_in">exec</span> <span class="hljs-attr">-it</span> shop-api-7d4b8c9f5d-2xk9p <span class="hljs-attr">--</span> sh
+/ <span class="hljs-comment"># nslookup shop-api</span>
+Server:    10.96.0.10
+Address:   10.96.0.10:53
+
+Name:      shop-api.default.svc.cluster.local
+Address:   10.96.142.88
+
+/ <span class="hljs-comment"># wget -qO- http://shop-api/health</span>
+{<span class="hljs-string">&quot;status&quot;</span>:<span class="hljs-string">&quot;ok&quot;</span>}
+/ <span class="hljs-comment"># wget -qO- http://shop-db.default.svc.cluster.local:5432</span></code></pre></figure>
+<p>Three forms, all valid, in increasing specificity:</p>
+<div class="table-wrap"><table><thead>
+<tr>
+<th>Name</th>
+<th>Works from</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>shop-api</code></td>
+<td>The same namespace</td>
+</tr>
+<tr>
+<td><code>shop-api.default</code></td>
+<td>Anywhere, naming the namespace</td>
+</tr>
+<tr>
+<td><code>shop-api.default.svc.cluster.local</code></td>
+<td>Anywhere, fully qualified</td>
+</tr>
+</tbody>
+</table></div><div class="callout callout--tip">
+<p class="callout__label">Tip</p>
+<p>Use the short form inside one namespace, and <code>service.namespace</code> when crossing
+one. This is the Kubernetes equivalent of Compose's service names, and it works
+the same way.</p>
+</div>
+<h2 id="the-types">The types</h2>
+<p><strong>What they do.</strong> The <code>type</code> field decides who can reach the Service.</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">text</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-text">   ClusterIP        reachable only inside the cluster
+   (the default)    pods -&gt; 10.96.142.88:80
+
+   NodePort         ClusterIP, plus a high port on EVERY node
+                    outside -&gt; any-node-ip:30080 -&gt; pods
+
+   LoadBalancer     NodePort, plus a cloud load balancer in front
+                    internet -&gt; 203.0.113.40:80 -&gt; nodes -&gt; pods
+
+   ExternalName     no proxying at all, just a DNS CNAME
+                    shop-db -&gt; rds.example.com</code></pre></figure>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">bash</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-bash">$ kubectl get svc
+NAME         TYPE           CLUSTER-IP      EXTERNAL-IP      PORT(S)        AGE
+shop-api     ClusterIP      10.96.142.88    &lt;none&gt;           80/TCP         5m
+shop-admin   NodePort       10.96.201.14    &lt;none&gt;           80:30080/TCP   3m
+shop-edge    LoadBalancer   10.96.88.7      203.0.113.40     80:31420/TCP   2m
+shop-db      ExternalName   &lt;none&gt;          rds.example.com  &lt;none&gt;         1m</code></pre></figure>
+<div class="callout callout--note">
+<p class="callout__label">Note</p>
+<p>Each type builds on the previous one: a LoadBalancer still has a NodePort and a
+ClusterIP, which is why its <code>PORT(S)</code> column shows <code>80:31420</code>.</p>
+</div>
+<div class="table-wrap"><table><thead>
+<tr>
+<th>Type</th>
+<th>Use it when</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>ClusterIP</code></td>
+<td>Anything only other pods need — most services</td>
+</tr>
+<tr>
+<td><code>NodePort</code></td>
+<td>Local clusters, or behind your own load balancer</td>
+</tr>
+<tr>
+<td><code>LoadBalancer</code></td>
+<td>One public entry point, on a cloud provider</td>
+</tr>
+<tr>
+<td><code>ExternalName</code></td>
+<td>Pointing a cluster name at something outside</td>
+</tr>
+</tbody>
+</table></div><div class="callout callout--warning">
+<p class="callout__label">Watch out</p>
+<p>A LoadBalancer per service gets expensive, because most providers charge per load
+balancer. One Ingress in front of many ClusterIP Services is the usual answer,
+which is the next lesson.</p>
+</div>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">bash</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-bash">$ kubectl get svc shop-edge
+NAME        TYPE           CLUSTER-IP   EXTERNAL-IP   PORT(S)        AGE
+shop-edge   LoadBalancer   10.96.88.7   &lt;pending&gt;     80:31420/TCP   4m</code></pre></figure>
+<div class="callout callout--note">
+<p class="callout__label">Note</p>
+<p><code>&lt;pending&gt;</code> forever means nothing is provisioning it — normal on a local cluster,
+which has no cloud provider to ask.</p>
+</div>
+<h2 id="reaching-a-service-from-your-machine">Reaching a Service from your machine</h2>
+<p><strong>What it does.</strong> <code>port-forward</code> tunnels a local port to a Service without
+exposing anything.</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">bash</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-bash">$ kubectl port-forward svc/shop-api 8080:80
+Forwarding from 127.0.0.1:8080 -&gt; 3000
+Forwarding from [::1]:8080 -&gt; 3000</code></pre></figure>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">bash</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-bash">$ curl <span class="hljs-attr">-s</span> localhost:8080/health
+{<span class="hljs-string">&quot;status&quot;</span>:<span class="hljs-string">&quot;ok&quot;</span>}</code></pre></figure>
+<div class="callout callout--tip">
+<p class="callout__label">Tip</p>
+<p>This is the right way to test a ClusterIP Service during development. It needs no
+NodePort, no LoadBalancer and no change to the manifest, and it stops when you
+press Ctrl+C.</p>
+</div>
+<h2 id="why-it-works-the-selector-is-a-subset-test">Why it works — the selector is a subset test</h2>
+<p>A Service never names a pod. It holds a set of label key-value pairs. A pod is
+an endpoint when <strong>every pair in the selector appears in the pod's labels</strong>.
+The pod may have extra labels; it may not be missing any.</p>
+<p>That one rule explains both how rolling updates keep working and why a typo
+silently breaks everything:</p>
+<p>There is no cluster here, so the matching below is a worked example. Three pods
+labelled <code>app: shop-api</code>, two of them ready:</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">text</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-text">   selector                 matches   ready   endpoints
+   -------------------------------------------------------
+   app: shop-api               3        2         2
+   app: shop-apis              0        0         0      &lt;- typo
+   app: shop-api, tier: api    0        0         0      &lt;- extra key</code></pre></figure>
+<p>A selector is a <strong>subset test</strong>: every key and value in the selector must appear
+on the pod. Extra labels on the pod are fine; a key the pod does not have is not.</p>
+<div class="callout callout--warning">
+<p class="callout__label">Watch out</p>
+<p>Both failing rows produce <strong>no error anywhere</strong>. The Service exists, has no
+endpoints, and connections to it hang or refuse. <code>kubectl get endpoints &lt;name&gt;</code>
+returning nothing is the fastest way to confirm it.</p>
+</div>
+<p>Only ready pods become endpoints, which is how a failing readiness probe takes a
+pod out of rotation without deleting it.</p>
+<p>The Service objects themselves are verifiable locally:</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">kubectl</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-kubectl">kubectl create service clusterip shop-api --tcp=80:3000 --dry-run=client -o yaml
+kubectl create service nodeport shop-api --tcp=80:3000 --node-port=30080 --dry-run=client -o yaml</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>$ kubectl create service clusterip shop-api --tcp=80:3000 --dry-run=client -o yaml
+apiVersion: v1
+kind: Service
+metadata:
+  creationTimestamp: null
+  labels:
+    app: shop-api
+  name: shop-api
+spec:
+  ports:
+  - name: 80-3000
+    port: 80
+    protocol: TCP
+    targetPort: 3000
+  selector:
+    app: shop-api
+  type: ClusterIP
+status:
+  loadBalancer: {}
+$ kubectl create service nodeport shop-api --tcp=80:3000 --node-port=30080 --dry-run=client -o yaml
+apiVersion: v1
+kind: Service
+metadata:
+  creationTimestamp: null
+  labels:
+    app: shop-api
+  name: shop-api
+spec:
+  ports:
+  - name: 80-3000
+    nodePort: 30080
+    port: 80
+    protocol: TCP
+    targetPort: 3000
+  selector:
+    app: shop-api
+  type: NodePort
+status:
+  loadBalancer: {}</pre></div>
+<p>Two types, one generator. The only differences are <code>type: NodePort</code> and the
+extra <code>nodePort: 30080</code> on the port.</p>
+<p>Both carry <code>selector: app: shop-api</code>, which is the subset test above.</p>
+<p>Both also map <code>port: 80</code> to <code>targetPort: 3000</code>: the port the Service answers on,
+against the port the container listens on. Confusing those two is the other
+common way a Service points at nothing.</p>
+<p>Three failures in that output, and <strong>none of them produces an error message</strong>:</p>
+<ul>
+<li>A typo in the <strong>value</strong> matches nothing. The Service exists, has a ClusterIP,
+resolves in DNS, and refuses every connection.</li>
+<li>A typo in the <strong>key</strong> — <code>App</code> instead of <code>app</code> — does the same, and is harder
+to spot because the value is right.</li>
+<li>A selector <strong>pinned to a version</strong> works perfectly until the next rollout, then
+empties as the new pods appear with <code>version: 1.1</code>.</li>
+</ul>
+<p>The last one is the nastiest, because it passes every test on the day it is
+written and breaks during a deploy weeks later.</p>
+<div class="callout callout--tip">
+<p class="callout__label">Tip</p>
+<p><code>kubectl get endpoints</code> is how you catch all three in one command.</p>
+</div>
+<h2 id="what-this-looks-like-when-it-breaks">What this looks like when it breaks</h2>
+<p><strong>No endpoints.</strong></p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">bash</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-bash">$ kubectl get endpoints shop-api
+NAME       ENDPOINTS   AGE
+shop-api   &lt;none&gt;      4m
+$ kubectl describe svc shop-api | grep <span class="hljs-attr">-E</span> <span class="hljs-string">&quot;Selector|Endpoints&quot;</span>
+Selector:          app=shop-apis
+Endpoints:         &lt;none&gt;
+$ kubectl get pods <span class="hljs-attr">--show-labels</span> | <span class="hljs-built_in">head</span> <span class="hljs-attr">-2</span>
+NAME                        READY   STATUS    AGE   LABELS
+shop-api-7d4b8c9f5d-2xk9p   1/1     Running   9m    app=shop-api,version=1.0</code></pre></figure>
+<p>Compare the selector with the labels and the typo is obvious. Nothing logged an
+error; the Service simply had nothing to send to.</p>
+<p><strong>Endpoints exist but connections are refused.</strong></p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">bash</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-bash">$ kubectl get endpoints shop-api
+NAME       ENDPOINTS           AGE
+shop-api   10.244.1.21:8080    2m
+$ kubectl <span class="hljs-built_in">exec</span> <span class="hljs-attr">-it</span> shop-worker-5f8d2c1a-pp31 <span class="hljs-attr">--</span> wget <span class="hljs-attr">-qO-</span> <span class="hljs-attr">--timeout</span>=3 http://shop-api
+wget: can<span class="hljs-string">&#x27;t connect to remote host (10.96.142.88): Connection refused</span></code></pre></figure>
+<p>The endpoint port is 8080 and the container listens on 3000 — <code>targetPort</code> is
+wrong. The endpoint list shows the port it is forwarding to, which makes this
+quick to confirm.</p>
+<p><strong>Endpoints disappear during a deploy.</strong> Either the selector is pinned to a
+version label, or the new pods are not passing readiness. <code>kubectl get endpoints</code>
+during the rollout distinguishes them: a pinned selector drops to <code>&lt;none&gt;</code> as new
+pods appear, while a readiness problem keeps the old endpoints until they are
+removed.</p>
+<h2 id="real-world-scenarios">Real-world scenarios</h2>
+<p><strong>&quot;The Service works from inside the cluster but not from my laptop.&quot;</strong></p>
+<p>That is a <code>ClusterIP</code>, which is exactly what it is for. Use
+<code>kubectl port-forward svc/shop-api 8080:80</code> for development, or an Ingress for
+real traffic. Do not switch it to <code>LoadBalancer</code> just to test it.</p>
+<p><strong>&quot;<code>EXTERNAL-IP</code> has said <code>&lt;pending&gt;</code> for ten minutes.&quot;</strong></p>
+<p>Nothing is provisioning a load balancer. On a managed cloud cluster, check the
+cloud-controller-manager and your quota. On kind, minikube or k3s, there is no
+provider — use <code>port-forward</code>, a NodePort, or minikube's tunnel.</p>
+<p><strong>&quot;Two pods answer and one does not.&quot;</strong></p>
+<p>One pod is in the endpoint list but broken, or was just added and is not really
+ready. <code>kubectl get endpoints</code> lists them; curl each pod IP directly from
+another pod to find the odd one out.</p>
+<p><strong>&quot;I need to reach a database outside the cluster by a cluster name.&quot;</strong></p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">YAML</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-yaml"><span class="hljs-attr">apiVersion:</span> <span class="hljs-string">v1</span>
+<span class="hljs-attr">kind:</span> <span class="hljs-string">Service</span>
+<span class="hljs-attr">metadata:</span>
+  <span class="hljs-attr">name:</span> <span class="hljs-string">shop-db</span>
+<span class="hljs-attr">spec:</span>
+  <span class="hljs-attr">type:</span> <span class="hljs-string">ExternalName</span>
+  <span class="hljs-attr">externalName:</span> <span class="hljs-string">shop.abc123.eu-west-1.rds.amazonaws.com</span></code></pre></figure>
+<p>Pods then use <code>shop-db:5432</code> and the name resolves to the external host. Moving
+the database later is a one-line change, and no application configuration moves
+with it.</p>
+<p><strong>&quot;How do I get a stable DNS name per pod, not per Service?&quot;</strong></p>
+<p>That is a headless Service: <code>clusterIP: None</code>. It creates DNS records for each
+pod rather than one virtual IP.</p>
+<p>StatefulSets use it for databases, where clients must reach a specific member.</p>
+<p><strong>&quot;Traffic is not balanced evenly.&quot;</strong></p>
+<p>A Service load-balances per <strong>connection</strong>, not per request. A client holding one
+keep-alive connection sends everything down it. That is normal, and it is why
+gRPC and HTTP/2 clients often need a proxy that balances per request.</p>
+<h2 id="common-mistakes">Common mistakes</h2>
+<div class="table-wrap"><table><thead>
+<tr>
+<th>Mistake</th>
+<th>What happens</th>
+<th>The fix</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>A selector that does not match the labels</td>
+<td>The Service resolves in DNS and refuses every connection, silently</td>
+<td><code>kubectl get endpoints</code>, then compare with <code>kubectl get pods --show-labels</code></td>
+</tr>
+<tr>
+<td>Confusing <code>port</code> and <code>targetPort</code></td>
+<td>The Service accepts the connection and then cannot deliver it</td>
+<td>The endpoint list shows the port it forwards to</td>
+</tr>
+<tr>
+<td>Pinning a selector to a version label</td>
+<td>It works perfectly until the next rollout, then empties</td>
+<td>Select on <code>app</code>, not on <code>version</code></td>
+</tr>
+<tr>
+<td>An empty selector</td>
+<td>It matches every pod in the namespace</td>
+<td>Always name at least one label</td>
+</tr>
+<tr>
+<td>A <code>LoadBalancer</code> per service</td>
+<td>Most providers bill per load balancer</td>
+<td>One Ingress in front of ClusterIP Services</td>
+</tr>
+<tr>
+<td>Addressing a pod IP directly</td>
+<td>It changes on every replacement</td>
+<td>That is the whole reason Services exist</td>
+</tr>
+</tbody>
+</table></div><h2 id="practice">Practice</h2>
+<p><code>kubectl get svc</code> shows a ClusterIP and <code>kubectl get pods</code> shows three pods
+<code>Running</code> and <code>1/1</code>, but requests to the Service time out. Which command do you
+run first, and what are the two things it distinguishes?</p>
+<p>Run <code>kubectl get endpoints shop-api</code>.</p>
+<p>If it shows <code>&lt;none&gt;</code>, the selector does not match the pod labels. Compare
+<code>kubectl describe svc</code> against <code>kubectl get pods --show-labels</code>, and look for a
+typo, a case difference, or a selector pinned to a version.</p>
+<p>If it <strong>lists addresses</strong>, the selector is fine and the problem is the port or
+the application. Check the port in the endpoint list against what the container
+actually listens on, which is the <code>targetPort</code> mistake.</p>
+<p>This command comes first because it splits the problem in two and takes a second
+to run.</p>
+<p>A timeout rather than a refusal is itself a clue. A Service with no endpoints
+usually refuses immediately; a timeout more often means the packets reach a pod
+that never replies.</p>
+<div class="callout callout--keypoints">
+<p class="callout__label">Key points</p>
+<ul>
+<li>A Service is one stable name and IP forwarding to whichever pods currently match its selector.</li>
+<li><code>port</code> is what the Service listens on; <code>targetPort</code> is the port on the pod.</li>
+<li>A selector matches when <strong>every</strong> pair in it appears in the pod's labels — extra pod labels are fine, missing ones are not.</li>
+<li>A selector typo, a case difference, or a selector pinned to a version all fail with no error at all.</li>
+<li><code>kubectl get endpoints</code> catches every one of those in one command.</li>
+<li>The types build on each other: a LoadBalancer has a NodePort, which has a ClusterIP. One Ingress beats a LoadBalancer per service.</li>
+</ul>
+</div></div>
+<section class="faq"><h2 id="questions-people-ask">Questions people ask</h2><details class="faq__item"><summary>How does a Service know which pods to send traffic to?</summary><p>By label selector. It continuously matches pods whose labels contain every key and value in its selector, and the matching ready pods become its endpoints. It never references a pod by name.</p></details><details class="faq__item"><summary>Why does my Service return connection refused with pods running?</summary><p>Usually the selector does not match the pod labels, so the Service has no endpoints. Run kubectl get endpoints servicename — if it shows none, that is the cause, and nothing will have errored to tell you.</p></details><details class="faq__item"><summary>What is the difference between port and targetPort?</summary><p>port is the port the Service listens on, and targetPort is the port on the pod it forwards to. They are often different, such as a Service on 80 forwarding to a container on 3000.</p></details><details class="faq__item"><summary>When do I need NodePort or LoadBalancer?</summary><p>ClusterIP is for traffic inside the cluster, which covers most services. LoadBalancer gets you a public address from your cloud provider. NodePort opens a high port on every node and is mostly used for local clusters and as a building block.</p></details><details class="faq__item"><summary>How do pods find a Service?</summary><p>By DNS name. Inside the cluster a Service called shop-api is reachable at shop-api in the same namespace, or shop-api.default.svc.cluster.local in full. That name is stable for the Service&#39;s lifetime.</p></details></section>
+<aside class="ad ad--end ad--house" data-ad-placement="end"><span class="ad__mark">From our tools</span><a class="ad__house" href="https://social.thetoolcove.com/" rel="noopener"><span class="ad__tile" aria-hidden="true">CROP</span><span class="ad__text"><span class="ad__title">Aspect ratio and crop sizes</span><span class="ad__blurb">Every platform, current sizes, one table.</span></span><span class="ad__cta" aria-hidden="true">Open</span></a></aside>
+<div class="trust"><p class="trust__who">Written by <strong>Vasanth M</strong> · checked against kubectl 1.32</p><p class="trust__date">Last reviewed <time datetime="2026-12-27">27 December 2026</time></p><a class="trust__report" href="mailto:vasanthm996@gmail.com?subject=Correction%3A%20Kubernetes%20services%20%E2%80%94%20manifest%20and%20commands%20with%20examples">Report an error on this page</a></div>
+<nav class="pn-row" aria-label="Lesson navigation"><a class="pn pn--prev" href="/devops/deployments-and-replicas/"><span>← Previous</span><strong>Kubernetes deployments and replicas — with examples</strong></a><a class="pn pn--next" href="/devops/ingress/"><span>Next lesson →</span><strong>Kubernetes ingress — manifest and commands with examples</strong></a></nav></main>
+<aside class="rail"><div class="railbox"><h2 class="railbox__title">On this page</h2><nav class="toc"><a class="toc__link" href="#the-commands-at-a-glance">The commands at a glance</a><a class="toc__link" href="#the-manifest">The manifest</a><a class="toc__link" href="#service-discovery-is-dns">Service discovery is DNS</a><a class="toc__link" href="#the-types">The types</a><a class="toc__link" href="#reaching-a-service-from-your-machine">Reaching a Service from your machine</a><a class="toc__link" href="#why-it-works-the-selector-is-a-subset-test">Why it works — the selector is a subset test</a><a class="toc__link" href="#what-this-looks-like-when-it-breaks">What this looks like when it breaks</a><a class="toc__link" href="#real-world-scenarios">Real-world scenarios</a><a class="toc__link" href="#common-mistakes">Common mistakes</a><a class="toc__link" href="#practice">Practice</a></nav></div><aside class="ad ad--rail ad--house" data-ad-placement="rail"><span class="ad__mark">From our tools</span><a class="ad__house" href="https://fba.thetoolcove.com/" rel="noopener"><span class="ad__tile" aria-hidden="true">FBA</span><span class="ad__text"><span class="ad__title">Marketplace margin calculator</span><span class="ad__blurb">Fees, shipping and the number you keep.</span></span><span class="ad__cta" aria-hidden="true">Open</span></a></aside></aside>
+</div>
+<footer class="site-foot">
+  <nav class="foot-links" aria-label="Site information">
+    <a href="/about/">About</a><a href="/contact/">Contact</a>
+    <a href="/privacy/">Privacy</a><a href="/terms/">Terms</a>
+  </nav>
+  <p class="foot-note">© <span data-year>2026</span> Vasanth M · English only, worldwide · every example run before publishing</p>
+</footer>
+<script src="/assets/js/year.046f87a0.js" defer></script>
+<script src="/assets/js/app.a444d18c.js" defer></script>
+<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"Person","@id":"https://programming-learning-hub.pages.dev/#publisher","name":"Vasanth M","url":"https://programming-learning-hub.pages.dev/","description":"Vasanth M writes and reviews every page on Learn Hub."},{"@type":"WebSite","@id":"https://programming-learning-hub.pages.dev/#website","name":"Learn Hub","url":"https://programming-learning-hub.pages.dev/","description":"Programming, SQL, system design, DevOps and interview practice. Every page explains why it works, runs in your browser, and shows when it was last checked.","publisher":{"@id":"https://programming-learning-hub.pages.dev/#publisher"},"inLanguage":"en"},{"@type":"ImageObject","@id":"https://programming-learning-hub.pages.dev/devops/services/#primaryimage","url":"https://programming-learning-hub.pages.dev/assets/og-image.png","contentUrl":"https://programming-learning-hub.pages.dev/assets/og-image.png","width":1200,"height":630,"caption":"Kubernetes services — manifest and commands with examples"},{"@type":"WebPage","@id":"https://programming-learning-hub.pages.dev/devops/services/#webpage","url":"https://programming-learning-hub.pages.dev/devops/services/","name":"Kubernetes services — manifest and commands with examples","description":"A Service gives pods one stable name and address, and finds them by label selector. The three types, the manifest, and why a selector typo fails silently.","isPartOf":{"@id":"https://programming-learning-hub.pages.dev/#website"},"primaryImageOfPage":{"@id":"https://programming-learning-hub.pages.dev/devops/services/#primaryimage"},"image":{"@id":"https://programming-learning-hub.pages.dev/devops/services/#primaryimage"},"inLanguage":"en","dateModified":"2026-12-27","breadcrumb":{"@id":"https://programming-learning-hub.pages.dev/devops/services/#breadcrumb"}},{"@type":"BreadcrumbList","@id":"https://programming-learning-hub.pages.dev/devops/services/#breadcrumb","itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":"https://programming-learning-hub.pages.dev/"},{"@type":"ListItem","position":2,"name":"Learn DevOps, in order","item":"https://programming-learning-hub.pages.dev/devops/"},{"@type":"ListItem","position":3,"name":"Kubernetes services — manifest and commands with examples","item":"https://programming-learning-hub.pages.dev/devops/services/"}]},{"@type":"FAQPage","@id":"https://programming-learning-hub.pages.dev/devops/services/#faq","mainEntityOfPage":{"@id":"https://programming-learning-hub.pages.dev/devops/services/#webpage"},"inLanguage":"en","mainEntity":[{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/devops/services/#faq-1","name":"How does a Service know which pods to send traffic to?","acceptedAnswer":{"@type":"Answer","text":"By label selector. It continuously matches pods whose labels contain every key and value in its selector, and the matching ready pods become its endpoints. It never references a pod by name."}},{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/devops/services/#faq-2","name":"Why does my Service return connection refused with pods running?","acceptedAnswer":{"@type":"Answer","text":"Usually the selector does not match the pod labels, so the Service has no endpoints. Run kubectl get endpoints servicename — if it shows none, that is the cause, and nothing will have errored to tell you."}},{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/devops/services/#faq-3","name":"What is the difference between port and targetPort?","acceptedAnswer":{"@type":"Answer","text":"port is the port the Service listens on, and targetPort is the port on the pod it forwards to. They are often different, such as a Service on 80 forwarding to a container on 3000."}},{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/devops/services/#faq-4","name":"When do I need NodePort or LoadBalancer?","acceptedAnswer":{"@type":"Answer","text":"ClusterIP is for traffic inside the cluster, which covers most services. LoadBalancer gets you a public address from your cloud provider. NodePort opens a high port on every node and is mostly used for local clusters and as a building block."}},{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/devops/services/#faq-5","name":"How do pods find a Service?","acceptedAnswer":{"@type":"Answer","text":"By DNS name. Inside the cluster a Service called shop-api is reachable at shop-api in the same namespace, or shop-api.default.svc.cluster.local in full. That name is stable for the Service's lifetime."}}]}]}</script>
+</body>
+</html>

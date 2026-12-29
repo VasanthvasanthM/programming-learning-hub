@@ -1,0 +1,287 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Return values, out and tuples in C# · Learn Hub</title>
+    <meta name="description" content="Returning one value, several with a tuple, the out parameter behind every TryParse, and why ref returns exist." />
+    <link rel="canonical" href="https://programming-learning-hub.pages.dev/csharp/return-values/" />
+    <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1" />
+    <meta property="og:type" content="article" />
+    <meta property="og:title" content="Return values, out and tuples in C#" />
+    <meta property="og:description" content="Returning one value, several with a tuple, the out parameter behind every TryParse, and why ref returns exist." />
+    <meta property="og:url" content="https://programming-learning-hub.pages.dev/csharp/return-values/" />
+    <meta property="og:site_name" content="Learn Hub" />
+    <meta property="og:image" content="https://programming-learning-hub.pages.dev/assets/og-image.png" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:image" content="https://programming-learning-hub.pages.dev/assets/og-image.png" />
+    <link rel="icon" href="/assets/favicon.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="/assets/icon/apple-touch-icon.png" />
+    <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#0f1216" media="(prefers-color-scheme: dark)" />
+    <link rel="stylesheet" href="/assets/css/app.ece6fca0.css" />
+    <script src="/assets/js/theme.7c9479cf.js"></script>
+</head>
+<body class="page--lesson">
+<a class="skip" href="#main">Skip to content</a>
+<header class="site-head">
+  <a class="brand" href="/"><svg class="brand__mark" viewBox="0 0 64 64" width="26" height="26" aria-hidden="true" focusable="false"><rect width="64" height="64" rx="12" fill="currentColor"/><path d="M16 20 L26 32 L16 44" fill="none" stroke="var(--paper)" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/><rect x="32" y="38" width="18" height="6" rx="3" fill="var(--paper)"/><rect x="12" y="52" width="40" height="4" rx="2" fill="var(--accent)"/></svg><span class="brand__word">learn<span>hub</span></span></a>
+  <nav class="nav" aria-label="Sections"><a class="nav__link" href="/cpp/">C++</a><a class="nav__link is-current" href="/csharp/" aria-current="page">C#</a><a class="nav__link" href="/css/">CSS</a><a class="nav__link" href="/devops/">DevOps</a><a class="nav__link" href="/go/">Go</a><a class="nav__link" href="/html/">HTML</a><a class="nav__link" href="/java/">Java</a><a class="nav__link" href="/javascript/">JavaScript</a><a class="nav__link" href="/k6/">K6</a><a class="nav__link" href="/lld/">LLD</a><a class="nav__link" href="/nextjs/">Next.js</a><a class="nav__link" href="/numpy/">NumPy</a><a class="nav__link" href="/python/">Python</a><a class="nav__link" href="/react/">React</a><a class="nav__link" href="/rust/">Rust</a><a class="nav__link" href="/sql/">SQL</a><a class="nav__link" href="/typescript/">TypeScript</a></nav>
+  <button class="theme-toggle" type="button" data-theme-toggle aria-label="Switch theme">◐</button>
+</header>
+<div class="shell">
+<aside class="side" aria-label="In this track"><a class="side__track" href="/csharp/">Learn C#, in order</a><p class="side__count" data-progress-for="csharp">45 lessons</p><div class="side__bar"><i data-progress-bar="csharp"></i></div><h3 class="side__block">A · Getting started</h3><ul class="side__list"><li><a href="/csharp/what-csharp-is/" data-lesson="/csharp/what-csharp-is/">What C# is, and where it runs</a></li><li><a href="/csharp/install-and-first-program/" data-lesson="/csharp/install-and-first-program/">Install .NET and run your first program</a></li><li><a href="/csharp/variables/" data-lesson="/csharp/variables/">Variables in C#</a></li><li><a href="/csharp/data-types/" data-lesson="/csharp/data-types/">C# data types</a></li><li><a href="/csharp/printing-and-input/" data-lesson="/csharp/printing-and-input/">Printing and reading input in C#</a></li><li><a href="/csharp/operators/" data-lesson="/csharp/operators/">C# operators</a></li><li><a href="/csharp/comments-and-style/" data-lesson="/csharp/comments-and-style/">Comments and style in C#</a></li><li><a href="/csharp/type-conversion/" data-lesson="/csharp/type-conversion/">Type conversion in C#</a></li></ul><h3 class="side__block">B · Control flow</h3><ul class="side__list"><li><a href="/csharp/if-else/" data-lesson="/csharp/if-else/">if, else if and else in C#</a></li><li><a href="/csharp/while-loops/" data-lesson="/csharp/while-loops/">while and do-while loops in C#</a></li><li><a href="/csharp/for-loops/" data-lesson="/csharp/for-loops/">for and foreach loops in C#</a></li><li><a href="/csharp/break-and-continue/" data-lesson="/csharp/break-and-continue/">break and continue in C#</a></li><li><a href="/csharp/nested-loops/" data-lesson="/csharp/nested-loops/">Nested loops in C#</a></li><li><a href="/csharp/switch/" data-lesson="/csharp/switch/">switch statements and switch expressions in C#</a></li></ul><h3 class="side__block">C · Data structures</h3><ul class="side__list"><li><a href="/csharp/strings/" data-lesson="/csharp/strings/">Strings in C#</a></li><li><a href="/csharp/arrays-and-lists/" data-lesson="/csharp/arrays-and-lists/">Arrays and List in C#</a></li><li><a href="/csharp/tuples-and-records/" data-lesson="/csharp/tuples-and-records/">Tuples and records in C#</a></li><li><a href="/csharp/dictionaries/" data-lesson="/csharp/dictionaries/">Dictionary in C#</a></li><li><a href="/csharp/sets/" data-lesson="/csharp/sets/">HashSet in C#</a></li><li><a href="/csharp/indexing-and-ranges/" data-lesson="/csharp/indexing-and-ranges/">Indexing and ranges in C#</a></li><li><a href="/csharp/looping-over-collections/" data-lesson="/csharp/looping-over-collections/">Looping over collections in C#</a></li><li><a href="/csharp/copy-vs-reference/" data-lesson="/csharp/copy-vs-reference/">Value types vs reference types in C#</a></li></ul><h3 class="side__block">D · Methods</h3><ul class="side__list"><li><a href="/csharp/defining-methods/" data-lesson="/csharp/defining-methods/">Defining and calling methods in C#</a></li><li><a href="/csharp/parameters-and-defaults/" data-lesson="/csharp/parameters-and-defaults/">Parameters, defaults and named arguments in C#</a></li><li class="is-current"><a href="/csharp/return-values/" data-lesson="/csharp/return-values/">Return values, out and tuples in C#</a></li><li><a href="/csharp/scope/" data-lesson="/csharp/scope/">Scope in C#</a></li><li><a href="/csharp/variable-arguments/" data-lesson="/csharp/variable-arguments/">params and variable arguments in C#</a></li><li><a href="/csharp/lambdas/" data-lesson="/csharp/lambdas/">Lambdas and delegates in C#</a></li><li><a href="/csharp/recursion/" data-lesson="/csharp/recursion/">Recursion in C#</a></li></ul><h3 class="side__block">E · Errors and files</h3><ul class="side__list"><li><a href="/csharp/try-catch/" data-lesson="/csharp/try-catch/">try, catch and finally in C#</a></li><li><a href="/csharp/throwing-exceptions/" data-lesson="/csharp/throwing-exceptions/">Throwing exceptions in C#</a></li><li><a href="/csharp/reading-and-writing-files/" data-lesson="/csharp/reading-and-writing-files/">Reading and writing files in C#</a></li><li><a href="/csharp/using-and-disposal/" data-lesson="/csharp/using-and-disposal/">using and IDisposable in C#</a></li><li><a href="/csharp/how-to-debug/" data-lesson="/csharp/how-to-debug/">How to debug C#, and how to read a stack trace</a></li></ul><h3 class="side__block">F · Classes and objects</h3><ul class="side__list"><li><a href="/csharp/classes-and-objects/" data-lesson="/csharp/classes-and-objects/">Classes and objects in C#</a></li><li><a href="/csharp/fields-and-properties/" data-lesson="/csharp/fields-and-properties/">Fields, properties and access in C#</a></li><li><a href="/csharp/constructors/" data-lesson="/csharp/constructors/">Constructors and object initialisers in C#</a></li><li><a href="/csharp/inheritance/" data-lesson="/csharp/inheritance/">Inheritance and virtual methods in C#</a></li><li><a href="/csharp/interfaces/" data-lesson="/csharp/interfaces/">Interfaces in C#</a></li><li><a href="/csharp/equality-and-printing/" data-lesson="/csharp/equality-and-printing/">Equality, GetHashCode and ToString in C#</a></li></ul><h3 class="side__block">G · Real code</h3><ul class="side__list"><li><a href="/csharp/namespaces-and-using/" data-lesson="/csharp/namespaces-and-using/">Namespaces and using in C#</a></li><li><a href="/csharp/projects-and-nuget/" data-lesson="/csharp/projects-and-nuget/">Projects, the SDK and NuGet in C#</a></li><li><a href="/csharp/async-and-await/" data-lesson="/csharp/async-and-await/">async and await in C#</a></li><li><a href="/csharp/cancellation-and-streams/" data-lesson="/csharp/cancellation-and-streams/">Cancellation and async streams in C#</a></li><li><a href="/csharp/build-a-project/" data-lesson="/csharp/build-a-project/">Build a small C# project end to end</a></li></ul></aside>
+<main class="main" id="main"><nav class="crumb" aria-label="Breadcrumb"><a href="/">Home</a><span class="crumb__sep" aria-hidden="true">›</span><a href="/csharp/">Learn C#, in order</a><span class="crumb__sep" aria-hidden="true">›</span><span aria-current="page">Return values, out and tuples in C#</span></nav><h1>Return values, out and tuples in C#</h1>
+<p class="meta"><span class="badge badge--ok">✓ code tested</span><span class="badge badge--ver">.NET 9</span><span class="meta__date">Last reviewed <time datetime="2026-12-26">26 December 2026</time></span></p>
+<div class="answer"><h2 class="answer__label" id="short-answer">Short answer</h2><p>A method returns one value. For several, return a named tuple — which reads better than out parameters everywhere except the Try pattern, where out is the established convention.</p></div>
+<div class="prose"><p>A C# method returns exactly one value. Several values means packaging them.</p>
+<h2 id="one-value">One value</h2>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">Program.cs</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-csharp">Console.WriteLine(Add(<span class="hljs-number">2</span>, <span class="hljs-number">3</span>));
+Console.WriteLine(Name());
+Describe(<span class="hljs-number">5</span>);
+
+<span class="hljs-function"><span class="hljs-built_in">int</span> <span class="hljs-title">Add</span>(<span class="hljs-params"><span class="hljs-built_in">int</span> a, <span class="hljs-built_in">int</span> b</span>)</span> =&gt; a + b;
+<span class="hljs-function"><span class="hljs-built_in">string</span> <span class="hljs-title">Name</span>()</span> =&gt; <span class="hljs-string">&quot;Ada&quot;</span>;
+<span class="hljs-function"><span class="hljs-keyword">void</span> <span class="hljs-title">Describe</span>(<span class="hljs-params"><span class="hljs-built_in">int</span> n</span>)</span> =&gt; Console.WriteLine(<span class="hljs-string">$&quot;n is <span class="hljs-subst">{n}</span>&quot;</span>);</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>5
+Ada
+n is 5</pre></div>
+<aside class="ad ad--mid ad--house" data-ad-placement="mid"><span class="ad__mark">From our tools</span><a class="ad__house" href="https://rental.thetoolcove.com/" rel="noopener"><span class="ad__tile" aria-hidden="true">ROI</span><span class="ad__text"><span class="ad__title">Rental yield calculator</span><span class="ad__blurb">Gross and net yield, and the break-even rent.</span></span><span class="ad__cta" aria-hidden="true">Open</span></a></aside>
+
+<p><code>void</code> returns nothing and cannot be assigned. Everything else must be returned on
+every path.</p>
+<h2 id="several-values-with-a-tuple">Several values, with a tuple</h2>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">Program.cs</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-csharp">Console.WriteLine(Divide(<span class="hljs-number">17</span>, <span class="hljs-number">5</span>));
+
+<span class="hljs-keyword">var</span> (quotient, remainder) = Divide(<span class="hljs-number">17</span>, <span class="hljs-number">5</span>);
+Console.WriteLine(<span class="hljs-string">$&quot;<span class="hljs-subst">{quotient}</span> remainder <span class="hljs-subst">{remainder}</span>&quot;</span>);
+
+<span class="hljs-keyword">var</span> result = Divide(<span class="hljs-number">9</span>, <span class="hljs-number">2</span>);
+Console.WriteLine(<span class="hljs-string">$&quot;<span class="hljs-subst">{result.Quotient}</span> <span class="hljs-subst">{result.Remainder}</span>&quot;</span>);
+
+(<span class="hljs-built_in">int</span> Quotient, <span class="hljs-built_in">int</span> Remainder) Divide(<span class="hljs-built_in">int</span> a, <span class="hljs-built_in">int</span> b) =&gt; (a / b, a % b);</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>(3, 2)
+3 remainder 2
+4 1</pre></div>
+<p>A named tuple return gives the caller three choices: print it whole, deconstruct it, or
+reach in by name. <strong>Name the elements</strong> — <code>(int, int)</code> would force callers to write
+<code>Item1</code>.</p>
+<h2 id="the-out-parameter">The out parameter</h2>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">Program.cs</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-csharp"><span class="hljs-keyword">if</span> (<span class="hljs-built_in">int</span>.TryParse(<span class="hljs-string">&quot;42&quot;</span>, <span class="hljs-keyword">out</span> <span class="hljs-built_in">int</span> parsed))
+{
+    Console.WriteLine(<span class="hljs-string">$&quot;parsed <span class="hljs-subst">{parsed}</span>&quot;</span>);
+}
+
+Console.WriteLine(<span class="hljs-built_in">int</span>.TryParse(<span class="hljs-string">&quot;nope&quot;</span>, <span class="hljs-keyword">out</span> <span class="hljs-built_in">int</span> failed) + <span class="hljs-string">&quot; &quot;</span> + failed);
+
+Console.WriteLine(<span class="hljs-built_in">int</span>.TryParse(<span class="hljs-string">&quot;7&quot;</span>, <span class="hljs-keyword">out</span> _));
+
+<span class="hljs-keyword">if</span> (TryHalve(<span class="hljs-number">10</span>, <span class="hljs-keyword">out</span> <span class="hljs-built_in">int</span> half))
+{
+    Console.WriteLine(<span class="hljs-string">$&quot;half is <span class="hljs-subst">{half}</span>&quot;</span>);
+}
+
+Console.WriteLine(TryHalve(<span class="hljs-number">7</span>, <span class="hljs-keyword">out</span> <span class="hljs-built_in">int</span> odd) + <span class="hljs-string">&quot; &quot;</span> + odd);
+
+<span class="hljs-function"><span class="hljs-built_in">bool</span> <span class="hljs-title">TryHalve</span>(<span class="hljs-params"><span class="hljs-built_in">int</span> n, <span class="hljs-keyword">out</span> <span class="hljs-built_in">int</span> result</span>)</span>
+{
+    result = n / <span class="hljs-number">2</span>;
+    <span class="hljs-keyword">return</span> n % <span class="hljs-number">2</span> == <span class="hljs-number">0</span>;
+}</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>parsed 42
+False 0
+True
+half is 5
+False 3</pre></div>
+<p>The <strong>Try pattern</strong>: return a <code>bool</code> for success and put the value in an <code>out</code>
+parameter. Three things to notice.</p>
+<p><code>out int parsed</code> declares the variable inline, at the call. You do not declare it
+beforehand.</p>
+<p><code>out _</code> is a <strong>discard</strong> — use it when you only care whether it worked.</p>
+<p>And the last line is the trap: <code>TryHalve(7, ...)</code> returned <code>False</code> and still set
+<code>result</code> to <code>3</code>. An <code>out</code> parameter is always assigned, so a failed call leaves a
+plausible value behind. <strong>Check the boolean.</strong></p>
+<h2 id="out-ref-and-in">out, ref and in</h2>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">Program.cs</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-csharp"><span class="hljs-built_in">int</span> a = <span class="hljs-number">1</span>;
+SetTo99(<span class="hljs-keyword">out</span> a);
+Console.WriteLine(<span class="hljs-string">$&quot;out: <span class="hljs-subst">{a}</span>&quot;</span>);
+
+<span class="hljs-built_in">int</span> b = <span class="hljs-number">5</span>;
+Double(<span class="hljs-keyword">ref</span> b);
+Console.WriteLine(<span class="hljs-string">$&quot;ref: <span class="hljs-subst">{b}</span>&quot;</span>);
+
+<span class="hljs-keyword">var</span> big = <span class="hljs-keyword">new</span> Big { Value = <span class="hljs-number">7</span> };
+Console.WriteLine(<span class="hljs-string">$&quot;in:  <span class="hljs-subst">{Read(<span class="hljs-keyword">in</span> big)}</span>&quot;</span>);
+
+<span class="hljs-function"><span class="hljs-keyword">void</span> <span class="hljs-title">SetTo99</span>(<span class="hljs-params"><span class="hljs-keyword">out</span> <span class="hljs-built_in">int</span> x</span>)</span> =&gt; x = <span class="hljs-number">99</span>;
+<span class="hljs-function"><span class="hljs-keyword">void</span> <span class="hljs-title">Double</span>(<span class="hljs-params"><span class="hljs-keyword">ref</span> <span class="hljs-built_in">int</span> x</span>)</span> =&gt; x *= <span class="hljs-number">2</span>;
+<span class="hljs-function"><span class="hljs-built_in">int</span> <span class="hljs-title">Read</span>(<span class="hljs-params"><span class="hljs-keyword">in</span> Big <span class="hljs-keyword">value</span></span>)</span> =&gt; <span class="hljs-keyword">value</span>.Value;
+
+<span class="hljs-keyword">struct</span> Big
+{
+    <span class="hljs-keyword">public</span> <span class="hljs-built_in">int</span> Value;
+}</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>out: 99
+ref: 10
+in:  7</pre></div>
+<div class="table-wrap"><table><thead>
+<tr>
+<th>Keyword</th>
+<th>Caller must set it first</th>
+<th>Method must assign it</th>
+<th>Method may change it</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>out</code></td>
+<td>no</td>
+<td><strong>yes</strong></td>
+<td>yes</td>
+</tr>
+<tr>
+<td><code>ref</code></td>
+<td><strong>yes</strong></td>
+<td>no</td>
+<td>yes</td>
+</tr>
+<tr>
+<td><code>in</code></td>
+<td><strong>yes</strong></td>
+<td>no</td>
+<td><strong>no</strong></td>
+</tr>
+</tbody>
+</table></div><p><code>out</code> is for returning extra values. <code>ref</code> is for modifying the caller's variable. <code>in</code>
+passes a large struct by reference without allowing changes, purely to avoid the copy.</p>
+<h2 id="why-tuples-usually-win">Why tuples usually win</h2>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">Program.cs</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-csharp"><span class="hljs-keyword">var</span> people = <span class="hljs-keyword">new</span>[] { <span class="hljs-string">&quot;Ada&quot;</span>, <span class="hljs-string">&quot;Grace&quot;</span>, <span class="hljs-string">&quot;Alan&quot;</span> };
+
+<span class="hljs-keyword">var</span> stats = Summarise(people);
+Console.WriteLine(<span class="hljs-string">$&quot;<span class="hljs-subst">{stats.Count}</span> names, longest <span class="hljs-subst">{stats.Longest}</span>&quot;</span>);
+
+<span class="hljs-keyword">var</span> longestNames = people
+    .Select(name =&gt; (Name: name, Length: name.Length))
+    .OrderByDescending(x =&gt; x.Length)
+    .Select(x =&gt; x.Name)
+    .ToList();
+
+Console.WriteLine(<span class="hljs-built_in">string</span>.Join(<span class="hljs-string">&quot;,&quot;</span>, longestNames));
+
+(<span class="hljs-built_in">int</span> Count, <span class="hljs-built_in">string</span> Longest) Summarise(<span class="hljs-built_in">string</span>[] names)
+    =&gt; (names.Length, names.OrderByDescending(n =&gt; n.Length).First());</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>3 names, longest Grace
+Grace,Alan,Ada</pre></div>
+<p>A tuple can be returned from an expression-bodied method, deconstructed, and used
+inside a LINQ chain. An <code>out</code> parameter can do none of those — it cannot appear in an
+expression body at all.</p>
+<p>That is why the guidance is: <strong>tuple by default, <code>out</code> only for the Try pattern.</strong></p>
+<h2 id="why-it-works">Why it works</h2>
+<p>A method returns one value because that is how the call stack works — the result goes
+in one place. <code>out</code> and <code>ref</code> get round it by passing the <strong>address</strong> of the caller's
+variable, so the method writes directly into the caller's storage.</p>
+<p>That explains the rules in the table. <code>out</code> requires assignment because the caller's
+variable may have been unassigned, and the compiler's definite-assignment analysis has
+to be satisfied by the time the method returns. <code>ref</code> does not, because the caller
+already set it.</p>
+<p>A tuple is a different trick: <code>ValueTuple&lt;T1, T2&gt;</code> is one <strong>struct</strong> holding both
+values, so returning it is still returning one thing. The names are compiler metadata,
+which is why they do not survive into a serialised form — lesson 17 covers that.</p>
+<p>The remaining reason <code>out</code> persists is the Try pattern, which predates tuples by about
+a decade and is now a recognised shape. <code>int.TryParse</code> returning
+<code>(bool Success, int Value)</code> would be tidier and would break a million call sites, so it
+stays.</p>
+<p>One newer option worth knowing: <code>ref</code> returns, which let a method hand back a reference
+into a collection so the caller can modify it in place. They exist for performance work
+and are rare in ordinary code.</p>
+<h2 id="common-mistakes">Common mistakes</h2>
+<div class="table-wrap"><table><thead>
+<tr>
+<th>Mistake</th>
+<th>What happens</th>
+<th>The fix</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Using an <code>out</code> value without checking the <code>bool</code></td>
+<td>A plausible value from a failed call</td>
+<td>Check it</td>
+</tr>
+<tr>
+<td>Unnamed tuple elements</td>
+<td>Callers write <code>Item1</code></td>
+<td>Name them</td>
+</tr>
+<tr>
+<td><code>out</code> where a tuple would do</td>
+<td>Cannot deconstruct or use in LINQ</td>
+<td>Return a tuple</td>
+</tr>
+<tr>
+<td>Not assigning an <code>out</code> parameter</td>
+<td><code>CS0177</code>, a compile error</td>
+<td>Assign on every path</td>
+</tr>
+<tr>
+<td><code>ref</code> on a parameter you never change</td>
+<td>Misleading; forces the caller to initialise</td>
+<td>Pass by value, or <code>in</code></td>
+</tr>
+</tbody>
+</table></div><h2 id="practice">Practice</h2>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">Program.cs</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-csharp">Console.WriteLine(TryGet(<span class="hljs-string">&quot;a&quot;</span>, <span class="hljs-keyword">out</span> <span class="hljs-built_in">string</span> found) + <span class="hljs-string">&quot; &quot;</span> + found);
+Console.WriteLine(TryGet(<span class="hljs-string">&quot;z&quot;</span>, <span class="hljs-keyword">out</span> <span class="hljs-built_in">string</span> missing) + <span class="hljs-string">&quot; [&quot;</span> + missing + <span class="hljs-string">&quot;]&quot;</span>);
+
+<span class="hljs-function"><span class="hljs-built_in">bool</span> <span class="hljs-title">TryGet</span>(<span class="hljs-params"><span class="hljs-built_in">string</span> key, <span class="hljs-keyword">out</span> <span class="hljs-built_in">string</span> <span class="hljs-keyword">value</span></span>)</span>
+{
+    <span class="hljs-keyword">var</span> data = <span class="hljs-keyword">new</span> Dictionary&lt;<span class="hljs-built_in">string</span>, <span class="hljs-built_in">string</span>&gt; { [<span class="hljs-string">&quot;a&quot;</span>] = <span class="hljs-string">&quot;apple&quot;</span> };
+    <span class="hljs-keyword">return</span> data.TryGetValue(key, <span class="hljs-keyword">out</span> <span class="hljs-keyword">value</span>!);
+}</code></pre></figure>
+<details><summary>What is in the out parameter when the lookup fails?</summary>
+<figure class="code"><figcaption class="code__bar"><span class="code__name"></span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-">True apple
+False []</code></pre></figure>
+<p>On failure <code>value</code> is <code>null</code>, which prints as nothing between the brackets — not left
+unset, and not a previous value.</p>
+<p>An <code>out</code> parameter is <strong>always</strong> assigned by the time the method returns. That is why
+the boolean is the only thing that tells you whether the value means anything.</p>
+</details>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">Program.cs</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-csharp"><span class="hljs-keyword">var</span> (min, max) = Range(<span class="hljs-keyword">new</span>[] { <span class="hljs-number">5</span>, <span class="hljs-number">2</span>, <span class="hljs-number">9</span>, <span class="hljs-number">1</span> });
+Console.WriteLine(<span class="hljs-string">$&quot;<span class="hljs-subst">{min}</span>..<span class="hljs-subst">{max}</span>&quot;</span>);
+
+(<span class="hljs-built_in">int</span> Min, <span class="hljs-built_in">int</span> Max) Range(<span class="hljs-built_in">int</span>[] values) =&gt; (values.Min(), values.Max());</code></pre></figure>
+<details><summary>Why is a tuple better than two out parameters here?</summary>
+<p>It prints <code>1..9</code>.</p>
+<p>With <code>out</code> parameters the method could not be expression-bodied, the caller would have
+to declare both variables, and the result could not be passed on as a single value.</p>
+<p>The tuple version is one line, deconstructs at the call site, and can be returned from
+a LINQ <code>Select</code> if it ever needs to be.</p>
+</details>
+<div class="callout callout--keypoints">
+<p class="callout__label">Key points</p>
+<ul>
+<li>A method returns one value; a named tuple packages several.</li>
+<li><code>out</code> is for the Try pattern — it is <strong>always</strong> assigned, so check the <code>bool</code>.</li>
+<li><code>out _</code> discards a value you do not need.</li>
+<li><code>out</code> writes, <code>ref</code> modifies, <code>in</code> passes a large struct read-only.</li>
+<li>Prefer a tuple: it deconstructs, works in LINQ, and fits an expression body.</li>
+</ul>
+</div></div>
+<section class="faq"><h2 id="questions-people-ask">Questions people ask</h2><details class="faq__item"><summary>Tuple or out parameters?</summary><p>A tuple, except when writing a Try method. A tuple can be deconstructed, used in LINQ and returned from an expression-bodied method; an out parameter can do none of those.</p></details><details class="faq__item"><summary>Why does TryParse use out rather than a tuple?</summary><p>History and performance. The pattern predates tuples by a decade, and an out parameter avoids allocating. It is now the recognised shape for &quot;this might fail&quot;, so changing it would be worse than keeping it.</p></details><details class="faq__item"><summary>What is the difference between out, ref and in?</summary><p>out must be assigned by the method and need not be set by the caller. ref must be set by the caller and may be changed. in passes by reference and forbids changing it, which avoids copying a large struct.</p></details><details class="faq__item"><summary>Can I ignore an out parameter?</summary><p>Yes, with a discard — TryParse(s, out _). That says you care only whether it worked, and avoids declaring a variable you never read.</p></details></section>
+<aside class="ad ad--end ad--house" data-ad-placement="end"><span class="ad__mark">From our tools</span><a class="ad__house" href="https://higherlower.thetoolcove.com/" rel="noopener"><span class="ad__tile" aria-hidden="true">HI/LO</span><span class="ad__text"><span class="ad__title">Higher or Lower</span><span class="ad__blurb">Two numbers. Pick the bigger one. Lose anyway.</span></span><span class="ad__cta" aria-hidden="true">Open</span></a></aside>
+<div class="trust"><p class="trust__who">Written by <strong>Vasanth M</strong> · checked against .NET 9</p><p class="trust__date">Last reviewed <time datetime="2026-12-26">26 December 2026</time></p><a class="trust__report" href="mailto:vasanthm996@gmail.com?subject=Correction%3A%20Return%20values%2C%20out%20and%20tuples%20in%20C%23">Report an error on this page</a></div>
+<nav class="pn-row" aria-label="Lesson navigation"><a class="pn pn--prev" href="/csharp/parameters-and-defaults/"><span>← Previous</span><strong>Parameters, defaults and named arguments in C#</strong></a><a class="pn pn--next" href="/csharp/scope/"><span>Next lesson →</span><strong>Scope in C#</strong></a></nav></main>
+<aside class="rail"><div class="railbox"><h2 class="railbox__title">On this page</h2><nav class="toc"><a class="toc__link" href="#one-value">One value</a><a class="toc__link" href="#several-values-with-a-tuple">Several values, with a tuple</a><a class="toc__link" href="#the-out-parameter">The out parameter</a><a class="toc__link" href="#out-ref-and-in">out, ref and in</a><a class="toc__link" href="#why-tuples-usually-win">Why tuples usually win</a><a class="toc__link" href="#why-it-works">Why it works</a><a class="toc__link" href="#common-mistakes">Common mistakes</a><a class="toc__link" href="#practice">Practice</a></nav></div><aside class="ad ad--rail ad--house" data-ad-placement="rail"><span class="ad__mark">From our tools</span><a class="ad__house" href="https://gst.thetoolcove.com/" rel="noopener"><span class="ad__tile" aria-hidden="true">GST</span><span class="ad__text"><span class="ad__title">GST and sales-tax calculator</span><span class="ad__blurb">Add it, strip it, or work back to the margin.</span></span><span class="ad__cta" aria-hidden="true">Open</span></a></aside></aside>
+</div>
+<footer class="site-foot">
+  <nav class="foot-links" aria-label="Site information">
+    <a href="/about/">About</a><a href="/contact/">Contact</a>
+    <a href="/privacy/">Privacy</a><a href="/terms/">Terms</a>
+  </nav>
+  <p class="foot-note">© <span data-year>2026</span> Vasanth M · English only, worldwide · every example run before publishing</p>
+</footer>
+<script src="/assets/js/year.046f87a0.js" defer></script>
+<script src="/assets/js/app.a444d18c.js" defer></script>
+<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"Person","@id":"https://programming-learning-hub.pages.dev/#publisher","name":"Vasanth M","url":"https://programming-learning-hub.pages.dev/","description":"Vasanth M writes and reviews every page on Learn Hub."},{"@type":"WebSite","@id":"https://programming-learning-hub.pages.dev/#website","name":"Learn Hub","url":"https://programming-learning-hub.pages.dev/","description":"Programming, SQL, system design, DevOps and interview practice. Every page explains why it works, runs in your browser, and shows when it was last checked.","publisher":{"@id":"https://programming-learning-hub.pages.dev/#publisher"},"inLanguage":"en"},{"@type":"ImageObject","@id":"https://programming-learning-hub.pages.dev/csharp/return-values/#primaryimage","url":"https://programming-learning-hub.pages.dev/assets/og-image.png","contentUrl":"https://programming-learning-hub.pages.dev/assets/og-image.png","width":1200,"height":630,"caption":"Return values, out and tuples in C#"},{"@type":"WebPage","@id":"https://programming-learning-hub.pages.dev/csharp/return-values/#webpage","url":"https://programming-learning-hub.pages.dev/csharp/return-values/","name":"Return values, out and tuples in C#","description":"Returning one value, several with a tuple, the out parameter behind every TryParse, and why ref returns exist.","isPartOf":{"@id":"https://programming-learning-hub.pages.dev/#website"},"primaryImageOfPage":{"@id":"https://programming-learning-hub.pages.dev/csharp/return-values/#primaryimage"},"image":{"@id":"https://programming-learning-hub.pages.dev/csharp/return-values/#primaryimage"},"inLanguage":"en","dateModified":"2026-12-26","breadcrumb":{"@id":"https://programming-learning-hub.pages.dev/csharp/return-values/#breadcrumb"}},{"@type":"BreadcrumbList","@id":"https://programming-learning-hub.pages.dev/csharp/return-values/#breadcrumb","itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":"https://programming-learning-hub.pages.dev/"},{"@type":"ListItem","position":2,"name":"Learn C#, in order","item":"https://programming-learning-hub.pages.dev/csharp/"},{"@type":"ListItem","position":3,"name":"Return values, out and tuples in C#","item":"https://programming-learning-hub.pages.dev/csharp/return-values/"}]},{"@type":"FAQPage","@id":"https://programming-learning-hub.pages.dev/csharp/return-values/#faq","mainEntityOfPage":{"@id":"https://programming-learning-hub.pages.dev/csharp/return-values/#webpage"},"inLanguage":"en","mainEntity":[{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/csharp/return-values/#faq-1","name":"Tuple or out parameters?","acceptedAnswer":{"@type":"Answer","text":"A tuple, except when writing a Try method. A tuple can be deconstructed, used in LINQ and returned from an expression-bodied method; an out parameter can do none of those."}},{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/csharp/return-values/#faq-2","name":"Why does TryParse use out rather than a tuple?","acceptedAnswer":{"@type":"Answer","text":"History and performance. The pattern predates tuples by a decade, and an out parameter avoids allocating. It is now the recognised shape for \"this might fail\", so changing it would be worse than keeping it."}},{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/csharp/return-values/#faq-3","name":"What is the difference between out, ref and in?","acceptedAnswer":{"@type":"Answer","text":"out must be assigned by the method and need not be set by the caller. ref must be set by the caller and may be changed. in passes by reference and forbids changing it, which avoids copying a large struct."}},{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/csharp/return-values/#faq-4","name":"Can I ignore an out parameter?","acceptedAnswer":{"@type":"Answer","text":"Yes, with a discard — TryParse(s, out _). That says you care only whether it worked, and avoids declaring a variable you never read."}}]}]}</script>
+</body>
+</html>

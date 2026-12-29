@@ -1,0 +1,366 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>C++ build systems and reproducible builds · Learn Hub</title>
+    <meta name="description" content="Why C++ has no virtual environment, what CMake actually generates, and the four things that must match before two machines produce the same binary." />
+    <link rel="canonical" href="https://programming-learning-hub.pages.dev/cpp/build-systems/" />
+    <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1" />
+    <meta property="og:type" content="article" />
+    <meta property="og:title" content="C++ build systems and reproducible builds" />
+    <meta property="og:description" content="Why C++ has no virtual environment, what CMake actually generates, and the four things that must match before two machines produce the same binary." />
+    <meta property="og:url" content="https://programming-learning-hub.pages.dev/cpp/build-systems/" />
+    <meta property="og:site_name" content="Learn Hub" />
+    <meta property="og:image" content="https://programming-learning-hub.pages.dev/assets/og-image.png" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:image" content="https://programming-learning-hub.pages.dev/assets/og-image.png" />
+    <link rel="icon" href="/assets/favicon.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="/assets/icon/apple-touch-icon.png" />
+    <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#0f1216" media="(prefers-color-scheme: dark)" />
+    <link rel="stylesheet" href="/assets/css/app.ece6fca0.css" />
+    <script src="/assets/js/theme.7c9479cf.js"></script>
+</head>
+<body class="page--lesson">
+<a class="skip" href="#main">Skip to content</a>
+<header class="site-head">
+  <a class="brand" href="/"><svg class="brand__mark" viewBox="0 0 64 64" width="26" height="26" aria-hidden="true" focusable="false"><rect width="64" height="64" rx="12" fill="currentColor"/><path d="M16 20 L26 32 L16 44" fill="none" stroke="var(--paper)" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/><rect x="32" y="38" width="18" height="6" rx="3" fill="var(--paper)"/><rect x="12" y="52" width="40" height="4" rx="2" fill="var(--accent)"/></svg><span class="brand__word">learn<span>hub</span></span></a>
+  <nav class="nav" aria-label="Sections"><a class="nav__link is-current" href="/cpp/" aria-current="page">C++</a><a class="nav__link" href="/csharp/">C#</a><a class="nav__link" href="/css/">CSS</a><a class="nav__link" href="/devops/">DevOps</a><a class="nav__link" href="/go/">Go</a><a class="nav__link" href="/html/">HTML</a><a class="nav__link" href="/java/">Java</a><a class="nav__link" href="/javascript/">JavaScript</a><a class="nav__link" href="/k6/">K6</a><a class="nav__link" href="/lld/">LLD</a><a class="nav__link" href="/nextjs/">Next.js</a><a class="nav__link" href="/numpy/">NumPy</a><a class="nav__link" href="/python/">Python</a><a class="nav__link" href="/react/">React</a><a class="nav__link" href="/rust/">Rust</a><a class="nav__link" href="/sql/">SQL</a><a class="nav__link" href="/typescript/">TypeScript</a></nav>
+  <button class="theme-toggle" type="button" data-theme-toggle aria-label="Switch theme">◐</button>
+</header>
+<div class="shell">
+<aside class="side" aria-label="In this track"><a class="side__track" href="/cpp/">Learn C++, in order</a><p class="side__count" data-progress-for="cpp">45 lessons</p><div class="side__bar"><i data-progress-bar="cpp"></i></div><h3 class="side__block">A · Getting started</h3><ul class="side__list"><li><a href="/cpp/what-cpp-is/" data-lesson="/cpp/what-cpp-is/">What C++ is and where it runs</a></li><li><a href="/cpp/install-and-first-program/" data-lesson="/cpp/install-and-first-program/">Install a C++ compiler and your first program</a></li><li><a href="/cpp/variables/" data-lesson="/cpp/variables/">C++ variables and const</a></li><li><a href="/cpp/fundamental-types/" data-lesson="/cpp/fundamental-types/">C++ fundamental types and their sizes</a></li><li><a href="/cpp/printing-and-input/" data-lesson="/cpp/printing-and-input/">C++ printing and reading input</a></li><li><a href="/cpp/operators/" data-lesson="/cpp/operators/">C++ operators</a></li><li><a href="/cpp/comments-and-style/" data-lesson="/cpp/comments-and-style/">C++ comments, headers and style</a></li><li><a href="/cpp/type-conversion/" data-lesson="/cpp/type-conversion/">C++ conversions and casts</a></li></ul><h3 class="side__block">B · Control flow</h3><ul class="side__list"><li><a href="/cpp/if-else/" data-lesson="/cpp/if-else/">C++ if, else if and else</a></li><li><a href="/cpp/while-loops/" data-lesson="/cpp/while-loops/">C++ while and do-while loops</a></li><li><a href="/cpp/for-loops/" data-lesson="/cpp/for-loops/">C++ for loops and the range-based for</a></li><li><a href="/cpp/break-and-continue/" data-lesson="/cpp/break-and-continue/">C++ break and continue</a></li><li><a href="/cpp/nested-loops/" data-lesson="/cpp/nested-loops/">C++ nested loops</a></li><li><a href="/cpp/switch/" data-lesson="/cpp/switch/">C++ switch statements</a></li></ul><h3 class="side__block">C · Data structures</h3><ul class="side__list"><li><a href="/cpp/strings/" data-lesson="/cpp/strings/">C++ std::string and its methods</a></li><li><a href="/cpp/arrays/" data-lesson="/cpp/arrays/">C++ arrays and std::array</a></li><li><a href="/cpp/vectors/" data-lesson="/cpp/vectors/">C++ std::vector</a></li><li><a href="/cpp/pairs-and-tuples/" data-lesson="/cpp/pairs-and-tuples/">C++ pair, tuple and structured bindings</a></li><li><a href="/cpp/maps/" data-lesson="/cpp/maps/">C++ std::map and unordered_map</a></li><li><a href="/cpp/sets/" data-lesson="/cpp/sets/">C++ std::set and unordered_set</a></li><li><a href="/cpp/indexing-and-iterators/" data-lesson="/cpp/indexing-and-iterators/">C++ indexing and iterators</a></li><li><a href="/cpp/copy-vs-reference/" data-lesson="/cpp/copy-vs-reference/">C++ copies and references</a></li></ul><h3 class="side__block">D · Functions</h3><ul class="side__list"><li><a href="/cpp/functions/" data-lesson="/cpp/functions/">C++ functions</a></li><li><a href="/cpp/parameters-and-defaults/" data-lesson="/cpp/parameters-and-defaults/">C++ parameters, defaults and overloading</a></li><li><a href="/cpp/return-values/" data-lesson="/cpp/return-values/">C++ return values</a></li><li><a href="/cpp/scope-and-shadowing/" data-lesson="/cpp/scope-and-shadowing/">C++ scope, lifetime and shadowing</a></li><li><a href="/cpp/variable-arguments/" data-lesson="/cpp/variable-arguments/">C++ functions that take any number of arguments</a></li><li><a href="/cpp/lambdas/" data-lesson="/cpp/lambdas/">C++ lambdas</a></li><li><a href="/cpp/recursion/" data-lesson="/cpp/recursion/">C++ recursion</a></li></ul><h3 class="side__block">E · Errors, files, debugging</h3><ul class="side__list"><li><a href="/cpp/exceptions/" data-lesson="/cpp/exceptions/">C++ try, catch and what to catch</a></li><li><a href="/cpp/throwing-exceptions/" data-lesson="/cpp/throwing-exceptions/">C++ throwing your own exceptions</a></li><li><a href="/cpp/files/" data-lesson="/cpp/files/">C++ reading and writing files</a></li><li><a href="/cpp/raii/" data-lesson="/cpp/raii/">C++ RAII and closing things properly</a></li><li><a href="/cpp/debugging/" data-lesson="/cpp/debugging/">How to debug C++</a></li></ul><h3 class="side__block">F · Objects</h3><ul class="side__list"><li><a href="/cpp/classes/" data-lesson="/cpp/classes/">C++ classes and objects</a></li><li><a href="/cpp/fields-and-methods/" data-lesson="/cpp/fields-and-methods/">C++ fields, methods and static members</a></li><li><a href="/cpp/constructors/" data-lesson="/cpp/constructors/">C++ constructors</a></li><li><a href="/cpp/inheritance/" data-lesson="/cpp/inheritance/">C++ inheritance and virtual functions</a></li><li><a href="/cpp/encapsulation/" data-lesson="/cpp/encapsulation/">C++ encapsulation and access control</a></li><li><a href="/cpp/equality-and-printing/" data-lesson="/cpp/equality-and-printing/">C++ equality, ordering, hashing and printing</a></li></ul><h3 class="side__block">G · Real code</h3><ul class="side__list"><li><a href="/cpp/headers-and-modules/" data-lesson="/cpp/headers-and-modules/">C++ headers, namespaces and modules</a></li><li><a href="/cpp/packages/" data-lesson="/cpp/packages/">C++ libraries and package managers</a></li><li class="is-current"><a href="/cpp/build-systems/" data-lesson="/cpp/build-systems/">C++ build systems and reproducible builds</a></li><li><a href="/cpp/threads/" data-lesson="/cpp/threads/">C++ threads and async basics</a></li><li><a href="/cpp/small-project/" data-lesson="/cpp/small-project/">Build a small C++ project end to end</a></li></ul></aside>
+<main class="main" id="main"><nav class="crumb" aria-label="Breadcrumb"><a href="/">Home</a><span class="crumb__sep" aria-hidden="true">›</span><a href="/cpp/">Learn C++, in order</a><span class="crumb__sep" aria-hidden="true">›</span><span aria-current="page">C++ build systems and reproducible builds</span></nav><h1>C++ build systems and reproducible builds</h1>
+<p class="meta"><span class="badge badge--ok">✓ code tested</span><span class="badge badge--ver">GCC 16</span><span class="meta__date">Last reviewed <time datetime="2026-12-28">28 December 2026</time></span></p>
+<div class="answer"><h2 class="answer__label" id="short-answer">Short answer</h2><p>C++ has no venv because there is no interpreter to isolate. Isolation comes from the build directory and the toolchain file — the compiler, the standard version, the flags and the dependency versions are what must match for two builds to agree.</p></div>
+<div class="prose"><p>There is nothing to isolate. A C++ program is compiled to machine code and then
+run — no interpreter, no global site-packages, no import path.</p>
+<p>What takes the place of a virtual environment is the <strong>build directory</strong>:</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">text</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-text">project/
+  CMakeLists.txt
+  src/main.cpp
+  build-debug/      # one configuration
+  build-release/    # another, side by side</code></pre></figure>
+<aside class="ad ad--mid ad--house" data-ad-placement="mid"><span class="ad__mark">From our tools</span><a class="ad__house" href="https://social.thetoolcove.com/" rel="noopener"><span class="ad__tile" aria-hidden="true">CROP</span><span class="ad__text"><span class="ad__title">Aspect ratio and crop sizes</span><span class="ad__blurb">Every platform, current sizes, one table.</span></span><span class="ad__cta" aria-hidden="true">Open</span></a></aside>
+
+<p>Each directory holds the generated build files, the object files and the binary
+for one configuration. Delete it and nothing of your source is lost; keep two and
+they do not interfere.</p>
+<h2 id="one-command-while-it-lasts">One command, while it lasts</h2>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">main.cpp</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-cpp"><span class="hljs-meta">#<span class="hljs-keyword">include</span> <span class="hljs-string">&lt;iostream&gt;</span></span>
+
+<span class="hljs-function"><span class="hljs-type">int</span> <span class="hljs-title">main</span><span class="hljs-params">()</span> </span>{
+    std::cout &lt;&lt; <span class="hljs-string">&quot;compiled with one command\n&quot;</span>;
+}</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>compiled with one command</pre></div>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">text</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-text">g++ -std=c++20 -Wall -Wextra -o app main.cpp</code></pre></figure>
+<p>That is a complete build, and for a single file it is the right one. This whole
+track is built that way, by a 180-line script.</p>
+<p>It stops scaling at about the point where you have several source files, because
+you start recompiling all of them for a one-line change — which is what a build
+system is for.</p>
+<h2 id="what-cmake-generates">What CMake generates</h2>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">text</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-text">cmake_minimum_required(VERSION 3.20)
+project(my_app LANGUAGES CXX)
+
+set(CMAKE_CXX_STANDARD 20)
+set(CMAKE_CXX_STANDARD_REQUIRED ON)
+
+add_executable(my_app src/main.cpp src/maths.cpp)
+
+target_include_directories(my_app PRIVATE include)
+target_compile_options(my_app PRIVATE -Wall -Wextra)</code></pre></figure>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">text</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-text">cmake -S . -B build-debug -DCMAKE_BUILD_TYPE=Debug
+cmake --build build-debug</code></pre></figure>
+<p>CMake does not compile anything. It <strong>generates</strong> Makefiles, Ninja files or a
+Visual Studio solution, and those compile your code.</p>
+<p>That indirection is the whole point: one <code>CMakeLists.txt</code> describes the project,
+and each developer's machine generates whatever its own tools understand.</p>
+<div class="table-wrap"><table><thead>
+<tr>
+<th>CMake concept</th>
+<th>Means</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>add_executable</code></td>
+<td>a thing to build</td>
+</tr>
+<tr>
+<td><code>target_link_libraries</code></td>
+<td>what it needs, and what that brings with it</td>
+</tr>
+<tr>
+<td><code>PRIVATE</code></td>
+<td>this target only</td>
+</tr>
+<tr>
+<td><code>PUBLIC</code></td>
+<td>this target and anything linking it</td>
+</tr>
+<tr>
+<td><code>CMAKE_BUILD_TYPE</code></td>
+<td>which flag set: <code>Debug</code>, <code>Release</code>, <code>RelWithDebInfo</code></td>
+</tr>
+</tbody>
+</table></div><p>The word to learn is <strong>target</strong>. Modern CMake attaches everything — includes,
+flags, dependencies — to a target rather than setting global variables, so that
+a library tells its users what they need instead of each user guessing.</p>
+<h2 id="debug-and-release-are-different-programs">Debug and release are different programs</h2>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">main.cpp</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-cpp"><span class="hljs-meta">#<span class="hljs-keyword">include</span> <span class="hljs-string">&lt;cassert&gt;</span></span>
+<span class="hljs-meta">#<span class="hljs-keyword">include</span> <span class="hljs-string">&lt;iostream&gt;</span></span>
+
+<span class="hljs-function"><span class="hljs-type">int</span> <span class="hljs-title">main</span><span class="hljs-params">()</span> </span>{
+<span class="hljs-meta">#<span class="hljs-keyword">ifdef</span> NDEBUG</span>
+    std::cout &lt;&lt; <span class="hljs-string">&quot;NDEBUG is defined: asserts are removed\n&quot;</span>;
+<span class="hljs-meta">#<span class="hljs-keyword">else</span></span>
+    std::cout &lt;&lt; <span class="hljs-string">&quot;NDEBUG is not defined: asserts are active\n&quot;</span>;
+<span class="hljs-meta">#<span class="hljs-keyword">endif</span></span>
+
+    <span class="hljs-built_in">assert</span>(<span class="hljs-number">1</span> + <span class="hljs-number">1</span> == <span class="hljs-number">2</span>);
+    std::cout &lt;&lt; <span class="hljs-string">&quot;the assert above is checked only in a debug build\n&quot;</span>;
+}</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>NDEBUG is not defined: asserts are active
+the assert above is checked only in a debug build</pre></div>
+<p>A release build defines <code>NDEBUG</code>, which removes every <code>assert</code>. A debug build
+does not.</p>
+<div class="table-wrap"><table><thead>
+<tr>
+<th></th>
+<th>Debug</th>
+<th>Release</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Optimisation</td>
+<td><code>-O0</code></td>
+<td><code>-O2</code> or <code>-O3</code></td>
+</tr>
+<tr>
+<td>Debug symbols</td>
+<td><code>-g</code></td>
+<td>often stripped</td>
+</tr>
+<tr>
+<td><code>assert</code></td>
+<td>active</td>
+<td>removed</td>
+</tr>
+<tr>
+<td>Speed</td>
+<td>slow</td>
+<td>fast</td>
+</tr>
+<tr>
+<td>Bug behaviour</td>
+<td>sometimes different</td>
+<td>sometimes different</td>
+</tr>
+</tbody>
+</table></div><p>That last row is not a joke. Undefined behaviour can appear in one and not the
+other — uninitialised memory often happens to be zero at <code>-O0</code>, and tail calls
+are only optimised at <code>-O2</code>. A bug that only shows up in release is almost always
+undefined behaviour, not a compiler bug.</p>
+<h2 id="what-must-match">What must match</h2>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">main.cpp</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-cpp"><span class="hljs-meta">#<span class="hljs-keyword">include</span> <span class="hljs-string">&lt;iostream&gt;</span></span>
+
+<span class="hljs-function"><span class="hljs-type">int</span> <span class="hljs-title">main</span><span class="hljs-params">()</span> </span>{
+    std::cout &lt;&lt; <span class="hljs-string">&quot;standard: &quot;</span> &lt;&lt; __cplusplus &lt;&lt; <span class="hljs-string">&#x27;\n&#x27;</span>;
+    std::cout &lt;&lt; <span class="hljs-string">&quot;gcc: &quot;</span> &lt;&lt; __GNUC__ &lt;&lt; <span class="hljs-string">&#x27;.&#x27;</span> &lt;&lt; __GNUC_MINOR__ &lt;&lt; <span class="hljs-string">&#x27;\n&#x27;</span>;
+
+<span class="hljs-meta">#<span class="hljs-keyword">ifdef</span> __OPTIMIZE__</span>
+    std::cout &lt;&lt; <span class="hljs-string">&quot;optimised: yes\n&quot;</span>;
+<span class="hljs-meta">#<span class="hljs-keyword">else</span></span>
+    std::cout &lt;&lt; <span class="hljs-string">&quot;optimised: no\n&quot;</span>;
+<span class="hljs-meta">#<span class="hljs-keyword">endif</span></span>
+
+    std::cout &lt;&lt; <span class="hljs-string">&quot;pointer size: &quot;</span> &lt;&lt; <span class="hljs-keyword">sizeof</span>(<span class="hljs-type">void</span>*) &lt;&lt; <span class="hljs-string">&#x27;\n&#x27;</span>;
+    std::cout &lt;&lt; <span class="hljs-string">&quot;long size: &quot;</span> &lt;&lt; <span class="hljs-keyword">sizeof</span>(<span class="hljs-type">long</span>) &lt;&lt; <span class="hljs-string">&#x27;\n&#x27;</span>;
+}</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>standard: 202002
+gcc: 16.2
+optimised: no
+pointer size: 8
+long size: 4</pre></div>
+<p>Five facts about this build, printed by the program itself.</p>
+<p><code>long</code> is 4 bytes here and 8 on 64-bit Linux, with the same compiler and the
+same source. That is the clearest possible demonstration of why &quot;it builds on my
+machine&quot; is not a statement about the code.</p>
+<p>Four things must match for two builds to agree:</p>
+<div class="table-wrap"><table><thead>
+<tr>
+<th></th>
+<th>Pinned by</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>compiler and version</td>
+<td>a toolchain file, a container, or a documented requirement</td>
+</tr>
+<tr>
+<td>language standard</td>
+<td><code>CMAKE_CXX_STANDARD</code>, in the project file</td>
+</tr>
+<tr>
+<td>flags</td>
+<td><code>target_compile_options</code>, in the project file</td>
+</tr>
+<tr>
+<td>dependency versions</td>
+<td><code>vcpkg.json</code> or <code>conanfile.txt</code></td>
+</tr>
+</tbody>
+</table></div><p>The first is the one projects forget. The other three live in files you commit;
+the compiler usually does not, which is why CI images and <code>devcontainer.json</code>
+exist.</p>
+<h2 id="why-it-works">Why it works</h2>
+<p>A build system exists to answer one question: <strong>what needs recompiling?</strong></p>
+<p>The compiler turns each <code>.cpp</code> into an object file. Change one source file and
+only that object file is stale — unless you changed a header, in which case every
+file that included it is stale too.</p>
+<p>Working that out by hand is impossible at scale, so the compiler is asked to
+help. <code>g++ -MMD</code> writes a list of every header a source file actually included,
+and the build system reads it back:</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">text</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-text">app.o: src/app.cpp src/app.h include/maths.h</code></pre></figure>
+<p>That one line is the dependency graph, generated by the compiler during the
+compile it already had to do.</p>
+<div class="table-wrap"><table><thead>
+<tr>
+<th>Tool</th>
+<th>Is</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>g++</code></td>
+<td>the compiler</td>
+</tr>
+<tr>
+<td><code>make</code>, <code>ninja</code></td>
+<td>the build system: runs commands when inputs change</td>
+</tr>
+<tr>
+<td><code>cmake</code>, <code>meson</code></td>
+<td>the generator: writes the build system's files</td>
+</tr>
+<tr>
+<td><code>vcpkg</code>, <code>conan</code></td>
+<td>the package manager: provides the dependencies</td>
+</tr>
+</tbody>
+</table></div><p>Four layers, each replaceable. That is why C++ tooling feels fragmented compared
+with <code>cargo</code> or <code>npm</code>, which are all four at once.</p>
+<h2 id="common-mistakes">Common mistakes</h2>
+<p><strong>Building in the source directory.</strong> Generated files mix with your code and
+<code>.gitignore</code> becomes a guessing game.</p>
+<p><strong>Setting flags globally instead of per target.</strong> Every target gets them,
+including dependencies you did not write.</p>
+<p><strong>Not pinning the standard.</strong> <code>CMAKE_CXX_STANDARD 20</code> without
+<code>CMAKE_CXX_STANDARD_REQUIRED ON</code> silently falls back.</p>
+<p><strong>Testing only one build type.</strong> A release-only bug is usually undefined
+behaviour.</p>
+<p><strong>Hand-maintaining a list of headers.</strong> Use <code>-MMD</code> or let CMake do it.</p>
+<p><strong>Assuming <code>long</code> is 64-bit.</strong> It is 32-bit on Windows.</p>
+<h2 id="practice">Practice</h2>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">main.cpp</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-cpp"><span class="hljs-meta">#<span class="hljs-keyword">include</span> <span class="hljs-string">&lt;cstdint&gt;</span></span>
+<span class="hljs-meta">#<span class="hljs-keyword">include</span> <span class="hljs-string">&lt;iostream&gt;</span></span>
+<span class="hljs-meta">#<span class="hljs-keyword">include</span> <span class="hljs-string">&lt;limits&gt;</span></span>
+
+<span class="hljs-function"><span class="hljs-type">int</span> <span class="hljs-title">main</span><span class="hljs-params">()</span> </span>{
+    std::cout &lt;&lt; <span class="hljs-keyword">sizeof</span>(<span class="hljs-type">int</span>) &lt;&lt; <span class="hljs-string">&#x27; &#x27;</span> &lt;&lt; <span class="hljs-keyword">sizeof</span>(<span class="hljs-type">long</span>) &lt;&lt; <span class="hljs-string">&#x27; &#x27;</span> &lt;&lt; <span class="hljs-keyword">sizeof</span>(<span class="hljs-type">long</span> <span class="hljs-type">long</span>) &lt;&lt; <span class="hljs-string">&#x27;\n&#x27;</span>;
+    std::cout &lt;&lt; <span class="hljs-keyword">sizeof</span>(std::<span class="hljs-type">int32_t</span>) &lt;&lt; <span class="hljs-string">&#x27; &#x27;</span> &lt;&lt; <span class="hljs-keyword">sizeof</span>(std::<span class="hljs-type">int64_t</span>) &lt;&lt; <span class="hljs-string">&#x27;\n&#x27;</span>;
+    std::cout &lt;&lt; std::numeric_limits&lt;<span class="hljs-type">int</span>&gt;::<span class="hljs-built_in">max</span>() &lt;&lt; <span class="hljs-string">&#x27;\n&#x27;</span>;
+    std::cout &lt;&lt; std::numeric_limits&lt;std::<span class="hljs-type">int64_t</span>&gt;::<span class="hljs-built_in">max</span>() &lt;&lt; <span class="hljs-string">&#x27;\n&#x27;</span>;
+}</code></pre></figure>
+<details><summary>Which of these sizes can you rely on?</summary>
+<div class="code-output"><span class="code-output__label">Output</span><pre>4 4 8
+4 8
+2147483647
+9223372036854775807</pre></div>
+<p>Only the second line.</p>
+<p><code>int</code>, <code>long</code> and <code>long long</code> have minimum widths and nothing more. On this
+build <code>long</code> is 4 bytes; on 64-bit Linux it is 8; the standard permits both.</p>
+<p><code>std::int32_t</code> and <code>std::int64_t</code> from <code>&lt;cstdint&gt;</code> are exactly what their names
+say, on every platform that has them. Use those whenever the width matters — file
+formats, network protocols, bit manipulation, anything you serialise.</p>
+<p>For ordinary arithmetic, plain <code>int</code> remains the right default. The lesson is not
+&quot;always use fixed-width types&quot;, it is &quot;know which ones promise a width&quot;.</p>
+</details>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">main.cpp</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-cpp"><span class="hljs-meta">#<span class="hljs-keyword">include</span> <span class="hljs-string">&lt;iostream&gt;</span></span>
+
+<span class="hljs-function"><span class="hljs-type">int</span> <span class="hljs-title">main</span><span class="hljs-params">()</span> </span>{
+    <span class="hljs-type">const</span> <span class="hljs-type">char</span>* buildType =
+<span class="hljs-meta">#<span class="hljs-keyword">ifdef</span> NDEBUG</span>
+        <span class="hljs-string">&quot;release&quot;</span>;
+<span class="hljs-meta">#<span class="hljs-keyword">else</span></span>
+        <span class="hljs-string">&quot;debug&quot;</span>;
+<span class="hljs-meta">#<span class="hljs-keyword">endif</span></span>
+
+    std::cout &lt;&lt; <span class="hljs-string">&quot;build: &quot;</span> &lt;&lt; buildType &lt;&lt; <span class="hljs-string">&#x27;\n&#x27;</span>;
+
+<span class="hljs-meta">#<span class="hljs-keyword">if</span> defined(_WIN32)</span>
+    std::cout &lt;&lt; <span class="hljs-string">&quot;platform: Windows\n&quot;</span>;
+<span class="hljs-meta">#<span class="hljs-keyword">elif</span> defined(__linux__)</span>
+    std::cout &lt;&lt; <span class="hljs-string">&quot;platform: Linux\n&quot;</span>;
+<span class="hljs-meta">#<span class="hljs-keyword">elif</span> defined(__APPLE__)</span>
+    std::cout &lt;&lt; <span class="hljs-string">&quot;platform: macOS\n&quot;</span>;
+<span class="hljs-meta">#<span class="hljs-keyword">endif</span></span>
+
+    std::cout &lt;&lt; <span class="hljs-string">&quot;compiler: &quot;</span>;
+<span class="hljs-meta">#<span class="hljs-keyword">if</span> defined(__clang__)</span>
+    std::cout &lt;&lt; <span class="hljs-string">&quot;clang\n&quot;</span>;
+<span class="hljs-meta">#<span class="hljs-keyword">elif</span> defined(__GNUC__)</span>
+    std::cout &lt;&lt; <span class="hljs-string">&quot;gcc\n&quot;</span>;
+<span class="hljs-meta">#<span class="hljs-keyword">elif</span> defined(_MSC_VER)</span>
+    std::cout &lt;&lt; <span class="hljs-string">&quot;msvc\n&quot;</span>;
+<span class="hljs-meta">#<span class="hljs-keyword">endif</span></span>
+}</code></pre></figure>
+<details><summary>The same source, reporting the build it is in.</summary>
+<div class="code-output"><span class="code-output__label">Output</span><pre>build: debug
+platform: Windows
+compiler: gcc</pre></div>
+<p>Three facts the source cannot know and the preprocessor can.</p>
+<p>The order of the compiler test matters. Clang defines <code>__GNUC__</code> as well, for
+compatibility, so testing for GCC first would report <code>gcc</code> on a Clang build. Test
+for the most specific compiler first — that is why <code>__clang__</code> comes before
+<code>__GNUC__</code>.</p>
+<p>Keep this kind of conditional in as few files as possible. A codebase with
+<code>#ifdef _WIN32</code> scattered through it is one nobody can read; one with a single
+<code>platform.h</code> is a codebase with a port.</p>
+</details>
+<div class="callout callout--keypoints">
+<p class="callout__label">Key points</p>
+<ul>
+<li>C++ has no virtual environment; isolation is a build directory plus a pinned
+toolchain.</li>
+<li>CMake generates build files — Makefiles, Ninja, Visual Studio — rather than
+compiling.</li>
+<li>Attach flags and includes to a target, not globally.</li>
+<li>Debug and release are genuinely different programs; <code>NDEBUG</code> removes every
+<code>assert</code>.</li>
+<li>Reproducibility needs the compiler, standard, flags and dependency versions to
+match.</li>
+</ul>
+</div></div>
+<section class="faq"><h2 id="questions-people-ask">Questions people ask</h2><details class="faq__item"><summary>What is the C++ equivalent of a virtual environment?</summary><p>A build directory plus a pinned toolchain. There is nothing to activate; the isolation is that every artefact of a configuration lives in its own directory.</p></details><details class="faq__item"><summary>What does CMake do?</summary><p>It generates the real build files — Makefiles, Ninja files or a Visual Studio project — from one description. It is a build system generator, not a build system.</p></details><details class="faq__item"><summary>Why build out of source?</summary><p>So that two configurations can coexist and so that deleting the build directory removes every generated file. An in-source build mixes artefacts with your code.</p></details><details class="faq__item"><summary>What makes a build reproducible?</summary><p>The same compiler version, the same standard, the same flags and the same dependency versions. Miss one and two machines can produce different binaries from identical source.</p></details><details class="faq__item"><summary>Do I need CMake for a small program?</summary><p>No. One g++ command is fine up to a few files. Reach for CMake when you have several targets, a dependency, or more than one platform.</p></details></section>
+<aside class="ad ad--end ad--house" data-ad-placement="end"><span class="ad__mark">From our tools</span><a class="ad__house" href="https://media.thetoolcove.com/" rel="noopener"><span class="ad__tile" aria-hidden="true">AV</span><span class="ad__text"><span class="ad__title">Audio and video studio</span><span class="ad__blurb">Trim, convert and compress without an upload.</span></span><span class="ad__cta" aria-hidden="true">Open</span></a></aside>
+<div class="trust"><p class="trust__who">Written by <strong>Vasanth M</strong> · checked against GCC 16</p><p class="trust__date">Last reviewed <time datetime="2026-12-28">28 December 2026</time></p><a class="trust__report" href="mailto:vasanthm996@gmail.com?subject=Correction%3A%20C%2B%2B%20build%20systems%20and%20reproducible%20builds">Report an error on this page</a></div>
+<nav class="pn-row" aria-label="Lesson navigation"><a class="pn pn--prev" href="/cpp/packages/"><span>← Previous</span><strong>C++ libraries and package managers</strong></a><a class="pn pn--next" href="/cpp/threads/"><span>Next lesson →</span><strong>C++ threads and async basics</strong></a></nav></main>
+<aside class="rail"><div class="railbox"><h2 class="railbox__title">On this page</h2><nav class="toc"><a class="toc__link" href="#one-command-while-it-lasts">One command, while it lasts</a><a class="toc__link" href="#what-cmake-generates">What CMake generates</a><a class="toc__link" href="#debug-and-release-are-different-programs">Debug and release are different programs</a><a class="toc__link" href="#what-must-match">What must match</a><a class="toc__link" href="#why-it-works">Why it works</a><a class="toc__link" href="#common-mistakes">Common mistakes</a><a class="toc__link" href="#practice">Practice</a></nav></div><aside class="ad ad--rail ad--house" data-ad-placement="rail"><span class="ad__mark">From our tools</span><a class="ad__house" href="https://rental.thetoolcove.com/" rel="noopener"><span class="ad__tile" aria-hidden="true">ROI</span><span class="ad__text"><span class="ad__title">Rental yield calculator</span><span class="ad__blurb">Gross and net yield, and the break-even rent.</span></span><span class="ad__cta" aria-hidden="true">Open</span></a></aside></aside>
+</div>
+<footer class="site-foot">
+  <nav class="foot-links" aria-label="Site information">
+    <a href="/about/">About</a><a href="/contact/">Contact</a>
+    <a href="/privacy/">Privacy</a><a href="/terms/">Terms</a>
+  </nav>
+  <p class="foot-note">© <span data-year>2026</span> Vasanth M · English only, worldwide · every example run before publishing</p>
+</footer>
+<script src="/assets/js/year.046f87a0.js" defer></script>
+<script src="/assets/js/app.a444d18c.js" defer></script>
+<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"Person","@id":"https://programming-learning-hub.pages.dev/#publisher","name":"Vasanth M","url":"https://programming-learning-hub.pages.dev/","description":"Vasanth M writes and reviews every page on Learn Hub."},{"@type":"WebSite","@id":"https://programming-learning-hub.pages.dev/#website","name":"Learn Hub","url":"https://programming-learning-hub.pages.dev/","description":"Programming, SQL, system design, DevOps and interview practice. Every page explains why it works, runs in your browser, and shows when it was last checked.","publisher":{"@id":"https://programming-learning-hub.pages.dev/#publisher"},"inLanguage":"en"},{"@type":"ImageObject","@id":"https://programming-learning-hub.pages.dev/cpp/build-systems/#primaryimage","url":"https://programming-learning-hub.pages.dev/assets/og-image.png","contentUrl":"https://programming-learning-hub.pages.dev/assets/og-image.png","width":1200,"height":630,"caption":"C++ build systems and reproducible builds"},{"@type":"WebPage","@id":"https://programming-learning-hub.pages.dev/cpp/build-systems/#webpage","url":"https://programming-learning-hub.pages.dev/cpp/build-systems/","name":"C++ build systems and reproducible builds","description":"Why C++ has no virtual environment, what CMake actually generates, and the four things that must match before two machines produce the same binary.","isPartOf":{"@id":"https://programming-learning-hub.pages.dev/#website"},"primaryImageOfPage":{"@id":"https://programming-learning-hub.pages.dev/cpp/build-systems/#primaryimage"},"image":{"@id":"https://programming-learning-hub.pages.dev/cpp/build-systems/#primaryimage"},"inLanguage":"en","dateModified":"2026-12-28","breadcrumb":{"@id":"https://programming-learning-hub.pages.dev/cpp/build-systems/#breadcrumb"}},{"@type":"BreadcrumbList","@id":"https://programming-learning-hub.pages.dev/cpp/build-systems/#breadcrumb","itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":"https://programming-learning-hub.pages.dev/"},{"@type":"ListItem","position":2,"name":"Learn C++, in order","item":"https://programming-learning-hub.pages.dev/cpp/"},{"@type":"ListItem","position":3,"name":"C++ build systems and reproducible builds","item":"https://programming-learning-hub.pages.dev/cpp/build-systems/"}]},{"@type":"FAQPage","@id":"https://programming-learning-hub.pages.dev/cpp/build-systems/#faq","mainEntityOfPage":{"@id":"https://programming-learning-hub.pages.dev/cpp/build-systems/#webpage"},"inLanguage":"en","mainEntity":[{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/cpp/build-systems/#faq-1","name":"What is the C++ equivalent of a virtual environment?","acceptedAnswer":{"@type":"Answer","text":"A build directory plus a pinned toolchain. There is nothing to activate; the isolation is that every artefact of a configuration lives in its own directory."}},{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/cpp/build-systems/#faq-2","name":"What does CMake do?","acceptedAnswer":{"@type":"Answer","text":"It generates the real build files — Makefiles, Ninja files or a Visual Studio project — from one description. It is a build system generator, not a build system."}},{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/cpp/build-systems/#faq-3","name":"Why build out of source?","acceptedAnswer":{"@type":"Answer","text":"So that two configurations can coexist and so that deleting the build directory removes every generated file. An in-source build mixes artefacts with your code."}},{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/cpp/build-systems/#faq-4","name":"What makes a build reproducible?","acceptedAnswer":{"@type":"Answer","text":"The same compiler version, the same standard, the same flags and the same dependency versions. Miss one and two machines can produce different binaries from identical source."}},{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/cpp/build-systems/#faq-5","name":"Do I need CMake for a small program?","acceptedAnswer":{"@type":"Answer","text":"No. One g++ command is fine up to a few files. Reach for CMake when you have several targets, a dependency, or more than one platform."}}]}]}</script>
+</body>
+</html>

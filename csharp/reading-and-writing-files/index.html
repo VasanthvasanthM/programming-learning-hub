@@ -1,0 +1,306 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Reading and writing files in C# · Learn Hub</title>
+    <meta name="description" content="File.ReadAllText for whole files, streaming for large ones, and why you check for a missing file by catching the type rather than reading the message." />
+    <link rel="canonical" href="https://programming-learning-hub.pages.dev/csharp/reading-and-writing-files/" />
+    <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1" />
+    <meta property="og:type" content="article" />
+    <meta property="og:title" content="Reading and writing files in C#" />
+    <meta property="og:description" content="File.ReadAllText for whole files, streaming for large ones, and why you check for a missing file by catching the type rather than reading the message." />
+    <meta property="og:url" content="https://programming-learning-hub.pages.dev/csharp/reading-and-writing-files/" />
+    <meta property="og:site_name" content="Learn Hub" />
+    <meta property="og:image" content="https://programming-learning-hub.pages.dev/assets/og-image.png" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:image" content="https://programming-learning-hub.pages.dev/assets/og-image.png" />
+    <link rel="icon" href="/assets/favicon.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="/assets/icon/apple-touch-icon.png" />
+    <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#0f1216" media="(prefers-color-scheme: dark)" />
+    <link rel="stylesheet" href="/assets/css/app.ece6fca0.css" />
+    <script src="/assets/js/theme.7c9479cf.js"></script>
+</head>
+<body class="page--lesson">
+<a class="skip" href="#main">Skip to content</a>
+<header class="site-head">
+  <a class="brand" href="/"><svg class="brand__mark" viewBox="0 0 64 64" width="26" height="26" aria-hidden="true" focusable="false"><rect width="64" height="64" rx="12" fill="currentColor"/><path d="M16 20 L26 32 L16 44" fill="none" stroke="var(--paper)" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/><rect x="32" y="38" width="18" height="6" rx="3" fill="var(--paper)"/><rect x="12" y="52" width="40" height="4" rx="2" fill="var(--accent)"/></svg><span class="brand__word">learn<span>hub</span></span></a>
+  <nav class="nav" aria-label="Sections"><a class="nav__link" href="/cpp/">C++</a><a class="nav__link is-current" href="/csharp/" aria-current="page">C#</a><a class="nav__link" href="/css/">CSS</a><a class="nav__link" href="/devops/">DevOps</a><a class="nav__link" href="/go/">Go</a><a class="nav__link" href="/html/">HTML</a><a class="nav__link" href="/java/">Java</a><a class="nav__link" href="/javascript/">JavaScript</a><a class="nav__link" href="/k6/">K6</a><a class="nav__link" href="/lld/">LLD</a><a class="nav__link" href="/nextjs/">Next.js</a><a class="nav__link" href="/numpy/">NumPy</a><a class="nav__link" href="/python/">Python</a><a class="nav__link" href="/react/">React</a><a class="nav__link" href="/rust/">Rust</a><a class="nav__link" href="/sql/">SQL</a><a class="nav__link" href="/typescript/">TypeScript</a></nav>
+  <button class="theme-toggle" type="button" data-theme-toggle aria-label="Switch theme">◐</button>
+</header>
+<div class="shell">
+<aside class="side" aria-label="In this track"><a class="side__track" href="/csharp/">Learn C#, in order</a><p class="side__count" data-progress-for="csharp">45 lessons</p><div class="side__bar"><i data-progress-bar="csharp"></i></div><h3 class="side__block">A · Getting started</h3><ul class="side__list"><li><a href="/csharp/what-csharp-is/" data-lesson="/csharp/what-csharp-is/">What C# is, and where it runs</a></li><li><a href="/csharp/install-and-first-program/" data-lesson="/csharp/install-and-first-program/">Install .NET and run your first program</a></li><li><a href="/csharp/variables/" data-lesson="/csharp/variables/">Variables in C#</a></li><li><a href="/csharp/data-types/" data-lesson="/csharp/data-types/">C# data types</a></li><li><a href="/csharp/printing-and-input/" data-lesson="/csharp/printing-and-input/">Printing and reading input in C#</a></li><li><a href="/csharp/operators/" data-lesson="/csharp/operators/">C# operators</a></li><li><a href="/csharp/comments-and-style/" data-lesson="/csharp/comments-and-style/">Comments and style in C#</a></li><li><a href="/csharp/type-conversion/" data-lesson="/csharp/type-conversion/">Type conversion in C#</a></li></ul><h3 class="side__block">B · Control flow</h3><ul class="side__list"><li><a href="/csharp/if-else/" data-lesson="/csharp/if-else/">if, else if and else in C#</a></li><li><a href="/csharp/while-loops/" data-lesson="/csharp/while-loops/">while and do-while loops in C#</a></li><li><a href="/csharp/for-loops/" data-lesson="/csharp/for-loops/">for and foreach loops in C#</a></li><li><a href="/csharp/break-and-continue/" data-lesson="/csharp/break-and-continue/">break and continue in C#</a></li><li><a href="/csharp/nested-loops/" data-lesson="/csharp/nested-loops/">Nested loops in C#</a></li><li><a href="/csharp/switch/" data-lesson="/csharp/switch/">switch statements and switch expressions in C#</a></li></ul><h3 class="side__block">C · Data structures</h3><ul class="side__list"><li><a href="/csharp/strings/" data-lesson="/csharp/strings/">Strings in C#</a></li><li><a href="/csharp/arrays-and-lists/" data-lesson="/csharp/arrays-and-lists/">Arrays and List in C#</a></li><li><a href="/csharp/tuples-and-records/" data-lesson="/csharp/tuples-and-records/">Tuples and records in C#</a></li><li><a href="/csharp/dictionaries/" data-lesson="/csharp/dictionaries/">Dictionary in C#</a></li><li><a href="/csharp/sets/" data-lesson="/csharp/sets/">HashSet in C#</a></li><li><a href="/csharp/indexing-and-ranges/" data-lesson="/csharp/indexing-and-ranges/">Indexing and ranges in C#</a></li><li><a href="/csharp/looping-over-collections/" data-lesson="/csharp/looping-over-collections/">Looping over collections in C#</a></li><li><a href="/csharp/copy-vs-reference/" data-lesson="/csharp/copy-vs-reference/">Value types vs reference types in C#</a></li></ul><h3 class="side__block">D · Methods</h3><ul class="side__list"><li><a href="/csharp/defining-methods/" data-lesson="/csharp/defining-methods/">Defining and calling methods in C#</a></li><li><a href="/csharp/parameters-and-defaults/" data-lesson="/csharp/parameters-and-defaults/">Parameters, defaults and named arguments in C#</a></li><li><a href="/csharp/return-values/" data-lesson="/csharp/return-values/">Return values, out and tuples in C#</a></li><li><a href="/csharp/scope/" data-lesson="/csharp/scope/">Scope in C#</a></li><li><a href="/csharp/variable-arguments/" data-lesson="/csharp/variable-arguments/">params and variable arguments in C#</a></li><li><a href="/csharp/lambdas/" data-lesson="/csharp/lambdas/">Lambdas and delegates in C#</a></li><li><a href="/csharp/recursion/" data-lesson="/csharp/recursion/">Recursion in C#</a></li></ul><h3 class="side__block">E · Errors and files</h3><ul class="side__list"><li><a href="/csharp/try-catch/" data-lesson="/csharp/try-catch/">try, catch and finally in C#</a></li><li><a href="/csharp/throwing-exceptions/" data-lesson="/csharp/throwing-exceptions/">Throwing exceptions in C#</a></li><li class="is-current"><a href="/csharp/reading-and-writing-files/" data-lesson="/csharp/reading-and-writing-files/">Reading and writing files in C#</a></li><li><a href="/csharp/using-and-disposal/" data-lesson="/csharp/using-and-disposal/">using and IDisposable in C#</a></li><li><a href="/csharp/how-to-debug/" data-lesson="/csharp/how-to-debug/">How to debug C#, and how to read a stack trace</a></li></ul><h3 class="side__block">F · Classes and objects</h3><ul class="side__list"><li><a href="/csharp/classes-and-objects/" data-lesson="/csharp/classes-and-objects/">Classes and objects in C#</a></li><li><a href="/csharp/fields-and-properties/" data-lesson="/csharp/fields-and-properties/">Fields, properties and access in C#</a></li><li><a href="/csharp/constructors/" data-lesson="/csharp/constructors/">Constructors and object initialisers in C#</a></li><li><a href="/csharp/inheritance/" data-lesson="/csharp/inheritance/">Inheritance and virtual methods in C#</a></li><li><a href="/csharp/interfaces/" data-lesson="/csharp/interfaces/">Interfaces in C#</a></li><li><a href="/csharp/equality-and-printing/" data-lesson="/csharp/equality-and-printing/">Equality, GetHashCode and ToString in C#</a></li></ul><h3 class="side__block">G · Real code</h3><ul class="side__list"><li><a href="/csharp/namespaces-and-using/" data-lesson="/csharp/namespaces-and-using/">Namespaces and using in C#</a></li><li><a href="/csharp/projects-and-nuget/" data-lesson="/csharp/projects-and-nuget/">Projects, the SDK and NuGet in C#</a></li><li><a href="/csharp/async-and-await/" data-lesson="/csharp/async-and-await/">async and await in C#</a></li><li><a href="/csharp/cancellation-and-streams/" data-lesson="/csharp/cancellation-and-streams/">Cancellation and async streams in C#</a></li><li><a href="/csharp/build-a-project/" data-lesson="/csharp/build-a-project/">Build a small C# project end to end</a></li></ul></aside>
+<main class="main" id="main"><nav class="crumb" aria-label="Breadcrumb"><a href="/">Home</a><span class="crumb__sep" aria-hidden="true">›</span><a href="/csharp/">Learn C#, in order</a><span class="crumb__sep" aria-hidden="true">›</span><span aria-current="page">Reading and writing files in C#</span></nav><h1>Reading and writing files in C#</h1>
+<p class="meta"><span class="badge badge--ok">✓ code tested</span><span class="badge badge--ver">.NET 9</span><span class="meta__date">Last reviewed <time datetime="2026-12-26">26 December 2026</time></span></p>
+<div class="answer"><h2 class="answer__label" id="short-answer">Short answer</h2><p>Use File.ReadAllText and File.WriteAllText for a whole file in one call, and File.ReadLines or a StreamReader when the file is large. Detect a missing file by catching FileNotFoundException — never by matching the message, which differs by operating system.</p></div>
+<div class="prose"><p>Two methods cover most file work, and a third exists for when the file is large.</p>
+<div class="callout callout--syntax">
+<p class="callout__label">Syntax</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">csharp</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-csharp">File.WriteAllText(path, text);            <span class="hljs-comment">// whole file out</span>
+<span class="hljs-keyword">var</span> text = File.ReadAllText(path);        <span class="hljs-comment">// whole file in</span>
+<span class="hljs-keyword">var</span> lines = File.ReadAllLines(path);      <span class="hljs-comment">// as a string[]</span>
+<span class="hljs-keyword">foreach</span> (<span class="hljs-keyword">var</span> line <span class="hljs-keyword">in</span> File.ReadLines(path)) { }   <span class="hljs-comment">// lazily</span></code></pre></figure>
+</div>
+<h2 id="whole-file-in-and-out">Whole file in and out</h2>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">Program.cs</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-csharp">File.WriteAllText(<span class="hljs-string">&quot;notes.txt&quot;</span>, <span class="hljs-string">&quot;first line\nsecond line\n&quot;</span>);
+
+<span class="hljs-keyword">var</span> text = File.ReadAllText(<span class="hljs-string">&quot;notes.txt&quot;</span>);
+Console.WriteLine(<span class="hljs-string">$&quot;<span class="hljs-subst">{text.Length}</span> characters&quot;</span>);
+Console.Write(text);
+
+<span class="hljs-keyword">var</span> lines = File.ReadAllLines(<span class="hljs-string">&quot;notes.txt&quot;</span>);
+Console.WriteLine(<span class="hljs-string">$&quot;<span class="hljs-subst">{lines.Length}</span> lines: <span class="hljs-subst">{<span class="hljs-built_in">string</span>.Join(<span class="hljs-string">&quot; | &quot;</span>, lines)}</span>&quot;</span>);</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>23 characters
+first line
+second line
+2 lines: first line | second line</pre></div>
+<aside class="ad ad--mid ad--house" data-ad-placement="mid"><span class="ad__mark">From our tools</span><a class="ad__house" href="https://image.thetoolcove.com/" rel="noopener"><span class="ad__tile" aria-hidden="true">IMG</span><span class="ad__text"><span class="ad__title">Convert HEIC, WebP and PNG</span><span class="ad__blurb">Drag a photo in, pick a format, download it.</span></span><span class="ad__cta" aria-hidden="true">Open</span></a></aside>
+
+<p><code>WriteAllText</code> <strong>replaces</strong> the file if it exists and creates it if not. Both default to
+UTF-8 with no byte-order mark.</p>
+<h2 id="appending">Appending</h2>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">Program.cs</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-csharp">File.WriteAllText(<span class="hljs-string">&quot;log.txt&quot;</span>, <span class="hljs-string">&quot;one\n&quot;</span>);
+File.AppendAllText(<span class="hljs-string">&quot;log.txt&quot;</span>, <span class="hljs-string">&quot;two\n&quot;</span>);
+File.AppendAllLines(<span class="hljs-string">&quot;log.txt&quot;</span>, <span class="hljs-keyword">new</span>[] { <span class="hljs-string">&quot;three&quot;</span>, <span class="hljs-string">&quot;four&quot;</span> });
+
+Console.Write(File.ReadAllText(<span class="hljs-string">&quot;log.txt&quot;</span>));</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>one
+two
+three
+four</pre></div>
+<p><code>AppendAllText</code> and <code>AppendAllLines</code> add to the end, and create the file if it is not
+there. There is no flag to set and no stream to open.</p>
+<h2 id="line-by-line-lazily">Line by line, lazily</h2>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">Program.cs</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-csharp">File.WriteAllLines(<span class="hljs-string">&quot;data.txt&quot;</span>, <span class="hljs-keyword">new</span>[] { <span class="hljs-string">&quot;alpha&quot;</span>, <span class="hljs-string">&quot;beta&quot;</span>, <span class="hljs-string">&quot;gamma&quot;</span> });
+
+<span class="hljs-keyword">foreach</span> (<span class="hljs-keyword">var</span> line <span class="hljs-keyword">in</span> File.ReadLines(<span class="hljs-string">&quot;data.txt&quot;</span>))
+{
+    Console.WriteLine(<span class="hljs-string">$&quot;got: <span class="hljs-subst">{line}</span>&quot;</span>);
+    <span class="hljs-keyword">if</span> (line == <span class="hljs-string">&quot;beta&quot;</span>)
+    {
+        Console.WriteLine(<span class="hljs-string">&quot;  stopping early&quot;</span>);
+        <span class="hljs-keyword">break</span>;
+    }
+}</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>got: alpha
+got: beta
+  stopping early</pre></div>
+<p><code>File.ReadLines</code> is <strong>lazy</strong> — it reads as you iterate, so breaking out means the rest of
+the file is never read. <code>ReadAllLines</code> would have loaded all three first.</p>
+<p>For a one-gigabyte log, that difference is the difference between working and running
+out of memory.</p>
+<h2 id="missing-files">Missing files</h2>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">Program.cs</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-csharp">Console.WriteLine(<span class="hljs-string">$&quot;exists: <span class="hljs-subst">{File.Exists(<span class="hljs-string">&quot;nowhere.txt&quot;</span>)}</span>&quot;</span>);
+
+<span class="hljs-keyword">try</span>
+{
+    File.ReadAllText(<span class="hljs-string">&quot;nowhere.txt&quot;</span>);
+}
+<span class="hljs-keyword">catch</span> (FileNotFoundException ex)
+{
+    Console.WriteLine(<span class="hljs-string">$&quot;caught: <span class="hljs-subst">{ex.GetType().Name}</span>&quot;</span>);
+    Console.WriteLine(<span class="hljs-string">$&quot;file named in the exception: <span class="hljs-subst">{Path.GetFileName(ex.FileName)}</span>&quot;</span>);
+}</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>exists: False
+caught: FileNotFoundException
+file named in the exception: nowhere.txt</pre></div>
+<p>Notice what this page does <strong>not</strong> print: <code>ex.Message</code>.</p>
+<div class="callout callout--warning">
+<p class="callout__label">Watch out</p>
+<p>The message is operating-system specific. On Windows it reads &quot;Could not find file&quot;, on
+Linux it differs — so matching on the text is wrong somewhere. Catch the <strong>type</strong>, and
+read <code>ex.FileName</code> for the path.</p>
+</div>
+<p>That is a real advantage over Go, where the equivalent check must use
+<code>errors.Is(err, os.ErrNotExist)</code> because the message cannot be relied on either — but at
+least here the type is part of the API.</p>
+<h2 id="exists-or-catch">Exists, or catch?</h2>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">Program.cs</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-csharp">Console.WriteLine(ReadOrDefault(<span class="hljs-string">&quot;nowhere.txt&quot;</span>));
+
+File.WriteAllText(<span class="hljs-string">&quot;present.txt&quot;</span>, <span class="hljs-string">&quot;contents&quot;</span>);
+Console.WriteLine(ReadOrDefault(<span class="hljs-string">&quot;present.txt&quot;</span>));
+
+<span class="hljs-function"><span class="hljs-built_in">string</span> <span class="hljs-title">ReadOrDefault</span>(<span class="hljs-params"><span class="hljs-built_in">string</span> path</span>)</span>
+{
+    <span class="hljs-keyword">try</span>
+    {
+        <span class="hljs-keyword">return</span> File.ReadAllText(path);
+    }
+    <span class="hljs-keyword">catch</span> (FileNotFoundException)
+    {
+        <span class="hljs-keyword">return</span> <span class="hljs-string">&quot;(no such file)&quot;</span>;
+    }
+    <span class="hljs-keyword">catch</span> (DirectoryNotFoundException)
+    {
+        <span class="hljs-keyword">return</span> <span class="hljs-string">&quot;(no such directory)&quot;</span>;
+    }
+}</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>(no such file)
+contents</pre></div>
+<p>Checking <code>File.Exists</code> first does <strong>not</strong> remove the need for this. The file can be
+deleted between the check and the read, so the handler is required regardless — and then
+the check is a wasted call.</p>
+<p>Note the two separate exception types: a missing <strong>directory</strong> is
+<code>DirectoryNotFoundException</code>, not <code>FileNotFoundException</code>.</p>
+<h2 id="paths">Paths</h2>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">Program.cs</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-csharp"><span class="hljs-keyword">var</span> combined = Path.Combine(<span class="hljs-string">&quot;data&quot;</span>, <span class="hljs-string">&quot;reports&quot;</span>, <span class="hljs-string">&quot;june.csv&quot;</span>);
+Console.WriteLine(combined.Replace(<span class="hljs-string">&#x27;\\&#x27;</span>, <span class="hljs-string">&#x27;/&#x27;</span>));
+
+Console.WriteLine(Path.GetFileName(combined));
+Console.WriteLine(Path.GetFileNameWithoutExtension(combined));
+Console.WriteLine(Path.GetExtension(combined));
+Console.WriteLine(Path.ChangeExtension(combined, <span class="hljs-string">&quot;.json&quot;</span>).Replace(<span class="hljs-string">&#x27;\\&#x27;</span>, <span class="hljs-string">&#x27;/&#x27;</span>));</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>data/reports/june.csv
+june.csv
+june
+.csv
+data/reports/june.json</pre></div>
+<p><code>Path.Combine</code> inserts the right separator for the platform. The <code>.Replace('\\', '/')</code>
+calls in this example exist only so the output is the same on every operating system —
+real code would not need them.</p>
+<p>Concatenating with a hard-coded <code>\</code> works on Windows and breaks everywhere else.</p>
+<h2 id="streaming-a-large-file">Streaming a large file</h2>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">Program.cs</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-csharp">File.WriteAllLines(<span class="hljs-string">&quot;big.txt&quot;</span>, Enumerable.Range(<span class="hljs-number">1</span>, <span class="hljs-number">5</span>).Select(n =&gt; <span class="hljs-string">$&quot;line <span class="hljs-subst">{n}</span>&quot;</span>));
+
+<span class="hljs-keyword">using</span> (<span class="hljs-keyword">var</span> reader = <span class="hljs-keyword">new</span> StreamReader(<span class="hljs-string">&quot;big.txt&quot;</span>))
+{
+    <span class="hljs-built_in">string</span>? line;
+    <span class="hljs-built_in">int</span> count = <span class="hljs-number">0</span>;
+
+    <span class="hljs-keyword">while</span> ((line = reader.ReadLine()) <span class="hljs-keyword">is</span> <span class="hljs-keyword">not</span> <span class="hljs-literal">null</span>)
+    {
+        count++;
+    }
+
+    Console.WriteLine(<span class="hljs-string">$&quot;<span class="hljs-subst">{count}</span> lines read&quot;</span>);
+}
+
+<span class="hljs-keyword">using</span> (<span class="hljs-keyword">var</span> writer = <span class="hljs-keyword">new</span> StreamWriter(<span class="hljs-string">&quot;out.txt&quot;</span>))
+{
+    writer.WriteLine(<span class="hljs-string">&quot;written through a stream&quot;</span>);
+}
+
+Console.WriteLine(File.ReadAllText(<span class="hljs-string">&quot;out.txt&quot;</span>).Trim());</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>5 lines read
+written through a stream</pre></div>
+<p><code>StreamReader</code> and <code>StreamWriter</code> give you control over buffering and encoding, and the
+<code>using</code> is what guarantees the handle is closed.</p>
+<div class="callout callout--warning">
+<p class="callout__label">Watch out</p>
+<p>Note the <strong>braces</strong> on the writer's <code>using</code>. Writing <code>using var writer = …</code> instead
+scopes it to the end of the enclosing block — here, the end of the program — so the file
+is still open when <code>ReadAllText</code> runs, and you get
+<code>IOException: The process cannot access the file because it is being used by another process</code>. Even calling <code>Flush()</code> does not help; the <strong>handle</strong> is the problem, not the
+buffer. Lesson 33 is about exactly this.</p>
+</div>
+<h2 id="why-it-works">Why it works</h2>
+<p><code>File.ReadAllText</code> is a convenience wrapper: open, read to the end, close, return the
+string. It is the right default because most files are small and the code is one line.</p>
+<p>What it cannot do is start work before the file ends, and it needs memory for the whole
+thing. <code>File.ReadLines</code> returns an iterator that reads a block at a time and yields one
+line per step, so memory stays flat whatever the size — which is why it is lazy and why
+breaking out of the loop stops the reading.</p>
+<p>On exceptions: the <code>File</code> methods throw rather than returning a status, which is the
+opposite of Go's approach and has one real advantage. <code>FileNotFoundException</code>,
+<code>DirectoryNotFoundException</code>, <code>UnauthorizedAccessException</code> and <code>IOException</code> are
+<strong>distinct types</strong>, so a caller can react differently to each without parsing anything.
+Go distinguishes them with <code>errors.Is</code> against sentinel values, which works and is less
+discoverable.</p>
+<p>The encoding default is worth knowing precisely: <strong>UTF-8 with no BOM</strong>, for reading and
+writing. Older .NET Framework code wrote a BOM by default, which is why files produced by
+legacy tools sometimes start with three unexpected bytes.</p>
+<h2 id="common-mistakes">Common mistakes</h2>
+<div class="table-wrap"><table><thead>
+<tr>
+<th>Mistake</th>
+<th>What happens</th>
+<th>The fix</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Matching the exception message</td>
+<td>Differs by operating system</td>
+<td>Catch <code>FileNotFoundException</code></td>
+</tr>
+<tr>
+<td><code>File.Exists</code> instead of a handler</td>
+<td>The file can vanish between the two</td>
+<td>Catch it as well</td>
+</tr>
+<tr>
+<td><code>ReadAllLines</code> on a huge file</td>
+<td>Loads everything into memory</td>
+<td><code>ReadLines</code></td>
+</tr>
+<tr>
+<td>Concatenating paths with <code>\</code></td>
+<td>Breaks on Linux and macOS</td>
+<td><code>Path.Combine</code></td>
+</tr>
+<tr>
+<td>A <code>StreamWriter</code> without <code>using</code></td>
+<td>The handle leaks and data may not flush</td>
+<td><code>using</code></td>
+</tr>
+</tbody>
+</table></div><h2 id="practice">Practice</h2>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">Program.cs</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-csharp">File.WriteAllText(<span class="hljs-string">&quot;a.txt&quot;</span>, <span class="hljs-string">&quot;first\n&quot;</span>);
+File.WriteAllText(<span class="hljs-string">&quot;a.txt&quot;</span>, <span class="hljs-string">&quot;second\n&quot;</span>);
+
+Console.Write(File.ReadAllText(<span class="hljs-string">&quot;a.txt&quot;</span>));</code></pre></figure>
+<details><summary>What does the file contain?</summary>
+<p>Just <code>second</code>.</p>
+<p><code>WriteAllText</code> replaces the whole file, so the second call discarded the first write
+entirely. To add to a file use <code>File.AppendAllText</code>.</p>
+<p>This is the same behaviour as Go's <code>os.WriteFile</code>, and the same surprise.</p>
+</details>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">Program.cs</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-csharp"><span class="hljs-keyword">try</span>
+{
+    File.ReadAllText(Path.Combine(<span class="hljs-string">&quot;no-such-folder&quot;</span>, <span class="hljs-string">&quot;file.txt&quot;</span>));
+}
+<span class="hljs-keyword">catch</span> (FileNotFoundException)
+{
+    Console.WriteLine(<span class="hljs-string">&quot;file not found&quot;</span>);
+}
+<span class="hljs-keyword">catch</span> (DirectoryNotFoundException)
+{
+    Console.WriteLine(<span class="hljs-string">&quot;directory not found&quot;</span>);
+}</code></pre></figure>
+<details><summary>Which handler runs?</summary>
+<p><code>directory not found</code>.</p>
+<p>The folder does not exist, so the failure happens before the file is even looked for —
+and <code>DirectoryNotFoundException</code> is a <strong>different type</strong>, not a subclass of
+<code>FileNotFoundException</code>.</p>
+<p>Code catching only <code>FileNotFoundException</code> would let this through. Both derive from
+<code>IOException</code>, which is the one to catch if you want either.</p>
+</details>
+<div class="callout callout--keypoints">
+<p class="callout__label">Key points</p>
+<ul>
+<li><code>File.ReadAllText</code> and <code>File.WriteAllText</code> for whole files; <code>AppendAllText</code> to add.</li>
+<li><code>File.ReadLines</code> is lazy — use it for anything large.</li>
+<li>Catch <code>FileNotFoundException</code> by <strong>type</strong>; the message differs by platform.</li>
+<li>A missing directory is a different exception from a missing file.</li>
+<li><code>Path.Combine</code>, never string concatenation.</li>
+</ul>
+</div></div>
+<section class="faq"><h2 id="questions-people-ask">Questions people ask</h2><details class="faq__item"><summary>ReadAllLines or ReadLines?</summary><p>ReadAllLines returns a string array and loads everything; ReadLines returns a lazy IEnumerable and reads as you iterate. Use ReadLines for anything that might be large.</p></details><details class="faq__item"><summary>Should I check File.Exists before reading?</summary><p>Usually not. The file can be deleted between the check and the read, so you need the exception handler anyway — and then the check is a wasted call. Catch FileNotFoundException instead.</p></details><details class="faq__item"><summary>What encoding do these use?</summary><p>UTF-8 without a byte-order mark, by default, for both reading and writing. Pass an Encoding explicitly when a file format demands something else.</p></details><details class="faq__item"><summary>Why use Path.Combine rather than string concatenation?</summary><p>Because it uses the right separator for the platform and handles a trailing separator on the first part. Concatenating with a hard-coded backslash breaks on Linux and macOS.</p></details></section>
+<aside class="ad ad--end ad--house" data-ad-placement="end"><span class="ad__mark">From our tools</span><a class="ad__house" href="https://runner.thetoolcove.com/" rel="noopener"><span class="ad__tile" aria-hidden="true">RUN</span><span class="ad__text"><span class="ad__title">Endless runner</span><span class="ad__blurb">One button. Ten seconds. Back to work.</span></span><span class="ad__cta" aria-hidden="true">Open</span></a></aside>
+<div class="trust"><p class="trust__who">Written by <strong>Vasanth M</strong> · checked against .NET 9</p><p class="trust__date">Last reviewed <time datetime="2026-12-26">26 December 2026</time></p><a class="trust__report" href="mailto:vasanthm996@gmail.com?subject=Correction%3A%20Reading%20and%20writing%20files%20in%20C%23">Report an error on this page</a></div>
+<nav class="pn-row" aria-label="Lesson navigation"><a class="pn pn--prev" href="/csharp/throwing-exceptions/"><span>← Previous</span><strong>Throwing exceptions in C#</strong></a><a class="pn pn--next" href="/csharp/using-and-disposal/"><span>Next lesson →</span><strong>using and IDisposable in C#</strong></a></nav></main>
+<aside class="rail"><div class="railbox"><h2 class="railbox__title">On this page</h2><nav class="toc"><a class="toc__link" href="#whole-file-in-and-out">Whole file in and out</a><a class="toc__link" href="#appending">Appending</a><a class="toc__link" href="#line-by-line-lazily">Line by line, lazily</a><a class="toc__link" href="#missing-files">Missing files</a><a class="toc__link" href="#exists-or-catch">Exists, or catch?</a><a class="toc__link" href="#paths">Paths</a><a class="toc__link" href="#streaming-a-large-file">Streaming a large file</a><a class="toc__link" href="#why-it-works">Why it works</a><a class="toc__link" href="#common-mistakes">Common mistakes</a><a class="toc__link" href="#practice">Practice</a></nav></div><aside class="ad ad--rail ad--house" data-ad-placement="rail"><span class="ad__mark">From our tools</span><a class="ad__house" href="https://image.thetoolcove.com/" rel="noopener"><span class="ad__tile" aria-hidden="true">IMG</span><span class="ad__text"><span class="ad__title">Convert HEIC, WebP and PNG</span><span class="ad__blurb">Drag a photo in, pick a format, download it.</span></span><span class="ad__cta" aria-hidden="true">Open</span></a></aside></aside>
+</div>
+<footer class="site-foot">
+  <nav class="foot-links" aria-label="Site information">
+    <a href="/about/">About</a><a href="/contact/">Contact</a>
+    <a href="/privacy/">Privacy</a><a href="/terms/">Terms</a>
+  </nav>
+  <p class="foot-note">© <span data-year>2026</span> Vasanth M · English only, worldwide · every example run before publishing</p>
+</footer>
+<script src="/assets/js/year.046f87a0.js" defer></script>
+<script src="/assets/js/app.a444d18c.js" defer></script>
+<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"Person","@id":"https://programming-learning-hub.pages.dev/#publisher","name":"Vasanth M","url":"https://programming-learning-hub.pages.dev/","description":"Vasanth M writes and reviews every page on Learn Hub."},{"@type":"WebSite","@id":"https://programming-learning-hub.pages.dev/#website","name":"Learn Hub","url":"https://programming-learning-hub.pages.dev/","description":"Programming, SQL, system design, DevOps and interview practice. Every page explains why it works, runs in your browser, and shows when it was last checked.","publisher":{"@id":"https://programming-learning-hub.pages.dev/#publisher"},"inLanguage":"en"},{"@type":"ImageObject","@id":"https://programming-learning-hub.pages.dev/csharp/reading-and-writing-files/#primaryimage","url":"https://programming-learning-hub.pages.dev/assets/og-image.png","contentUrl":"https://programming-learning-hub.pages.dev/assets/og-image.png","width":1200,"height":630,"caption":"Reading and writing files in C#"},{"@type":"WebPage","@id":"https://programming-learning-hub.pages.dev/csharp/reading-and-writing-files/#webpage","url":"https://programming-learning-hub.pages.dev/csharp/reading-and-writing-files/","name":"Reading and writing files in C#","description":"File.ReadAllText for whole files, streaming for large ones, and why you check for a missing file by catching the type rather than reading the message.","isPartOf":{"@id":"https://programming-learning-hub.pages.dev/#website"},"primaryImageOfPage":{"@id":"https://programming-learning-hub.pages.dev/csharp/reading-and-writing-files/#primaryimage"},"image":{"@id":"https://programming-learning-hub.pages.dev/csharp/reading-and-writing-files/#primaryimage"},"inLanguage":"en","dateModified":"2026-12-26","breadcrumb":{"@id":"https://programming-learning-hub.pages.dev/csharp/reading-and-writing-files/#breadcrumb"}},{"@type":"BreadcrumbList","@id":"https://programming-learning-hub.pages.dev/csharp/reading-and-writing-files/#breadcrumb","itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":"https://programming-learning-hub.pages.dev/"},{"@type":"ListItem","position":2,"name":"Learn C#, in order","item":"https://programming-learning-hub.pages.dev/csharp/"},{"@type":"ListItem","position":3,"name":"Reading and writing files in C#","item":"https://programming-learning-hub.pages.dev/csharp/reading-and-writing-files/"}]},{"@type":"FAQPage","@id":"https://programming-learning-hub.pages.dev/csharp/reading-and-writing-files/#faq","mainEntityOfPage":{"@id":"https://programming-learning-hub.pages.dev/csharp/reading-and-writing-files/#webpage"},"inLanguage":"en","mainEntity":[{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/csharp/reading-and-writing-files/#faq-1","name":"ReadAllLines or ReadLines?","acceptedAnswer":{"@type":"Answer","text":"ReadAllLines returns a string array and loads everything; ReadLines returns a lazy IEnumerable and reads as you iterate. Use ReadLines for anything that might be large."}},{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/csharp/reading-and-writing-files/#faq-2","name":"Should I check File.Exists before reading?","acceptedAnswer":{"@type":"Answer","text":"Usually not. The file can be deleted between the check and the read, so you need the exception handler anyway — and then the check is a wasted call. Catch FileNotFoundException instead."}},{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/csharp/reading-and-writing-files/#faq-3","name":"What encoding do these use?","acceptedAnswer":{"@type":"Answer","text":"UTF-8 without a byte-order mark, by default, for both reading and writing. Pass an Encoding explicitly when a file format demands something else."}},{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/csharp/reading-and-writing-files/#faq-4","name":"Why use Path.Combine rather than string concatenation?","acceptedAnswer":{"@type":"Answer","text":"Because it uses the right separator for the platform and handles a trailing separator on the first part. Concatenating with a hard-coded backslash breaks on Linux and macOS."}}]}]}</script>
+</body>
+</html>

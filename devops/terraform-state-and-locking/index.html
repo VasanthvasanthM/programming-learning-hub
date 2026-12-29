@@ -1,0 +1,784 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Terraform state files and locking · Learn Hub</title>
+    <meta name="description" content="What is really inside terraform.tfstate, why renaming a resource destroys it, and how remote backends and locking stop two applies colliding." />
+    <link rel="canonical" href="https://programming-learning-hub.pages.dev/devops/terraform-state-and-locking/" />
+    <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1" />
+    <meta property="og:type" content="article" />
+    <meta property="og:title" content="Terraform state files and locking" />
+    <meta property="og:description" content="What is really inside terraform.tfstate, why renaming a resource destroys it, and how remote backends and locking stop two applies colliding." />
+    <meta property="og:url" content="https://programming-learning-hub.pages.dev/devops/terraform-state-and-locking/" />
+    <meta property="og:site_name" content="Learn Hub" />
+    <meta property="og:image" content="https://programming-learning-hub.pages.dev/assets/og-image.png" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:image" content="https://programming-learning-hub.pages.dev/assets/og-image.png" />
+    <link rel="icon" href="/assets/favicon.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="/assets/icon/apple-touch-icon.png" />
+    <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#0f1216" media="(prefers-color-scheme: dark)" />
+    <link rel="stylesheet" href="/assets/css/app.ece6fca0.css" />
+    <script src="/assets/js/theme.7c9479cf.js"></script>
+</head>
+<body class="page--lesson">
+<a class="skip" href="#main">Skip to content</a>
+<header class="site-head">
+  <a class="brand" href="/"><svg class="brand__mark" viewBox="0 0 64 64" width="26" height="26" aria-hidden="true" focusable="false"><rect width="64" height="64" rx="12" fill="currentColor"/><path d="M16 20 L26 32 L16 44" fill="none" stroke="var(--paper)" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/><rect x="32" y="38" width="18" height="6" rx="3" fill="var(--paper)"/><rect x="12" y="52" width="40" height="4" rx="2" fill="var(--accent)"/></svg><span class="brand__word">learn<span>hub</span></span></a>
+  <nav class="nav" aria-label="Sections"><a class="nav__link" href="/cpp/">C++</a><a class="nav__link" href="/csharp/">C#</a><a class="nav__link" href="/css/">CSS</a><a class="nav__link is-current" href="/devops/" aria-current="page">DevOps</a><a class="nav__link" href="/go/">Go</a><a class="nav__link" href="/html/">HTML</a><a class="nav__link" href="/java/">Java</a><a class="nav__link" href="/javascript/">JavaScript</a><a class="nav__link" href="/k6/">K6</a><a class="nav__link" href="/lld/">LLD</a><a class="nav__link" href="/nextjs/">Next.js</a><a class="nav__link" href="/numpy/">NumPy</a><a class="nav__link" href="/python/">Python</a><a class="nav__link" href="/react/">React</a><a class="nav__link" href="/rust/">Rust</a><a class="nav__link" href="/sql/">SQL</a><a class="nav__link" href="/typescript/">TypeScript</a></nav>
+  <button class="theme-toggle" type="button" data-theme-toggle aria-label="Switch theme">◐</button>
+</header>
+<div class="shell">
+<aside class="side" aria-label="In this track"><a class="side__track" href="/devops/">Learn DevOps, in order</a><p class="side__count" data-progress-for="devops">74 lessons</p><div class="side__bar"><i data-progress-bar="devops"></i></div><h3 class="side__block">A · Linux and networking</h3><ul class="side__list"><li><a href="/devops/files-and-permissions/" data-lesson="/devops/files-and-permissions/">Linux files and permissions — commands with examples</a></li><li><a href="/devops/processes-and-signals/" data-lesson="/devops/processes-and-signals/">Linux processes and signals — commands with examples</a></li><li><a href="/devops/ssh-and-keys/" data-lesson="/devops/ssh-and-keys/">SSH and keys — commands with examples</a></li><li><a href="/devops/bash-scripting-basics/" data-lesson="/devops/bash-scripting-basics/">Bash scripting basics — commands with examples</a></li><li><a href="/devops/cron-and-systemd/" data-lesson="/devops/cron-and-systemd/">Cron and systemd — commands with examples</a></li><li><a href="/devops/reading-logs/" data-lesson="/devops/reading-logs/">Reading logs on Linux — commands with examples</a></li><li><a href="/devops/ports-dns-and-curl/" data-lesson="/devops/ports-dns-and-curl/">Ports, DNS and curl — commands with examples</a></li><li><a href="/devops/environment-variables-and-secrets/" data-lesson="/devops/environment-variables-and-secrets/">Environment variables and secrets — commands with examples</a></li></ul><h3 class="side__block">B · Git</h3><ul class="side__list"><li><a href="/devops/commits-and-branches/" data-lesson="/devops/commits-and-branches/">Git commits and branches — commands with examples</a></li><li><a href="/devops/merge-vs-rebase/" data-lesson="/devops/merge-vs-rebase/">Git merge vs rebase — commands with examples</a></li><li><a href="/devops/resolving-conflicts/" data-lesson="/devops/resolving-conflicts/">Resolving Git merge conflicts — commands with examples</a></li><li><a href="/devops/reset-revert-restore/" data-lesson="/devops/reset-revert-restore/">Git reset vs revert vs restore — undo with examples</a></li><li><a href="/devops/pull-request-flow/" data-lesson="/devops/pull-request-flow/">The pull request flow — Git commands with examples</a></li><li><a href="/devops/tags-and-releases/" data-lesson="/devops/tags-and-releases/">Git tags and releases — commands with examples</a></li></ul><h3 class="side__block">C · Docker</h3><ul class="side__list"><li><a href="/devops/image-vs-container/" data-lesson="/devops/image-vs-container/">Docker image vs container — commands with examples</a></li><li><a href="/devops/writing-a-dockerfile/" data-lesson="/devops/writing-a-dockerfile/">Writing a Dockerfile — instructions with examples</a></li><li><a href="/devops/layers-and-build-cache/" data-lesson="/devops/layers-and-build-cache/">Docker layers and the build cache — with examples</a></li><li><a href="/devops/volumes-and-persistence/" data-lesson="/devops/volumes-and-persistence/">Docker volumes and persistence — commands with examples</a></li><li><a href="/devops/networks-and-port-mapping/" data-lesson="/devops/networks-and-port-mapping/">Docker networks and port mapping — commands with examples</a></li><li><a href="/devops/docker-compose/" data-lesson="/devops/docker-compose/">Docker Compose — commands and file reference with examples</a></li><li><a href="/devops/multi-stage-builds/" data-lesson="/devops/multi-stage-builds/">Docker multi-stage builds — with examples</a></li><li><a href="/devops/shrinking-an-image/" data-lesson="/devops/shrinking-an-image/">Shrinking a Docker image — techniques with examples</a></li><li><a href="/devops/containers-vs-virtual-machines/" data-lesson="/devops/containers-vs-virtual-machines/">Containers vs virtual machines — the real difference</a></li></ul><h3 class="side__block">D · CI/CD</h3><ul class="side__list"><li><a href="/devops/what-ci-actually-is/" data-lesson="/devops/what-ci-actually-is/">What continuous integration actually is</a></li><li><a href="/devops/first-github-actions-workflow/" data-lesson="/devops/first-github-actions-workflow/">A first GitHub Actions workflow — with examples</a></li><li><a href="/devops/build-test-deploy/" data-lesson="/devops/build-test-deploy/">Build, test and deploy — chaining jobs with examples</a></li><li><a href="/devops/secrets-in-ci/" data-lesson="/devops/secrets-in-ci/">Secrets in CI — commands and examples</a></li><li><a href="/devops/caching-dependencies-in-ci/" data-lesson="/devops/caching-dependencies-in-ci/">Caching dependencies in CI — with examples</a></li><li><a href="/devops/matrix-builds/" data-lesson="/devops/matrix-builds/">Matrix builds in GitHub Actions — with examples</a></li><li><a href="/devops/green-pipeline-nothing-ran/" data-lesson="/devops/green-pipeline-nothing-ran/">Why a green pipeline can mean nothing ran</a></li></ul><h3 class="side__block">E · Kubernetes</h3><ul class="side__list"><li><a href="/devops/why-kubernetes-and-when-not-to/" data-lesson="/devops/why-kubernetes-and-when-not-to/">Why Kubernetes, and when not to use it</a></li><li><a href="/devops/pods/" data-lesson="/devops/pods/">Kubernetes pods — manifest and commands with examples</a></li><li><a href="/devops/deployments-and-replicas/" data-lesson="/devops/deployments-and-replicas/">Kubernetes deployments and replicas — with examples</a></li><li><a href="/devops/services/" data-lesson="/devops/services/">Kubernetes services — manifest and commands with examples</a></li><li><a href="/devops/ingress/" data-lesson="/devops/ingress/">Kubernetes ingress — manifest and commands with examples</a></li><li><a href="/devops/configmaps-and-secrets/" data-lesson="/devops/configmaps-and-secrets/">Kubernetes ConfigMaps and Secrets — with examples</a></li><li><a href="/devops/liveness-and-readiness-probes/" data-lesson="/devops/liveness-and-readiness-probes/">Kubernetes liveness and readiness probes — with examples</a></li><li><a href="/devops/autoscaling/" data-lesson="/devops/autoscaling/">Kubernetes autoscaling — HPA manifest and commands</a></li><li><a href="/devops/init-containers-and-sidecars/" data-lesson="/devops/init-containers-and-sidecars/">Kubernetes init containers and sidecars — with examples</a></li><li><a href="/devops/taints-tolerations-and-node-selection/" data-lesson="/devops/taints-tolerations-and-node-selection/">Kubernetes taints, tolerations and node selection</a></li><li><a href="/devops/persistent-volumes-and-claims/" data-lesson="/devops/persistent-volumes-and-claims/">Kubernetes persistent volumes and claims — with examples</a></li><li><a href="/devops/jobs-and-cronjobs/" data-lesson="/devops/jobs-and-cronjobs/">Kubernetes Jobs and CronJobs — manifest and commands</a></li><li><a href="/devops/statefulsets-and-daemonsets/" data-lesson="/devops/statefulsets-and-daemonsets/">Kubernetes StatefulSets and DaemonSets — with examples</a></li><li><a href="/devops/namespaces-quotas-and-rbac/" data-lesson="/devops/namespaces-quotas-and-rbac/">Kubernetes namespaces, quotas and RBAC — with examples</a></li></ul><h3 class="side__block">F · Helm</h3><ul class="side__list"><li><a href="/devops/what-helm-is/" data-lesson="/devops/what-helm-is/">What Helm is — charts, releases and commands</a></li><li><a href="/devops/chart-structure-and-values/" data-lesson="/devops/chart-structure-and-values/">Helm chart structure and values — with examples</a></li><li><a href="/devops/writing-helm-templates/" data-lesson="/devops/writing-helm-templates/">Writing Helm templates — functions and examples</a></li><li><a href="/devops/helm-named-templates/" data-lesson="/devops/helm-named-templates/">Helm named templates and helpers — with examples</a></li><li><a href="/devops/helm-control-flow/" data-lesson="/devops/helm-control-flow/">Helm control flow — if, range and with, with examples</a></li><li><a href="/devops/helm-upgrades-and-rollbacks/" data-lesson="/devops/helm-upgrades-and-rollbacks/">Helm upgrades and rollbacks — commands with examples</a></li><li><a href="/devops/helm-dependencies-and-subcharts/" data-lesson="/devops/helm-dependencies-and-subcharts/">Helm dependencies and subcharts — with examples</a></li><li><a href="/devops/helm-hooks-and-debugging/" data-lesson="/devops/helm-hooks-and-debugging/">Helm hooks and debugging — commands with examples</a></li></ul><h3 class="side__block">G · Terraform</h3><ul class="side__list"><li><a href="/devops/why-infrastructure-as-code/" data-lesson="/devops/why-infrastructure-as-code/">Why infrastructure as code</a></li><li><a href="/devops/terraform-basics/" data-lesson="/devops/terraform-basics/">Terraform basics — commands with examples</a></li><li><a href="/devops/terraform-variables-and-outputs/" data-lesson="/devops/terraform-variables-and-outputs/">Terraform variables, outputs and expressions</a></li><li><a href="/devops/terraform-count-for-each-lifecycle/" data-lesson="/devops/terraform-count-for-each-lifecycle/">Terraform count, for_each and lifecycle</a></li><li class="is-current"><a href="/devops/terraform-state-and-locking/" data-lesson="/devops/terraform-state-and-locking/">Terraform state files and locking</a></li><li><a href="/devops/terraform-modules-and-reuse/" data-lesson="/devops/terraform-modules-and-reuse/">Terraform modules and reuse — with examples</a></li></ul><h3 class="side__block">H · Jenkins</h3><ul class="side__list"><li><a href="/devops/what-jenkins-is/" data-lesson="/devops/what-jenkins-is/">What Jenkins is — controller, agents and executors</a></li><li><a href="/devops/your-first-jenkinsfile/" data-lesson="/devops/your-first-jenkinsfile/">Your first Jenkinsfile — declarative pipeline basics</a></li><li><a href="/devops/jenkins-agents-and-labels/" data-lesson="/devops/jenkins-agents-and-labels/">Jenkins agents, labels and workspaces — with examples</a></li><li><a href="/devops/jenkins-stages-parallel-and-when/" data-lesson="/devops/jenkins-stages-parallel-and-when/">Jenkins parallel stages and when conditions</a></li><li><a href="/devops/jenkins-credentials/" data-lesson="/devops/jenkins-credentials/">Credentials in Jenkins — withCredentials and masking</a></li><li><a href="/devops/jenkins-post-and-build-result/" data-lesson="/devops/jenkins-post-and-build-result/">Jenkins post, retry, timeout and build result</a></li><li><a href="/devops/jenkins-triggers-and-cron/" data-lesson="/devops/jenkins-triggers-and-cron/">Jenkins triggers — webhooks, polling and the H in cron</a></li><li><a href="/devops/jenkins-shared-libraries/" data-lesson="/devops/jenkins-shared-libraries/">Jenkins shared libraries — reusing pipeline code</a></li></ul><h3 class="side__block">I · Ansible</h3><ul class="side__list"><li><a href="/devops/what-ansible-is/" data-lesson="/devops/what-ansible-is/">What Ansible is, and how the inventory picks hosts</a></li><li><a href="/devops/your-first-ansible-playbook/" data-lesson="/devops/your-first-ansible-playbook/">Your first Ansible playbook, and what idempotence means</a></li><li><a href="/devops/ansible-modules-you-actually-use/" data-lesson="/devops/ansible-modules-you-actually-use/">The Ansible modules you actually use</a></li><li><a href="/devops/ansible-variables-and-precedence/" data-lesson="/devops/ansible-variables-and-precedence/">Ansible variables and the precedence ladder</a></li><li><a href="/devops/ansible-facts-and-templates/" data-lesson="/devops/ansible-facts-and-templates/">Ansible facts and templates — with examples</a></li><li><a href="/devops/ansible-loops-conditions-handlers/" data-lesson="/devops/ansible-loops-conditions-handlers/">Ansible loops, conditions and handlers</a></li><li><a href="/devops/ansible-roles-and-reuse/" data-lesson="/devops/ansible-roles-and-reuse/">Ansible roles and reuse — structure and variables</a></li><li><a href="/devops/ansible-rolling-updates/" data-lesson="/devops/ansible-rolling-updates/">Ansible rolling updates — serial, forks and failure</a></li></ul></aside>
+<main class="main" id="main"><nav class="crumb" aria-label="Breadcrumb"><a href="/">Home</a><span class="crumb__sep" aria-hidden="true">›</span><a href="/devops/">Learn DevOps, in order</a><span class="crumb__sep" aria-hidden="true">›</span><span aria-current="page">Terraform state files and locking</span></nav><h1>Terraform state files and locking</h1>
+<p class="meta"><span class="badge badge--ok">✓ code tested</span><span class="badge badge--ver">Terraform 1.15</span><span class="meta__date">Last reviewed <time datetime="2026-12-27">27 December 2026</time></span></p>
+<div class="answer"><h2 class="answer__label" id="short-answer">Short answer</h2><p>State is Terraform&#39;s record of which real resource each address in your configuration maps to. Renaming a resource changes its address, so Terraform sees the old one destroyed and a new one created unless you move it in state. Remote backends add locking so two applies cannot run at once.</p></div>
+<div class="prose"><p>State is the thing that makes Terraform work and the thing that goes wrong.</p>
+<p>It is Terraform's record of <strong>which real resource each address in your
+configuration maps to</strong>. Without it, Terraform could not tell &quot;create this&quot; from
+&quot;you already created this&quot;.</p>
+<p>On this page you will learn how to:</p>
+<ul>
+<li>read what is actually inside a state file, secrets included</li>
+<li>rename a resource without rebuilding it, with <code>state mv</code> or a <code>moved</code> block</li>
+<li>tell <code>state rm</code> from <code>destroy</code> — one forgets, the other deletes</li>
+<li>configure a remote backend and understand what locking protects you from</li>
+<li>accept a manual change into state with <code>apply -refresh-only</code></li>
+</ul>
+<div class="callout callout--note">
+<p class="callout__label">Note</p>
+<p>The state sessions below were really run against local state. The remote-backend
+and locking sections are transcripts: an S3 bucket and a held lock cannot be
+produced without an account.</p>
+</div>
+<div class="callout callout--syntax">
+<p class="callout__label">Syntax</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">bash</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-bash">terraform state list            <span class="hljs-comment"># every address under management</span>
+terraform state show &lt;address&gt;  <span class="hljs-comment"># one resource&#x27;s recorded attributes</span>
+terraform state <span class="hljs-built_in">mv</span> &lt;from&gt; &lt;to&gt;  <span class="hljs-comment"># rename an address, rebuilding nothing</span></code></pre></figure>
+<p>The <code>state</code> subcommands act on Terraform's bookkeeping, never on real
+infrastructure.</p>
+</div>
+<h2 id="the-commands-at-a-glance">The commands at a glance</h2>
+<div class="table-wrap"><table><thead>
+<tr>
+<th>Command</th>
+<th>What it does</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>terraform state list</code></td>
+<td>Every address under management</td>
+</tr>
+<tr>
+<td><code>terraform state show &lt;addr&gt;</code></td>
+<td>One resource's recorded attributes</td>
+</tr>
+<tr>
+<td><code>terraform state mv &lt;from&gt; &lt;to&gt;</code></td>
+<td><strong>Rename an address without rebuilding</strong></td>
+</tr>
+<tr>
+<td><code>terraform state rm &lt;addr&gt;</code></td>
+<td>Forget a resource, do <strong>not</strong> destroy it</td>
+</tr>
+<tr>
+<td><code>terraform import &lt;addr&gt; &lt;id&gt;</code></td>
+<td>Adopt an existing resource into state</td>
+</tr>
+<tr>
+<td><code>terraform force-unlock &lt;id&gt;</code></td>
+<td>Release a stuck lock</td>
+</tr>
+<tr>
+<td><code>terraform apply -refresh-only</code></td>
+<td>Accept reality into state, change nothing</td>
+</tr>
+</tbody>
+</table></div><h2 id="what-is-actually-in-the-file">What is actually in the file</h2>
+<p>The variable below is declared <code>sensitive = true</code>. Watch what <code>terraform output</code>
+does with it, and then what the state file does:</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">terraform</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-terraform">cat &gt; main.tf &lt;&lt;&#39;HCL&#39;
+variable &quot;db_password&quot; {
+  type      = string
+  sensitive = true
+  default   = &quot;hunter2&quot;
+}
+
+resource &quot;terraform_data&quot; &quot;database&quot; {
+  input = {
+    name     = &quot;shop-db&quot;
+    password = var.db_password
+  }
+}
+
+output &quot;db_name&quot; {
+  value = terraform_data.database.output.name
+}
+HCL
+terraform init
+terraform apply -auto-approve
+terraform output
+ls
+cat terraform.tfstate</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>$ cat &gt; main.tf &lt;&lt;&#39;HCL&#39;
+variable &quot;db_password&quot; {
+  type      = string
+  sensitive = true
+  default   = &quot;hunter2&quot;
+}
+
+resource &quot;terraform_data&quot; &quot;database&quot; {
+  input = {
+    name     = &quot;shop-db&quot;
+    password = var.db_password
+  }
+}
+
+output &quot;db_name&quot; {
+  value = terraform_data.database.output.name
+}
+HCL
+$ terraform init
+Initializing provider plugins found in the configuration...
+- terraform.io/builtin/terraform is built in to Terraform
+
+Initializing the backend...
+
+
+
+Terraform has been successfully initialized!
+
+You may now begin working with Terraform. Try running &quot;terraform plan&quot; to see
+any changes that are required for your infrastructure. All Terraform commands
+should now work.
+
+If you ever set or change modules or backend configuration for Terraform,
+rerun this command to reinitialize your working directory. If you forget, other
+commands will detect it and remind you to do so if necessary.
+$ terraform apply -auto-approve
+
+Terraform used the selected providers to generate the following execution
+plan. Resource actions are indicated with the following symbols:
+  + create
+
+Terraform will perform the following actions:
+
+  # terraform_data.database will be created
+  + resource &quot;terraform_data&quot; &quot;database&quot; {
+      + id     = (known after apply)
+      + input  = {
+          + name     = &quot;shop-db&quot;
+          + password = (sensitive value)
+        }
+      + output = (known after apply)
+    }
+
+Plan: 1 to add, 0 to change, 0 to destroy.
+
+Changes to Outputs:
+  + db_name = (known after apply)
+terraform_data.database: Creating...
+terraform_data.database: Creation complete after ...s [id=...]
+
+Apply complete! Resources: 1 added, 0 changed, 0 destroyed.
+
+Outputs:
+
+db_name = &quot;shop-db&quot;
+$ terraform output
+db_name = &quot;shop-db&quot;
+$ ls
+main.tf  terraform.tfstate
+$ cat terraform.tfstate
+{
+  &quot;version&quot;: 4,
+  &quot;terraform_version&quot;: &quot;1.15.3&quot;,
+  &quot;serial&quot;: 2,
+  &quot;lineage&quot;: &quot;...&quot;,
+  &quot;outputs&quot;: {
+    &quot;db_name&quot;: {
+      &quot;value&quot;: &quot;shop-db&quot;,
+      &quot;type&quot;: &quot;string&quot;
+    }
+  },
+  &quot;resources&quot;: [
+    {
+      &quot;mode&quot;: &quot;managed&quot;,
+      &quot;type&quot;: &quot;terraform_data&quot;,
+      &quot;name&quot;: &quot;database&quot;,
+      &quot;provider&quot;: &quot;provider[\&quot;terraform.io/builtin/terraform\&quot;]&quot;,
+      &quot;instances&quot;: [
+        {
+          &quot;schema_version&quot;: 0,
+          &quot;attributes&quot;: {
+            &quot;id&quot;: &quot;...&quot;,
+            &quot;input&quot;: {
+              &quot;value&quot;: {
+                &quot;name&quot;: &quot;shop-db&quot;,
+                &quot;password&quot;: &quot;hunter2&quot;
+              },
+              &quot;type&quot;: [
+                &quot;object&quot;,
+                {
+                  &quot;name&quot;: &quot;string&quot;,
+                  &quot;password&quot;: &quot;string&quot;
+                }
+              ]
+            },
+            &quot;output&quot;: {
+              &quot;value&quot;: {
+                &quot;name&quot;: &quot;shop-db&quot;,
+                &quot;password&quot;: &quot;hunter2&quot;
+              },
+              &quot;type&quot;: [
+                &quot;object&quot;,
+                {
+                  &quot;name&quot;: &quot;string&quot;,
+                  &quot;password&quot;: &quot;string&quot;
+                }
+              ]
+            },
+            &quot;triggers_replace&quot;: null
+          },
+          &quot;sensitive_attributes&quot;: [
+            [
+              {
+                &quot;type&quot;: &quot;get_attr&quot;,
+                &quot;value&quot;: &quot;input&quot;
+              },
+              {
+                &quot;type&quot;: &quot;get_attr&quot;,
+                &quot;value&quot;: &quot;password&quot;
+              }
+            ]
+          ],
+          &quot;identity_schema_version&quot;: 0
+        }
+      ]
+    }
+  ],
+  &quot;check_results&quot;: null
+}</pre></div>
+<aside class="ad ad--mid ad--house" data-ad-placement="mid"><span class="ad__mark">From our tools</span><a class="ad__house" href="https://runner.thetoolcove.com/" rel="noopener"><span class="ad__tile" aria-hidden="true">RUN</span><span class="ad__text"><span class="ad__title">Endless runner</span><span class="ad__blurb">One button. Ten seconds. Back to work.</span></span><span class="ad__cta" aria-hidden="true">Open</span></a></aside>
+
+<div class="callout callout--warning">
+<p class="callout__label">Watch out</p>
+<p>That is the single most important fact about state. The variable was marked
+<code>sensitive</code>, <code>terraform output</code> redacted it, and the state file holds <code>hunter2</code>
+in plain text anyway — twice.</p>
+</div>
+<p>Look at <code>sensitive_attributes</code> near the bottom. Terraform <strong>recorded that the
+password is sensitive</strong>, in the same file, right beside the plaintext. The flag
+controls display and nothing else.</p>
+<p>The other fields are worth knowing:</p>
+<div class="table-wrap"><table><thead>
+<tr>
+<th>Field</th>
+<th>What it is</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>version</code></td>
+<td>The state <strong>format</strong> version, not your Terraform version</td>
+</tr>
+<tr>
+<td><code>serial</code></td>
+<td>Incremented on every write. Two writers with the same serial is the collision locking prevents</td>
+</tr>
+<tr>
+<td><code>lineage</code></td>
+<td>A UUID identifying this state's history. A different lineage means a different state, not a newer one</td>
+</tr>
+<tr>
+<td><code>resources</code></td>
+<td>One entry per address, with every attribute recorded</td>
+</tr>
+</tbody>
+</table></div><p>Everything follows from the plaintext:</p>
+<div class="table-wrap"><table><thead>
+<tr>
+<th>Rule</th>
+<th>What it means in practice</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Never commit state to Git</td>
+<td>Add <code>terraform.tfstate*</code> to <code>.gitignore</code>. If it is already committed, rotate every secret in it</td>
+</tr>
+<tr>
+<td>Store it encrypted</td>
+<td>An S3 bucket with encryption and a tight policy, not a shared drive and not a laptop</td>
+</tr>
+<tr>
+<td>State access is credentials access</td>
+<td>Anyone who can read state can read every secret in it</td>
+</tr>
+</tbody>
+</table></div><h2 id="why-it-works-state-maps-an-address-to-a-real-thing">Why it works — state maps an address to a real thing</h2>
+<p>Terraform does not look up your resources by name in the cloud. It keeps a
+mapping:</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">text</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-text">   configuration address          state entry             real resource
+   ----------------------         -----------             -------------
+   terraform_data.database   -&gt;   id &lt;uuid&gt;          -&gt;   the actual thing</code></pre></figure>
+<p><strong>The address is the identity.</strong> So renaming the resource block changes the
+identity, and Terraform concludes the old one is gone and a new one is needed:</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">terraform</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-terraform">cat &gt; main.tf &lt;&lt;&#39;HCL&#39;
+resource &quot;terraform_data&quot; &quot;old_name&quot; {
+  input = &quot;shop-db&quot;
+}
+HCL
+terraform init
+terraform apply -auto-approve
+terraform state list
+cat &gt; main.tf &lt;&lt;&#39;HCL&#39;
+resource &quot;terraform_data&quot; &quot;new_name&quot; {
+  input = &quot;shop-db&quot;
+}
+HCL
+terraform plan
+terraform state mv terraform_data.old_name terraform_data.new_name
+terraform plan
+terraform state rm terraform_data.new_name
+terraform state list
+terraform plan</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>$ cat &gt; main.tf &lt;&lt;&#39;HCL&#39;
+resource &quot;terraform_data&quot; &quot;old_name&quot; {
+  input = &quot;shop-db&quot;
+}
+HCL
+$ terraform init
+Initializing provider plugins found in the configuration...
+- terraform.io/builtin/terraform is built in to Terraform
+
+Initializing the backend...
+
+
+
+Terraform has been successfully initialized!
+
+You may now begin working with Terraform. Try running &quot;terraform plan&quot; to see
+any changes that are required for your infrastructure. All Terraform commands
+should now work.
+
+If you ever set or change modules or backend configuration for Terraform,
+rerun this command to reinitialize your working directory. If you forget, other
+commands will detect it and remind you to do so if necessary.
+$ terraform apply -auto-approve
+
+Terraform used the selected providers to generate the following execution
+plan. Resource actions are indicated with the following symbols:
+  + create
+
+Terraform will perform the following actions:
+
+  # terraform_data.old_name will be created
+  + resource &quot;terraform_data&quot; &quot;old_name&quot; {
+      + id     = (known after apply)
+      + input  = &quot;shop-db&quot;
+      + output = (known after apply)
+    }
+
+Plan: 1 to add, 0 to change, 0 to destroy.
+terraform_data.old_name: Creating...
+terraform_data.old_name: Creation complete after ...s [id=...]
+
+Apply complete! Resources: 1 added, 0 changed, 0 destroyed.
+$ terraform state list
+terraform_data.old_name
+$ cat &gt; main.tf &lt;&lt;&#39;HCL&#39;
+resource &quot;terraform_data&quot; &quot;new_name&quot; {
+  input = &quot;shop-db&quot;
+}
+HCL
+$ terraform plan
+terraform_data.old_name: Refreshing state... [id=...]
+
+Terraform used the selected providers to generate the following execution
+plan. Resource actions are indicated with the following symbols:
+  + create
+  - destroy
+
+Terraform will perform the following actions:
+
+  # terraform_data.new_name will be created
+  + resource &quot;terraform_data&quot; &quot;new_name&quot; {
+      + id     = (known after apply)
+      + input  = &quot;shop-db&quot;
+      + output = (known after apply)
+    }
+
+  # terraform_data.old_name will be destroyed
+  # (because terraform_data.old_name is not in configuration)
+  - resource &quot;terraform_data&quot; &quot;old_name&quot; {
+      - id     = &quot;...&quot; -&gt; null
+      - input  = &quot;shop-db&quot; -&gt; null
+      - output = &quot;shop-db&quot; -&gt; null
+    }
+
+Plan: 1 to add, 0 to change, 1 to destroy.
+
+─────────────────────────────────────────────────────────────────────────────
+
+Note: You didn&#39;t use the -out option to save this plan, so Terraform can&#39;t
+guarantee to take exactly these actions if you run &quot;terraform apply&quot; now.
+$ terraform state mv terraform_data.old_name terraform_data.new_name
+Move &quot;terraform_data.old_name&quot; to &quot;terraform_data.new_name&quot;
+Successfully moved 1 object(s).
+$ terraform plan
+terraform_data.new_name: Refreshing state... [id=...]
+
+No changes. Your infrastructure matches the configuration.
+
+Terraform has compared your real infrastructure against your configuration
+and found no differences, so no changes are needed.
+$ terraform state rm terraform_data.new_name
+Removed terraform_data.new_name
+Successfully removed 1 resource instance(s).
+$ terraform state list
+$ terraform plan
+
+Terraform used the selected providers to generate the following execution
+plan. Resource actions are indicated with the following symbols:
+  + create
+
+Terraform will perform the following actions:
+
+  # terraform_data.new_name will be created
+  + resource &quot;terraform_data&quot; &quot;new_name&quot; {
+      + id     = (known after apply)
+      + input  = &quot;shop-db&quot;
+      + output = (known after apply)
+    }
+
+Plan: 1 to add, 0 to change, 0 to destroy.
+
+─────────────────────────────────────────────────────────────────────────────
+
+Note: You didn&#39;t use the -out option to save this plan, so Terraform can&#39;t
+guarantee to take exactly these actions if you run &quot;terraform apply&quot; now.</pre></div>
+<p>Three results there, each worth naming.</p>
+<div class="table-wrap"><table><thead>
+<tr>
+<th>Action</th>
+<th>What the plan said</th>
+<th>What it means</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Renamed the resource block</td>
+<td><code>1 to add, 0 to change, 1 to destroy</code></td>
+<td>No attribute changed; only the address did. On a database that is data loss from a refactor</td>
+</tr>
+<tr>
+<td><code>terraform state mv</code></td>
+<td><code>No changes.</code></td>
+<td>It rewrites the address in state, so the existing resource is recognised under its new name</td>
+</tr>
+<tr>
+<td><code>terraform state rm</code></td>
+<td><code>1 to add, 0 to change, 0 to destroy</code></td>
+<td>The real resource is still alive and Terraform has forgotten it, so the next apply tries to create a duplicate</td>
+</tr>
+</tbody>
+</table></div><p>Terraform even says why, in the first plan:
+<code># (because terraform_data.old_name is not in configuration)</code>.</p>
+<div class="callout callout--warning">
+<p class="callout__label">Watch out</p>
+<p><code>state rm</code> means <em>forget</em>. <code>destroy</code> means <em>delete</em>. Using <code>state rm</code> to &quot;get rid
+of&quot; something leaves it running, unmanaged and billable. Using <code>destroy</code> when you
+meant <code>state rm</code> deletes a resource you wanted to keep.</p>
+</div>
+<h2 id="moved-blocks-the-reviewable-version">moved blocks — the reviewable version</h2>
+<p><strong>What they do.</strong> Record a rename in the configuration instead of running a
+command, so it goes through review and runs automatically everywhere:</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">terraform</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-terraform">cat &gt; main.tf &lt;&lt;&#39;HCL&#39;
+resource &quot;terraform_data&quot; &quot;old_name&quot; {
+  input = &quot;shop&quot;
+}
+HCL
+terraform init
+terraform apply -auto-approve
+cat &gt; main.tf &lt;&lt;&#39;HCL&#39;
+moved {
+  from = terraform_data.old_name
+  to   = terraform_data.new_name
+}
+
+resource &quot;terraform_data&quot; &quot;new_name&quot; {
+  input = &quot;shop&quot;
+}
+HCL
+terraform plan</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>$ cat &gt; main.tf &lt;&lt;&#39;HCL&#39;
+resource &quot;terraform_data&quot; &quot;old_name&quot; {
+  input = &quot;shop&quot;
+}
+HCL
+$ terraform init
+Initializing provider plugins found in the configuration...
+- terraform.io/builtin/terraform is built in to Terraform
+
+Initializing the backend...
+
+
+
+Terraform has been successfully initialized!
+
+You may now begin working with Terraform. Try running &quot;terraform plan&quot; to see
+any changes that are required for your infrastructure. All Terraform commands
+should now work.
+
+If you ever set or change modules or backend configuration for Terraform,
+rerun this command to reinitialize your working directory. If you forget, other
+commands will detect it and remind you to do so if necessary.
+$ terraform apply -auto-approve
+
+Terraform used the selected providers to generate the following execution
+plan. Resource actions are indicated with the following symbols:
+  + create
+
+Terraform will perform the following actions:
+
+  # terraform_data.old_name will be created
+  + resource &quot;terraform_data&quot; &quot;old_name&quot; {
+      + id     = (known after apply)
+      + input  = &quot;shop&quot;
+      + output = (known after apply)
+    }
+
+Plan: 1 to add, 0 to change, 0 to destroy.
+terraform_data.old_name: Creating...
+terraform_data.old_name: Creation complete after ...s [id=...]
+
+Apply complete! Resources: 1 added, 0 changed, 0 destroyed.
+$ cat &gt; main.tf &lt;&lt;&#39;HCL&#39;
+moved {
+  from = terraform_data.old_name
+  to   = terraform_data.new_name
+}
+
+resource &quot;terraform_data&quot; &quot;new_name&quot; {
+  input = &quot;shop&quot;
+}
+HCL
+$ terraform plan
+terraform_data.new_name: Refreshing state... [id=...]
+
+Terraform will perform the following actions:
+
+  # terraform_data.old_name has moved to terraform_data.new_name
+    resource &quot;terraform_data&quot; &quot;new_name&quot; {
+        id     = &quot;...&quot;
+        # (2 unchanged attributes hidden)
+    }
+
+Plan: 0 to add, 0 to change, 0 to destroy.
+
+─────────────────────────────────────────────────────────────────────────────
+
+Note: You didn&#39;t use the -out option to save this plan, so Terraform can&#39;t
+guarantee to take exactly these actions if you run &quot;terraform apply&quot; now.</pre></div>
+<p><code># terraform_data.old_name has moved to terraform_data.new_name</code>, and
+<code>Plan: 0 to add, 0 to change, 0 to destroy.</code> Same result as <code>state mv</code>, with a
+record in the repository.</p>
+<div class="callout callout--tip">
+<p class="callout__label">Tip</p>
+<p>Prefer <code>moved</code> blocks to <code>state mv</code>. The command is a one-off on one machine.
+The block is in the repository, reviewed with the rename, and applied by everyone
+including CI. Leave it in place for a release or two, then delete it.</p>
+</div>
+<h2 id="remote-backends-and-locking">Remote backends and locking</h2>
+<div class="callout callout--warning">
+<p class="callout__label">Watch out</p>
+<p>Local state lives on one laptop, so nobody else can apply and there is no backup.
+Worse, there is no locking at all. Two people can apply simultaneously and the
+second write silently overwrites the first.</p>
+</div>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">hcl</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-hcl">terraform {
+  backend &quot;s3&quot; {
+    bucket       = &quot;riverside-terraform-state&quot;
+    key          = &quot;shop/production/terraform.tfstate&quot;
+    region       = &quot;eu-west-1&quot;
+    encrypt      = true
+    use_lockfile = true
+  }
+}</code></pre></figure>
+<div class="table-wrap"><table><thead>
+<tr>
+<th>Backend</th>
+<th>Locking via</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>local</code></td>
+<td><strong>Nothing</strong></td>
+</tr>
+<tr>
+<td><code>s3</code></td>
+<td>A lock file in the bucket (<code>use_lockfile</code>), or DynamoDB on older setups</td>
+</tr>
+<tr>
+<td><code>azurerm</code></td>
+<td>Blob lease</td>
+</tr>
+<tr>
+<td><code>gcs</code></td>
+<td>Native object locking</td>
+</tr>
+</tbody>
+</table></div><p><strong>When somebody else holds the lock:</strong></p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">bash</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-bash">$ terraform apply
+Error: Error acquiring the state lock
+
+Lock Info:
+  ID:        9f3b7c1e-5a2d-8046-f7e1-c4b93a5d2e8f
+  Path:      shop/production/terraform.tfstate.tflock
+  Operation: OperationTypeApply
+  Who:       ada@laptop
+  Created:   2026-12-23 11:42:07.3 +0000 UTC</code></pre></figure>
+<p><strong>Read the <code>Who</code> and <code>Created</code> fields before doing anything.</strong> If a colleague is
+mid-apply, wait. If the lock is stale because a pipeline was killed, release it
+with <code>terraform force-unlock &lt;id&gt;</code>.</p>
+<div class="callout callout--warning">
+<p class="callout__label">Watch out</p>
+<p><code>force-unlock</code> is dangerous if the other apply is still running. You then get
+exactly the concurrent write the lock existed to prevent.</p>
+<p>Confirm the other process is dead first. A cancelled CI job is the normal cause
+of a stale lock; a colleague mid-apply is not.</p>
+</div>
+<h2 id="drift-and-refresh">Drift and refresh</h2>
+<p><strong>What it does.</strong> Updates state from reality without changing anything.</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">bash</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-bash">$ terraform plan <span class="hljs-attr">-refresh-only</span>
+
+Note: Objects have changed outside of Terraform
+
+  <span class="hljs-comment"># aws_db_instance.main has changed</span>
+  ~ resource <span class="hljs-string">&quot;aws_db_instance&quot;</span> <span class="hljs-string">&quot;main&quot;</span> {
+      ~ allocated_storage = 20 -&gt; 100
+        <span class="hljs-built_in">id</span>                = <span class="hljs-string">&quot;shop-db&quot;</span>
+    }</code></pre></figure>
+<p><code>terraform apply -refresh-only</code> then accepts reality into state <strong>without</strong>
+changing infrastructure. That is useful when somebody's manual change was correct
+and you want state to agree before deciding what the configuration should say.</p>
+<div class="callout callout--note">
+<p class="callout__label">Note</p>
+<p><code>terraform refresh</code> is deprecated in favour of <code>apply -refresh-only</code>, which shows
+you a plan first.</p>
+</div>
+<h2 id="real-world-scenarios">Real-world scenarios</h2>
+<p><strong>&quot;We renamed a module and the plan wants to rebuild everything.&quot;</strong></p>
+<p>Addresses changed. Add <code>moved</code> blocks mapping each old address to the new one,
+and the plan collapses to zero changes, as above.</p>
+<p><strong>&quot;Our state file is in Git.&quot;</strong></p>
+<p>Treat every secret in it as compromised and rotate them, then move to a remote
+backend and add <code>terraform.tfstate*</code> to <code>.gitignore</code>. Removing it from history is
+secondary; the exposure already happened.</p>
+<p><strong>&quot;Two pipelines applied at once and state is wrong.&quot;</strong></p>
+<p>That is the no-locking failure. Move to a backend with locking. To repair, pull
+the state, compare against reality, and fix with <code>state rm</code> and <code>import</code>.</p>
+<p><strong>&quot;<code>state rm</code> did not delete the resource.&quot;</strong></p>
+<p>Correct, it was never meant to. It forgot it. The resource is still running and
+unmanaged; either <code>import</code> it back or delete it in the console.</p>
+<p><strong>&quot;Can two environments share one state file?&quot;</strong></p>
+<p>They can and they should not. One state per environment, in separate keys or
+buckets, so a mistake in staging cannot destroy production.</p>
+<h2 id="common-mistakes">Common mistakes</h2>
+<div class="table-wrap"><table><thead>
+<tr>
+<th>Mistake</th>
+<th>What happens</th>
+<th>The fix</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Committing state to Git</td>
+<td>Every secret in it is exposed in plain text, in history, to everyone with read access</td>
+<td>Rotate the secrets, move to a remote backend, add <code>terraform.tfstate*</code> to <code>.gitignore</code></td>
+</tr>
+<tr>
+<td>Using local state with more than one person</td>
+<td>No locking, no backup, and the state lives on one laptop</td>
+<td>A remote backend with locking</td>
+</tr>
+<tr>
+<td>Thinking <code>sensitive</code> protects state</td>
+<td>The value is redacted in output and stored in the file in plain text</td>
+<td>Treat state access as production credentials access</td>
+</tr>
+<tr>
+<td>Confusing <code>state rm</code> with <code>destroy</code></td>
+<td>The resource keeps running, unmanaged, and the next apply tries to create a duplicate</td>
+<td><code>state rm</code> plus deleting the resource block; <code>destroy</code> when you really mean delete</td>
+</tr>
+<tr>
+<td><code>force-unlock</code> while another apply is running</td>
+<td>You cause exactly the concurrent write the lock existed to prevent</td>
+<td>Read <code>Who</code> and <code>Created</code>, confirm the process is dead, then unlock</td>
+</tr>
+<tr>
+<td>Renaming resources without <code>moved</code> blocks</td>
+<td>The plan proposes one destroy and one create per rename</td>
+<td>A <code>moved</code> block per address, reviewed with the rename</td>
+</tr>
+<tr>
+<td>One state file for every environment</td>
+<td>A staging mistake reaches production, and one lock blocks everybody</td>
+<td>Separate keys or buckets, one per environment</td>
+</tr>
+<tr>
+<td><code>destroy -target</code> to stop managing something</td>
+<td>The resource and its contents are deleted; <code>-target</code> only narrows <em>which</em></td>
+<td><code>terraform state rm &lt;address&gt;</code> and delete the resource block</td>
+</tr>
+</tbody>
+</table></div><h2 id="practice">Practice</h2>
+<p>A colleague wants to stop managing an S3 bucket with Terraform but keep the bucket
+and its contents. They run <code>terraform destroy -target=aws_s3_bucket.logs</code>. What
+happens, and what should they have run?</p>
+<p><strong>The bucket and everything in it is deleted.</strong> <code>destroy</code> deletes real
+infrastructure, and <code>-target</code> only narrows <em>which</em> resources it deletes. It does
+not change what the verb does.</p>
+<p>They wanted <code>terraform state rm aws_s3_bucket.logs</code>, which removes the entry from
+state and leaves the bucket alone. The resource block must then be deleted from
+the configuration too, or the next plan proposes creating a bucket that already
+exists.</p>
+<p>The session above shows that sequence. After <code>state rm</code>, the plan reads
+<code>1 to add, 0 to change, 0 to destroy</code>. Terraform has forgotten the resource and
+wants to build it again.</p>
+<div class="callout callout--keypoints">
+<p class="callout__label">Key points</p>
+<ul>
+<li>State records which real resource each address maps to. The address is the identity.</li>
+<li>Renaming a resource block is a destroy and a create unless you use <code>moved</code> or <code>state mv</code>.</li>
+<li><code>state rm</code> forgets; <code>destroy</code> deletes. Mixing them up costs either a duplicate or the data.</li>
+<li>A <code>sensitive</code> value is redacted in output and stored in state in <strong>plain text</strong>, next to a note saying it is sensitive.</li>
+<li>Local state has no locking at all. Two applies overwrite each other silently.</li>
+<li>Read <code>Who</code> and <code>Created</code> before <code>force-unlock</code>, or you cause the collision the lock prevented.</li>
+</ul>
+</div></div>
+<section class="faq"><h2 id="questions-people-ask">Questions people ask</h2><details class="faq__item"><summary>Why does renaming a resource destroy and recreate it?</summary><p>Because Terraform identifies resources by address, not by name inside the cloud. A new address has no state entry, so it must be created, and the old address has no configuration, so it must be destroyed. A moved block or terraform state mv fixes it.</p></details><details class="faq__item"><summary>Is the state file sensitive?</summary><p>Yes. It stores every attribute of every resource, including database passwords and generated keys, in plain text. Treat it as a secret, keep it out of Git and store it somewhere encrypted with access control.</p></details><details class="faq__item"><summary>What does terraform state rm do?</summary><p>It makes Terraform forget a resource without touching the real thing. The resource keeps existing in the cloud and the next plan proposes creating it again, because Terraform no longer knows it is there.</p></details><details class="faq__item"><summary>Why do I need state locking?</summary><p>Because two applies running at once can both read the same state, make conflicting changes and write over each other, leaving the record wrong. A remote backend takes a lock so the second one waits or fails.</p></details><details class="faq__item"><summary>Can I edit the state file by hand?</summary><p>Avoid it. Use the state subcommands, which validate what they write. If you must edit, pull it, change it, and push it back with terraform state pull and push, and take a copy first.</p></details></section>
+<aside class="ad ad--end ad--house" data-ad-placement="end"><span class="ad__mark">From our tools</span><a class="ad__house" href="https://social.thetoolcove.com/" rel="noopener"><span class="ad__tile" aria-hidden="true">CROP</span><span class="ad__text"><span class="ad__title">Aspect ratio and crop sizes</span><span class="ad__blurb">Every platform, current sizes, one table.</span></span><span class="ad__cta" aria-hidden="true">Open</span></a></aside>
+<div class="trust"><p class="trust__who">Written by <strong>Vasanth M</strong> · checked against Terraform 1.15</p><p class="trust__date">Last reviewed <time datetime="2026-12-27">27 December 2026</time></p><a class="trust__report" href="mailto:vasanthm996@gmail.com?subject=Correction%3A%20Terraform%20state%20files%20and%20locking">Report an error on this page</a></div>
+<nav class="pn-row" aria-label="Lesson navigation"><a class="pn pn--prev" href="/devops/terraform-count-for-each-lifecycle/"><span>← Previous</span><strong>Terraform count, for_each and lifecycle</strong></a><a class="pn pn--next" href="/devops/terraform-modules-and-reuse/"><span>Next lesson →</span><strong>Terraform modules and reuse — with examples</strong></a></nav></main>
+<aside class="rail"><div class="railbox"><h2 class="railbox__title">On this page</h2><nav class="toc"><a class="toc__link" href="#the-commands-at-a-glance">The commands at a glance</a><a class="toc__link" href="#what-is-actually-in-the-file">What is actually in the file</a><a class="toc__link" href="#why-it-works-state-maps-an-address-to-a-real-thing">Why it works — state maps an address to a real thing</a><a class="toc__link" href="#moved-blocks-the-reviewable-version">moved blocks — the reviewable version</a><a class="toc__link" href="#remote-backends-and-locking">Remote backends and locking</a><a class="toc__link" href="#drift-and-refresh">Drift and refresh</a><a class="toc__link" href="#real-world-scenarios">Real-world scenarios</a><a class="toc__link" href="#common-mistakes">Common mistakes</a><a class="toc__link" href="#practice">Practice</a></nav></div><aside class="ad ad--rail ad--house" data-ad-placement="rail"><span class="ad__mark">From our tools</span><a class="ad__house" href="https://emi.thetoolcove.com/" rel="noopener"><span class="ad__tile" aria-hidden="true">EMI</span><span class="ad__text"><span class="ad__title">Loan and EMI planner</span><span class="ad__blurb">See what an extra payment actually saves.</span></span><span class="ad__cta" aria-hidden="true">Open</span></a></aside></aside>
+</div>
+<footer class="site-foot">
+  <nav class="foot-links" aria-label="Site information">
+    <a href="/about/">About</a><a href="/contact/">Contact</a>
+    <a href="/privacy/">Privacy</a><a href="/terms/">Terms</a>
+  </nav>
+  <p class="foot-note">© <span data-year>2026</span> Vasanth M · English only, worldwide · every example run before publishing</p>
+</footer>
+<script src="/assets/js/year.046f87a0.js" defer></script>
+<script src="/assets/js/app.a444d18c.js" defer></script>
+<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"Person","@id":"https://programming-learning-hub.pages.dev/#publisher","name":"Vasanth M","url":"https://programming-learning-hub.pages.dev/","description":"Vasanth M writes and reviews every page on Learn Hub."},{"@type":"WebSite","@id":"https://programming-learning-hub.pages.dev/#website","name":"Learn Hub","url":"https://programming-learning-hub.pages.dev/","description":"Programming, SQL, system design, DevOps and interview practice. Every page explains why it works, runs in your browser, and shows when it was last checked.","publisher":{"@id":"https://programming-learning-hub.pages.dev/#publisher"},"inLanguage":"en"},{"@type":"ImageObject","@id":"https://programming-learning-hub.pages.dev/devops/terraform-state-and-locking/#primaryimage","url":"https://programming-learning-hub.pages.dev/assets/og-image.png","contentUrl":"https://programming-learning-hub.pages.dev/assets/og-image.png","width":1200,"height":630,"caption":"Terraform state files and locking"},{"@type":"WebPage","@id":"https://programming-learning-hub.pages.dev/devops/terraform-state-and-locking/#webpage","url":"https://programming-learning-hub.pages.dev/devops/terraform-state-and-locking/","name":"Terraform state files and locking","description":"What is really inside terraform.tfstate, why renaming a resource destroys it, and how remote backends and locking stop two applies colliding.","isPartOf":{"@id":"https://programming-learning-hub.pages.dev/#website"},"primaryImageOfPage":{"@id":"https://programming-learning-hub.pages.dev/devops/terraform-state-and-locking/#primaryimage"},"image":{"@id":"https://programming-learning-hub.pages.dev/devops/terraform-state-and-locking/#primaryimage"},"inLanguage":"en","dateModified":"2026-12-27","breadcrumb":{"@id":"https://programming-learning-hub.pages.dev/devops/terraform-state-and-locking/#breadcrumb"}},{"@type":"BreadcrumbList","@id":"https://programming-learning-hub.pages.dev/devops/terraform-state-and-locking/#breadcrumb","itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":"https://programming-learning-hub.pages.dev/"},{"@type":"ListItem","position":2,"name":"Learn DevOps, in order","item":"https://programming-learning-hub.pages.dev/devops/"},{"@type":"ListItem","position":3,"name":"Terraform state files and locking","item":"https://programming-learning-hub.pages.dev/devops/terraform-state-and-locking/"}]},{"@type":"FAQPage","@id":"https://programming-learning-hub.pages.dev/devops/terraform-state-and-locking/#faq","mainEntityOfPage":{"@id":"https://programming-learning-hub.pages.dev/devops/terraform-state-and-locking/#webpage"},"inLanguage":"en","mainEntity":[{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/devops/terraform-state-and-locking/#faq-1","name":"Why does renaming a resource destroy and recreate it?","acceptedAnswer":{"@type":"Answer","text":"Because Terraform identifies resources by address, not by name inside the cloud. A new address has no state entry, so it must be created, and the old address has no configuration, so it must be destroyed. A moved block or terraform state mv fixes it."}},{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/devops/terraform-state-and-locking/#faq-2","name":"Is the state file sensitive?","acceptedAnswer":{"@type":"Answer","text":"Yes. It stores every attribute of every resource, including database passwords and generated keys, in plain text. Treat it as a secret, keep it out of Git and store it somewhere encrypted with access control."}},{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/devops/terraform-state-and-locking/#faq-3","name":"What does terraform state rm do?","acceptedAnswer":{"@type":"Answer","text":"It makes Terraform forget a resource without touching the real thing. The resource keeps existing in the cloud and the next plan proposes creating it again, because Terraform no longer knows it is there."}},{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/devops/terraform-state-and-locking/#faq-4","name":"Why do I need state locking?","acceptedAnswer":{"@type":"Answer","text":"Because two applies running at once can both read the same state, make conflicting changes and write over each other, leaving the record wrong. A remote backend takes a lock so the second one waits or fails."}},{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/devops/terraform-state-and-locking/#faq-5","name":"Can I edit the state file by hand?","acceptedAnswer":{"@type":"Answer","text":"Avoid it. Use the state subcommands, which validate what they write. If you must edit, pull it, change it, and push it back with terraform state pull and push, and take a copy first."}}]}]}</script>
+</body>
+</html>

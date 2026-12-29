@@ -1,0 +1,318 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>staticmethod vs classmethod in Python · Learn Hub</title>
+    <meta name="description" content="What each one receives, why classmethod is the one that survives inheritance, and the alternative-constructor pattern that justifies both." />
+    <link rel="canonical" href="https://programming-learning-hub.pages.dev/python/explained/staticmethod-vs-classmethod/" />
+    <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1" />
+    <meta property="og:type" content="article" />
+    <meta property="og:title" content="staticmethod vs classmethod in Python" />
+    <meta property="og:description" content="What each one receives, why classmethod is the one that survives inheritance, and the alternative-constructor pattern that justifies both." />
+    <meta property="og:url" content="https://programming-learning-hub.pages.dev/python/explained/staticmethod-vs-classmethod/" />
+    <meta property="og:site_name" content="Learn Hub" />
+    <meta property="og:image" content="https://programming-learning-hub.pages.dev/assets/og-image.png" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:image" content="https://programming-learning-hub.pages.dev/assets/og-image.png" />
+    <link rel="icon" href="/assets/favicon.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="/assets/icon/apple-touch-icon.png" />
+    <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#0f1216" media="(prefers-color-scheme: dark)" />
+    <link rel="stylesheet" href="/assets/css/app.ece6fca0.css" />
+    <script src="/assets/js/theme.7c9479cf.js"></script>
+</head>
+<body class="page--concept">
+<a class="skip" href="#main">Skip to content</a>
+<header class="site-head">
+  <a class="brand" href="/"><svg class="brand__mark" viewBox="0 0 64 64" width="26" height="26" aria-hidden="true" focusable="false"><rect width="64" height="64" rx="12" fill="currentColor"/><path d="M16 20 L26 32 L16 44" fill="none" stroke="var(--paper)" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/><rect x="32" y="38" width="18" height="6" rx="3" fill="var(--paper)"/><rect x="12" y="52" width="40" height="4" rx="2" fill="var(--accent)"/></svg><span class="brand__word">learn<span>hub</span></span></a>
+  <nav class="nav" aria-label="Sections"><a class="nav__link" href="/cpp/">C++</a><a class="nav__link" href="/csharp/">C#</a><a class="nav__link" href="/css/">CSS</a><a class="nav__link" href="/devops/">DevOps</a><a class="nav__link" href="/go/">Go</a><a class="nav__link" href="/html/">HTML</a><a class="nav__link" href="/java/">Java</a><a class="nav__link" href="/javascript/">JavaScript</a><a class="nav__link" href="/k6/">K6</a><a class="nav__link" href="/lld/">LLD</a><a class="nav__link" href="/nextjs/">Next.js</a><a class="nav__link" href="/numpy/">NumPy</a><a class="nav__link is-current" href="/python/" aria-current="page">Python</a><a class="nav__link" href="/react/">React</a><a class="nav__link" href="/rust/">Rust</a><a class="nav__link" href="/sql/">SQL</a><a class="nav__link" href="/typescript/">TypeScript</a></nav>
+  <button class="theme-toggle" type="button" data-theme-toggle aria-label="Switch theme">◐</button>
+</header>
+<div class="shell">
+<aside class="side" aria-label="In this track"><a class="side__track" href="/python/">Learn Python, in order</a><p class="side__count" data-progress-for="python">45 lessons</p><div class="side__bar"><i data-progress-bar="python"></i></div><h3 class="side__block">A · Getting started</h3><ul class="side__list"><li><a href="/python/what-python-is/" data-lesson="/python/what-python-is/">What Python is, and where it runs</a></li><li><a href="/python/install-and-first-program/" data-lesson="/python/install-and-first-program/">Install Python and run your first file</a></li><li><a href="/python/variables/" data-lesson="/python/variables/">Python variables</a></li><li><a href="/python/data-types/" data-lesson="/python/data-types/">Python data types</a></li><li><a href="/python/print-and-input/" data-lesson="/python/print-and-input/">Printing and reading input</a></li><li><a href="/python/operators/" data-lesson="/python/operators/">Python operators</a></li><li><a href="/python/comments-and-style/" data-lesson="/python/comments-and-style/">Comments, naming and Python style</a></li><li><a href="/python/type-conversion/" data-lesson="/python/type-conversion/">Converting between Python types</a></li></ul><h3 class="side__block">B · Control flow</h3><ul class="side__list"><li><a href="/python/if-else/" data-lesson="/python/if-else/">if, elif and else</a></li><li><a href="/python/while-loops/" data-lesson="/python/while-loops/">while loops</a></li><li><a href="/python/for-loops/" data-lesson="/python/for-loops/">for loops</a></li><li><a href="/python/break-and-continue/" data-lesson="/python/break-and-continue/">break and continue</a></li><li><a href="/python/nested-loops/" data-lesson="/python/nested-loops/">Nested loops</a></li><li><a href="/python/match/" data-lesson="/python/match/">match — structural pattern matching</a></li></ul><h3 class="side__block">C · Data structures</h3><ul class="side__list"><li><a href="/python/strings/" data-lesson="/python/strings/">Python strings</a></li><li><a href="/python/lists/" data-lesson="/python/lists/">Python lists</a></li><li><a href="/python/tuples/" data-lesson="/python/tuples/">Python tuples</a></li><li><a href="/python/dictionaries/" data-lesson="/python/dictionaries/">Python dictionaries</a></li><li><a href="/python/sets/" data-lesson="/python/sets/">Python sets</a></li><li><a href="/python/indexing-and-slicing/" data-lesson="/python/indexing-and-slicing/">Indexing and slicing</a></li><li><a href="/python/looping-over-collections/" data-lesson="/python/looping-over-collections/">Looping over collections</a></li><li><a href="/python/copy-vs-reference/" data-lesson="/python/copy-vs-reference/">Copy vs reference</a></li></ul><h3 class="side__block">D · Functions</h3><ul class="side__list"><li><a href="/python/defining-a-function/" data-lesson="/python/defining-a-function/">Defining a function</a></li><li><a href="/python/parameters-and-defaults/" data-lesson="/python/parameters-and-defaults/">Parameters and default values</a></li><li><a href="/python/return-values/" data-lesson="/python/return-values/">Return values</a></li><li><a href="/python/scope/" data-lesson="/python/scope/">Scope — where names live</a></li><li><a href="/python/variable-arguments/" data-lesson="/python/variable-arguments/">*args and **kwargs</a></li><li><a href="/python/lambda/" data-lesson="/python/lambda/">Lambda — small anonymous functions</a></li><li><a href="/python/recursion/" data-lesson="/python/recursion/">Recursion</a></li></ul><h3 class="side__block">E · Errors and files</h3><ul class="side__list"><li><a href="/python/try-except/" data-lesson="/python/try-except/">try and except</a></li><li><a href="/python/raising-errors/" data-lesson="/python/raising-errors/">Raising your own errors</a></li><li><a href="/python/reading-and-writing-files/" data-lesson="/python/reading-and-writing-files/">Reading and writing files</a></li><li><a href="/python/closing-resources/" data-lesson="/python/closing-resources/">Closing resources properly</a></li><li><a href="/python/how-to-debug/" data-lesson="/python/how-to-debug/">How to debug Python</a></li></ul><h3 class="side__block">F · Objects</h3><ul class="side__list"><li><a href="/python/class-and-object/" data-lesson="/python/class-and-object/">Classes and objects</a></li><li><a href="/python/fields-vs-methods/" data-lesson="/python/fields-vs-methods/">Attributes and methods</a></li><li><a href="/python/constructor/" data-lesson="/python/constructor/">__init__ — the constructor</a></li><li><a href="/python/inheritance/" data-lesson="/python/inheritance/">Inheritance</a></li><li><a href="/python/encapsulation/" data-lesson="/python/encapsulation/">Encapsulation and privacy</a></li><li><a href="/python/equality-and-printing/" data-lesson="/python/equality-and-printing/">Equality, hashing and printing objects</a></li></ul><h3 class="side__block">G · Real code</h3><ul class="side__list"><li><a href="/python/modules-and-imports/" data-lesson="/python/modules-and-imports/">Modules and imports</a></li><li><a href="/python/installing-packages/" data-lesson="/python/installing-packages/">Installing packages with pip</a></li><li><a href="/python/virtual-environments/" data-lesson="/python/virtual-environments/">Virtual environments</a></li><li><a href="/python/async-basics/" data-lesson="/python/async-basics/">async and await — the basics</a></li><li><a href="/python/build-a-project/" data-lesson="/python/build-a-project/">Build one small project</a></li></ul></aside>
+<main class="main" id="main"><nav class="crumb" aria-label="Breadcrumb"><a href="/">Home</a><span class="crumb__sep" aria-hidden="true">›</span><a href="/python/">Learn Python, in order</a><span class="crumb__sep" aria-hidden="true">›</span><span>Explained</span><span class="crumb__sep" aria-hidden="true">›</span><span aria-current="page">staticmethod vs classmethod in Python</span></nav><h1>staticmethod vs classmethod in Python</h1>
+<p class="meta"><span class="badge badge--ok">✓ code tested</span><span class="badge badge--ver">Python 3.13</span><span class="meta__date">Last reviewed <time datetime="2026-12-20">20 December 2026</time></span></p>
+<div class="answer"><h2 class="answer__label" id="short-answer">Short answer</h2><p>A classmethod receives the class as its first argument, so it can build instances and respects subclasses. A staticmethod receives nothing special — it is a plain function that happens to live in the class.</p></div>
+<div class="prose"><figure class="code"><figcaption class="code__bar"><span class="code__name">methods.py</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-python"><span class="hljs-keyword">class</span> <span class="hljs-title class_">Example</span>:
+    <span class="hljs-keyword">def</span> <span class="hljs-title function_">instance_method</span>(<span class="hljs-params">self</span>):
+        <span class="hljs-keyword">return</span> <span class="hljs-string">f&quot;instance, got <span class="hljs-subst">{<span class="hljs-built_in">type</span>(self).__name__}</span> object&quot;</span>
+
+<span class="hljs-meta">    @classmethod</span>
+    <span class="hljs-keyword">def</span> <span class="hljs-title function_">class_method</span>(<span class="hljs-params">cls</span>):
+        <span class="hljs-keyword">return</span> <span class="hljs-string">f&quot;class, got <span class="hljs-subst">{cls.__name__}</span>&quot;</span>
+
+<span class="hljs-meta">    @staticmethod</span>
+    <span class="hljs-keyword">def</span> <span class="hljs-title function_">static_method</span>():
+        <span class="hljs-keyword">return</span> <span class="hljs-string">&quot;static, got nothing&quot;</span>
+
+e = Example()
+<span class="hljs-built_in">print</span>(e.<span class="hljs-title function_ invoke__">instance_method</span>())
+<span class="hljs-built_in">print</span>(Example.<span class="hljs-title function_ invoke__">class_method</span>())
+<span class="hljs-built_in">print</span>(Example.<span class="hljs-title function_ invoke__">static_method</span>())</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>instance, got Example object
+class, got Example
+static, got nothing</pre></div>
+<aside class="ad ad--mid ad--house" data-ad-placement="mid"><span class="ad__mark">From our tools</span><a class="ad__house" href="https://time.thetoolcove.com/" rel="noopener"><span class="ad__tile" aria-hidden="true">TIME</span><span class="ad__text"><span class="ad__title">Time, date and age tools</span><span class="ad__blurb">Differences, timezones and working days.</span></span><span class="ad__cta" aria-hidden="true">Open</span></a></aside>
+
+<p>Three kinds of method, distinguished entirely by what Python passes in front
+of your arguments.</p>
+<p><strong>The short version</strong></p>
+<div class="table-wrap"><table><thead>
+<tr>
+<th></th>
+<th><code>@staticmethod</code></th>
+<th><code>@classmethod</code></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>First argument</td>
+<td>None</td>
+<td><code>cls</code>, the class it was called on</td>
+</tr>
+<tr>
+<td>Can build an instance</td>
+<td>No</td>
+<td>Yes — <code>cls(...)</code></td>
+</tr>
+<tr>
+<td>Respects subclasses</td>
+<td>No</td>
+<td><strong>Yes</strong></td>
+</tr>
+<tr>
+<td>Use for</td>
+<td>A helper that needs nothing</td>
+<td>An alternative constructor, class-level state</td>
+</tr>
+</tbody>
+</table></div><h2 id="what-each-receives">What each receives</h2>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">Python</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-python"><span class="hljs-keyword">class</span> <span class="hljs-title class_">Demo</span>:
+    <span class="hljs-keyword">def</span> <span class="hljs-title function_">instance</span>(<span class="hljs-params">self, x</span>):
+        <span class="hljs-keyword">return</span> (<span class="hljs-string">&quot;instance&quot;</span>, <span class="hljs-built_in">type</span>(<span class="hljs-variable language_">self</span>).<span class="hljs-property">__name__</span>, x)
+
+<span class="hljs-meta">    @classmethod</span>
+    <span class="hljs-keyword">def</span> <span class="hljs-title function_">klass</span>(<span class="hljs-params">cls, x</span>):
+        <span class="hljs-keyword">return</span> (<span class="hljs-string">&quot;classmethod&quot;</span>, cls.<span class="hljs-property">__name__</span>, x)
+
+<span class="hljs-meta">    @staticmethod</span>
+    <span class="hljs-keyword">def</span> <span class="hljs-title function_">static</span>(<span class="hljs-params">x</span>):
+        <span class="hljs-keyword">return</span> (<span class="hljs-string">&quot;staticmethod&quot;</span>, <span class="hljs-literal">None</span>, x)
+
+d = Demo()
+
+<span class="hljs-built_in">print</span>(d.<span class="hljs-title function_ invoke__">instance</span>(<span class="hljs-number">1</span>))
+<span class="hljs-built_in">print</span>(d.<span class="hljs-title function_ invoke__">klass</span>(<span class="hljs-number">1</span>))
+<span class="hljs-built_in">print</span>(d.<span class="hljs-title function_ invoke__">static</span>(<span class="hljs-number">1</span>))
+<span class="hljs-built_in">print</span>(Demo.<span class="hljs-title function_ invoke__">klass</span>(<span class="hljs-number">1</span>))
+<span class="hljs-built_in">print</span>(Demo.<span class="hljs-title function_ invoke__">static</span>(<span class="hljs-number">1</span>))
+
+<span class="hljs-keyword">try</span>:
+    Demo.<span class="hljs-title function_ invoke__">instance</span>(<span class="hljs-number">1</span>)
+<span class="hljs-keyword">except</span> TypeError <span class="hljs-keyword">as</span> error:
+    <span class="hljs-built_in">print</span>(<span class="hljs-string">f&quot;needs an instance: <span class="hljs-subst">{error}</span>&quot;</span>)</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>(&#39;instance&#39;, &#39;Demo&#39;, 1)
+(&#39;classmethod&#39;, &#39;Demo&#39;, 1)
+(&#39;staticmethod&#39;, None, 1)
+(&#39;classmethod&#39;, &#39;Demo&#39;, 1)
+(&#39;staticmethod&#39;, None, 1)
+needs an instance: Demo.instance() missing 1 required positional argument: &#39;x&#39;</pre></div>
+<p>Note that <code>classmethod</code> and <code>staticmethod</code> work identically whether called on
+the class or on an instance. That is what makes them useful before any object
+exists.</p>
+<h2 id="the-difference-that-matters-inheritance">The difference that matters: inheritance</h2>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">Python</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-python"><span class="hljs-keyword">class</span> <span class="hljs-title class_">Base</span>:
+<span class="hljs-meta">    @classmethod</span>
+    <span class="hljs-keyword">def</span> <span class="hljs-title function_">create</span>(<span class="hljs-params">cls</span>):
+        <span class="hljs-keyword">return</span> cls()
+
+<span class="hljs-meta">    @staticmethod</span>
+    <span class="hljs-keyword">def</span> <span class="hljs-title function_">create_static</span>():
+        <span class="hljs-keyword">return</span> Base()
+
+<span class="hljs-keyword">class</span> <span class="hljs-title class_">Child</span>(<span class="hljs-title class_ inherited__">Base</span>):
+    <span class="hljs-keyword">pass</span>
+
+<span class="hljs-built_in">print</span>(<span class="hljs-string">&quot;classmethod gives:&quot;</span>, <span class="hljs-built_in">type</span>(Child.<span class="hljs-title function_ invoke__">create</span>()).<span class="hljs-property">__name__</span>)
+<span class="hljs-built_in">print</span>(<span class="hljs-string">&quot;staticmethod gives:&quot;</span>, <span class="hljs-built_in">type</span>(Child.<span class="hljs-title function_ invoke__">create_static</span>()).<span class="hljs-property">__name__</span>)</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>classmethod gives: Child
+staticmethod gives: Base</pre></div>
+<p>This is the whole argument. <code>cls</code> is whichever class the call came through, so
+a <code>classmethod</code> builds the right type automatically. The <code>staticmethod</code>
+hard-codes <code>Base</code> and every subclass inherits the wrong answer.</p>
+<p>Any factory, parser or <code>from_*</code> helper should be a <code>classmethod</code> for this
+reason alone.</p>
+<h2 id="alternative-constructors">Alternative constructors</h2>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">Python</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-python"><span class="hljs-keyword">from</span> datetime <span class="hljs-keyword">import</span> date
+
+<span class="hljs-keyword">class</span> <span class="hljs-title class_">User</span>:
+    <span class="hljs-keyword">def</span> <span class="hljs-title function_">__init__</span>(<span class="hljs-params">self, name, year_of_birth</span>):
+        <span class="hljs-variable language_">self</span>.<span class="hljs-property">name</span> = name
+        <span class="hljs-variable language_">self</span>.<span class="hljs-property">year_of_birth</span> = year_of_birth
+
+<span class="hljs-meta">    @classmethod</span>
+    <span class="hljs-keyword">def</span> <span class="hljs-title function_">from_csv_row</span>(<span class="hljs-params">cls, row</span>):
+        name, year = row.<span class="hljs-title function_ invoke__">split</span>(<span class="hljs-string">&quot;,&quot;</span>)
+        <span class="hljs-keyword">return</span> cls(name.<span class="hljs-title function_ invoke__">strip</span>(), <span class="hljs-built_in">int</span>(year))
+
+<span class="hljs-meta">    @classmethod</span>
+    <span class="hljs-keyword">def</span> <span class="hljs-title function_">from_age</span>(<span class="hljs-params">cls, name, age, today=<span class="hljs-literal">None</span></span>):
+        current = (today <span class="hljs-keyword">or</span> date(<span class="hljs-number">2026</span>, <span class="hljs-number">12</span>, <span class="hljs-number">20</span>)).<span class="hljs-property">year</span>
+        <span class="hljs-keyword">return</span> cls(name, current - age)
+
+    <span class="hljs-keyword">def</span> <span class="hljs-title function_">__repr__</span>(<span class="hljs-params">self</span>):
+        <span class="hljs-keyword">return</span> <span class="hljs-string">f&quot;<span class="hljs-subst">{<span class="hljs-built_in">type</span>(self).__name__}</span>(name=<span class="hljs-subst">{self.name!r}</span>, year_of_birth=<span class="hljs-subst">{self.year_of_birth}</span>)&quot;</span>
+
+<span class="hljs-keyword">class</span> <span class="hljs-title class_">Admin</span>(<span class="hljs-title class_ inherited__">User</span>):
+    <span class="hljs-keyword">pass</span>
+
+<span class="hljs-built_in">print</span>(User.<span class="hljs-title function_ invoke__">from_csv_row</span>(<span class="hljs-string">&quot;ana, 1996&quot;</span>))
+<span class="hljs-built_in">print</span>(User.<span class="hljs-title function_ invoke__">from_age</span>(<span class="hljs-string">&quot;ravi&quot;</span>, <span class="hljs-number">30</span>))
+<span class="hljs-built_in">print</span>(Admin.<span class="hljs-title function_ invoke__">from_csv_row</span>(<span class="hljs-string">&quot;lin, 2001&quot;</span>))</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>User(name=&#39;ana&#39;, year_of_birth=1996)
+User(name=&#39;ravi&#39;, year_of_birth=1996)
+Admin(name=&#39;lin&#39;, year_of_birth=2001)</pre></div>
+<p><code>Admin.from_csv_row</code> returned an <code>Admin</code>, with no code in <code>Admin</code> at all. One
+<code>__init__</code> for the canonical form, a named <code>classmethod</code> for every other way
+of building the object — this is the pattern that <code>dict.fromkeys</code>,
+<code>datetime.fromisoformat</code> and <code>Path.cwd</code> all use.</p>
+<h2 id="where-a-staticmethod-earns-its-place">Where a staticmethod earns its place</h2>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">Python</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-python"><span class="hljs-keyword">class</span> <span class="hljs-title class_">Temperature</span>:
+    <span class="hljs-keyword">def</span> <span class="hljs-title function_">__init__</span>(<span class="hljs-params">self, celsius</span>):
+        <span class="hljs-variable language_">self</span>.<span class="hljs-property">celsius</span> = celsius
+
+<span class="hljs-meta">    @staticmethod</span>
+    <span class="hljs-keyword">def</span> <span class="hljs-title function_">is_valid</span>(<span class="hljs-params">celsius</span>):
+        <span class="hljs-keyword">return</span> -<span class="hljs-number">273.15</span> &lt;= celsius &lt;= <span class="hljs-number">1000</span>
+
+<span class="hljs-meta">    @classmethod</span>
+    <span class="hljs-keyword">def</span> <span class="hljs-title function_">from_fahrenheit</span>(<span class="hljs-params">cls, f</span>):
+        celsius = (f - <span class="hljs-number">32</span>) * <span class="hljs-number">5</span> / <span class="hljs-number">9</span>
+        <span class="hljs-keyword">if</span> <span class="hljs-keyword">not</span> cls.<span class="hljs-title function_ invoke__">is_valid</span>(celsius):
+            <span class="hljs-keyword">raise</span> ValueError(<span class="hljs-string">f&quot;<span class="hljs-subst">{celsius:<span class="hljs-number">.1</span>f}</span>C is out of range&quot;</span>)
+        <span class="hljs-keyword">return</span> cls(celsius)
+
+    <span class="hljs-keyword">def</span> <span class="hljs-title function_">__repr__</span>(<span class="hljs-params">self</span>):
+        <span class="hljs-keyword">return</span> <span class="hljs-string">f&quot;Temperature(<span class="hljs-subst">{self.celsius:<span class="hljs-number">.1</span>f}</span>)&quot;</span>
+
+<span class="hljs-built_in">print</span>(Temperature.<span class="hljs-title function_ invoke__">is_valid</span>(<span class="hljs-number">20</span>), Temperature.<span class="hljs-title function_ invoke__">is_valid</span>(-<span class="hljs-number">300</span>))
+<span class="hljs-built_in">print</span>(Temperature.<span class="hljs-title function_ invoke__">from_fahrenheit</span>(<span class="hljs-number">212</span>))
+
+<span class="hljs-keyword">try</span>:
+    Temperature.<span class="hljs-title function_ invoke__">from_fahrenheit</span>(-<span class="hljs-number">500</span>)
+<span class="hljs-keyword">except</span> ValueError <span class="hljs-keyword">as</span> error:
+    <span class="hljs-built_in">print</span>(error)</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>True False
+Temperature(100.0)
+-295.6C is out of range</pre></div>
+<p><code>is_valid</code> needs neither the instance nor the class. It is a pure function
+that belongs with <code>Temperature</code> for discoverability, and nothing more. That is
+the honest use of <code>staticmethod</code>.</p>
+<p>If you cannot say why it belongs in the class, it belongs at module level.</p>
+<h2 id="class-level-state">Class-level state</h2>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">Python</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-python"><span class="hljs-keyword">class</span> <span class="hljs-title class_">Registry</span>:
+    _handlers = {}
+
+<span class="hljs-meta">    @classmethod</span>
+    <span class="hljs-keyword">def</span> <span class="hljs-title function_">register</span>(<span class="hljs-params">cls, name, handler</span>):
+        cls.<span class="hljs-property">_handler</span>s[name] = handler
+
+<span class="hljs-meta">    @classmethod</span>
+    <span class="hljs-keyword">def</span> <span class="hljs-title function_">get</span>(<span class="hljs-params">cls, name</span>):
+        <span class="hljs-keyword">return</span> cls.<span class="hljs-property">_handlers</span>.<span class="hljs-title function_ invoke__">get</span>(name)
+
+<span class="hljs-meta">    @classmethod</span>
+    <span class="hljs-keyword">def</span> <span class="hljs-title function_">count</span>(<span class="hljs-params">cls</span>):
+        <span class="hljs-keyword">return</span> <span class="hljs-built_in">len</span>(cls.<span class="hljs-property">_handlers</span>)
+
+Registry.<span class="hljs-title function_ invoke__">register</span>(<span class="hljs-string">&quot;json&quot;</span>, <span class="hljs-built_in">str</span>)
+Registry.<span class="hljs-title function_ invoke__">register</span>(<span class="hljs-string">&quot;csv&quot;</span>, <span class="hljs-built_in">repr</span>)
+
+<span class="hljs-built_in">print</span>(Registry.<span class="hljs-title function_ invoke__">count</span>(), Registry.<span class="hljs-title function_ invoke__">get</span>(<span class="hljs-string">&quot;json&quot;</span>) <span class="hljs-keyword">is</span> <span class="hljs-built_in">str</span>)</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>2 True</pre></div>
+<p>No instance is ever created, and none needs to be. A <code>classmethod</code> is the
+right tool whenever the method's subject is the class itself.</p>
+<h2 id="the-common-mistake">The common mistake</h2>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">Python</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-python"><span class="hljs-keyword">class</span> <span class="hljs-title class_">Broken</span>:
+    <span class="hljs-keyword">def</span> <span class="hljs-title function_">helper</span>(<span class="hljs-params">x</span>):            <span class="hljs-comment"># no self, not decorated</span>
+        <span class="hljs-keyword">return</span> x * <span class="hljs-number">2</span>
+
+<span class="hljs-built_in">print</span>(<span class="hljs-string">&quot;works on the class:&quot;</span>, Broken.<span class="hljs-title function_ invoke__">helper</span>(<span class="hljs-number">5</span>))
+
+<span class="hljs-keyword">try</span>:
+    Broken().<span class="hljs-title function_ invoke__">helper</span>(<span class="hljs-number">5</span>)
+<span class="hljs-keyword">except</span> TypeError <span class="hljs-keyword">as</span> error:
+    <span class="hljs-built_in">print</span>(<span class="hljs-string">f&quot;fails on an instance: <span class="hljs-subst">{error}</span>&quot;</span>)
+
+<span class="hljs-keyword">class</span> <span class="hljs-title class_">Fixed</span>:
+<span class="hljs-meta">    @staticmethod</span>
+    <span class="hljs-keyword">def</span> <span class="hljs-title function_">helper</span>(<span class="hljs-params">x</span>):
+        <span class="hljs-keyword">return</span> x * <span class="hljs-number">2</span>
+
+<span class="hljs-built_in">print</span>(<span class="hljs-string">&quot;works both ways:&quot;</span>, Fixed.<span class="hljs-title function_ invoke__">helper</span>(<span class="hljs-number">5</span>), Fixed().<span class="hljs-title function_ invoke__">helper</span>(<span class="hljs-number">5</span>))</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>works on the class: 10
+fails on an instance: Broken.helper() takes 1 positional argument but 2 were given
+works both ways: 10 10</pre></div>
+<p>A method without <code>self</code> works when called on the class and breaks the moment
+anyone has an instance — see
+<a href="/python/errors/typeerror-missing-self/">TypeError: missing self</a>.</p>
+<h2 id="choosing">Choosing</h2>
+<div class="table-wrap"><table><thead>
+<tr>
+<th>The method needs</th>
+<th>Use</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>The object's data (<code>self.x</code>)</td>
+<td>a normal method</td>
+</tr>
+<tr>
+<td>To create an instance, including of a subclass</td>
+<td><code>@classmethod</code></td>
+</tr>
+<tr>
+<td>To read or write class-level state</td>
+<td><code>@classmethod</code></td>
+</tr>
+<tr>
+<td>Neither, but it belongs with the class</td>
+<td><code>@staticmethod</code></td>
+</tr>
+<tr>
+<td>Neither, and it would make sense anywhere</td>
+<td>a module-level function</td>
+</tr>
+</tbody>
+</table></div><p>When undecided between the last two, prefer <code>classmethod</code>: it costs one
+unused parameter and keeps the door open for subclasses.</p>
+<div class="callout callout--keypoints">
+<p class="callout__label">Key points</p>
+<ul>
+<li>A <code>classmethod</code> receives the class, so <code>cls(...)</code> builds the <strong>right</strong> subclass.</li>
+<li>A <code>staticmethod</code> receives nothing special — it is a plain function kept next to the class.</li>
+<li>Alternative constructors (<code>from_string</code>, <code>from_file</code>) should always be classmethods.</li>
+<li>Hard-coding the class name inside a staticmethod is the mistake a classmethod prevents.</li>
+<li>If it uses <code>self</code>, it is neither — it is an ordinary method.</li>
+</ul>
+</div></div>
+<section class="faq"><h2 id="questions-people-ask">Questions people ask</h2><details class="faq__item"><summary>When do I need a classmethod?</summary><p>For alternative constructors, and for anything that touches class-level state. It is the only one that knows which subclass it was called on.</p></details><details class="faq__item"><summary>Why use a staticmethod instead of a plain function?</summary><p>Only for grouping — when a helper is meaningful solely in the context of that class. If it would make sense at module level, put it there.</p></details><details class="faq__item"><summary>Can a staticmethod be overridden in a subclass?</summary><p>Yes, it is looked up normally. What it cannot do is discover which class called it, which is the difference that matters.</p></details><details class="faq__item"><summary>What about the instance method I forgot to add self to?</summary><p>That gives TypeError about positional arguments. Adding @staticmethod is the right fix only if the method genuinely does not use self.</p></details></section>
+<section class="related"><h2 id="related">Read next</h2><div class="chips"><a class="chip" href="/python/explained/class-vs-instance-variable/">Class vs instance variable in Python</a><a class="chip" href="/python/explained/str-vs-repr/">__str__ vs __repr__ in Python</a></div></section>
+<aside class="ad ad--end ad--house" data-ad-placement="end"><span class="ad__mark">From our tools</span><a class="ad__house" href="https://pdf.thetoolcove.com/" rel="noopener"><span class="ad__tile" aria-hidden="true">PDF</span><span class="ad__text"><span class="ad__title">Compress and merge PDFs</span><span class="ad__blurb">Runs in your browser. Nothing is uploaded.</span></span><span class="ad__cta" aria-hidden="true">Open</span></a></aside>
+<div class="trust"><p class="trust__who">Written by <strong>Vasanth M</strong> · checked against Python 3.13</p><p class="trust__date">Last reviewed <time datetime="2026-12-20">20 December 2026</time></p><a class="trust__report" href="mailto:vasanthm996@gmail.com?subject=Correction%3A%20staticmethod%20vs%20classmethod%20in%20Python">Report an error on this page</a></div></main>
+<aside class="rail"><div class="railbox"><h2 class="railbox__title">On this page</h2><nav class="toc"><a class="toc__link" href="#what-each-receives">What each receives</a><a class="toc__link" href="#the-difference-that-matters-inheritance">The difference that matters: inheritance</a><a class="toc__link" href="#alternative-constructors">Alternative constructors</a><a class="toc__link" href="#where-a-staticmethod-earns-its-place">Where a staticmethod earns its place</a><a class="toc__link" href="#class-level-state">Class-level state</a><a class="toc__link" href="#the-common-mistake">The common mistake</a><a class="toc__link" href="#choosing">Choosing</a></nav></div><aside class="ad ad--rail ad--house" data-ad-placement="rail"><span class="ad__mark">From our tools</span><a class="ad__house" href="https://qr.thetoolcove.com/" rel="noopener"><span class="ad__tile" aria-hidden="true">QR</span><span class="ad__text"><span class="ad__title">QR and barcode generator</span><span class="ad__blurb">Links, Wi-Fi and contact cards. PNG or SVG out.</span></span><span class="ad__cta" aria-hidden="true">Open</span></a></aside></aside>
+</div>
+<footer class="site-foot">
+  <nav class="foot-links" aria-label="Site information">
+    <a href="/about/">About</a><a href="/contact/">Contact</a>
+    <a href="/privacy/">Privacy</a><a href="/terms/">Terms</a>
+  </nav>
+  <p class="foot-note">© <span data-year>2026</span> Vasanth M · English only, worldwide · every example run before publishing</p>
+</footer>
+<script src="/assets/js/year.046f87a0.js" defer></script>
+<script src="/assets/js/app.a444d18c.js" defer></script>
+<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"Person","@id":"https://programming-learning-hub.pages.dev/#publisher","name":"Vasanth M","url":"https://programming-learning-hub.pages.dev/","description":"Vasanth M writes and reviews every page on Learn Hub."},{"@type":"WebSite","@id":"https://programming-learning-hub.pages.dev/#website","name":"Learn Hub","url":"https://programming-learning-hub.pages.dev/","description":"Programming, SQL, system design, DevOps and interview practice. Every page explains why it works, runs in your browser, and shows when it was last checked.","publisher":{"@id":"https://programming-learning-hub.pages.dev/#publisher"},"inLanguage":"en"},{"@type":"ImageObject","@id":"https://programming-learning-hub.pages.dev/python/explained/staticmethod-vs-classmethod/#primaryimage","url":"https://programming-learning-hub.pages.dev/assets/og-image.png","contentUrl":"https://programming-learning-hub.pages.dev/assets/og-image.png","width":1200,"height":630,"caption":"staticmethod vs classmethod in Python"},{"@type":"WebPage","@id":"https://programming-learning-hub.pages.dev/python/explained/staticmethod-vs-classmethod/#webpage","url":"https://programming-learning-hub.pages.dev/python/explained/staticmethod-vs-classmethod/","name":"staticmethod vs classmethod in Python","description":"What each one receives, why classmethod is the one that survives inheritance, and the alternative-constructor pattern that justifies both.","isPartOf":{"@id":"https://programming-learning-hub.pages.dev/#website"},"primaryImageOfPage":{"@id":"https://programming-learning-hub.pages.dev/python/explained/staticmethod-vs-classmethod/#primaryimage"},"image":{"@id":"https://programming-learning-hub.pages.dev/python/explained/staticmethod-vs-classmethod/#primaryimage"},"inLanguage":"en","dateModified":"2026-12-20","breadcrumb":{"@id":"https://programming-learning-hub.pages.dev/python/explained/staticmethod-vs-classmethod/#breadcrumb"}},{"@type":"BreadcrumbList","@id":"https://programming-learning-hub.pages.dev/python/explained/staticmethod-vs-classmethod/#breadcrumb","itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":"https://programming-learning-hub.pages.dev/"},{"@type":"ListItem","position":2,"name":"Learn Python, in order","item":"https://programming-learning-hub.pages.dev/python/"},{"@type":"ListItem","position":3,"name":"Explained","item":"https://programming-learning-hub.pages.dev/python/explained/"},{"@type":"ListItem","position":4,"name":"staticmethod vs classmethod in Python","item":"https://programming-learning-hub.pages.dev/python/explained/staticmethod-vs-classmethod/"}]},{"@type":"FAQPage","@id":"https://programming-learning-hub.pages.dev/python/explained/staticmethod-vs-classmethod/#faq","mainEntityOfPage":{"@id":"https://programming-learning-hub.pages.dev/python/explained/staticmethod-vs-classmethod/#webpage"},"inLanguage":"en","mainEntity":[{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/python/explained/staticmethod-vs-classmethod/#faq-1","name":"When do I need a classmethod?","acceptedAnswer":{"@type":"Answer","text":"For alternative constructors, and for anything that touches class-level state. It is the only one that knows which subclass it was called on."}},{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/python/explained/staticmethod-vs-classmethod/#faq-2","name":"Why use a staticmethod instead of a plain function?","acceptedAnswer":{"@type":"Answer","text":"Only for grouping — when a helper is meaningful solely in the context of that class. If it would make sense at module level, put it there."}},{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/python/explained/staticmethod-vs-classmethod/#faq-3","name":"Can a staticmethod be overridden in a subclass?","acceptedAnswer":{"@type":"Answer","text":"Yes, it is looked up normally. What it cannot do is discover which class called it, which is the difference that matters."}},{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/python/explained/staticmethod-vs-classmethod/#faq-4","name":"What about the instance method I forgot to add self to?","acceptedAnswer":{"@type":"Answer","text":"That gives TypeError about positional arguments. Adding @staticmethod is the right fix only if the method genuinely does not use self."}}]}]}</script>
+</body>
+</html>

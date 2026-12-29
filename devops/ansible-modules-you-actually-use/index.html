@@ -1,0 +1,690 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>The Ansible modules you actually use · Learn Hub</title>
+    <meta name="description" content="The eight modules that cover most real work, what each state value does, and which of those values quietly report changed on every single run." />
+    <link rel="canonical" href="https://programming-learning-hub.pages.dev/devops/ansible-modules-you-actually-use/" />
+    <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1" />
+    <meta property="og:type" content="article" />
+    <meta property="og:title" content="The Ansible modules you actually use" />
+    <meta property="og:description" content="The eight modules that cover most real work, what each state value does, and which of those values quietly report changed on every single run." />
+    <meta property="og:url" content="https://programming-learning-hub.pages.dev/devops/ansible-modules-you-actually-use/" />
+    <meta property="og:site_name" content="Learn Hub" />
+    <meta property="og:image" content="https://programming-learning-hub.pages.dev/assets/og-image.png" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:image" content="https://programming-learning-hub.pages.dev/assets/og-image.png" />
+    <link rel="icon" href="/assets/favicon.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="/assets/icon/apple-touch-icon.png" />
+    <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#0f1216" media="(prefers-color-scheme: dark)" />
+    <link rel="stylesheet" href="/assets/css/app.ece6fca0.css" />
+    <script src="/assets/js/theme.7c9479cf.js"></script>
+</head>
+<body class="page--lesson">
+<a class="skip" href="#main">Skip to content</a>
+<header class="site-head">
+  <a class="brand" href="/"><svg class="brand__mark" viewBox="0 0 64 64" width="26" height="26" aria-hidden="true" focusable="false"><rect width="64" height="64" rx="12" fill="currentColor"/><path d="M16 20 L26 32 L16 44" fill="none" stroke="var(--paper)" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/><rect x="32" y="38" width="18" height="6" rx="3" fill="var(--paper)"/><rect x="12" y="52" width="40" height="4" rx="2" fill="var(--accent)"/></svg><span class="brand__word">learn<span>hub</span></span></a>
+  <nav class="nav" aria-label="Sections"><a class="nav__link" href="/cpp/">C++</a><a class="nav__link" href="/csharp/">C#</a><a class="nav__link" href="/css/">CSS</a><a class="nav__link is-current" href="/devops/" aria-current="page">DevOps</a><a class="nav__link" href="/go/">Go</a><a class="nav__link" href="/html/">HTML</a><a class="nav__link" href="/java/">Java</a><a class="nav__link" href="/javascript/">JavaScript</a><a class="nav__link" href="/k6/">K6</a><a class="nav__link" href="/lld/">LLD</a><a class="nav__link" href="/nextjs/">Next.js</a><a class="nav__link" href="/numpy/">NumPy</a><a class="nav__link" href="/python/">Python</a><a class="nav__link" href="/react/">React</a><a class="nav__link" href="/rust/">Rust</a><a class="nav__link" href="/sql/">SQL</a><a class="nav__link" href="/typescript/">TypeScript</a></nav>
+  <button class="theme-toggle" type="button" data-theme-toggle aria-label="Switch theme">◐</button>
+</header>
+<div class="shell">
+<aside class="side" aria-label="In this track"><a class="side__track" href="/devops/">Learn DevOps, in order</a><p class="side__count" data-progress-for="devops">74 lessons</p><div class="side__bar"><i data-progress-bar="devops"></i></div><h3 class="side__block">A · Linux and networking</h3><ul class="side__list"><li><a href="/devops/files-and-permissions/" data-lesson="/devops/files-and-permissions/">Linux files and permissions — commands with examples</a></li><li><a href="/devops/processes-and-signals/" data-lesson="/devops/processes-and-signals/">Linux processes and signals — commands with examples</a></li><li><a href="/devops/ssh-and-keys/" data-lesson="/devops/ssh-and-keys/">SSH and keys — commands with examples</a></li><li><a href="/devops/bash-scripting-basics/" data-lesson="/devops/bash-scripting-basics/">Bash scripting basics — commands with examples</a></li><li><a href="/devops/cron-and-systemd/" data-lesson="/devops/cron-and-systemd/">Cron and systemd — commands with examples</a></li><li><a href="/devops/reading-logs/" data-lesson="/devops/reading-logs/">Reading logs on Linux — commands with examples</a></li><li><a href="/devops/ports-dns-and-curl/" data-lesson="/devops/ports-dns-and-curl/">Ports, DNS and curl — commands with examples</a></li><li><a href="/devops/environment-variables-and-secrets/" data-lesson="/devops/environment-variables-and-secrets/">Environment variables and secrets — commands with examples</a></li></ul><h3 class="side__block">B · Git</h3><ul class="side__list"><li><a href="/devops/commits-and-branches/" data-lesson="/devops/commits-and-branches/">Git commits and branches — commands with examples</a></li><li><a href="/devops/merge-vs-rebase/" data-lesson="/devops/merge-vs-rebase/">Git merge vs rebase — commands with examples</a></li><li><a href="/devops/resolving-conflicts/" data-lesson="/devops/resolving-conflicts/">Resolving Git merge conflicts — commands with examples</a></li><li><a href="/devops/reset-revert-restore/" data-lesson="/devops/reset-revert-restore/">Git reset vs revert vs restore — undo with examples</a></li><li><a href="/devops/pull-request-flow/" data-lesson="/devops/pull-request-flow/">The pull request flow — Git commands with examples</a></li><li><a href="/devops/tags-and-releases/" data-lesson="/devops/tags-and-releases/">Git tags and releases — commands with examples</a></li></ul><h3 class="side__block">C · Docker</h3><ul class="side__list"><li><a href="/devops/image-vs-container/" data-lesson="/devops/image-vs-container/">Docker image vs container — commands with examples</a></li><li><a href="/devops/writing-a-dockerfile/" data-lesson="/devops/writing-a-dockerfile/">Writing a Dockerfile — instructions with examples</a></li><li><a href="/devops/layers-and-build-cache/" data-lesson="/devops/layers-and-build-cache/">Docker layers and the build cache — with examples</a></li><li><a href="/devops/volumes-and-persistence/" data-lesson="/devops/volumes-and-persistence/">Docker volumes and persistence — commands with examples</a></li><li><a href="/devops/networks-and-port-mapping/" data-lesson="/devops/networks-and-port-mapping/">Docker networks and port mapping — commands with examples</a></li><li><a href="/devops/docker-compose/" data-lesson="/devops/docker-compose/">Docker Compose — commands and file reference with examples</a></li><li><a href="/devops/multi-stage-builds/" data-lesson="/devops/multi-stage-builds/">Docker multi-stage builds — with examples</a></li><li><a href="/devops/shrinking-an-image/" data-lesson="/devops/shrinking-an-image/">Shrinking a Docker image — techniques with examples</a></li><li><a href="/devops/containers-vs-virtual-machines/" data-lesson="/devops/containers-vs-virtual-machines/">Containers vs virtual machines — the real difference</a></li></ul><h3 class="side__block">D · CI/CD</h3><ul class="side__list"><li><a href="/devops/what-ci-actually-is/" data-lesson="/devops/what-ci-actually-is/">What continuous integration actually is</a></li><li><a href="/devops/first-github-actions-workflow/" data-lesson="/devops/first-github-actions-workflow/">A first GitHub Actions workflow — with examples</a></li><li><a href="/devops/build-test-deploy/" data-lesson="/devops/build-test-deploy/">Build, test and deploy — chaining jobs with examples</a></li><li><a href="/devops/secrets-in-ci/" data-lesson="/devops/secrets-in-ci/">Secrets in CI — commands and examples</a></li><li><a href="/devops/caching-dependencies-in-ci/" data-lesson="/devops/caching-dependencies-in-ci/">Caching dependencies in CI — with examples</a></li><li><a href="/devops/matrix-builds/" data-lesson="/devops/matrix-builds/">Matrix builds in GitHub Actions — with examples</a></li><li><a href="/devops/green-pipeline-nothing-ran/" data-lesson="/devops/green-pipeline-nothing-ran/">Why a green pipeline can mean nothing ran</a></li></ul><h3 class="side__block">E · Kubernetes</h3><ul class="side__list"><li><a href="/devops/why-kubernetes-and-when-not-to/" data-lesson="/devops/why-kubernetes-and-when-not-to/">Why Kubernetes, and when not to use it</a></li><li><a href="/devops/pods/" data-lesson="/devops/pods/">Kubernetes pods — manifest and commands with examples</a></li><li><a href="/devops/deployments-and-replicas/" data-lesson="/devops/deployments-and-replicas/">Kubernetes deployments and replicas — with examples</a></li><li><a href="/devops/services/" data-lesson="/devops/services/">Kubernetes services — manifest and commands with examples</a></li><li><a href="/devops/ingress/" data-lesson="/devops/ingress/">Kubernetes ingress — manifest and commands with examples</a></li><li><a href="/devops/configmaps-and-secrets/" data-lesson="/devops/configmaps-and-secrets/">Kubernetes ConfigMaps and Secrets — with examples</a></li><li><a href="/devops/liveness-and-readiness-probes/" data-lesson="/devops/liveness-and-readiness-probes/">Kubernetes liveness and readiness probes — with examples</a></li><li><a href="/devops/autoscaling/" data-lesson="/devops/autoscaling/">Kubernetes autoscaling — HPA manifest and commands</a></li><li><a href="/devops/init-containers-and-sidecars/" data-lesson="/devops/init-containers-and-sidecars/">Kubernetes init containers and sidecars — with examples</a></li><li><a href="/devops/taints-tolerations-and-node-selection/" data-lesson="/devops/taints-tolerations-and-node-selection/">Kubernetes taints, tolerations and node selection</a></li><li><a href="/devops/persistent-volumes-and-claims/" data-lesson="/devops/persistent-volumes-and-claims/">Kubernetes persistent volumes and claims — with examples</a></li><li><a href="/devops/jobs-and-cronjobs/" data-lesson="/devops/jobs-and-cronjobs/">Kubernetes Jobs and CronJobs — manifest and commands</a></li><li><a href="/devops/statefulsets-and-daemonsets/" data-lesson="/devops/statefulsets-and-daemonsets/">Kubernetes StatefulSets and DaemonSets — with examples</a></li><li><a href="/devops/namespaces-quotas-and-rbac/" data-lesson="/devops/namespaces-quotas-and-rbac/">Kubernetes namespaces, quotas and RBAC — with examples</a></li></ul><h3 class="side__block">F · Helm</h3><ul class="side__list"><li><a href="/devops/what-helm-is/" data-lesson="/devops/what-helm-is/">What Helm is — charts, releases and commands</a></li><li><a href="/devops/chart-structure-and-values/" data-lesson="/devops/chart-structure-and-values/">Helm chart structure and values — with examples</a></li><li><a href="/devops/writing-helm-templates/" data-lesson="/devops/writing-helm-templates/">Writing Helm templates — functions and examples</a></li><li><a href="/devops/helm-named-templates/" data-lesson="/devops/helm-named-templates/">Helm named templates and helpers — with examples</a></li><li><a href="/devops/helm-control-flow/" data-lesson="/devops/helm-control-flow/">Helm control flow — if, range and with, with examples</a></li><li><a href="/devops/helm-upgrades-and-rollbacks/" data-lesson="/devops/helm-upgrades-and-rollbacks/">Helm upgrades and rollbacks — commands with examples</a></li><li><a href="/devops/helm-dependencies-and-subcharts/" data-lesson="/devops/helm-dependencies-and-subcharts/">Helm dependencies and subcharts — with examples</a></li><li><a href="/devops/helm-hooks-and-debugging/" data-lesson="/devops/helm-hooks-and-debugging/">Helm hooks and debugging — commands with examples</a></li></ul><h3 class="side__block">G · Terraform</h3><ul class="side__list"><li><a href="/devops/why-infrastructure-as-code/" data-lesson="/devops/why-infrastructure-as-code/">Why infrastructure as code</a></li><li><a href="/devops/terraform-basics/" data-lesson="/devops/terraform-basics/">Terraform basics — commands with examples</a></li><li><a href="/devops/terraform-variables-and-outputs/" data-lesson="/devops/terraform-variables-and-outputs/">Terraform variables, outputs and expressions</a></li><li><a href="/devops/terraform-count-for-each-lifecycle/" data-lesson="/devops/terraform-count-for-each-lifecycle/">Terraform count, for_each and lifecycle</a></li><li><a href="/devops/terraform-state-and-locking/" data-lesson="/devops/terraform-state-and-locking/">Terraform state files and locking</a></li><li><a href="/devops/terraform-modules-and-reuse/" data-lesson="/devops/terraform-modules-and-reuse/">Terraform modules and reuse — with examples</a></li></ul><h3 class="side__block">H · Jenkins</h3><ul class="side__list"><li><a href="/devops/what-jenkins-is/" data-lesson="/devops/what-jenkins-is/">What Jenkins is — controller, agents and executors</a></li><li><a href="/devops/your-first-jenkinsfile/" data-lesson="/devops/your-first-jenkinsfile/">Your first Jenkinsfile — declarative pipeline basics</a></li><li><a href="/devops/jenkins-agents-and-labels/" data-lesson="/devops/jenkins-agents-and-labels/">Jenkins agents, labels and workspaces — with examples</a></li><li><a href="/devops/jenkins-stages-parallel-and-when/" data-lesson="/devops/jenkins-stages-parallel-and-when/">Jenkins parallel stages and when conditions</a></li><li><a href="/devops/jenkins-credentials/" data-lesson="/devops/jenkins-credentials/">Credentials in Jenkins — withCredentials and masking</a></li><li><a href="/devops/jenkins-post-and-build-result/" data-lesson="/devops/jenkins-post-and-build-result/">Jenkins post, retry, timeout and build result</a></li><li><a href="/devops/jenkins-triggers-and-cron/" data-lesson="/devops/jenkins-triggers-and-cron/">Jenkins triggers — webhooks, polling and the H in cron</a></li><li><a href="/devops/jenkins-shared-libraries/" data-lesson="/devops/jenkins-shared-libraries/">Jenkins shared libraries — reusing pipeline code</a></li></ul><h3 class="side__block">I · Ansible</h3><ul class="side__list"><li><a href="/devops/what-ansible-is/" data-lesson="/devops/what-ansible-is/">What Ansible is, and how the inventory picks hosts</a></li><li><a href="/devops/your-first-ansible-playbook/" data-lesson="/devops/your-first-ansible-playbook/">Your first Ansible playbook, and what idempotence means</a></li><li class="is-current"><a href="/devops/ansible-modules-you-actually-use/" data-lesson="/devops/ansible-modules-you-actually-use/">The Ansible modules you actually use</a></li><li><a href="/devops/ansible-variables-and-precedence/" data-lesson="/devops/ansible-variables-and-precedence/">Ansible variables and the precedence ladder</a></li><li><a href="/devops/ansible-facts-and-templates/" data-lesson="/devops/ansible-facts-and-templates/">Ansible facts and templates — with examples</a></li><li><a href="/devops/ansible-loops-conditions-handlers/" data-lesson="/devops/ansible-loops-conditions-handlers/">Ansible loops, conditions and handlers</a></li><li><a href="/devops/ansible-roles-and-reuse/" data-lesson="/devops/ansible-roles-and-reuse/">Ansible roles and reuse — structure and variables</a></li><li><a href="/devops/ansible-rolling-updates/" data-lesson="/devops/ansible-rolling-updates/">Ansible rolling updates — serial, forks and failure</a></li></ul></aside>
+<main class="main" id="main"><nav class="crumb" aria-label="Breadcrumb"><a href="/">Home</a><span class="crumb__sep" aria-hidden="true">›</span><a href="/devops/">Learn DevOps, in order</a><span class="crumb__sep" aria-hidden="true">›</span><span aria-current="page">The Ansible modules you actually use</span></nav><h1>The Ansible modules you actually use</h1>
+<p class="meta"><span class="meta__date">Last reviewed <time datetime="2026-12-27">27 December 2026</time></span></p>
+<div class="answer"><h2 class="answer__label" id="short-answer">Short answer</h2><p>Most playbooks are built from package, file, copy, template, service, user, lineinfile and get_url. The state value you pass decides whether a task is idempotent, and latest, touch, restarted and reloaded all report changed every time by design.</p></div>
+<div class="prose"><p>Ansible has hundreds of modules. You will use about eight.</p>
+<p>What really matters is the <code>state:</code> value you give them. That is what decides
+whether your playbook is safe to run again.</p>
+<div class="callout callout--note">
+<p class="callout__label">Note</p>
+<p>Nothing on this page can be run here, so there is no captured output. Ansible is
+not supported as a control node on Windows, and this machine has no Linux host to
+run it from.</p>
+<p>The tables below are worked examples, and the commands are transcripts.</p>
+</div>
+<p>On this page you will learn how to:</p>
+<ul>
+<li>reach for the eight modules that cover most real work</li>
+<li>look an option up offline with <code>ansible-doc -s</code></li>
+<li>read a <code>state:</code> value and know what it does on the thirtieth run</li>
+<li>tell <code>copy</code> from <code>template</code>, and <code>started</code> from <code>restarted</code></li>
+<li>recognise the four <code>state:</code> values that report <code>changed</code> every single time</li>
+</ul>
+<div class="callout callout--syntax">
+<p class="callout__label">Syntax</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">YAML</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-yaml"><span class="hljs-bullet">-</span> <span class="hljs-attr">name:</span> <span class="hljs-string">&lt;what</span> <span class="hljs-string">this</span> <span class="hljs-string">task</span> <span class="hljs-string">does&gt;</span>
+  <span class="hljs-string">ansible.builtin.&lt;module&gt;:</span>
+    <span class="hljs-string">&lt;parameter&gt;:</span> <span class="hljs-string">&lt;value&gt;</span>
+    <span class="hljs-attr">state:</span> <span class="hljs-string">&lt;present</span> <span class="hljs-string">|</span> <span class="hljs-string">absent</span> <span class="hljs-string">|</span> <span class="hljs-string">directory</span> <span class="hljs-string">|</span> <span class="hljs-string">started</span> <span class="hljs-string">|</span> <span class="hljs-string">...&gt;</span></code></pre></figure>
+<p>One module per task. The <code>state:</code> value decides whether it is safe to run again.</p>
+</div>
+<h2 id="the-eight">The eight</h2>
+<div class="table-wrap"><table><thead>
+<tr>
+<th>Module</th>
+<th>What it manages</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>package</code></td>
+<td>Installed packages, any Linux</td>
+</tr>
+<tr>
+<td><code>file</code></td>
+<td>Files, folders, links, permissions</td>
+</tr>
+<tr>
+<td><code>copy</code></td>
+<td>Send a file as it is</td>
+</tr>
+<tr>
+<td><code>template</code></td>
+<td>Send a file with variables filled in</td>
+</tr>
+<tr>
+<td><code>service</code></td>
+<td>Started, stopped, enabled at boot</td>
+</tr>
+<tr>
+<td><code>user</code></td>
+<td>Accounts and groups</td>
+</tr>
+<tr>
+<td><code>lineinfile</code></td>
+<td>One line inside a file</td>
+</tr>
+<tr>
+<td><code>get_url</code></td>
+<td>Download a file to the server</td>
+</tr>
+</tbody>
+</table></div><p>You can write <code>package</code> or <code>ansible.builtin.package</code>. Both work. The long form is
+clearer for other people reading your code.</p>
+<h2 id="looking-a-module-up">Looking a module up</h2>
+<p>Nobody remembers every option. <code>ansible-doc</code> tells you, offline.</p>
+<div class="table-wrap"><table><thead>
+<tr>
+<th>Command</th>
+<th>Does</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>ansible-doc package</code></td>
+<td>Full docs and examples</td>
+</tr>
+<tr>
+<td><code>ansible-doc -s package</code></td>
+<td>Just the options, ready to paste</td>
+</tr>
+<tr>
+<td><code>ansible-doc -l</code></td>
+<td>List every module</td>
+</tr>
+<tr>
+<td><code>ansible-doc -l | grep -i user</code></td>
+<td>Find a module for a job</td>
+</tr>
+<tr>
+<td><code>ansible-doc -t lookup file</code></td>
+<td>Docs for a lookup or filter</td>
+</tr>
+</tbody>
+</table></div><figure class="code"><figcaption class="code__bar"><span class="code__name">bash</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-bash">$ ansible-doc <span class="hljs-attr">-s</span> ansible.builtin.file
+- name: Manage files and file properties
+  ansible.builtin.file:
+      path:                  <span class="hljs-comment"># (required) Path to the file being managed.</span>
+      state:                 <span class="hljs-comment"># absent, directory, file, hard, link, touch</span>
+      owner:                 <span class="hljs-comment"># Name of the user that should own the file.</span>
+      group:                 <span class="hljs-comment"># Name of the group that should own the file.</span>
+      mode:                  <span class="hljs-comment"># The permissions the file should have.</span>
+      recurse:               <span class="hljs-comment"># Recursively set the attributes of directories.</span>
+      src:                   <span class="hljs-comment"># Path of the file to link to.</span>
+
+$ ansible-doc <span class="hljs-attr">-l</span> | grep <span class="hljs-attr">-i</span> <span class="hljs-string">&quot;^ansible.builtin.s&quot;</span>
+ansible.builtin.script           Runs a <span class="hljs-built_in">local</span> script on a remote node
+ansible.builtin.service          Manage services
+ansible.builtin.service_facts    Return service state information
+ansible.builtin.set_fact         Set host variable(s) and fact(s)
+ansible.builtin.setup            Gathers facts about remote hosts
+ansible.builtin.shell            Execute shell commands on targets
+ansible.builtin.slurp            Slurps a file from remote nodes
+ansible.builtin.stat             Retrieve file or filesystem status</code></pre></figure>
+<aside class="ad ad--mid ad--house" data-ad-placement="mid"><span class="ad__mark">From our tools</span><a class="ad__house" href="https://media.thetoolcove.com/" rel="noopener"><span class="ad__tile" aria-hidden="true">AV</span><span class="ad__text"><span class="ad__title">Audio and video studio</span><span class="ad__blurb">Trim, convert and compress without an upload.</span></span><span class="ad__cta" aria-hidden="true">Open</span></a></aside>
+
+<div class="callout callout--tip">
+<p class="callout__label">Tip</p>
+<p>Use <code>-s</code> daily. It hands you a skeleton to paste, so you cannot mistype an option
+name. And search the list before writing a <code>command</code> task — a real module gives
+you idempotence and check mode at no cost.</p>
+</div>
+<h2 id="package-software"><code>package</code> — software</h2>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">YAML</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-yaml">    <span class="hljs-bullet">-</span> <span class="hljs-attr">name:</span> <span class="hljs-string">Install</span> <span class="hljs-string">the</span> <span class="hljs-string">web</span> <span class="hljs-string">server</span> <span class="hljs-string">and</span> <span class="hljs-string">its</span> <span class="hljs-string">tools</span>
+      <span class="hljs-attr">ansible.builtin.package:</span>
+        <span class="hljs-attr">name:</span>
+          <span class="hljs-bullet">-</span> <span class="hljs-string">nginx</span>
+          <span class="hljs-bullet">-</span> <span class="hljs-string">curl</span>
+        <span class="hljs-attr">state:</span> <span class="hljs-string">present</span></code></pre></figure>
+<div class="table-wrap"><table><thead>
+<tr>
+<th>Option</th>
+<th>Does</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>name</code></td>
+<td>One package, or a list</td>
+</tr>
+<tr>
+<td><code>state: present</code></td>
+<td>Install if missing. <strong>Use this.</strong></td>
+</tr>
+<tr>
+<td><code>state: absent</code></td>
+<td>Remove if present</td>
+</tr>
+<tr>
+<td><code>state: latest</code></td>
+<td>Upgrade to the newest version</td>
+</tr>
+</tbody>
+</table></div><p><code>package</code> picks the right tool for you — <code>apt</code> on Debian, <code>dnf</code> on Fedora. One
+task works everywhere.</p>
+<p>Use <code>apt</code> or <code>dnf</code> directly only if you need an option only they have.</p>
+<h2 id="file-paths-and-permissions"><code>file</code> — paths and permissions</h2>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">YAML</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-yaml">    <span class="hljs-bullet">-</span> <span class="hljs-attr">name:</span> <span class="hljs-string">Create</span> <span class="hljs-string">the</span> <span class="hljs-string">application</span> <span class="hljs-string">directory</span>
+      <span class="hljs-attr">ansible.builtin.file:</span>
+        <span class="hljs-attr">path:</span> <span class="hljs-string">/srv/shop-api</span>
+        <span class="hljs-attr">state:</span> <span class="hljs-string">directory</span>
+        <span class="hljs-attr">owner:</span> <span class="hljs-string">shop</span>
+        <span class="hljs-attr">group:</span> <span class="hljs-string">shop</span>
+        <span class="hljs-attr">mode:</span> <span class="hljs-string">&#x27;0755&#x27;</span></code></pre></figure>
+<div class="table-wrap"><table><thead>
+<tr>
+<th><code>state</code></th>
+<th>Does</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>directory</code></td>
+<td>Create the folder, and any parents</td>
+</tr>
+<tr>
+<td><code>absent</code></td>
+<td>Delete it</td>
+</tr>
+<tr>
+<td><code>link</code></td>
+<td>Make a symlink, with <code>src</code></td>
+</tr>
+<tr>
+<td><code>touch</code></td>
+<td>Create the file, or bump its timestamp</td>
+</tr>
+<tr>
+<td><code>file</code></td>
+<td><strong>Only sets permissions.</strong> Creates nothing.</td>
+</tr>
+</tbody>
+</table></div><div class="callout callout--warning">
+<p class="callout__label">Watch out</p>
+<p><code>state: file</code> does not create a file. It only changes permissions on something
+that already exists, and fails if it does not. Use <code>touch</code> for an empty file and
+<code>copy</code> or <code>template</code> for one with content.</p>
+</div>
+<h2 id="copy-and-template"><code>copy</code> and <code>template</code></h2>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">YAML</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-yaml">    <span class="hljs-bullet">-</span> <span class="hljs-attr">name:</span> <span class="hljs-string">Send</span> <span class="hljs-string">the</span> <span class="hljs-string">static</span> <span class="hljs-string">error</span> <span class="hljs-string">page</span>
+      <span class="hljs-attr">ansible.builtin.copy:</span>
+        <span class="hljs-attr">src:</span> <span class="hljs-string">files/50x.html</span>
+        <span class="hljs-attr">dest:</span> <span class="hljs-string">/usr/share/nginx/html/50x.html</span>
+        <span class="hljs-attr">mode:</span> <span class="hljs-string">&#x27;0644&#x27;</span>
+
+    <span class="hljs-bullet">-</span> <span class="hljs-attr">name:</span> <span class="hljs-string">Render</span> <span class="hljs-string">the</span> <span class="hljs-string">site</span> <span class="hljs-string">configuration</span>
+      <span class="hljs-attr">ansible.builtin.template:</span>
+        <span class="hljs-attr">src:</span> <span class="hljs-string">templates/shop-api.conf.j2</span>
+        <span class="hljs-attr">dest:</span> <span class="hljs-string">/etc/nginx/conf.d/shop-api.conf</span>
+        <span class="hljs-attr">mode:</span> <span class="hljs-string">&#x27;0644&#x27;</span>
+        <span class="hljs-attr">validate:</span> <span class="hljs-string">nginx</span> <span class="hljs-string">-t</span> <span class="hljs-string">-c</span> <span class="hljs-string">%s</span></code></pre></figure>
+<div class="table-wrap"><table><thead>
+<tr>
+<th>Option</th>
+<th>Does</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>src</code> / <code>dest</code></td>
+<td>Where from, where to</td>
+</tr>
+<tr>
+<td><code>content</code></td>
+<td>Inline text instead of a file</td>
+</tr>
+<tr>
+<td><code>backup: true</code></td>
+<td>Keep a copy of what was replaced</td>
+</tr>
+<tr>
+<td><code>validate</code></td>
+<td>Test the file before installing it</td>
+</tr>
+</tbody>
+</table></div><div class="callout callout--tip">
+<p class="callout__label">Tip</p>
+<p><code>validate</code> is worth learning. Ansible writes the file somewhere temporary, runs
+your command against it — <code>%s</code> is the temporary path — and installs it only if
+the command passes. A broken nginx config then fails the task instead of
+breaking nginx.</p>
+</div>
+<p>Which of the two to use comes down to one question:</p>
+<div class="table-wrap"><table><thead>
+<tr>
+<th></th>
+<th><code>copy</code></th>
+<th><code>template</code></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Sends the file</td>
+<td>As it is, byte for byte</td>
+<td>Rendered through Jinja2 first</td>
+</tr>
+<tr>
+<td><code>{{ variables }}</code> in the file</td>
+<td>Arrive literally</td>
+<td>Substituted</td>
+</tr>
+<tr>
+<td>Conditionals and loops in the file</td>
+<td>No</td>
+<td>Yes</td>
+</tr>
+<tr>
+<td>Source lives in</td>
+<td><code>files/</code></td>
+<td><code>templates/</code>, named <code>.j2</code></td>
+</tr>
+<tr>
+<td>Reach for it when</td>
+<td>The file has no variables</td>
+<td>The file has even one</td>
+</tr>
+</tbody>
+</table></div><h2 id="service-running-and-enabled"><code>service</code> — running and enabled</h2>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">YAML</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-yaml">    <span class="hljs-bullet">-</span> <span class="hljs-attr">name:</span> <span class="hljs-string">Start</span> <span class="hljs-string">nginx</span> <span class="hljs-string">and</span> <span class="hljs-string">enable</span> <span class="hljs-string">it</span> <span class="hljs-string">at</span> <span class="hljs-string">boot</span>
+      <span class="hljs-attr">ansible.builtin.service:</span>
+        <span class="hljs-attr">name:</span> <span class="hljs-string">nginx</span>
+        <span class="hljs-attr">state:</span> <span class="hljs-string">started</span>
+        <span class="hljs-attr">enabled:</span> <span class="hljs-literal">true</span></code></pre></figure>
+<div class="table-wrap"><table><thead>
+<tr>
+<th><code>state</code></th>
+<th>Does</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>started</code></td>
+<td>Start it if it is not running</td>
+</tr>
+<tr>
+<td><code>stopped</code></td>
+<td>Stop it if it is running</td>
+</tr>
+<tr>
+<td><code>restarted</code></td>
+<td>Stop and start. <strong>Always.</strong></td>
+</tr>
+<tr>
+<td><code>reloaded</code></td>
+<td>Reload. <strong>Always.</strong></td>
+</tr>
+</tbody>
+</table></div><div class="callout callout--warning">
+<p class="callout__label">Watch out</p>
+<p><code>started</code> is not <code>restarted</code>. <code>started</code> means &quot;be running&quot; and does nothing if it
+already is; <code>restarted</code> means &quot;restart now&quot;, on every single run. Picking the
+wrong one is how a playbook bounces production nightly.</p>
+</div>
+<div class="callout callout--tip">
+<p class="callout__label">Tip</p>
+<p>Set <code>enabled: true</code> as well. A service can be running and not enabled at boot —
+it works perfectly until the next reboot, and then quietly does not come back.</p>
+</div>
+<h2 id="user"><code>user</code></h2>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">YAML</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-yaml">    <span class="hljs-bullet">-</span> <span class="hljs-attr">name:</span> <span class="hljs-string">Create</span> <span class="hljs-string">the</span> <span class="hljs-string">service</span> <span class="hljs-string">account</span>
+      <span class="hljs-attr">ansible.builtin.user:</span>
+        <span class="hljs-attr">name:</span> <span class="hljs-string">shop</span>
+        <span class="hljs-attr">system:</span> <span class="hljs-literal">true</span>
+        <span class="hljs-attr">shell:</span> <span class="hljs-string">/usr/sbin/nologin</span>
+        <span class="hljs-attr">groups:</span> <span class="hljs-string">docker</span>
+        <span class="hljs-attr">append:</span> <span class="hljs-literal">true</span></code></pre></figure>
+<div class="table-wrap"><table><thead>
+<tr>
+<th>Option</th>
+<th>Does</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>name</code></td>
+<td>The account name</td>
+</tr>
+<tr>
+<td><code>system: true</code></td>
+<td>A system account, with no home directory by default</td>
+</tr>
+<tr>
+<td><code>shell</code></td>
+<td>Login shell — <code>/usr/sbin/nologin</code> for a service account</td>
+</tr>
+<tr>
+<td><code>groups</code></td>
+<td>Supplementary groups</td>
+</tr>
+<tr>
+<td><code>append: true</code></td>
+<td><strong>Add</strong> to the groups rather than replacing them</td>
+</tr>
+<tr>
+<td><code>state: absent</code></td>
+<td>Remove the account</td>
+</tr>
+</tbody>
+</table></div><div class="callout callout--warning">
+<p class="callout__label">Watch out</p>
+<p>Do not forget <code>append: true</code>. Without it, <code>groups:</code> <em>replaces</em> every group the
+user belongs to, so a task meant to add one group silently removes all the
+others.</p>
+</div>
+<h2 id="lineinfile"><code>lineinfile</code></h2>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">YAML</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-yaml">    <span class="hljs-bullet">-</span> <span class="hljs-attr">name:</span> <span class="hljs-string">Set</span> <span class="hljs-string">the</span> <span class="hljs-string">SSH</span> <span class="hljs-string">port</span>
+      <span class="hljs-attr">ansible.builtin.lineinfile:</span>
+        <span class="hljs-attr">path:</span> <span class="hljs-string">/etc/ssh/sshd_config</span>
+        <span class="hljs-attr">regexp:</span> <span class="hljs-string">&#x27;^#?Port &#x27;</span>
+        <span class="hljs-attr">line:</span> <span class="hljs-string">&#x27;Port 2222&#x27;</span>
+        <span class="hljs-attr">validate:</span> <span class="hljs-string">sshd</span> <span class="hljs-string">-t</span> <span class="hljs-string">-f</span> <span class="hljs-string">%s</span></code></pre></figure>
+<div class="table-wrap"><table><thead>
+<tr>
+<th>Option</th>
+<th>Does</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>regexp</code></td>
+<td><strong>Which line to replace</strong></td>
+</tr>
+<tr>
+<td><code>line</code></td>
+<td>What to write</td>
+</tr>
+<tr>
+<td><code>state: absent</code></td>
+<td>Delete matching lines</td>
+</tr>
+<tr>
+<td><code>insertafter</code> / <code>insertbefore</code></td>
+<td>Where to put it if missing</td>
+</tr>
+</tbody>
+</table></div><div class="callout callout--warning">
+<p class="callout__label">Watch out</p>
+<p><code>regexp</code> is what finds the line; <code>line</code> is only the text to write. If the regexp
+matches nothing, Ansible <strong>adds</strong> your line rather than replacing one, so a wrong
+regexp gives you two conflicting settings and no error at all. The <code>^#?Port </code>
+above matches the commented-out default too, which is exactly the point.</p>
+</div>
+<div class="callout callout--tip">
+<p class="callout__label">Tip</p>
+<p>Use <code>lineinfile</code> only on files you do not own. When your playbook controls the
+whole file, render it with <code>template</code> — one readable file beats ten scattered
+line edits.</p>
+</div>
+<h2 id="why-it-works">Why it works</h2>
+<p>Four <code>state</code> values always report <code>changed</code>. By design, not by mistake.</p>
+<p>The sneaky one is <code>state: latest</code>. It looks idempotent — until someone publishes a
+new version.</p>
+<p>Here are the common states over three runs. A new nginx comes out before run 2:</p>
+<p>The walk-through below is a worked example rather than captured output, for the
+reason given at the top of the page:</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">text</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-text">task                          run 1    run 2    run 3   verdict
+--------------------------------------------------------------------------
+package  state=present      changed       ok       ok   idempotent
+package  state=latest            ok  changed       ok   changes when upstream does
+file     state=directory    changed       ok       ok   idempotent
+file     state=touch        changed  changed  changed   NEVER idempotent
+service  state=started      changed       ok       ok   idempotent
+service  state=restarted    changed  changed  changed   NEVER idempotent
+
+2 task(s) report changed on every run:
+  file     state=touch
+  service  state=restarted
+
+a task that always reports changed notifies its handlers on every
+run -- so these are the tasks that restart your service for no reason.</code></pre></figure>
+<p>Look at the <code>state: latest</code> row. It changed on run 2 and not on run 3. Your
+playbook did not change — someone upstream published a package. So the playbook
+now behaves differently depending on <em>when</em> you run it, which is a strange
+property for a file you keep in version control.</p>
+<p>Here is every common <code>state:</code> value, judged by that one question:</p>
+<div class="table-wrap"><table><thead>
+<tr>
+<th>Module and state</th>
+<th>Second run</th>
+<th>Why</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>package: present</code></td>
+<td><code>ok</code></td>
+<td>The package is there or it is not</td>
+</tr>
+<tr>
+<td><code>package: absent</code></td>
+<td><code>ok</code></td>
+<td>Likewise, in reverse</td>
+</tr>
+<tr>
+<td><code>package: latest</code></td>
+<td><code>ok</code>, until upstream publishes</td>
+<td>Compared against a moving target</td>
+</tr>
+<tr>
+<td><code>file: directory</code></td>
+<td><code>ok</code></td>
+<td>The directory exists or it does not</td>
+</tr>
+<tr>
+<td><code>file: absent</code></td>
+<td><code>ok</code></td>
+<td>Nothing left to delete</td>
+</tr>
+<tr>
+<td><code>file: link</code></td>
+<td><code>ok</code></td>
+<td>The link points where you said</td>
+</tr>
+<tr>
+<td><code>file: touch</code></td>
+<td><strong><code>changed</code></strong></td>
+<td>The timestamp moves every time, by design</td>
+</tr>
+<tr>
+<td><code>copy</code> / <code>template</code></td>
+<td><code>ok</code></td>
+<td>Content is compared by checksum</td>
+</tr>
+<tr>
+<td><code>service: started</code></td>
+<td><code>ok</code></td>
+<td>Already running, nothing to do</td>
+</tr>
+<tr>
+<td><code>service: stopped</code></td>
+<td><code>ok</code></td>
+<td>Already stopped</td>
+</tr>
+<tr>
+<td><code>service: restarted</code></td>
+<td><strong><code>changed</code></strong></td>
+<td>Unconditional, by definition</td>
+</tr>
+<tr>
+<td><code>service: reloaded</code></td>
+<td><strong><code>changed</code></strong></td>
+<td>Unconditional, by definition</td>
+</tr>
+</tbody>
+</table></div><div class="callout callout--tip">
+<p class="callout__label">Tip</p>
+<p>Use <code>state: present</code> on servers, and pin the version when it matters. <code>latest</code> is
+fine on your own machine and awkward across a fleet, where two machines built a
+week apart end up running different software.</p>
+</div>
+<div class="callout callout--warning">
+<p class="callout__label">Watch out</p>
+<p><code>touch</code>, <code>restarted</code> and <code>reloaded</code> are never idempotent, and that is their job.
+The danger is reaching for them by accident — <code>restarted</code> when you meant
+<code>started</code>, or <code>touch</code> to record that a deploy happened. Both notify every handler
+they are attached to, on every run.</p>
+</div>
+<h2 id="real-world-scenarios">Real-world scenarios</h2>
+<p><strong>&quot;Our servers all have slightly different versions.&quot;</strong></p>
+<p><code>state: latest</code>, plus servers built on different days. Switch to <code>present</code>.</p>
+<p><strong>&quot;<code>state: file</code> fails saying the path does not exist.&quot;</strong></p>
+<p>That is correct. <code>state: file</code> only sets permissions. Use <code>touch</code> or <code>copy</code>.</p>
+<p><strong>&quot;Adding a user to the docker group removed their other groups.&quot;</strong></p>
+<p>Missing <code>append: true</code>.</p>
+<p><strong>&quot;<code>lineinfile</code> added a second <code>Port</code> line.&quot;</strong></p>
+<p>The <code>regexp</code> did not match, so Ansible added a new line instead of replacing one.</p>
+<p><strong>&quot;A bad config file took down nginx.&quot;</strong></p>
+<p>Add <code>validate: nginx -t -c %s</code> to the <code>template</code> task.</p>
+<p><strong>&quot;The service stopped coming back after reboots.&quot;</strong></p>
+<p><code>state: started</code> without <code>enabled: true</code>.</p>
+<h2 id="common-mistakes">Common mistakes</h2>
+<div class="table-wrap"><table><thead>
+<tr>
+<th>Mistake</th>
+<th>What happens</th>
+<th>The fix</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>state: restarted</code> where you meant <code>started</code></td>
+<td>The service is bounced on every run, taking a short outage with it each time</td>
+<td><code>state: started</code> means &quot;be running&quot;; restart from a handler when something changed</td>
+</tr>
+<tr>
+<td><code>state: latest</code> on servers</td>
+<td>The fleet drifts by build date — two machines built a week apart run different software</td>
+<td><code>state: present</code>, and pin the version when it matters</td>
+</tr>
+<tr>
+<td><code>state: file</code> expecting a file to appear</td>
+<td>The task fails, because that state only sets permissions on something already there</td>
+<td><code>touch</code> for an empty file, <code>copy</code> or <code>template</code> for one with content</td>
+</tr>
+<tr>
+<td><code>groups:</code> without <code>append: true</code></td>
+<td>Every other group the user belonged to is removed</td>
+<td>Add <code>append: true</code> whenever you mean &quot;also in this group&quot;</td>
+</tr>
+<tr>
+<td>A <code>lineinfile</code> <code>regexp</code> that does not match</td>
+<td>A second copy of the setting is appended, and nothing reports an error</td>
+<td>Make the <code>regexp</code> match the existing line, commented-out form included</td>
+</tr>
+<tr>
+<td><code>template</code> without <code>validate</code> on a config that can break a service</td>
+<td>A syntax error is written to disk and the service falls over on reload</td>
+<td><code>validate: nginx -t -c %s</code>, or whatever the service's own check is</td>
+</tr>
+<tr>
+<td><code>state: started</code> without <code>enabled</code></td>
+<td>The service runs now and does not come back after the next reboot</td>
+<td>Set <code>enabled: true</code> alongside it</td>
+</tr>
+<tr>
+<td><code>lineinfile</code> on a file your playbook fully controls</td>
+<td>Ten scattered line edits that nobody can read as a whole</td>
+<td>Render the whole file with <code>template</code></td>
+</tr>
+</tbody>
+</table></div><h2 id="practice">Practice</h2>
+<p>A playbook:</p>
+<ol>
+<li>Installs a monitoring agent with <code>state: latest</code></li>
+<li>Writes its config with <code>template</code></li>
+<li>Ends with <code>service: state=restarted</code></li>
+</ol>
+<p>It runs nightly from cron. What happens over a month?</p>
+<p><strong>It restarts the agent 30 times.</strong> <code>state: restarted</code> is unconditional, so every
+nightly run restarts it — a small gap in monitoring each night, which is an
+unfortunate thing to schedule for a monitoring agent.</p>
+<p><strong>It also upgrades itself on upstream's schedule.</strong> <code>state: latest</code> changes when a
+new version appears. A version that breaks your dashboards arrives on a random
+night, on whichever servers ran after the release.</p>
+<p>Fix both:</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">YAML</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-yaml">    <span class="hljs-bullet">-</span> <span class="hljs-attr">name:</span> <span class="hljs-string">Install</span> <span class="hljs-string">the</span> <span class="hljs-string">monitoring</span> <span class="hljs-string">agent</span>
+      <span class="hljs-attr">ansible.builtin.package:</span>
+        <span class="hljs-attr">name:</span> <span class="hljs-string">monitoring-agent-1.8.4</span>
+        <span class="hljs-attr">state:</span> <span class="hljs-string">present</span>
+
+    <span class="hljs-bullet">-</span> <span class="hljs-attr">name:</span> <span class="hljs-string">Write</span> <span class="hljs-string">the</span> <span class="hljs-string">agent</span> <span class="hljs-string">configuration</span>
+      <span class="hljs-attr">ansible.builtin.template:</span>
+        <span class="hljs-attr">src:</span> <span class="hljs-string">agent.conf.j2</span>
+        <span class="hljs-attr">dest:</span> <span class="hljs-string">/etc/monitoring-agent/agent.conf</span>
+      <span class="hljs-attr">notify:</span> <span class="hljs-string">Restart</span> <span class="hljs-string">the</span> <span class="hljs-string">monitoring</span> <span class="hljs-string">agent</span>
+
+    <span class="hljs-bullet">-</span> <span class="hljs-attr">name:</span> <span class="hljs-string">Ensure</span> <span class="hljs-string">the</span> <span class="hljs-string">agent</span> <span class="hljs-string">is</span> <span class="hljs-string">running</span>
+      <span class="hljs-attr">ansible.builtin.service:</span>
+        <span class="hljs-attr">name:</span> <span class="hljs-string">monitoring-agent</span>
+        <span class="hljs-attr">state:</span> <span class="hljs-string">started</span>
+        <span class="hljs-attr">enabled:</span> <span class="hljs-literal">true</span></code></pre></figure>
+<p>Now the version changes when <strong>you</strong> change it. And the restart happens only when
+the config file actually changed.</p>
+<div class="callout callout--tip">
+<p class="callout__label">Tip</p>
+<p>Read every <code>state:</code> value and ask &quot;what does this do on the thirtieth run?&quot; That
+one question catches <code>latest</code>, <code>restarted</code>, <code>reloaded</code> and <code>touch</code> before they
+reach a server.</p>
+</div>
+<div class="callout callout--keypoints">
+<p class="callout__label">Key points</p>
+<ul>
+<li>Eight modules — <code>package</code>, <code>file</code>, <code>copy</code>, <code>template</code>, <code>service</code>, <code>user</code>, <code>lineinfile</code>, <code>get_url</code> — cover most real work.</li>
+<li>The <code>state:</code> value, not the module, is what decides whether a task is idempotent.</li>
+<li><code>latest</code>, <code>touch</code>, <code>restarted</code> and <code>reloaded</code> report <code>changed</code> every run by design, and notify handlers every run with it.</li>
+<li><code>state: present</code> on servers; <code>latest</code> makes the result depend on the day you ran it.</li>
+<li><code>state: file</code> only sets permissions — it creates nothing and fails if the path is missing.</li>
+<li><code>groups:</code> without <code>append: true</code> replaces every group the user was in.</li>
+<li>A <code>lineinfile</code> whose <code>regexp</code> misses appends a duplicate line rather than failing.</li>
+</ul>
+</div></div>
+<section class="faq"><h2 id="questions-people-ask">Questions people ask</h2><details class="faq__item"><summary>Which state values break idempotence?</summary><p>latest on package, touch on file, and restarted or reloaded on service. Each one is unconditional by design, so it reports changed on every run and will trigger any handler it notifies.</p></details><details class="faq__item"><summary>Is state latest a bad idea?</summary><p>It is idempotent against a fixed set of upstream packages but not over time, because it changes the moment a new version is published. That makes your build depend on when it ran, which is rarely what you want on a server.</p></details><details class="faq__item"><summary>What is the difference between copy and template?</summary><p>copy sends a file as it is, template renders it through Jinja2 first so variables and conditionals are substituted. If a file contains no variables, copy is simpler and does the same job.</p></details><details class="faq__item"><summary>Should I use apt or package?</summary><p>package where the behaviour is the same on every distribution you manage, because it picks the right package manager. Use apt or dnf directly when you need an option only that manager has.</p></details><details class="faq__item"><summary>Why does lineinfile keep adding duplicate lines?</summary><p>Because the regexp did not match the existing line, so Ansible appended a new one instead of replacing it. The regexp is what identifies the line to replace, and the line parameter is only what to write.</p></details></section>
+<aside class="ad ad--end ad--house" data-ad-placement="end"><span class="ad__mark">From our tools</span><a class="ad__house" href="https://gst.thetoolcove.com/" rel="noopener"><span class="ad__tile" aria-hidden="true">GST</span><span class="ad__text"><span class="ad__title">GST and sales-tax calculator</span><span class="ad__blurb">Add it, strip it, or work back to the margin.</span></span><span class="ad__cta" aria-hidden="true">Open</span></a></aside>
+<div class="trust"><p class="trust__who">Written by <strong>Vasanth M</strong></p><p class="trust__date">Last reviewed <time datetime="2026-12-27">27 December 2026</time></p><a class="trust__report" href="mailto:vasanthm996@gmail.com?subject=Correction%3A%20The%20Ansible%20modules%20you%20actually%20use">Report an error on this page</a></div>
+<nav class="pn-row" aria-label="Lesson navigation"><a class="pn pn--prev" href="/devops/your-first-ansible-playbook/"><span>← Previous</span><strong>Your first Ansible playbook, and what idempotence means</strong></a><a class="pn pn--next" href="/devops/ansible-variables-and-precedence/"><span>Next lesson →</span><strong>Ansible variables and the precedence ladder</strong></a></nav></main>
+<aside class="rail"><div class="railbox"><h2 class="railbox__title">On this page</h2><nav class="toc"><a class="toc__link" href="#the-eight">The eight</a><a class="toc__link" href="#looking-a-module-up">Looking a module up</a><a class="toc__link" href="#package-software">`package` — software</a><a class="toc__link" href="#file-paths-and-permissions">`file` — paths and permissions</a><a class="toc__link" href="#copy-and-template">`copy` and `template`</a><a class="toc__link" href="#service-running-and-enabled">`service` — running and enabled</a><a class="toc__link" href="#user">`user`</a><a class="toc__link" href="#lineinfile">`lineinfile`</a><a class="toc__link" href="#why-it-works">Why it works</a><a class="toc__link" href="#real-world-scenarios">Real-world scenarios</a><a class="toc__link" href="#common-mistakes">Common mistakes</a><a class="toc__link" href="#practice">Practice</a></nav></div><aside class="ad ad--rail ad--house" data-ad-placement="rail"><span class="ad__mark">From our tools</span><a class="ad__house" href="https://fba.thetoolcove.com/" rel="noopener"><span class="ad__tile" aria-hidden="true">FBA</span><span class="ad__text"><span class="ad__title">Marketplace margin calculator</span><span class="ad__blurb">Fees, shipping and the number you keep.</span></span><span class="ad__cta" aria-hidden="true">Open</span></a></aside></aside>
+</div>
+<footer class="site-foot">
+  <nav class="foot-links" aria-label="Site information">
+    <a href="/about/">About</a><a href="/contact/">Contact</a>
+    <a href="/privacy/">Privacy</a><a href="/terms/">Terms</a>
+  </nav>
+  <p class="foot-note">© <span data-year>2026</span> Vasanth M · English only, worldwide · every example run before publishing</p>
+</footer>
+<script src="/assets/js/year.046f87a0.js" defer></script>
+<script src="/assets/js/app.a444d18c.js" defer></script>
+<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"Person","@id":"https://programming-learning-hub.pages.dev/#publisher","name":"Vasanth M","url":"https://programming-learning-hub.pages.dev/","description":"Vasanth M writes and reviews every page on Learn Hub."},{"@type":"WebSite","@id":"https://programming-learning-hub.pages.dev/#website","name":"Learn Hub","url":"https://programming-learning-hub.pages.dev/","description":"Programming, SQL, system design, DevOps and interview practice. Every page explains why it works, runs in your browser, and shows when it was last checked.","publisher":{"@id":"https://programming-learning-hub.pages.dev/#publisher"},"inLanguage":"en"},{"@type":"ImageObject","@id":"https://programming-learning-hub.pages.dev/devops/ansible-modules-you-actually-use/#primaryimage","url":"https://programming-learning-hub.pages.dev/assets/og-image.png","contentUrl":"https://programming-learning-hub.pages.dev/assets/og-image.png","width":1200,"height":630,"caption":"The Ansible modules you actually use"},{"@type":"WebPage","@id":"https://programming-learning-hub.pages.dev/devops/ansible-modules-you-actually-use/#webpage","url":"https://programming-learning-hub.pages.dev/devops/ansible-modules-you-actually-use/","name":"The Ansible modules you actually use","description":"The eight modules that cover most real work, what each state value does, and which of those values quietly report changed on every single run.","isPartOf":{"@id":"https://programming-learning-hub.pages.dev/#website"},"primaryImageOfPage":{"@id":"https://programming-learning-hub.pages.dev/devops/ansible-modules-you-actually-use/#primaryimage"},"image":{"@id":"https://programming-learning-hub.pages.dev/devops/ansible-modules-you-actually-use/#primaryimage"},"inLanguage":"en","dateModified":"2026-12-27","breadcrumb":{"@id":"https://programming-learning-hub.pages.dev/devops/ansible-modules-you-actually-use/#breadcrumb"}},{"@type":"BreadcrumbList","@id":"https://programming-learning-hub.pages.dev/devops/ansible-modules-you-actually-use/#breadcrumb","itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":"https://programming-learning-hub.pages.dev/"},{"@type":"ListItem","position":2,"name":"Learn DevOps, in order","item":"https://programming-learning-hub.pages.dev/devops/"},{"@type":"ListItem","position":3,"name":"The Ansible modules you actually use","item":"https://programming-learning-hub.pages.dev/devops/ansible-modules-you-actually-use/"}]},{"@type":"FAQPage","@id":"https://programming-learning-hub.pages.dev/devops/ansible-modules-you-actually-use/#faq","mainEntityOfPage":{"@id":"https://programming-learning-hub.pages.dev/devops/ansible-modules-you-actually-use/#webpage"},"inLanguage":"en","mainEntity":[{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/devops/ansible-modules-you-actually-use/#faq-1","name":"Which state values break idempotence?","acceptedAnswer":{"@type":"Answer","text":"latest on package, touch on file, and restarted or reloaded on service. Each one is unconditional by design, so it reports changed on every run and will trigger any handler it notifies."}},{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/devops/ansible-modules-you-actually-use/#faq-2","name":"Is state latest a bad idea?","acceptedAnswer":{"@type":"Answer","text":"It is idempotent against a fixed set of upstream packages but not over time, because it changes the moment a new version is published. That makes your build depend on when it ran, which is rarely what you want on a server."}},{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/devops/ansible-modules-you-actually-use/#faq-3","name":"What is the difference between copy and template?","acceptedAnswer":{"@type":"Answer","text":"copy sends a file as it is, template renders it through Jinja2 first so variables and conditionals are substituted. If a file contains no variables, copy is simpler and does the same job."}},{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/devops/ansible-modules-you-actually-use/#faq-4","name":"Should I use apt or package?","acceptedAnswer":{"@type":"Answer","text":"package where the behaviour is the same on every distribution you manage, because it picks the right package manager. Use apt or dnf directly when you need an option only that manager has."}},{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/devops/ansible-modules-you-actually-use/#faq-5","name":"Why does lineinfile keep adding duplicate lines?","acceptedAnswer":{"@type":"Answer","text":"Because the regexp did not match the existing line, so Ansible appended a new one instead of replacing it. The regexp is what identifies the line to replace, and the line parameter is only what to write."}}]}]}</script>
+</body>
+</html>

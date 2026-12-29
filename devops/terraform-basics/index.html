@@ -1,0 +1,682 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Terraform basics — commands with examples · Learn Hub</title>
+    <meta name="description" content="init, validate, plan, apply and destroy, each with real output. What a provider and a resource are, and why plan is the command that matters." />
+    <link rel="canonical" href="https://programming-learning-hub.pages.dev/devops/terraform-basics/" />
+    <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1" />
+    <meta property="og:type" content="article" />
+    <meta property="og:title" content="Terraform basics — commands with examples" />
+    <meta property="og:description" content="init, validate, plan, apply and destroy, each with real output. What a provider and a resource are, and why plan is the command that matters." />
+    <meta property="og:url" content="https://programming-learning-hub.pages.dev/devops/terraform-basics/" />
+    <meta property="og:site_name" content="Learn Hub" />
+    <meta property="og:image" content="https://programming-learning-hub.pages.dev/assets/og-image.png" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:image" content="https://programming-learning-hub.pages.dev/assets/og-image.png" />
+    <link rel="icon" href="/assets/favicon.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="/assets/icon/apple-touch-icon.png" />
+    <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#0f1216" media="(prefers-color-scheme: dark)" />
+    <link rel="stylesheet" href="/assets/css/app.ece6fca0.css" />
+    <script src="/assets/js/theme.7c9479cf.js"></script>
+</head>
+<body class="page--lesson">
+<a class="skip" href="#main">Skip to content</a>
+<header class="site-head">
+  <a class="brand" href="/"><svg class="brand__mark" viewBox="0 0 64 64" width="26" height="26" aria-hidden="true" focusable="false"><rect width="64" height="64" rx="12" fill="currentColor"/><path d="M16 20 L26 32 L16 44" fill="none" stroke="var(--paper)" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/><rect x="32" y="38" width="18" height="6" rx="3" fill="var(--paper)"/><rect x="12" y="52" width="40" height="4" rx="2" fill="var(--accent)"/></svg><span class="brand__word">learn<span>hub</span></span></a>
+  <nav class="nav" aria-label="Sections"><a class="nav__link" href="/cpp/">C++</a><a class="nav__link" href="/csharp/">C#</a><a class="nav__link" href="/css/">CSS</a><a class="nav__link is-current" href="/devops/" aria-current="page">DevOps</a><a class="nav__link" href="/go/">Go</a><a class="nav__link" href="/html/">HTML</a><a class="nav__link" href="/java/">Java</a><a class="nav__link" href="/javascript/">JavaScript</a><a class="nav__link" href="/k6/">K6</a><a class="nav__link" href="/lld/">LLD</a><a class="nav__link" href="/nextjs/">Next.js</a><a class="nav__link" href="/numpy/">NumPy</a><a class="nav__link" href="/python/">Python</a><a class="nav__link" href="/react/">React</a><a class="nav__link" href="/rust/">Rust</a><a class="nav__link" href="/sql/">SQL</a><a class="nav__link" href="/typescript/">TypeScript</a></nav>
+  <button class="theme-toggle" type="button" data-theme-toggle aria-label="Switch theme">◐</button>
+</header>
+<div class="shell">
+<aside class="side" aria-label="In this track"><a class="side__track" href="/devops/">Learn DevOps, in order</a><p class="side__count" data-progress-for="devops">74 lessons</p><div class="side__bar"><i data-progress-bar="devops"></i></div><h3 class="side__block">A · Linux and networking</h3><ul class="side__list"><li><a href="/devops/files-and-permissions/" data-lesson="/devops/files-and-permissions/">Linux files and permissions — commands with examples</a></li><li><a href="/devops/processes-and-signals/" data-lesson="/devops/processes-and-signals/">Linux processes and signals — commands with examples</a></li><li><a href="/devops/ssh-and-keys/" data-lesson="/devops/ssh-and-keys/">SSH and keys — commands with examples</a></li><li><a href="/devops/bash-scripting-basics/" data-lesson="/devops/bash-scripting-basics/">Bash scripting basics — commands with examples</a></li><li><a href="/devops/cron-and-systemd/" data-lesson="/devops/cron-and-systemd/">Cron and systemd — commands with examples</a></li><li><a href="/devops/reading-logs/" data-lesson="/devops/reading-logs/">Reading logs on Linux — commands with examples</a></li><li><a href="/devops/ports-dns-and-curl/" data-lesson="/devops/ports-dns-and-curl/">Ports, DNS and curl — commands with examples</a></li><li><a href="/devops/environment-variables-and-secrets/" data-lesson="/devops/environment-variables-and-secrets/">Environment variables and secrets — commands with examples</a></li></ul><h3 class="side__block">B · Git</h3><ul class="side__list"><li><a href="/devops/commits-and-branches/" data-lesson="/devops/commits-and-branches/">Git commits and branches — commands with examples</a></li><li><a href="/devops/merge-vs-rebase/" data-lesson="/devops/merge-vs-rebase/">Git merge vs rebase — commands with examples</a></li><li><a href="/devops/resolving-conflicts/" data-lesson="/devops/resolving-conflicts/">Resolving Git merge conflicts — commands with examples</a></li><li><a href="/devops/reset-revert-restore/" data-lesson="/devops/reset-revert-restore/">Git reset vs revert vs restore — undo with examples</a></li><li><a href="/devops/pull-request-flow/" data-lesson="/devops/pull-request-flow/">The pull request flow — Git commands with examples</a></li><li><a href="/devops/tags-and-releases/" data-lesson="/devops/tags-and-releases/">Git tags and releases — commands with examples</a></li></ul><h3 class="side__block">C · Docker</h3><ul class="side__list"><li><a href="/devops/image-vs-container/" data-lesson="/devops/image-vs-container/">Docker image vs container — commands with examples</a></li><li><a href="/devops/writing-a-dockerfile/" data-lesson="/devops/writing-a-dockerfile/">Writing a Dockerfile — instructions with examples</a></li><li><a href="/devops/layers-and-build-cache/" data-lesson="/devops/layers-and-build-cache/">Docker layers and the build cache — with examples</a></li><li><a href="/devops/volumes-and-persistence/" data-lesson="/devops/volumes-and-persistence/">Docker volumes and persistence — commands with examples</a></li><li><a href="/devops/networks-and-port-mapping/" data-lesson="/devops/networks-and-port-mapping/">Docker networks and port mapping — commands with examples</a></li><li><a href="/devops/docker-compose/" data-lesson="/devops/docker-compose/">Docker Compose — commands and file reference with examples</a></li><li><a href="/devops/multi-stage-builds/" data-lesson="/devops/multi-stage-builds/">Docker multi-stage builds — with examples</a></li><li><a href="/devops/shrinking-an-image/" data-lesson="/devops/shrinking-an-image/">Shrinking a Docker image — techniques with examples</a></li><li><a href="/devops/containers-vs-virtual-machines/" data-lesson="/devops/containers-vs-virtual-machines/">Containers vs virtual machines — the real difference</a></li></ul><h3 class="side__block">D · CI/CD</h3><ul class="side__list"><li><a href="/devops/what-ci-actually-is/" data-lesson="/devops/what-ci-actually-is/">What continuous integration actually is</a></li><li><a href="/devops/first-github-actions-workflow/" data-lesson="/devops/first-github-actions-workflow/">A first GitHub Actions workflow — with examples</a></li><li><a href="/devops/build-test-deploy/" data-lesson="/devops/build-test-deploy/">Build, test and deploy — chaining jobs with examples</a></li><li><a href="/devops/secrets-in-ci/" data-lesson="/devops/secrets-in-ci/">Secrets in CI — commands and examples</a></li><li><a href="/devops/caching-dependencies-in-ci/" data-lesson="/devops/caching-dependencies-in-ci/">Caching dependencies in CI — with examples</a></li><li><a href="/devops/matrix-builds/" data-lesson="/devops/matrix-builds/">Matrix builds in GitHub Actions — with examples</a></li><li><a href="/devops/green-pipeline-nothing-ran/" data-lesson="/devops/green-pipeline-nothing-ran/">Why a green pipeline can mean nothing ran</a></li></ul><h3 class="side__block">E · Kubernetes</h3><ul class="side__list"><li><a href="/devops/why-kubernetes-and-when-not-to/" data-lesson="/devops/why-kubernetes-and-when-not-to/">Why Kubernetes, and when not to use it</a></li><li><a href="/devops/pods/" data-lesson="/devops/pods/">Kubernetes pods — manifest and commands with examples</a></li><li><a href="/devops/deployments-and-replicas/" data-lesson="/devops/deployments-and-replicas/">Kubernetes deployments and replicas — with examples</a></li><li><a href="/devops/services/" data-lesson="/devops/services/">Kubernetes services — manifest and commands with examples</a></li><li><a href="/devops/ingress/" data-lesson="/devops/ingress/">Kubernetes ingress — manifest and commands with examples</a></li><li><a href="/devops/configmaps-and-secrets/" data-lesson="/devops/configmaps-and-secrets/">Kubernetes ConfigMaps and Secrets — with examples</a></li><li><a href="/devops/liveness-and-readiness-probes/" data-lesson="/devops/liveness-and-readiness-probes/">Kubernetes liveness and readiness probes — with examples</a></li><li><a href="/devops/autoscaling/" data-lesson="/devops/autoscaling/">Kubernetes autoscaling — HPA manifest and commands</a></li><li><a href="/devops/init-containers-and-sidecars/" data-lesson="/devops/init-containers-and-sidecars/">Kubernetes init containers and sidecars — with examples</a></li><li><a href="/devops/taints-tolerations-and-node-selection/" data-lesson="/devops/taints-tolerations-and-node-selection/">Kubernetes taints, tolerations and node selection</a></li><li><a href="/devops/persistent-volumes-and-claims/" data-lesson="/devops/persistent-volumes-and-claims/">Kubernetes persistent volumes and claims — with examples</a></li><li><a href="/devops/jobs-and-cronjobs/" data-lesson="/devops/jobs-and-cronjobs/">Kubernetes Jobs and CronJobs — manifest and commands</a></li><li><a href="/devops/statefulsets-and-daemonsets/" data-lesson="/devops/statefulsets-and-daemonsets/">Kubernetes StatefulSets and DaemonSets — with examples</a></li><li><a href="/devops/namespaces-quotas-and-rbac/" data-lesson="/devops/namespaces-quotas-and-rbac/">Kubernetes namespaces, quotas and RBAC — with examples</a></li></ul><h3 class="side__block">F · Helm</h3><ul class="side__list"><li><a href="/devops/what-helm-is/" data-lesson="/devops/what-helm-is/">What Helm is — charts, releases and commands</a></li><li><a href="/devops/chart-structure-and-values/" data-lesson="/devops/chart-structure-and-values/">Helm chart structure and values — with examples</a></li><li><a href="/devops/writing-helm-templates/" data-lesson="/devops/writing-helm-templates/">Writing Helm templates — functions and examples</a></li><li><a href="/devops/helm-named-templates/" data-lesson="/devops/helm-named-templates/">Helm named templates and helpers — with examples</a></li><li><a href="/devops/helm-control-flow/" data-lesson="/devops/helm-control-flow/">Helm control flow — if, range and with, with examples</a></li><li><a href="/devops/helm-upgrades-and-rollbacks/" data-lesson="/devops/helm-upgrades-and-rollbacks/">Helm upgrades and rollbacks — commands with examples</a></li><li><a href="/devops/helm-dependencies-and-subcharts/" data-lesson="/devops/helm-dependencies-and-subcharts/">Helm dependencies and subcharts — with examples</a></li><li><a href="/devops/helm-hooks-and-debugging/" data-lesson="/devops/helm-hooks-and-debugging/">Helm hooks and debugging — commands with examples</a></li></ul><h3 class="side__block">G · Terraform</h3><ul class="side__list"><li><a href="/devops/why-infrastructure-as-code/" data-lesson="/devops/why-infrastructure-as-code/">Why infrastructure as code</a></li><li class="is-current"><a href="/devops/terraform-basics/" data-lesson="/devops/terraform-basics/">Terraform basics — commands with examples</a></li><li><a href="/devops/terraform-variables-and-outputs/" data-lesson="/devops/terraform-variables-and-outputs/">Terraform variables, outputs and expressions</a></li><li><a href="/devops/terraform-count-for-each-lifecycle/" data-lesson="/devops/terraform-count-for-each-lifecycle/">Terraform count, for_each and lifecycle</a></li><li><a href="/devops/terraform-state-and-locking/" data-lesson="/devops/terraform-state-and-locking/">Terraform state files and locking</a></li><li><a href="/devops/terraform-modules-and-reuse/" data-lesson="/devops/terraform-modules-and-reuse/">Terraform modules and reuse — with examples</a></li></ul><h3 class="side__block">H · Jenkins</h3><ul class="side__list"><li><a href="/devops/what-jenkins-is/" data-lesson="/devops/what-jenkins-is/">What Jenkins is — controller, agents and executors</a></li><li><a href="/devops/your-first-jenkinsfile/" data-lesson="/devops/your-first-jenkinsfile/">Your first Jenkinsfile — declarative pipeline basics</a></li><li><a href="/devops/jenkins-agents-and-labels/" data-lesson="/devops/jenkins-agents-and-labels/">Jenkins agents, labels and workspaces — with examples</a></li><li><a href="/devops/jenkins-stages-parallel-and-when/" data-lesson="/devops/jenkins-stages-parallel-and-when/">Jenkins parallel stages and when conditions</a></li><li><a href="/devops/jenkins-credentials/" data-lesson="/devops/jenkins-credentials/">Credentials in Jenkins — withCredentials and masking</a></li><li><a href="/devops/jenkins-post-and-build-result/" data-lesson="/devops/jenkins-post-and-build-result/">Jenkins post, retry, timeout and build result</a></li><li><a href="/devops/jenkins-triggers-and-cron/" data-lesson="/devops/jenkins-triggers-and-cron/">Jenkins triggers — webhooks, polling and the H in cron</a></li><li><a href="/devops/jenkins-shared-libraries/" data-lesson="/devops/jenkins-shared-libraries/">Jenkins shared libraries — reusing pipeline code</a></li></ul><h3 class="side__block">I · Ansible</h3><ul class="side__list"><li><a href="/devops/what-ansible-is/" data-lesson="/devops/what-ansible-is/">What Ansible is, and how the inventory picks hosts</a></li><li><a href="/devops/your-first-ansible-playbook/" data-lesson="/devops/your-first-ansible-playbook/">Your first Ansible playbook, and what idempotence means</a></li><li><a href="/devops/ansible-modules-you-actually-use/" data-lesson="/devops/ansible-modules-you-actually-use/">The Ansible modules you actually use</a></li><li><a href="/devops/ansible-variables-and-precedence/" data-lesson="/devops/ansible-variables-and-precedence/">Ansible variables and the precedence ladder</a></li><li><a href="/devops/ansible-facts-and-templates/" data-lesson="/devops/ansible-facts-and-templates/">Ansible facts and templates — with examples</a></li><li><a href="/devops/ansible-loops-conditions-handlers/" data-lesson="/devops/ansible-loops-conditions-handlers/">Ansible loops, conditions and handlers</a></li><li><a href="/devops/ansible-roles-and-reuse/" data-lesson="/devops/ansible-roles-and-reuse/">Ansible roles and reuse — structure and variables</a></li><li><a href="/devops/ansible-rolling-updates/" data-lesson="/devops/ansible-rolling-updates/">Ansible rolling updates — serial, forks and failure</a></li></ul></aside>
+<main class="main" id="main"><nav class="crumb" aria-label="Breadcrumb"><a href="/">Home</a><span class="crumb__sep" aria-hidden="true">›</span><a href="/devops/">Learn DevOps, in order</a><span class="crumb__sep" aria-hidden="true">›</span><span aria-current="page">Terraform basics — commands with examples</span></nav><h1>Terraform basics — commands with examples</h1>
+<p class="meta"><span class="badge badge--ok">✓ code tested</span><span class="badge badge--ver">Terraform 1.15</span><span class="meta__date">Last reviewed <time datetime="2026-12-26">26 December 2026</time></span></p>
+<div class="answer"><h2 class="answer__label" id="short-answer">Short answer</h2><p>Write resources in .tf files, run terraform init once to prepare the directory, then plan to see what would change and apply to make it happen. A plan names every create, change and destroy before anything is touched, which is what makes Terraform safe to run.</p></div>
+<div class="prose"><p>Terraform reads <code>.tf</code> files describing what should exist, works out the
+difference from what does exist, and makes the change.</p>
+<p>On this page you will learn how to:</p>
+<ul>
+<li>run the loop — <code>init</code>, <code>plan</code>, <code>apply</code>, <code>destroy</code></li>
+<li>read a plan: the symbols, and the line to look at first</li>
+<li>tell the cheap checks that need no credentials from the one that does</li>
+<li>save a plan so <code>apply</code> runs exactly what was reviewed</li>
+<li>pin a provider version and know why the lock file is committed</li>
+</ul>
+<div class="callout callout--note">
+<p class="callout__label">Note</p>
+<p>Everything with captured output below was really run. The examples use
+Terraform's <strong>built-in</strong> <code>terraform_data</code> resource, so they need no cloud
+account and no credentials. The mechanics are identical with a real provider.
+The provider section near the end is a transcript, because downloading a plugin
+needs the internet.</p>
+</div>
+<div class="callout callout--syntax">
+<p class="callout__label">Syntax</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">bash</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-bash">terraform init      <span class="hljs-comment"># once per directory, and after changing providers</span>
+terraform plan      <span class="hljs-comment"># show what would change</span>
+terraform apply     <span class="hljs-comment"># make it happen</span></code></pre></figure>
+<p><code>plan</code> changes nothing. Only <code>apply</code> touches real infrastructure.</p>
+</div>
+<h2 id="the-commands-at-a-glance">The commands at a glance</h2>
+<div class="table-wrap"><table><thead>
+<tr>
+<th>Command</th>
+<th>What it does</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>terraform init</code></td>
+<td>Prepare the directory: providers, modules, backend</td>
+</tr>
+<tr>
+<td><code>terraform fmt -diff</code></td>
+<td>Show what the formatter would change</td>
+</tr>
+<tr>
+<td><code>terraform validate</code></td>
+<td>Check the configuration is internally consistent</td>
+</tr>
+<tr>
+<td><code>terraform plan</code></td>
+<td><strong>Show what would change. Changes nothing.</strong></td>
+</tr>
+<tr>
+<td><code>terraform plan -out=tf.plan</code></td>
+<td>Save the plan so <code>apply</code> cannot drift from it</td>
+</tr>
+<tr>
+<td><code>terraform apply</code></td>
+<td>Show the plan, ask, then make the change</td>
+</tr>
+<tr>
+<td><code>terraform apply -auto-approve</code></td>
+<td>Skip the prompt</td>
+</tr>
+<tr>
+<td><code>terraform destroy</code></td>
+<td>Remove everything in this state</td>
+</tr>
+<tr>
+<td><code>terraform output</code></td>
+<td>Print the output values</td>
+</tr>
+</tbody>
+</table></div><h2 id="the-block-types">The block types</h2>
+<div class="table-wrap"><table><thead>
+<tr>
+<th>Block</th>
+<th>What it is</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>variable</code></td>
+<td>An input. Has a type, an optional default, a description.</td>
+</tr>
+<tr>
+<td><code>locals</code></td>
+<td>Computed values, named once and reused</td>
+</tr>
+<tr>
+<td><code>resource</code></td>
+<td><strong>A thing that should exist.</strong> <code>&lt;type&gt;.&lt;name&gt;</code> is its address.</td>
+</tr>
+<tr>
+<td><code>output</code></td>
+<td>A value to print, or to hand to another configuration</td>
+</tr>
+<tr>
+<td><code>provider</code></td>
+<td>Configuration for a plugin — region, credentials</td>
+</tr>
+<tr>
+<td><code>data</code></td>
+<td>Something to <em>read</em> rather than create</td>
+</tr>
+<tr>
+<td><code>module</code></td>
+<td>A reusable group of resources</td>
+</tr>
+</tbody>
+</table></div><div class="callout callout--note">
+<p class="callout__label">Note</p>
+<p><code>resource &quot;terraform_data&quot; &quot;server&quot;</code> reads as type then name. Together they make
+the address <code>terraform_data.server</code>. That address is how you refer to it
+everywhere else: in other resources, in state commands, in plan output.</p>
+</div>
+<h2 id="why-it-works-the-init-plan-apply-loop">Why it works — the init, plan, apply loop</h2>
+<p>Here is the whole loop against a real configuration, start to finish:</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">terraform</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-terraform">cat &gt; main.tf &lt;&lt;&#39;HCL&#39;
+variable &quot;environment&quot; {
+  description = &quot;Which environment this is&quot;
+  type        = string
+  default     = &quot;staging&quot;
+}
+
+variable &quot;replicas&quot; {
+  type    = number
+  default = 2
+}
+
+locals {
+  name     = &quot;shop-${var.environment}&quot;
+  is_prod  = var.environment == &quot;production&quot;
+  replicas = local.is_prod ? 6 : var.replicas
+}
+
+resource &quot;terraform_data&quot; &quot;server&quot; {
+  input = {
+    name     = local.name
+    replicas = local.replicas
+  }
+}
+
+output &quot;server_name&quot; {
+  value = terraform_data.server.output.name
+}
+HCL
+terraform init
+terraform plan
+terraform apply -auto-approve
+terraform output
+terraform plan
+terraform destroy -auto-approve</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>$ cat &gt; main.tf &lt;&lt;&#39;HCL&#39;
+variable &quot;environment&quot; {
+  description = &quot;Which environment this is&quot;
+  type        = string
+  default     = &quot;staging&quot;
+}
+
+variable &quot;replicas&quot; {
+  type    = number
+  default = 2
+}
+
+locals {
+  name     = &quot;shop-${var.environment}&quot;
+  is_prod  = var.environment == &quot;production&quot;
+  replicas = local.is_prod ? 6 : var.replicas
+}
+
+resource &quot;terraform_data&quot; &quot;server&quot; {
+  input = {
+    name     = local.name
+    replicas = local.replicas
+  }
+}
+
+output &quot;server_name&quot; {
+  value = terraform_data.server.output.name
+}
+HCL
+$ terraform init
+Initializing provider plugins found in the configuration...
+- terraform.io/builtin/terraform is built in to Terraform
+
+Initializing the backend...
+
+
+
+Terraform has been successfully initialized!
+
+You may now begin working with Terraform. Try running &quot;terraform plan&quot; to see
+any changes that are required for your infrastructure. All Terraform commands
+should now work.
+
+If you ever set or change modules or backend configuration for Terraform,
+rerun this command to reinitialize your working directory. If you forget, other
+commands will detect it and remind you to do so if necessary.
+$ terraform plan
+
+Terraform used the selected providers to generate the following execution
+plan. Resource actions are indicated with the following symbols:
+  + create
+
+Terraform will perform the following actions:
+
+  # terraform_data.server will be created
+  + resource &quot;terraform_data&quot; &quot;server&quot; {
+      + id     = (known after apply)
+      + input  = {
+          + name     = &quot;shop-staging&quot;
+          + replicas = 2
+        }
+      + output = (known after apply)
+    }
+
+Plan: 1 to add, 0 to change, 0 to destroy.
+
+Changes to Outputs:
+  + server_name = (known after apply)
+
+─────────────────────────────────────────────────────────────────────────────
+
+Note: You didn&#39;t use the -out option to save this plan, so Terraform can&#39;t
+guarantee to take exactly these actions if you run &quot;terraform apply&quot; now.
+$ terraform apply -auto-approve
+
+Terraform used the selected providers to generate the following execution
+plan. Resource actions are indicated with the following symbols:
+  + create
+
+Terraform will perform the following actions:
+
+  # terraform_data.server will be created
+  + resource &quot;terraform_data&quot; &quot;server&quot; {
+      + id     = (known after apply)
+      + input  = {
+          + name     = &quot;shop-staging&quot;
+          + replicas = 2
+        }
+      + output = (known after apply)
+    }
+
+Plan: 1 to add, 0 to change, 0 to destroy.
+
+Changes to Outputs:
+  + server_name = (known after apply)
+terraform_data.server: Creating...
+terraform_data.server: Creation complete after ...s [id=...]
+
+Apply complete! Resources: 1 added, 0 changed, 0 destroyed.
+
+Outputs:
+
+server_name = &quot;shop-staging&quot;
+$ terraform output
+server_name = &quot;shop-staging&quot;
+$ terraform plan
+terraform_data.server: Refreshing state... [id=...]
+
+No changes. Your infrastructure matches the configuration.
+
+Terraform has compared your real infrastructure against your configuration
+and found no differences, so no changes are needed.
+$ terraform destroy -auto-approve
+terraform_data.server: Refreshing state... [id=...]
+
+Terraform used the selected providers to generate the following execution
+plan. Resource actions are indicated with the following symbols:
+  - destroy
+
+Terraform will perform the following actions:
+
+  # terraform_data.server will be destroyed
+  - resource &quot;terraform_data&quot; &quot;server&quot; {
+      - id     = &quot;...&quot; -&gt; null
+      - input  = {
+          - name     = &quot;shop-staging&quot;
+          - replicas = 2
+        } -&gt; null
+      - output = {
+          - name     = &quot;shop-staging&quot;
+          - replicas = 2
+        } -&gt; null
+    }
+
+Plan: 0 to add, 0 to change, 1 to destroy.
+
+Changes to Outputs:
+  - server_name = &quot;shop-staging&quot; -&gt; null
+terraform_data.server: Destroying... [id=...]
+terraform_data.server: Destruction complete after ...s
+
+Destroy complete! Resources: 1 destroyed.</pre></div>
+<aside class="ad ad--mid ad--house" data-ad-placement="mid"><span class="ad__mark">From our tools</span><a class="ad__house" href="https://runner.thetoolcove.com/" rel="noopener"><span class="ad__tile" aria-hidden="true">RUN</span><span class="ad__text"><span class="ad__title">Endless runner</span><span class="ad__blurb">One button. Ten seconds. Back to work.</span></span><span class="ad__cta" aria-hidden="true">Open</span></a></aside>
+
+<p>Four lines in that output carry most of the meaning.</p>
+<div class="table-wrap"><table><thead>
+<tr>
+<th>Line</th>
+<th>What it tells you</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>- terraform.io/builtin/terraform is built in to Terraform</code></td>
+<td><code>init</code> reports the providers. Here it is the built-in one, so nothing was downloaded; with a real provider this is where the plugin is fetched and pinned</td>
+</tr>
+<tr>
+<td><code>Plan: 1 to add, 0 to change, 0 to destroy.</code></td>
+<td>The line to read first. Any number in the destroy column on a production plan deserves a pause</td>
+</tr>
+<tr>
+<td><code>No changes. Your infrastructure matches the configuration.</code></td>
+<td>Idempotence. The second plan compares the same configuration against state that now matches it, and finds nothing to do</td>
+</tr>
+<tr>
+<td><code>Destroy complete! Resources: 1 destroyed.</code></td>
+<td><code>destroy</code> removed exactly what was in state, not everything in the account</td>
+</tr>
+</tbody>
+</table></div><p>Note also <code>(known after apply)</code>. Before the resource exists, Terraform cannot
+know its <code>id</code> or its <code>output</code>, so the plan says so rather than guessing. The
+<code>server_name</code> output is <code>(known after apply)</code> for the same reason, and only gets
+a value once <code>apply</code> has run.</p>
+<p>The symbols are worth learning:</p>
+<div class="table-wrap"><table><thead>
+<tr>
+<th>Symbol</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>+ create</code></td>
+<td>Will be created</td>
+</tr>
+<tr>
+<td><code>~ update in-place</code></td>
+<td>Will be changed without being replaced</td>
+</tr>
+<tr>
+<td><code>-/+ destroy and then create replacement</code></td>
+<td><strong>Will be destroyed and recreated</strong></td>
+</tr>
+<tr>
+<td><code>- destroy</code></td>
+<td>Will be removed</td>
+</tr>
+<tr>
+<td><code>(known after apply)</code></td>
+<td>The value does not exist yet</td>
+</tr>
+</tbody>
+</table></div><div class="callout callout--warning">
+<p class="callout__label">Watch out</p>
+<p><code>terraform destroy</code> removes everything in this configuration's state, and there
+is no undo. Anything created outside Terraform is left alone, which cuts both
+ways. Treat an unexpected destroy count as a stop signal, until you can name
+every line in it.</p>
+</div>
+<h2 id="fmt-and-validate-the-cheap-checks">fmt and validate — the cheap checks</h2>
+<p><strong>What they do.</strong> <code>fmt</code> fixes formatting; <code>validate</code> catches configuration
+errors. Both are fast enough to run on every save, and neither needs
+credentials:</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">terraform</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-terraform">cat &gt; bad.tf &lt;&lt;&#39;HCL&#39;
+variable   &quot;x&quot;  {
+ type=string
+    default   =  &quot;a&quot;
+}
+
+resource &quot;terraform_data&quot; &quot;a&quot; {
+  input = var.missing
+}
+HCL
+terraform fmt -diff
+terraform init
+terraform validate</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>$ cat &gt; bad.tf &lt;&lt;&#39;HCL&#39;
+variable   &quot;x&quot;  {
+ type=string
+    default   =  &quot;a&quot;
+}
+
+resource &quot;terraform_data&quot; &quot;a&quot; {
+  input = var.missing
+}
+HCL
+$ terraform fmt -diff
+bad.tf
+--- old/bad.tf
++++ new/bad.tf
+@@ -1,6 +1,6 @@
+-variable   &quot;x&quot;  {
+- type=string
+-    default   =  &quot;a&quot;
++variable &quot;x&quot; {
++  type    = string
++  default = &quot;a&quot;
+ }
+
+ resource &quot;terraform_data&quot; &quot;a&quot; {
+$ terraform init
+Initializing provider plugins found in the configuration...
+- terraform.io/builtin/terraform is built in to Terraform
+
+Initializing the backend...
+
+
+
+Terraform has been successfully initialized!
+
+You may now begin working with Terraform. Try running &quot;terraform plan&quot; to see
+any changes that are required for your infrastructure. All Terraform commands
+should now work.
+
+If you ever set or change modules or backend configuration for Terraform,
+rerun this command to reinitialize your working directory. If you forget, other
+commands will detect it and remind you to do so if necessary.
+$ terraform validate
+╷
+│ Error: Reference to undeclared input variable
+│
+│   on bad.tf line 7, in resource &quot;terraform_data&quot; &quot;a&quot;:
+│    7:   input = var.missing
+│
+│ An input variable with the name &quot;missing&quot; has not been declared. This
+│ variable can be declared with a variable &quot;missing&quot; {} block.
+╵</pre></div>
+<p><code>fmt -diff</code> prints a unified diff of what it changed: the alignment of <code>=</code>, the
+indentation, the spacing after <code>variable</code>. It then writes the file.</p>
+<p><code>validate</code> found the real bug. <code>var.missing</code> is referenced and never declared,
+and the message names the file, the line, the expression and the fix.</p>
+<div class="table-wrap"><table><thead>
+<tr>
+<th>Check</th>
+<th>Needs credentials</th>
+<th>Catches</th>
+<th>Cannot catch</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>terraform fmt</code></td>
+<td>No</td>
+<td>Whitespace and alignment, so a later diff shows only real changes</td>
+<td>Everything else</td>
+</tr>
+<tr>
+<td><code>terraform validate</code></td>
+<td>No</td>
+<td>Undeclared references, wrong types, missing required arguments</td>
+<td>Anything needing the provider's API</td>
+</tr>
+<tr>
+<td><code>terraform plan</code></td>
+<td><strong>Yes</strong></td>
+<td>A bucket name already taken, a quota, an invalid region</td>
+<td>Failures that only a real apply produces</td>
+</tr>
+</tbody>
+</table></div><div class="callout callout--tip">
+<p class="callout__label">Tip</p>
+<p>Run <code>terraform fmt -check -recursive</code> in CI to fail a build on unformatted files.
+It costs a second and keeps whitespace out of every later diff.</p>
+</div>
+<h2 id="saving-a-plan">Saving a plan</h2>
+<p><strong>What it does.</strong> Writes the plan to a file so <code>apply</code> executes exactly that,
+rather than recomputing.</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">bash</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-bash">$ terraform plan <span class="hljs-attr">-out</span>=tf.plan
+$ terraform apply tf.plan</code></pre></figure>
+<div class="callout callout--tip">
+<p class="callout__label">Tip</p>
+<p>This is the right shape for a pipeline. Between a plan and an apply somebody else
+could change something. Applying a saved plan means what was reviewed is what
+happens, and Terraform refuses if state has moved underneath it.</p>
+</div>
+<div class="callout callout--warning">
+<p class="callout__label">Watch out</p>
+<p>A saved plan file contains your values in plain text, including anything
+sensitive. Handle <code>tf.plan</code> like a secret, and never publish it as a build
+artefact.</p>
+</div>
+<h2 id="providers-the-part-that-needs-the-internet">Providers — the part that needs the internet</h2>
+<p>A real configuration names a provider, and <code>init</code> downloads it. This is a
+transcript, since the examples above deliberately avoid the network:</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">hcl</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-hcl">terraform {
+  required_version = &quot;&gt;= 1.9&quot;
+  required_providers {
+    aws = {
+      source  = &quot;hashicorp/aws&quot;
+      version = &quot;~&gt; 5.0&quot;
+    }
+  }
+}
+
+provider &quot;aws&quot; {
+  region = &quot;eu-west-1&quot;
+}
+
+resource &quot;aws_s3_bucket&quot; &quot;backups&quot; {
+  bucket = &quot;riverside-shop-backups&quot;
+}</code></pre></figure>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">bash</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-bash">$ terraform init
+Initializing the backend...
+Initializing provider plugins...
+- Finding hashicorp/aws versions matching <span class="hljs-string">&quot;~&gt; 5.0&quot;</span>...
+- Installing hashicorp/aws v5.82.2...
+- Installed hashicorp/aws v5.82.2 (signed by HashiCorp)
+
+Terraform has created a lock file .terraform.lock.hcl to record the provider
+selections it made above. Include this file <span class="hljs-keyword">in</span> your version control repository
+
+Terraform has been successfully initialized!</code></pre></figure>
+<div class="table-wrap"><table><thead>
+<tr>
+<th>File or setting</th>
+<th>What it pins</th>
+<th>What goes wrong without it</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>.terraform.lock.hcl</code></td>
+<td>Exact provider versions and their checksums</td>
+<td><code>~&gt; 5.0</code> resolves to a newer patch release on a colleague's laptop and produces a different plan</td>
+</tr>
+<tr>
+<td><code>required_version</code></td>
+<td>The Terraform version allowed to run this configuration</td>
+<td>A newer Terraform writes a state file an older one refuses to read</td>
+</tr>
+<tr>
+<td><code>version = &quot;~&gt; 5.0&quot;</code></td>
+<td>The provider range <code>init</code> may choose from</td>
+<td><code>init</code> takes the newest major version and the configuration stops matching the provider</td>
+</tr>
+</tbody>
+</table></div><div class="callout callout--warning">
+<p class="callout__label">Watch out</p>
+<p>Commit <code>.terraform.lock.hcl</code>. It is the only thing making every machine and every
+CI run use the same plugin.</p>
+</div>
+<h2 id="real-world-scenarios">Real-world scenarios</h2>
+<p><strong>&quot;<code>terraform plan</code> says it needs init.&quot;</strong></p>
+<p>A provider or module changed. Run <code>init</code> again; it is cheap and safe.</p>
+<p><strong>&quot;Apply failed halfway and now some resources exist and some do not.&quot;</strong></p>
+<p>Normal and recoverable. Terraform recorded everything it created before the
+failure, so the next <code>plan</code> proposes only the remainder. Fix the cause and apply
+again. Do <strong>not</strong> start deleting things by hand, because that makes state and
+reality disagree.</p>
+<p><strong>&quot;The plan is enormous and I cannot read it.&quot;</strong></p>
+<p>Narrow it. <code>terraform plan -target=aws_instance.api</code> plans one resource, which is
+a debugging tool rather than a deploy practice. For review, save the plan and
+read it as a file.</p>
+<p><strong>&quot;<code>validate</code> passes but <code>apply</code> fails on a name that is already taken.&quot;</strong></p>
+<p><code>validate</code> never contacts the API. Only <code>plan</code> and <code>apply</code> do, which is why a
+plan with real credentials is part of review.</p>
+<p><strong>&quot;Can I see what Terraform will do as machine-readable output?&quot;</strong></p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">bash</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-bash">$ terraform plan <span class="hljs-attr">-out</span>=tf.plan
+$ terraform show <span class="hljs-attr">-json</span> tf.plan &gt; plan.json</code></pre></figure>
+<p>That JSON is what policy tools read to approve or block a change. &quot;No plan may
+destroy a database&quot; becomes a rule you can enforce mechanically.</p>
+<h2 id="common-mistakes">Common mistakes</h2>
+<div class="table-wrap"><table><thead>
+<tr>
+<th>Mistake</th>
+<th>What happens</th>
+<th>The fix</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Not committing <code>.terraform.lock.hcl</code></td>
+<td>Provider versions differ between machines, so the same files produce different plans</td>
+<td>Commit the lock file; it pins versions and checksums</td>
+</tr>
+<tr>
+<td>Running <code>apply</code> without reading the plan</td>
+<td>The destroy count — the whole point of the plan — goes unread</td>
+<td>Read <code>Plan: N to add, N to change, N to destroy</code> every time</td>
+</tr>
+<tr>
+<td>Using <code>-target</code> as a normal workflow</td>
+<td>Part of the configuration is applied and state is left partially reconciled</td>
+<td>Keep <code>-target</code> for debugging; apply the whole configuration</td>
+</tr>
+<tr>
+<td>Treating <code>validate</code> as a safety check</td>
+<td>It passes, then <code>apply</code> fails on a name already taken or a quota</td>
+<td><code>validate</code> never contacts the API — a <code>plan</code> with real credentials is the check</td>
+</tr>
+<tr>
+<td>Publishing a saved plan file</td>
+<td>Values, including sensitive ones, are readable in plain text</td>
+<td>Treat <code>tf.plan</code> as a secret</td>
+</tr>
+<tr>
+<td>Not pinning <code>required_version</code></td>
+<td>A colleague's newer Terraform writes state an older one refuses to read</td>
+<td>Set <code>required_version</code> in the <code>terraform</code> block</td>
+</tr>
+<tr>
+<td>Deleting resources by hand after a failed apply</td>
+<td>State and reality disagree, and the next plan is nonsense</td>
+<td>Fix the cause and apply again</td>
+</tr>
+</tbody>
+</table></div><h2 id="practice">Practice</h2>
+<p>You run <code>terraform plan</code> and it ends with:</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">text</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-text">Plan: 2 to add, 1 to change, 3 to destroy.</code></pre></figure>
+<p>You expected to add two things and change one. What do you do?</p>
+<p><strong>Stop and read the destroy section.</strong> Three destroys you did not expect is the
+most important signal a plan can give you.</p>
+<p>The plan lists each one with a reason. Look for <code># ... will be destroyed</code> and the
+<code>#</code> comment underneath, which says <em>why</em>. A renamed resource, a changed <code>count</code>,
+or an argument that forces replacement are the usual causes.</p>
+<p>Nothing has happened yet. That is the entire value of <code>plan</code>. The destroy count
+is visible before anything is touched.</p>
+<div class="callout callout--keypoints">
+<p class="callout__label">Key points</p>
+<ul>
+<li><code>init</code> once per directory, then <code>plan</code>, then <code>apply</code>. Only <code>apply</code> changes anything.</li>
+<li>Read <code>Plan: N to add, N to change, N to destroy</code> before every apply.</li>
+<li><code>(known after apply)</code> means the value does not exist yet, not that Terraform is unsure.</li>
+<li>A second <code>plan</code> with nothing changed prints <code>No changes</code>. That is idempotence.</li>
+<li><code>fmt</code> and <code>validate</code> need no credentials; <code>plan</code> does, which is why <code>validate</code> cannot catch a taken name.</li>
+<li>Commit <code>.terraform.lock.hcl</code>, or the same files produce different plans on different machines.</li>
+</ul>
+</div></div>
+<section class="faq"><h2 id="questions-people-ask">Questions people ask</h2><details class="faq__item"><summary>When do I need to run terraform init again?</summary><p>After adding or changing a provider, a module source, or the backend. Terraform tells you when it is needed, and other commands refuse to run until you do it. Running it again is harmless.</p></details><details class="faq__item"><summary>What is the difference between plan and apply?</summary><p>plan computes what would change and prints it without touching anything. apply computes the same thing and then does it. apply shows you the plan and asks for confirmation unless you pass -auto-approve.</p></details><details class="faq__item"><summary>What is a provider?</summary><p>A plugin that knows how to talk to one API — AWS, Azure, Kubernetes, GitHub. Terraform core knows nothing about any cloud; the provider translates your resource blocks into API calls.</p></details><details class="faq__item"><summary>Why does apply ask me to type yes?</summary><p>Because it is about to change real infrastructure. The prompt shows the plan first so you can read what will happen. In automation you pass -auto-approve, which is safe only if a reviewed plan file is being applied.</p></details><details class="faq__item"><summary>Does terraform destroy delete everything in my account?</summary><p>No, only what is in this configuration&#39;s state. Anything created outside Terraform is invisible to it and is left alone, which cuts both ways.</p></details></section>
+<aside class="ad ad--end ad--house" data-ad-placement="end"><span class="ad__mark">From our tools</span><a class="ad__house" href="https://rental.thetoolcove.com/" rel="noopener"><span class="ad__tile" aria-hidden="true">ROI</span><span class="ad__text"><span class="ad__title">Rental yield calculator</span><span class="ad__blurb">Gross and net yield, and the break-even rent.</span></span><span class="ad__cta" aria-hidden="true">Open</span></a></aside>
+<div class="trust"><p class="trust__who">Written by <strong>Vasanth M</strong> · checked against Terraform 1.15</p><p class="trust__date">Last reviewed <time datetime="2026-12-26">26 December 2026</time></p><a class="trust__report" href="mailto:vasanthm996@gmail.com?subject=Correction%3A%20Terraform%20basics%20%E2%80%94%20commands%20with%20examples">Report an error on this page</a></div>
+<nav class="pn-row" aria-label="Lesson navigation"><a class="pn pn--prev" href="/devops/why-infrastructure-as-code/"><span>← Previous</span><strong>Why infrastructure as code</strong></a><a class="pn pn--next" href="/devops/terraform-variables-and-outputs/"><span>Next lesson →</span><strong>Terraform variables, outputs and expressions</strong></a></nav></main>
+<aside class="rail"><div class="railbox"><h2 class="railbox__title">On this page</h2><nav class="toc"><a class="toc__link" href="#the-commands-at-a-glance">The commands at a glance</a><a class="toc__link" href="#the-block-types">The block types</a><a class="toc__link" href="#why-it-works-the-init-plan-apply-loop">Why it works — the init, plan, apply loop</a><a class="toc__link" href="#fmt-and-validate-the-cheap-checks">fmt and validate — the cheap checks</a><a class="toc__link" href="#saving-a-plan">Saving a plan</a><a class="toc__link" href="#providers-the-part-that-needs-the-internet">Providers — the part that needs the internet</a><a class="toc__link" href="#real-world-scenarios">Real-world scenarios</a><a class="toc__link" href="#common-mistakes">Common mistakes</a><a class="toc__link" href="#practice">Practice</a></nav></div><aside class="ad ad--rail ad--house" data-ad-placement="rail"><span class="ad__mark">From our tools</span><a class="ad__house" href="https://emi.thetoolcove.com/" rel="noopener"><span class="ad__tile" aria-hidden="true">EMI</span><span class="ad__text"><span class="ad__title">Loan and EMI planner</span><span class="ad__blurb">See what an extra payment actually saves.</span></span><span class="ad__cta" aria-hidden="true">Open</span></a></aside></aside>
+</div>
+<footer class="site-foot">
+  <nav class="foot-links" aria-label="Site information">
+    <a href="/about/">About</a><a href="/contact/">Contact</a>
+    <a href="/privacy/">Privacy</a><a href="/terms/">Terms</a>
+  </nav>
+  <p class="foot-note">© <span data-year>2026</span> Vasanth M · English only, worldwide · every example run before publishing</p>
+</footer>
+<script src="/assets/js/year.046f87a0.js" defer></script>
+<script src="/assets/js/app.a444d18c.js" defer></script>
+<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"Person","@id":"https://programming-learning-hub.pages.dev/#publisher","name":"Vasanth M","url":"https://programming-learning-hub.pages.dev/","description":"Vasanth M writes and reviews every page on Learn Hub."},{"@type":"WebSite","@id":"https://programming-learning-hub.pages.dev/#website","name":"Learn Hub","url":"https://programming-learning-hub.pages.dev/","description":"Programming, SQL, system design, DevOps and interview practice. Every page explains why it works, runs in your browser, and shows when it was last checked.","publisher":{"@id":"https://programming-learning-hub.pages.dev/#publisher"},"inLanguage":"en"},{"@type":"ImageObject","@id":"https://programming-learning-hub.pages.dev/devops/terraform-basics/#primaryimage","url":"https://programming-learning-hub.pages.dev/assets/og-image.png","contentUrl":"https://programming-learning-hub.pages.dev/assets/og-image.png","width":1200,"height":630,"caption":"Terraform basics — commands with examples"},{"@type":"WebPage","@id":"https://programming-learning-hub.pages.dev/devops/terraform-basics/#webpage","url":"https://programming-learning-hub.pages.dev/devops/terraform-basics/","name":"Terraform basics — commands with examples","description":"init, validate, plan, apply and destroy, each with real output. What a provider and a resource are, and why plan is the command that matters.","isPartOf":{"@id":"https://programming-learning-hub.pages.dev/#website"},"primaryImageOfPage":{"@id":"https://programming-learning-hub.pages.dev/devops/terraform-basics/#primaryimage"},"image":{"@id":"https://programming-learning-hub.pages.dev/devops/terraform-basics/#primaryimage"},"inLanguage":"en","dateModified":"2026-12-26","breadcrumb":{"@id":"https://programming-learning-hub.pages.dev/devops/terraform-basics/#breadcrumb"}},{"@type":"BreadcrumbList","@id":"https://programming-learning-hub.pages.dev/devops/terraform-basics/#breadcrumb","itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":"https://programming-learning-hub.pages.dev/"},{"@type":"ListItem","position":2,"name":"Learn DevOps, in order","item":"https://programming-learning-hub.pages.dev/devops/"},{"@type":"ListItem","position":3,"name":"Terraform basics — commands with examples","item":"https://programming-learning-hub.pages.dev/devops/terraform-basics/"}]},{"@type":"FAQPage","@id":"https://programming-learning-hub.pages.dev/devops/terraform-basics/#faq","mainEntityOfPage":{"@id":"https://programming-learning-hub.pages.dev/devops/terraform-basics/#webpage"},"inLanguage":"en","mainEntity":[{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/devops/terraform-basics/#faq-1","name":"When do I need to run terraform init again?","acceptedAnswer":{"@type":"Answer","text":"After adding or changing a provider, a module source, or the backend. Terraform tells you when it is needed, and other commands refuse to run until you do it. Running it again is harmless."}},{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/devops/terraform-basics/#faq-2","name":"What is the difference between plan and apply?","acceptedAnswer":{"@type":"Answer","text":"plan computes what would change and prints it without touching anything. apply computes the same thing and then does it. apply shows you the plan and asks for confirmation unless you pass -auto-approve."}},{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/devops/terraform-basics/#faq-3","name":"What is a provider?","acceptedAnswer":{"@type":"Answer","text":"A plugin that knows how to talk to one API — AWS, Azure, Kubernetes, GitHub. Terraform core knows nothing about any cloud; the provider translates your resource blocks into API calls."}},{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/devops/terraform-basics/#faq-4","name":"Why does apply ask me to type yes?","acceptedAnswer":{"@type":"Answer","text":"Because it is about to change real infrastructure. The prompt shows the plan first so you can read what will happen. In automation you pass -auto-approve, which is safe only if a reviewed plan file is being applied."}},{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/devops/terraform-basics/#faq-5","name":"Does terraform destroy delete everything in my account?","acceptedAnswer":{"@type":"Answer","text":"No, only what is in this configuration's state. Anything created outside Terraform is invisible to it and is left alone, which cuts both ways."}}]}]}</script>
+</body>
+</html>

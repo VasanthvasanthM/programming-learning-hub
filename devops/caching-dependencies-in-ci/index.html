@@ -1,0 +1,400 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Caching dependencies in CI — with examples · Learn Hub</title>
+    <meta name="description" content="How actions/cache decides a hit from a miss, what restore-keys really do, and the partial-restore case that makes a cache look broken." />
+    <link rel="canonical" href="https://programming-learning-hub.pages.dev/devops/caching-dependencies-in-ci/" />
+    <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1" />
+    <meta property="og:type" content="article" />
+    <meta property="og:title" content="Caching dependencies in CI — with examples" />
+    <meta property="og:description" content="How actions/cache decides a hit from a miss, what restore-keys really do, and the partial-restore case that makes a cache look broken." />
+    <meta property="og:url" content="https://programming-learning-hub.pages.dev/devops/caching-dependencies-in-ci/" />
+    <meta property="og:site_name" content="Learn Hub" />
+    <meta property="og:image" content="https://programming-learning-hub.pages.dev/assets/og-image.png" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:image" content="https://programming-learning-hub.pages.dev/assets/og-image.png" />
+    <link rel="icon" href="/assets/favicon.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="/assets/icon/apple-touch-icon.png" />
+    <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#0f1216" media="(prefers-color-scheme: dark)" />
+    <link rel="stylesheet" href="/assets/css/app.ece6fca0.css" />
+    <script src="/assets/js/theme.7c9479cf.js"></script>
+</head>
+<body class="page--lesson">
+<a class="skip" href="#main">Skip to content</a>
+<header class="site-head">
+  <a class="brand" href="/"><svg class="brand__mark" viewBox="0 0 64 64" width="26" height="26" aria-hidden="true" focusable="false"><rect width="64" height="64" rx="12" fill="currentColor"/><path d="M16 20 L26 32 L16 44" fill="none" stroke="var(--paper)" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/><rect x="32" y="38" width="18" height="6" rx="3" fill="var(--paper)"/><rect x="12" y="52" width="40" height="4" rx="2" fill="var(--accent)"/></svg><span class="brand__word">learn<span>hub</span></span></a>
+  <nav class="nav" aria-label="Sections"><a class="nav__link" href="/cpp/">C++</a><a class="nav__link" href="/csharp/">C#</a><a class="nav__link" href="/css/">CSS</a><a class="nav__link is-current" href="/devops/" aria-current="page">DevOps</a><a class="nav__link" href="/go/">Go</a><a class="nav__link" href="/html/">HTML</a><a class="nav__link" href="/java/">Java</a><a class="nav__link" href="/javascript/">JavaScript</a><a class="nav__link" href="/k6/">K6</a><a class="nav__link" href="/lld/">LLD</a><a class="nav__link" href="/nextjs/">Next.js</a><a class="nav__link" href="/numpy/">NumPy</a><a class="nav__link" href="/python/">Python</a><a class="nav__link" href="/react/">React</a><a class="nav__link" href="/rust/">Rust</a><a class="nav__link" href="/sql/">SQL</a><a class="nav__link" href="/typescript/">TypeScript</a></nav>
+  <button class="theme-toggle" type="button" data-theme-toggle aria-label="Switch theme">◐</button>
+</header>
+<div class="shell">
+<aside class="side" aria-label="In this track"><a class="side__track" href="/devops/">Learn DevOps, in order</a><p class="side__count" data-progress-for="devops">74 lessons</p><div class="side__bar"><i data-progress-bar="devops"></i></div><h3 class="side__block">A · Linux and networking</h3><ul class="side__list"><li><a href="/devops/files-and-permissions/" data-lesson="/devops/files-and-permissions/">Linux files and permissions — commands with examples</a></li><li><a href="/devops/processes-and-signals/" data-lesson="/devops/processes-and-signals/">Linux processes and signals — commands with examples</a></li><li><a href="/devops/ssh-and-keys/" data-lesson="/devops/ssh-and-keys/">SSH and keys — commands with examples</a></li><li><a href="/devops/bash-scripting-basics/" data-lesson="/devops/bash-scripting-basics/">Bash scripting basics — commands with examples</a></li><li><a href="/devops/cron-and-systemd/" data-lesson="/devops/cron-and-systemd/">Cron and systemd — commands with examples</a></li><li><a href="/devops/reading-logs/" data-lesson="/devops/reading-logs/">Reading logs on Linux — commands with examples</a></li><li><a href="/devops/ports-dns-and-curl/" data-lesson="/devops/ports-dns-and-curl/">Ports, DNS and curl — commands with examples</a></li><li><a href="/devops/environment-variables-and-secrets/" data-lesson="/devops/environment-variables-and-secrets/">Environment variables and secrets — commands with examples</a></li></ul><h3 class="side__block">B · Git</h3><ul class="side__list"><li><a href="/devops/commits-and-branches/" data-lesson="/devops/commits-and-branches/">Git commits and branches — commands with examples</a></li><li><a href="/devops/merge-vs-rebase/" data-lesson="/devops/merge-vs-rebase/">Git merge vs rebase — commands with examples</a></li><li><a href="/devops/resolving-conflicts/" data-lesson="/devops/resolving-conflicts/">Resolving Git merge conflicts — commands with examples</a></li><li><a href="/devops/reset-revert-restore/" data-lesson="/devops/reset-revert-restore/">Git reset vs revert vs restore — undo with examples</a></li><li><a href="/devops/pull-request-flow/" data-lesson="/devops/pull-request-flow/">The pull request flow — Git commands with examples</a></li><li><a href="/devops/tags-and-releases/" data-lesson="/devops/tags-and-releases/">Git tags and releases — commands with examples</a></li></ul><h3 class="side__block">C · Docker</h3><ul class="side__list"><li><a href="/devops/image-vs-container/" data-lesson="/devops/image-vs-container/">Docker image vs container — commands with examples</a></li><li><a href="/devops/writing-a-dockerfile/" data-lesson="/devops/writing-a-dockerfile/">Writing a Dockerfile — instructions with examples</a></li><li><a href="/devops/layers-and-build-cache/" data-lesson="/devops/layers-and-build-cache/">Docker layers and the build cache — with examples</a></li><li><a href="/devops/volumes-and-persistence/" data-lesson="/devops/volumes-and-persistence/">Docker volumes and persistence — commands with examples</a></li><li><a href="/devops/networks-and-port-mapping/" data-lesson="/devops/networks-and-port-mapping/">Docker networks and port mapping — commands with examples</a></li><li><a href="/devops/docker-compose/" data-lesson="/devops/docker-compose/">Docker Compose — commands and file reference with examples</a></li><li><a href="/devops/multi-stage-builds/" data-lesson="/devops/multi-stage-builds/">Docker multi-stage builds — with examples</a></li><li><a href="/devops/shrinking-an-image/" data-lesson="/devops/shrinking-an-image/">Shrinking a Docker image — techniques with examples</a></li><li><a href="/devops/containers-vs-virtual-machines/" data-lesson="/devops/containers-vs-virtual-machines/">Containers vs virtual machines — the real difference</a></li></ul><h3 class="side__block">D · CI/CD</h3><ul class="side__list"><li><a href="/devops/what-ci-actually-is/" data-lesson="/devops/what-ci-actually-is/">What continuous integration actually is</a></li><li><a href="/devops/first-github-actions-workflow/" data-lesson="/devops/first-github-actions-workflow/">A first GitHub Actions workflow — with examples</a></li><li><a href="/devops/build-test-deploy/" data-lesson="/devops/build-test-deploy/">Build, test and deploy — chaining jobs with examples</a></li><li><a href="/devops/secrets-in-ci/" data-lesson="/devops/secrets-in-ci/">Secrets in CI — commands and examples</a></li><li class="is-current"><a href="/devops/caching-dependencies-in-ci/" data-lesson="/devops/caching-dependencies-in-ci/">Caching dependencies in CI — with examples</a></li><li><a href="/devops/matrix-builds/" data-lesson="/devops/matrix-builds/">Matrix builds in GitHub Actions — with examples</a></li><li><a href="/devops/green-pipeline-nothing-ran/" data-lesson="/devops/green-pipeline-nothing-ran/">Why a green pipeline can mean nothing ran</a></li></ul><h3 class="side__block">E · Kubernetes</h3><ul class="side__list"><li><a href="/devops/why-kubernetes-and-when-not-to/" data-lesson="/devops/why-kubernetes-and-when-not-to/">Why Kubernetes, and when not to use it</a></li><li><a href="/devops/pods/" data-lesson="/devops/pods/">Kubernetes pods — manifest and commands with examples</a></li><li><a href="/devops/deployments-and-replicas/" data-lesson="/devops/deployments-and-replicas/">Kubernetes deployments and replicas — with examples</a></li><li><a href="/devops/services/" data-lesson="/devops/services/">Kubernetes services — manifest and commands with examples</a></li><li><a href="/devops/ingress/" data-lesson="/devops/ingress/">Kubernetes ingress — manifest and commands with examples</a></li><li><a href="/devops/configmaps-and-secrets/" data-lesson="/devops/configmaps-and-secrets/">Kubernetes ConfigMaps and Secrets — with examples</a></li><li><a href="/devops/liveness-and-readiness-probes/" data-lesson="/devops/liveness-and-readiness-probes/">Kubernetes liveness and readiness probes — with examples</a></li><li><a href="/devops/autoscaling/" data-lesson="/devops/autoscaling/">Kubernetes autoscaling — HPA manifest and commands</a></li><li><a href="/devops/init-containers-and-sidecars/" data-lesson="/devops/init-containers-and-sidecars/">Kubernetes init containers and sidecars — with examples</a></li><li><a href="/devops/taints-tolerations-and-node-selection/" data-lesson="/devops/taints-tolerations-and-node-selection/">Kubernetes taints, tolerations and node selection</a></li><li><a href="/devops/persistent-volumes-and-claims/" data-lesson="/devops/persistent-volumes-and-claims/">Kubernetes persistent volumes and claims — with examples</a></li><li><a href="/devops/jobs-and-cronjobs/" data-lesson="/devops/jobs-and-cronjobs/">Kubernetes Jobs and CronJobs — manifest and commands</a></li><li><a href="/devops/statefulsets-and-daemonsets/" data-lesson="/devops/statefulsets-and-daemonsets/">Kubernetes StatefulSets and DaemonSets — with examples</a></li><li><a href="/devops/namespaces-quotas-and-rbac/" data-lesson="/devops/namespaces-quotas-and-rbac/">Kubernetes namespaces, quotas and RBAC — with examples</a></li></ul><h3 class="side__block">F · Helm</h3><ul class="side__list"><li><a href="/devops/what-helm-is/" data-lesson="/devops/what-helm-is/">What Helm is — charts, releases and commands</a></li><li><a href="/devops/chart-structure-and-values/" data-lesson="/devops/chart-structure-and-values/">Helm chart structure and values — with examples</a></li><li><a href="/devops/writing-helm-templates/" data-lesson="/devops/writing-helm-templates/">Writing Helm templates — functions and examples</a></li><li><a href="/devops/helm-named-templates/" data-lesson="/devops/helm-named-templates/">Helm named templates and helpers — with examples</a></li><li><a href="/devops/helm-control-flow/" data-lesson="/devops/helm-control-flow/">Helm control flow — if, range and with, with examples</a></li><li><a href="/devops/helm-upgrades-and-rollbacks/" data-lesson="/devops/helm-upgrades-and-rollbacks/">Helm upgrades and rollbacks — commands with examples</a></li><li><a href="/devops/helm-dependencies-and-subcharts/" data-lesson="/devops/helm-dependencies-and-subcharts/">Helm dependencies and subcharts — with examples</a></li><li><a href="/devops/helm-hooks-and-debugging/" data-lesson="/devops/helm-hooks-and-debugging/">Helm hooks and debugging — commands with examples</a></li></ul><h3 class="side__block">G · Terraform</h3><ul class="side__list"><li><a href="/devops/why-infrastructure-as-code/" data-lesson="/devops/why-infrastructure-as-code/">Why infrastructure as code</a></li><li><a href="/devops/terraform-basics/" data-lesson="/devops/terraform-basics/">Terraform basics — commands with examples</a></li><li><a href="/devops/terraform-variables-and-outputs/" data-lesson="/devops/terraform-variables-and-outputs/">Terraform variables, outputs and expressions</a></li><li><a href="/devops/terraform-count-for-each-lifecycle/" data-lesson="/devops/terraform-count-for-each-lifecycle/">Terraform count, for_each and lifecycle</a></li><li><a href="/devops/terraform-state-and-locking/" data-lesson="/devops/terraform-state-and-locking/">Terraform state files and locking</a></li><li><a href="/devops/terraform-modules-and-reuse/" data-lesson="/devops/terraform-modules-and-reuse/">Terraform modules and reuse — with examples</a></li></ul><h3 class="side__block">H · Jenkins</h3><ul class="side__list"><li><a href="/devops/what-jenkins-is/" data-lesson="/devops/what-jenkins-is/">What Jenkins is — controller, agents and executors</a></li><li><a href="/devops/your-first-jenkinsfile/" data-lesson="/devops/your-first-jenkinsfile/">Your first Jenkinsfile — declarative pipeline basics</a></li><li><a href="/devops/jenkins-agents-and-labels/" data-lesson="/devops/jenkins-agents-and-labels/">Jenkins agents, labels and workspaces — with examples</a></li><li><a href="/devops/jenkins-stages-parallel-and-when/" data-lesson="/devops/jenkins-stages-parallel-and-when/">Jenkins parallel stages and when conditions</a></li><li><a href="/devops/jenkins-credentials/" data-lesson="/devops/jenkins-credentials/">Credentials in Jenkins — withCredentials and masking</a></li><li><a href="/devops/jenkins-post-and-build-result/" data-lesson="/devops/jenkins-post-and-build-result/">Jenkins post, retry, timeout and build result</a></li><li><a href="/devops/jenkins-triggers-and-cron/" data-lesson="/devops/jenkins-triggers-and-cron/">Jenkins triggers — webhooks, polling and the H in cron</a></li><li><a href="/devops/jenkins-shared-libraries/" data-lesson="/devops/jenkins-shared-libraries/">Jenkins shared libraries — reusing pipeline code</a></li></ul><h3 class="side__block">I · Ansible</h3><ul class="side__list"><li><a href="/devops/what-ansible-is/" data-lesson="/devops/what-ansible-is/">What Ansible is, and how the inventory picks hosts</a></li><li><a href="/devops/your-first-ansible-playbook/" data-lesson="/devops/your-first-ansible-playbook/">Your first Ansible playbook, and what idempotence means</a></li><li><a href="/devops/ansible-modules-you-actually-use/" data-lesson="/devops/ansible-modules-you-actually-use/">The Ansible modules you actually use</a></li><li><a href="/devops/ansible-variables-and-precedence/" data-lesson="/devops/ansible-variables-and-precedence/">Ansible variables and the precedence ladder</a></li><li><a href="/devops/ansible-facts-and-templates/" data-lesson="/devops/ansible-facts-and-templates/">Ansible facts and templates — with examples</a></li><li><a href="/devops/ansible-loops-conditions-handlers/" data-lesson="/devops/ansible-loops-conditions-handlers/">Ansible loops, conditions and handlers</a></li><li><a href="/devops/ansible-roles-and-reuse/" data-lesson="/devops/ansible-roles-and-reuse/">Ansible roles and reuse — structure and variables</a></li><li><a href="/devops/ansible-rolling-updates/" data-lesson="/devops/ansible-rolling-updates/">Ansible rolling updates — serial, forks and failure</a></li></ul></aside>
+<main class="main" id="main"><nav class="crumb" aria-label="Breadcrumb"><a href="/">Home</a><span class="crumb__sep" aria-hidden="true">›</span><a href="/devops/">Learn DevOps, in order</a><span class="crumb__sep" aria-hidden="true">›</span><span aria-current="page">Caching dependencies in CI — with examples</span></nav><h1>Caching dependencies in CI — with examples</h1>
+<p class="meta"><span class="meta__date">Last reviewed <time datetime="2026-12-27">27 December 2026</time></span></p>
+<div class="answer"><h2 class="answer__label" id="short-answer">Short answer</h2><p>A cache is keyed by a hash of your lockfile, so an exact key match restores it and a changed lockfile misses. restore-keys give a partial fallback from an older cache, which is faster than nothing but still requires the install step to reconcile the difference.</p></div>
+<div class="prose"><p>Installing dependencies is usually the slowest step in a pipeline and the one
+that changes least often. Caching it is the single biggest speedup available —
+and the mechanism has one behaviour that makes it look broken when it is working
+as designed.</p>
+<div class="callout callout--note">
+<p class="callout__label">Note</p>
+<p>There is no captured output on this page. A GitHub Actions run needs GitHub, so
+nothing here can be executed locally.</p>
+<p>The tables below are worked examples, and the workflow files and logs are
+transcripts. Where a claim comes down to plain shell behaviour it is shown for
+real instead — see the green-pipeline lesson, which runs its exit codes.</p>
+</div>
+<p>On this page you will learn how to:</p>
+<ul>
+<li>cache dependencies with one line, and with the explicit form when you need control</li>
+<li>tell a hit from a partial restore, which is the behaviour that looks like a bug</li>
+<li>choose a key, and why a fixed one is the worst of all</li>
+<li>clear a poisoned cache, and recognise when caching is making things slower</li>
+</ul>
+<div class="callout callout--syntax">
+<p class="callout__label">Syntax</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">YAML</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-yaml">      <span class="hljs-bullet">-</span> <span class="hljs-attr">uses:</span> <span class="hljs-string">actions/cache@v4</span>
+        <span class="hljs-attr">with:</span>
+          <span class="hljs-attr">path:</span> <span class="hljs-string">node_modules</span>
+          <span class="hljs-attr">key:</span> <span class="hljs-string">${{</span> <span class="hljs-string">runner.os</span> <span class="hljs-string">}}-node-${{</span> <span class="hljs-string">hashFiles(&#x27;package-lock.json&#x27;)</span> <span class="hljs-string">}}</span>
+          <span class="hljs-attr">restore-keys:</span> <span class="hljs-string">${{</span> <span class="hljs-string">runner.os</span> <span class="hljs-string">}}-node-</span></code></pre></figure>
+<p><code>key</code> is matched exactly; <code>restore-keys</code> are tried as prefixes.</p>
+</div>
+<h2 id="the-pieces-at-a-glance">The pieces at a glance</h2>
+<div class="table-wrap"><table><thead>
+<tr>
+<th>Piece</th>
+<th>What it does</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>actions/cache</code></td>
+<td>Save and restore a directory</td>
+</tr>
+<tr>
+<td><code>key:</code></td>
+<td>The exact key. A match is a <strong>hit</strong>.</td>
+</tr>
+<tr>
+<td><code>restore-keys:</code></td>
+<td>Prefixes to fall back to. A match is a <strong>partial restore</strong>.</td>
+</tr>
+<tr>
+<td><code>path:</code></td>
+<td>What to cache</td>
+</tr>
+<tr>
+<td><code>hashFiles('...')</code></td>
+<td>A hash of the named files, for the key</td>
+</tr>
+<tr>
+<td><code>cache-hit</code> output</td>
+<td>Whether the key matched exactly</td>
+</tr>
+<tr>
+<td><code>gh cache list</code> / <code>delete</code></td>
+<td>Inspect and clear caches</td>
+</tr>
+</tbody>
+</table></div><h2 id="the-standard-shape">The standard shape</h2>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">YAML</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-yaml"><span class="hljs-attr">jobs:</span>
+  <span class="hljs-attr">test:</span>
+    <span class="hljs-attr">runs-on:</span> <span class="hljs-string">ubuntu-latest</span>
+    <span class="hljs-attr">steps:</span>
+      <span class="hljs-bullet">-</span> <span class="hljs-attr">uses:</span> <span class="hljs-string">actions/checkout@v4</span>
+
+      <span class="hljs-bullet">-</span> <span class="hljs-attr">uses:</span> <span class="hljs-string">actions/setup-node@v4</span>
+        <span class="hljs-attr">with:</span>
+          <span class="hljs-attr">node-version:</span> <span class="hljs-string">&#x27;20&#x27;</span>
+          <span class="hljs-attr">cache:</span> <span class="hljs-string">&#x27;npm&#x27;</span>
+
+      <span class="hljs-bullet">-</span> <span class="hljs-attr">run:</span> <span class="hljs-string">npm</span> <span class="hljs-string">ci</span>
+      <span class="hljs-bullet">-</span> <span class="hljs-attr">run:</span> <span class="hljs-string">npm</span> <span class="hljs-string">test</span></code></pre></figure>
+<aside class="ad ad--mid ad--house" data-ad-placement="mid"><span class="ad__mark">From our tools</span><a class="ad__house" href="https://higherlower.thetoolcove.com/" rel="noopener"><span class="ad__tile" aria-hidden="true">HI/LO</span><span class="ad__text"><span class="ad__title">Higher or Lower</span><span class="ad__blurb">Two numbers. Pick the bigger one. Lose anyway.</span></span><span class="ad__cta" aria-hidden="true">Open</span></a></aside>
+
+<div class="callout callout--tip">
+<p class="callout__label">Tip</p>
+<p>For dependencies, that is usually all you need. <code>setup-node</code> with <code>cache: 'npm'</code>
+uses <code>actions/cache</code> underneath, keyed on your lockfile, with the right paths
+already chosen.</p>
+</div>
+<p>The explicit form, for when you need control:</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">YAML</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-yaml">      <span class="hljs-bullet">-</span> <span class="hljs-attr">uses:</span> <span class="hljs-string">actions/cache@v4</span>
+        <span class="hljs-attr">id:</span> <span class="hljs-string">cache</span>
+        <span class="hljs-attr">with:</span>
+          <span class="hljs-attr">path:</span> <span class="hljs-string">|
+            ~/.npm
+            node_modules
+</span>          <span class="hljs-attr">key:</span> <span class="hljs-string">${{</span> <span class="hljs-string">runner.os</span> <span class="hljs-string">}}-node-${{</span> <span class="hljs-string">hashFiles(&#x27;package-lock.json&#x27;)</span> <span class="hljs-string">}}</span>
+          <span class="hljs-attr">restore-keys:</span> <span class="hljs-string">|
+            ${{ runner.os }}-node-
+</span>
+      <span class="hljs-bullet">-</span> <span class="hljs-attr">if:</span> <span class="hljs-string">steps.cache.outputs.cache-hit</span> <span class="hljs-type">!=</span> <span class="hljs-string">&#x27;true&#x27;</span>
+        <span class="hljs-attr">run:</span> <span class="hljs-string">npm</span> <span class="hljs-string">ci</span></code></pre></figure>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">bash</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-bash">$ gh run view 12584220117 <span class="hljs-attr">--log</span> | grep <span class="hljs-attr">-i</span> cache
+Cache restored successfully
+Cache restored from key: Linux-node-9f3b6c1e5a2d8046f7e1c4b93a5d2e8f
+Cache Size: ~142 MB (149123072 B)
+
+$ gh cache list
+ID        KEY                                              SIZE      CREATED       ACCESSED
+8821445   Linux-node-9f3b6c1e5a2d8046f7e1c4b93a5d2e8f      142 MB    2 hours ago   4 minutes ago
+8819012   Linux-node-4d7f952a1c3e5078b0d2f4a6c8e0b2d4     139 MB    3 days ago    3 days ago
+8804771   Linux-build-main                                  18 MB     1 week ago    2 days ago</code></pre></figure>
+<h2 id="why-it-works-exact-key-then-prefix-fallback">Why it works — exact key, then prefix fallback</h2>
+<p>A cache lookup has two stages, and conflating them is why people think caching is
+unreliable.</p>
+<ol>
+<li><strong><code>key</code> is matched exactly.</strong> A match restores the cache and sets
+<code>cache-hit: true</code>, and <strong>nothing is saved at the end</strong> because the key already
+exists.</li>
+<li><strong>If it misses, each <code>restore-keys</code> entry is tried as a prefix</strong>, newest match
+first. That restores an <em>older</em> cache, sets <code>cache-hit: false</code>, and saves a
+new cache under the exact key when the job succeeds.</li>
+</ol>
+<p>Here is that resolution run over a sequence of commits:</p>
+<p>The walk-through below is a worked example rather than captured output, for the
+reason given at the top of the page:</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">text</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-text">situation                    result    restored from
+--------------------------------------------------------------------------
+lockfile unchanged           HIT       Linux-node-d1355cde238fcec2
+                                       restored exactly; nothing new is saved
+lockfile edited              partial   Linux-node-d1355cde238fcec2
+                                       restored from an older cache
+a different runner OS        MISS      —
+                                       nothing restored; a new cache is saved at the end
+back to an older lockfile    HIT       Linux-node-85e353dec15d4c28
+                                       restored exactly; nothing new is saved
+
+what each one costs:
+  HIT         3s   node_modules already matches the lockfile
+  partial    24s   old tree unpacked, then reconciled
+  MISS       95s   downloaded from the registry
+
+a partial restore is 4.0x faster than nothing,
+and 8x slower than a real hit --
+which is why &#x27;the cache restored but it still installed&#x27; is
+a partial restore, working exactly as designed.</code></pre></figure>
+<div class="callout callout--warning">
+<p class="callout__label">Watch out</p>
+<p>The second row is the one people report as a bug. The lockfile changed, so the
+exact key missed, but <code>restore-keys: Linux-node-</code> matched an older cache. The log
+says &quot;Cache restored successfully&quot; — and then <code>npm ci</code> still runs, because the
+restored <code>node_modules</code> belongs to a different lockfile and has to be reconciled.</p>
+</div>
+<p>That is not a failure. It is 24 seconds instead of 95. But it explains why the
+log and the behaviour seem to disagree.</p>
+<div class="callout callout--note">
+<p class="callout__label">Note</p>
+<p>The third row is the other surprise. A cache key starting with <code>runner.os</code> is
+per-operating-system by design, so a macOS job cannot use a Linux cache. Without
+that prefix you would restore Linux binaries onto a macOS runner, which breaks in
+ways far more confusing than a slow install.</p>
+</div>
+<h2 id="choosing-a-key">Choosing a key</h2>
+<div class="table-wrap"><table><thead>
+<tr>
+<th>Key</th>
+<th>Effect</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>node-${{ hashFiles('package-lock.json') }}</code></td>
+<td><strong>Right</strong> — changes when dependencies change</td>
+</tr>
+<tr>
+<td><code>node-${{ github.sha }}</code></td>
+<td>Every run misses; a new cache every commit</td>
+</tr>
+<tr>
+<td><code>node-cache</code></td>
+<td>Never changes, so it is <strong>never updated</strong></td>
+</tr>
+<tr>
+<td><code>${{ runner.os }}-node-...</code></td>
+<td>Correctly separates operating systems</td>
+</tr>
+</tbody>
+</table></div><div class="callout callout--warning">
+<p class="callout__label">Watch out</p>
+<p>The fixed key is the worst of the three. Caches are immutable — a key that
+already exists is never overwritten — so <code>node-cache</code> is written once and then
+serves that same content forever, no matter how the lockfile changes. The
+symptoms are a build that passes with dependencies nobody can explain.</p>
+</div>
+<p><code>github.sha</code> is merely wasteful. Every commit is a new key, so every run is a
+miss, and you accumulate a cache per commit until the 10 GB repository limit
+evicts them.</p>
+<h2 id="what-to-cache-and-what-not-to">What to cache, and what not to</h2>
+<div class="table-wrap"><table><thead>
+<tr>
+<th>Cache</th>
+<th>Do not cache</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Package manager download caches (<code>~/.npm</code>, <code>~/.m2</code>)</td>
+<td>Anything with a credential in it</td>
+</tr>
+<tr>
+<td><code>node_modules</code>, <code>vendor/</code>, <code>venv/</code></td>
+<td>Build outputs you want rebuilt from scratch</td>
+</tr>
+<tr>
+<td>Compiler caches (<code>ccache</code>, Gradle, Go build cache)</td>
+<td>Large test fixtures that rarely change</td>
+</tr>
+<tr>
+<td>Docker layer caches</td>
+<td>Anything over a few hundred MB, usually</td>
+</tr>
+</tbody>
+</table></div><div class="callout callout--tip">
+<p class="callout__label">Tip</p>
+<p>There is a size at which caching stops helping. Restoring a 2 GB cache can take
+longer than rebuilding, because it has to be downloaded and unpacked over the
+network. Check the step timings before assuming a bigger cache is better.</p>
+</div>
+<div class="callout callout--warning">
+<p class="callout__label">Watch out</p>
+<p>Never cache anything containing a secret. Caches are readable by any workflow in
+the repository, including one from a pull request branch.</p>
+</div>
+<h2 id="managing-caches">Managing caches</h2>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">bash</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-bash">$ gh cache list <span class="hljs-attr">--limit</span> 5
+ID        KEY                                          SIZE     CREATED      ACCESSED
+8821445   Linux-node-9f3b6c1e5a2d8046f7e1c4b93a5d2e8f  142 MB   2 hours ago  4 min ago
+8819012   Linux-node-4d7f952a1c3e5078b0d2f4a6c8e0b2d4  139 MB   3 days ago   3 days ago
+
+$ gh cache delete 8819012
+✓ Deleted cache <span class="hljs-string">&quot;Linux-node-4d7f952a1c3e5078b0d2f4a6c8e0b2d4&quot;</span>
+
+$ gh cache delete <span class="hljs-attr">--all</span>
+✓ Deleted 14 caches</code></pre></figure>
+<div class="callout callout--tip">
+<p class="callout__label">Tip</p>
+<p><code>gh cache delete --all</code> is the fix for a poisoned cache. When a build passes on a
+cache and fails from clean, deleting the caches and re-running is the fastest way
+to prove which it was.</p>
+</div>
+<div class="callout callout--note">
+<p class="callout__label">Note</p>
+<p>The repository limit is 10 GB, with least-recently-used eviction, so an unbounded
+key pattern quietly evicts the caches you actually wanted.</p>
+</div>
+<h2 id="real-world-scenarios">Real-world scenarios</h2>
+<p><strong>&quot;The cache restored and it installed anyway.&quot;</strong></p>
+<p>A partial restore, as measured above. Check the log for <code>Cache restored from key:</code> — if that key is not identical to the one in your workflow, it came from a
+<code>restore-key</code>.</p>
+<p><strong>&quot;Our cache never hits.&quot;</strong></p>
+<p>The key includes something that changes every run — <code>github.sha</code>, a timestamp, or
+a file your build itself writes. Print the computed key and compare two runs.</p>
+<p><strong>&quot;The build passes in CI and fails locally from clean.&quot;</strong></p>
+<p>A stale cache under a fixed key. <code>gh cache delete --all</code> and re-run; if it then
+fails, the cache was hiding a missing dependency.</p>
+<p><strong>&quot;The first run on a new branch always misses.&quot;</strong></p>
+<p>Branches read their own caches and the default branch's, not each other's. Make
+sure your default branch builds and populates the cache, and new branches fall
+back to it through <code>restore-keys</code>.</p>
+<p><strong>&quot;Caching made the job slower.&quot;</strong></p>
+<p>Measure it. A large cache over a slow network can cost more than the install it
+replaces, and the step timings in <code>gh run view</code> will say so plainly.</p>
+<p><strong>&quot;Can I share a cache between jobs in one run?&quot;</strong></p>
+<p>Yes, that is the normal case — jobs run in parallel and each restores the same
+key. But the cache is only <em>saved</em> at the end of a successful job, so two jobs
+starting simultaneously on a cold cache both miss, and both try to save. The
+second save is a no-op because the key already exists.</p>
+<h2 id="common-mistakes">Common mistakes</h2>
+<div class="table-wrap"><table><thead>
+<tr>
+<th>Mistake</th>
+<th>What happens</th>
+<th>The fix</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>A fixed cache key</td>
+<td>Caches are immutable, so it is written once and serves stale content forever</td>
+<td>Key on <code>hashFiles('&lt;lockfile&gt;')</code></td>
+</tr>
+<tr>
+<td>A key containing the commit SHA</td>
+<td>Every run misses and you accumulate a cache per commit</td>
+<td>Key on the lockfile, not the commit</td>
+</tr>
+<tr>
+<td>No <code>runner.os</code> prefix in a cross-OS matrix</td>
+<td>Linux binaries restored onto a macOS runner</td>
+<td><code>${{ runner.os }}-...</code></td>
+</tr>
+<tr>
+<td>Reading &quot;Cache restored&quot; as a hit</td>
+<td>You chase a bug that is a partial restore</td>
+<td>Compare <code>Cache restored from key:</code> with your <code>key</code></td>
+</tr>
+<tr>
+<td>Caching something with a credential</td>
+<td>Any workflow in the repository can read it</td>
+<td>Never cache secrets</td>
+</tr>
+<tr>
+<td>Assuming a bigger cache is faster</td>
+<td>Downloading and unpacking 2 GB can cost more than rebuilding</td>
+<td>Compare the step timings</td>
+</tr>
+<tr>
+<td>Skipping install on a partial restore</td>
+<td>The restored tree belongs to a different lockfile</td>
+<td>Condition on <code>cache-hit != 'true'</code>, which is exact-match only</td>
+</tr>
+</tbody>
+</table></div><h2 id="practice">Practice</h2>
+<p>A workflow caches <code>node_modules</code> with
+<code>key: deps-${{ hashFiles('package-lock.json') }}</code> and no <code>restore-keys</code>. A
+developer adds one dependency. What happens on the next two runs?</p>
+<p><strong>The first run misses entirely.</strong> The lockfile changed, so <code>hashFiles</code> produced
+a new hash, the key does not exist, and with no <code>restore-keys</code> there is no
+fallback — so it installs everything from the registry, about 95 seconds in the
+measurement above. At the end of the job it saves a cache under the new key.</p>
+<p><strong>The second run hits exactly</strong>, because the lockfile is unchanged and the key
+now exists, so <code>node_modules</code> is restored and the install is near-instant.</p>
+<p>The missing piece is the fallback. Adding <code>restore-keys: deps-</code> turns that first
+run from a 95-second cold install into a roughly 24-second partial restore —
+Actions unpacks the previous cache and the install step reconciles the one new
+dependency. It costs nothing to add and only helps on exactly the run that would
+otherwise be slowest, which is the run right after somebody changes a dependency.</p>
+<div class="callout callout--keypoints">
+<p class="callout__label">Key points</p>
+<ul>
+<li>For dependencies, <code>setup-node</code> with <code>cache: 'npm'</code> is usually all you need.</li>
+<li>An exact <code>key</code> match is a hit and saves nothing new; a <code>restore-keys</code> prefix match restores an older cache and saves a new one.</li>
+<li>&quot;Cache restored successfully&quot; followed by a full install is a <strong>partial restore</strong>, working as designed.</li>
+<li>Caches are immutable, so a fixed key is written once and served forever — the worst possible key.</li>
+<li>Keep the <code>runner.os</code> prefix on any matrix across operating systems, or you restore the wrong binaries.</li>
+<li>Caches are readable by any workflow in the repository, so never cache anything holding a credential.</li>
+</ul>
+</div></div>
+<section class="faq"><h2 id="questions-people-ask">Questions people ask</h2><details class="faq__item"><summary>Why does my build still install everything when the cache restored?</summary><p>Because it was a partial restore from a restore-key, not an exact hit. The old cache was unpacked and the install step then had to reconcile it with the new lockfile, which is faster than nothing but is not a hit.</p></details><details class="faq__item"><summary>What should the cache key be?</summary><p>A hash of the lockfile, such as hashFiles of package-lock.json, prefixed with the runner OS. Keying on anything that changes per commit makes every run a miss, and keying on something too stable serves a stale cache.</p></details><details class="faq__item"><summary>Why can a cache not be updated?</summary><p>Because caches are immutable once written. A key that already exists is never overwritten, which is why the key must change when the contents should, and why a stale cache under a fixed key is poison.</p></details><details class="faq__item"><summary>Do caches work across branches?</summary><p>A branch can read caches from itself and from the default branch, but not from other branches. That is why the first run on a new branch often misses even though a colleague has the same dependencies cached.</p></details><details class="faq__item"><summary>Is setup-node caching the same thing?</summary><p>It uses actions/cache underneath with sensible defaults for your package manager. Prefer it for dependencies, and use actions/cache directly for build outputs or anything it does not cover.</p></details></section>
+<aside class="ad ad--end ad--house" data-ad-placement="end"><span class="ad__mark">From our tools</span><a class="ad__house" href="https://bgremover.thetoolcove.com/" rel="noopener"><span class="ad__tile" aria-hidden="true">CUT</span><span class="ad__text"><span class="ad__title">Remove a background</span><span class="ad__blurb">Runs on your machine, so the photo never leaves.</span></span><span class="ad__cta" aria-hidden="true">Open</span></a></aside>
+<div class="trust"><p class="trust__who">Written by <strong>Vasanth M</strong></p><p class="trust__date">Last reviewed <time datetime="2026-12-27">27 December 2026</time></p><a class="trust__report" href="mailto:vasanthm996@gmail.com?subject=Correction%3A%20Caching%20dependencies%20in%20CI%20%E2%80%94%20with%20examples">Report an error on this page</a></div>
+<nav class="pn-row" aria-label="Lesson navigation"><a class="pn pn--prev" href="/devops/secrets-in-ci/"><span>← Previous</span><strong>Secrets in CI — commands and examples</strong></a><a class="pn pn--next" href="/devops/matrix-builds/"><span>Next lesson →</span><strong>Matrix builds in GitHub Actions — with examples</strong></a></nav></main>
+<aside class="rail"><div class="railbox"><h2 class="railbox__title">On this page</h2><nav class="toc"><a class="toc__link" href="#the-pieces-at-a-glance">The pieces at a glance</a><a class="toc__link" href="#the-standard-shape">The standard shape</a><a class="toc__link" href="#why-it-works-exact-key-then-prefix-fallback">Why it works — exact key, then prefix fallback</a><a class="toc__link" href="#choosing-a-key">Choosing a key</a><a class="toc__link" href="#what-to-cache-and-what-not-to">What to cache, and what not to</a><a class="toc__link" href="#managing-caches">Managing caches</a><a class="toc__link" href="#real-world-scenarios">Real-world scenarios</a><a class="toc__link" href="#common-mistakes">Common mistakes</a><a class="toc__link" href="#practice">Practice</a></nav></div><aside class="ad ad--rail ad--house" data-ad-placement="rail"><span class="ad__mark">From our tools</span><a class="ad__house" href="https://emi.thetoolcove.com/" rel="noopener"><span class="ad__tile" aria-hidden="true">EMI</span><span class="ad__text"><span class="ad__title">Loan and EMI planner</span><span class="ad__blurb">See what an extra payment actually saves.</span></span><span class="ad__cta" aria-hidden="true">Open</span></a></aside></aside>
+</div>
+<footer class="site-foot">
+  <nav class="foot-links" aria-label="Site information">
+    <a href="/about/">About</a><a href="/contact/">Contact</a>
+    <a href="/privacy/">Privacy</a><a href="/terms/">Terms</a>
+  </nav>
+  <p class="foot-note">© <span data-year>2026</span> Vasanth M · English only, worldwide · every example run before publishing</p>
+</footer>
+<script src="/assets/js/year.046f87a0.js" defer></script>
+<script src="/assets/js/app.a444d18c.js" defer></script>
+<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"Person","@id":"https://programming-learning-hub.pages.dev/#publisher","name":"Vasanth M","url":"https://programming-learning-hub.pages.dev/","description":"Vasanth M writes and reviews every page on Learn Hub."},{"@type":"WebSite","@id":"https://programming-learning-hub.pages.dev/#website","name":"Learn Hub","url":"https://programming-learning-hub.pages.dev/","description":"Programming, SQL, system design, DevOps and interview practice. Every page explains why it works, runs in your browser, and shows when it was last checked.","publisher":{"@id":"https://programming-learning-hub.pages.dev/#publisher"},"inLanguage":"en"},{"@type":"ImageObject","@id":"https://programming-learning-hub.pages.dev/devops/caching-dependencies-in-ci/#primaryimage","url":"https://programming-learning-hub.pages.dev/assets/og-image.png","contentUrl":"https://programming-learning-hub.pages.dev/assets/og-image.png","width":1200,"height":630,"caption":"Caching dependencies in CI — with examples"},{"@type":"WebPage","@id":"https://programming-learning-hub.pages.dev/devops/caching-dependencies-in-ci/#webpage","url":"https://programming-learning-hub.pages.dev/devops/caching-dependencies-in-ci/","name":"Caching dependencies in CI — with examples","description":"How actions/cache decides a hit from a miss, what restore-keys really do, and the partial-restore case that makes a cache look broken.","isPartOf":{"@id":"https://programming-learning-hub.pages.dev/#website"},"primaryImageOfPage":{"@id":"https://programming-learning-hub.pages.dev/devops/caching-dependencies-in-ci/#primaryimage"},"image":{"@id":"https://programming-learning-hub.pages.dev/devops/caching-dependencies-in-ci/#primaryimage"},"inLanguage":"en","dateModified":"2026-12-27","breadcrumb":{"@id":"https://programming-learning-hub.pages.dev/devops/caching-dependencies-in-ci/#breadcrumb"}},{"@type":"BreadcrumbList","@id":"https://programming-learning-hub.pages.dev/devops/caching-dependencies-in-ci/#breadcrumb","itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":"https://programming-learning-hub.pages.dev/"},{"@type":"ListItem","position":2,"name":"Learn DevOps, in order","item":"https://programming-learning-hub.pages.dev/devops/"},{"@type":"ListItem","position":3,"name":"Caching dependencies in CI — with examples","item":"https://programming-learning-hub.pages.dev/devops/caching-dependencies-in-ci/"}]},{"@type":"FAQPage","@id":"https://programming-learning-hub.pages.dev/devops/caching-dependencies-in-ci/#faq","mainEntityOfPage":{"@id":"https://programming-learning-hub.pages.dev/devops/caching-dependencies-in-ci/#webpage"},"inLanguage":"en","mainEntity":[{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/devops/caching-dependencies-in-ci/#faq-1","name":"Why does my build still install everything when the cache restored?","acceptedAnswer":{"@type":"Answer","text":"Because it was a partial restore from a restore-key, not an exact hit. The old cache was unpacked and the install step then had to reconcile it with the new lockfile, which is faster than nothing but is not a hit."}},{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/devops/caching-dependencies-in-ci/#faq-2","name":"What should the cache key be?","acceptedAnswer":{"@type":"Answer","text":"A hash of the lockfile, such as hashFiles of package-lock.json, prefixed with the runner OS. Keying on anything that changes per commit makes every run a miss, and keying on something too stable serves a stale cache."}},{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/devops/caching-dependencies-in-ci/#faq-3","name":"Why can a cache not be updated?","acceptedAnswer":{"@type":"Answer","text":"Because caches are immutable once written. A key that already exists is never overwritten, which is why the key must change when the contents should, and why a stale cache under a fixed key is poison."}},{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/devops/caching-dependencies-in-ci/#faq-4","name":"Do caches work across branches?","acceptedAnswer":{"@type":"Answer","text":"A branch can read caches from itself and from the default branch, but not from other branches. That is why the first run on a new branch often misses even though a colleague has the same dependencies cached."}},{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/devops/caching-dependencies-in-ci/#faq-5","name":"Is setup-node caching the same thing?","acceptedAnswer":{"@type":"Answer","text":"It uses actions/cache underneath with sensible defaults for your package manager. Prefer it for dependencies, and use actions/cache directly for build outputs or anything it does not cover."}}]}]}</script>
+</body>
+</html>

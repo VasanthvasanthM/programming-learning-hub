@@ -1,0 +1,278 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>range vs list in Python · Learn Hub</title>
+    <meta name="description" content="Why range uses the same memory for ten items and ten million, what it can still do that a generator cannot, and when you actually need the list." />
+    <link rel="canonical" href="https://programming-learning-hub.pages.dev/python/explained/range-vs-list/" />
+    <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1" />
+    <meta property="og:type" content="article" />
+    <meta property="og:title" content="range vs list in Python" />
+    <meta property="og:description" content="Why range uses the same memory for ten items and ten million, what it can still do that a generator cannot, and when you actually need the list." />
+    <meta property="og:url" content="https://programming-learning-hub.pages.dev/python/explained/range-vs-list/" />
+    <meta property="og:site_name" content="Learn Hub" />
+    <meta property="og:image" content="https://programming-learning-hub.pages.dev/assets/og-image.png" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:image" content="https://programming-learning-hub.pages.dev/assets/og-image.png" />
+    <link rel="icon" href="/assets/favicon.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="/assets/icon/apple-touch-icon.png" />
+    <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#0f1216" media="(prefers-color-scheme: dark)" />
+    <link rel="stylesheet" href="/assets/css/app.ece6fca0.css" />
+    <script src="/assets/js/theme.7c9479cf.js"></script>
+</head>
+<body class="page--concept">
+<a class="skip" href="#main">Skip to content</a>
+<header class="site-head">
+  <a class="brand" href="/"><svg class="brand__mark" viewBox="0 0 64 64" width="26" height="26" aria-hidden="true" focusable="false"><rect width="64" height="64" rx="12" fill="currentColor"/><path d="M16 20 L26 32 L16 44" fill="none" stroke="var(--paper)" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/><rect x="32" y="38" width="18" height="6" rx="3" fill="var(--paper)"/><rect x="12" y="52" width="40" height="4" rx="2" fill="var(--accent)"/></svg><span class="brand__word">learn<span>hub</span></span></a>
+  <nav class="nav" aria-label="Sections"><a class="nav__link" href="/cpp/">C++</a><a class="nav__link" href="/csharp/">C#</a><a class="nav__link" href="/css/">CSS</a><a class="nav__link" href="/devops/">DevOps</a><a class="nav__link" href="/go/">Go</a><a class="nav__link" href="/html/">HTML</a><a class="nav__link" href="/java/">Java</a><a class="nav__link" href="/javascript/">JavaScript</a><a class="nav__link" href="/k6/">K6</a><a class="nav__link" href="/lld/">LLD</a><a class="nav__link" href="/nextjs/">Next.js</a><a class="nav__link" href="/numpy/">NumPy</a><a class="nav__link is-current" href="/python/" aria-current="page">Python</a><a class="nav__link" href="/react/">React</a><a class="nav__link" href="/rust/">Rust</a><a class="nav__link" href="/sql/">SQL</a><a class="nav__link" href="/typescript/">TypeScript</a></nav>
+  <button class="theme-toggle" type="button" data-theme-toggle aria-label="Switch theme">◐</button>
+</header>
+<div class="shell">
+<aside class="side" aria-label="In this track"><a class="side__track" href="/python/">Learn Python, in order</a><p class="side__count" data-progress-for="python">45 lessons</p><div class="side__bar"><i data-progress-bar="python"></i></div><h3 class="side__block">A · Getting started</h3><ul class="side__list"><li><a href="/python/what-python-is/" data-lesson="/python/what-python-is/">What Python is, and where it runs</a></li><li><a href="/python/install-and-first-program/" data-lesson="/python/install-and-first-program/">Install Python and run your first file</a></li><li><a href="/python/variables/" data-lesson="/python/variables/">Python variables</a></li><li><a href="/python/data-types/" data-lesson="/python/data-types/">Python data types</a></li><li><a href="/python/print-and-input/" data-lesson="/python/print-and-input/">Printing and reading input</a></li><li><a href="/python/operators/" data-lesson="/python/operators/">Python operators</a></li><li><a href="/python/comments-and-style/" data-lesson="/python/comments-and-style/">Comments, naming and Python style</a></li><li><a href="/python/type-conversion/" data-lesson="/python/type-conversion/">Converting between Python types</a></li></ul><h3 class="side__block">B · Control flow</h3><ul class="side__list"><li><a href="/python/if-else/" data-lesson="/python/if-else/">if, elif and else</a></li><li><a href="/python/while-loops/" data-lesson="/python/while-loops/">while loops</a></li><li><a href="/python/for-loops/" data-lesson="/python/for-loops/">for loops</a></li><li><a href="/python/break-and-continue/" data-lesson="/python/break-and-continue/">break and continue</a></li><li><a href="/python/nested-loops/" data-lesson="/python/nested-loops/">Nested loops</a></li><li><a href="/python/match/" data-lesson="/python/match/">match — structural pattern matching</a></li></ul><h3 class="side__block">C · Data structures</h3><ul class="side__list"><li><a href="/python/strings/" data-lesson="/python/strings/">Python strings</a></li><li><a href="/python/lists/" data-lesson="/python/lists/">Python lists</a></li><li><a href="/python/tuples/" data-lesson="/python/tuples/">Python tuples</a></li><li><a href="/python/dictionaries/" data-lesson="/python/dictionaries/">Python dictionaries</a></li><li><a href="/python/sets/" data-lesson="/python/sets/">Python sets</a></li><li><a href="/python/indexing-and-slicing/" data-lesson="/python/indexing-and-slicing/">Indexing and slicing</a></li><li><a href="/python/looping-over-collections/" data-lesson="/python/looping-over-collections/">Looping over collections</a></li><li><a href="/python/copy-vs-reference/" data-lesson="/python/copy-vs-reference/">Copy vs reference</a></li></ul><h3 class="side__block">D · Functions</h3><ul class="side__list"><li><a href="/python/defining-a-function/" data-lesson="/python/defining-a-function/">Defining a function</a></li><li><a href="/python/parameters-and-defaults/" data-lesson="/python/parameters-and-defaults/">Parameters and default values</a></li><li><a href="/python/return-values/" data-lesson="/python/return-values/">Return values</a></li><li><a href="/python/scope/" data-lesson="/python/scope/">Scope — where names live</a></li><li><a href="/python/variable-arguments/" data-lesson="/python/variable-arguments/">*args and **kwargs</a></li><li><a href="/python/lambda/" data-lesson="/python/lambda/">Lambda — small anonymous functions</a></li><li><a href="/python/recursion/" data-lesson="/python/recursion/">Recursion</a></li></ul><h3 class="side__block">E · Errors and files</h3><ul class="side__list"><li><a href="/python/try-except/" data-lesson="/python/try-except/">try and except</a></li><li><a href="/python/raising-errors/" data-lesson="/python/raising-errors/">Raising your own errors</a></li><li><a href="/python/reading-and-writing-files/" data-lesson="/python/reading-and-writing-files/">Reading and writing files</a></li><li><a href="/python/closing-resources/" data-lesson="/python/closing-resources/">Closing resources properly</a></li><li><a href="/python/how-to-debug/" data-lesson="/python/how-to-debug/">How to debug Python</a></li></ul><h3 class="side__block">F · Objects</h3><ul class="side__list"><li><a href="/python/class-and-object/" data-lesson="/python/class-and-object/">Classes and objects</a></li><li><a href="/python/fields-vs-methods/" data-lesson="/python/fields-vs-methods/">Attributes and methods</a></li><li><a href="/python/constructor/" data-lesson="/python/constructor/">__init__ — the constructor</a></li><li><a href="/python/inheritance/" data-lesson="/python/inheritance/">Inheritance</a></li><li><a href="/python/encapsulation/" data-lesson="/python/encapsulation/">Encapsulation and privacy</a></li><li><a href="/python/equality-and-printing/" data-lesson="/python/equality-and-printing/">Equality, hashing and printing objects</a></li></ul><h3 class="side__block">G · Real code</h3><ul class="side__list"><li><a href="/python/modules-and-imports/" data-lesson="/python/modules-and-imports/">Modules and imports</a></li><li><a href="/python/installing-packages/" data-lesson="/python/installing-packages/">Installing packages with pip</a></li><li><a href="/python/virtual-environments/" data-lesson="/python/virtual-environments/">Virtual environments</a></li><li><a href="/python/async-basics/" data-lesson="/python/async-basics/">async and await — the basics</a></li><li><a href="/python/build-a-project/" data-lesson="/python/build-a-project/">Build one small project</a></li></ul></aside>
+<main class="main" id="main"><nav class="crumb" aria-label="Breadcrumb"><a href="/">Home</a><span class="crumb__sep" aria-hidden="true">›</span><a href="/python/">Learn Python, in order</a><span class="crumb__sep" aria-hidden="true">›</span><span>Explained</span><span class="crumb__sep" aria-hidden="true">›</span><span aria-current="page">range vs list in Python</span></nav><h1>range vs list in Python</h1>
+<p class="meta"><span class="badge badge--ok">✓ code tested</span><span class="badge badge--ver">Python 3.13</span><span class="meta__date">Last reviewed <time datetime="2026-12-20">20 December 2026</time></span></p>
+<div class="answer"><h2 class="answer__label" id="short-answer">Short answer</h2><p>A range stores only start, stop and step, and works out each value when asked. A list stores every value. So a range of ten million costs 48 bytes and the equivalent list costs about 400 megabytes.</p></div>
+<div class="prose"><figure class="code"><figcaption class="code__bar"><span class="code__name">ranges.py</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-python"><span class="hljs-keyword">import</span> sys
+
+numbers = <span class="hljs-built_in">range</span>(<span class="hljs-number">10_000_000</span>)
+as_list = <span class="hljs-built_in">list</span>(<span class="hljs-built_in">range</span>(<span class="hljs-number">10</span>))
+
+<span class="hljs-built_in">print</span>(<span class="hljs-string">&quot;range of 10 million:&quot;</span>, sys.<span class="hljs-title function_ invoke__">getsizeof</span>(numbers), <span class="hljs-string">&quot;bytes&quot;</span>)
+<span class="hljs-built_in">print</span>(<span class="hljs-string">&quot;list of just 10:    &quot;</span>, sys.<span class="hljs-title function_ invoke__">getsizeof</span>(as_list), <span class="hljs-string">&quot;bytes&quot;</span>)
+<span class="hljs-built_in">print</span>(<span class="hljs-string">&quot;same first values:  &quot;</span>, numbers[<span class="hljs-number">0</span>], numbers[<span class="hljs-number">1</span>], numbers[<span class="hljs-number">2</span>])</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>range of 10 million: 48 bytes
+list of just 10:     136 bytes
+same first values:   0 1 2</pre></div>
+<aside class="ad ad--mid ad--house" data-ad-placement="mid"><span class="ad__mark">From our tools</span><a class="ad__house" href="https://runner.thetoolcove.com/" rel="noopener"><span class="ad__tile" aria-hidden="true">RUN</span><span class="ad__text"><span class="ad__title">Endless runner</span><span class="ad__blurb">One button. Ten seconds. Back to work.</span></span><span class="ad__cta" aria-hidden="true">Open</span></a></aside>
+
+<p>A range of ten million integers is smaller than a list of ten. It stores three
+numbers — start, stop, step — and computes the rest on demand.</p>
+<p><strong>The short version</strong></p>
+<div class="table-wrap"><table><thead>
+<tr>
+<th></th>
+<th><code>range(n)</code></th>
+<th><code>list(range(n))</code></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Stores</td>
+<td><code>start</code>, <code>stop</code>, <code>step</code> — three numbers</td>
+<td>Every value</td>
+</tr>
+<tr>
+<td>Memory for 10 million</td>
+<td>A few dozen bytes</td>
+<td>Hundreds of megabytes</td>
+</tr>
+<tr>
+<td>Reusable</td>
+<td>Yes — it is not a generator</td>
+<td>Yes</td>
+</tr>
+<tr>
+<td><code>len()</code>, indexing, slicing</td>
+<td>Yes</td>
+<td>Yes</td>
+</tr>
+<tr>
+<td><code>x in it</code></td>
+<td>Arithmetic, instant</td>
+<td>A scan</td>
+</tr>
+<tr>
+<td><code>.append()</code></td>
+<td>No</td>
+<td>Yes</td>
+</tr>
+</tbody>
+</table></div><h2 id="what-a-range-actually-holds">What a range actually holds</h2>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">Python</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-python">r = <span class="hljs-built_in">range</span>(<span class="hljs-number">2</span>, <span class="hljs-number">20</span>, <span class="hljs-number">3</span>)
+
+<span class="hljs-built_in">print</span>(r)
+<span class="hljs-built_in">print</span>(<span class="hljs-string">&quot;start, stop, step:&quot;</span>, r.<span class="hljs-property">start</span>, r.<span class="hljs-property">stop</span>, r.<span class="hljs-property">step</span>)
+<span class="hljs-built_in">print</span>(<span class="hljs-string">&quot;as values:&quot;</span>, <span class="hljs-built_in">list</span>(r))
+<span class="hljs-built_in">print</span>(<span class="hljs-string">&quot;length without building it:&quot;</span>, <span class="hljs-built_in">len</span>(r))
+<span class="hljs-built_in">print</span>(<span class="hljs-string">&quot;index 2:&quot;</span>, r[<span class="hljs-number">2</span>], <span class="hljs-string">&quot; last:&quot;</span>, r[-<span class="hljs-number">1</span>])
+<span class="hljs-built_in">print</span>(<span class="hljs-string">&quot;sliced:&quot;</span>, r[<span class="hljs-number">1</span>:<span class="hljs-number">4</span>], <span class="hljs-string">&quot;-&gt;&quot;</span>, <span class="hljs-built_in">list</span>(r[<span class="hljs-number">1</span>:<span class="hljs-number">4</span>]))</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>range(2, 20, 3)
+start, stop, step: 2 20 3
+as values: [2, 5, 8, 11, 14, 17]
+length without building it: 6
+index 2: 8  last: 17
+sliced: range(5, 14, 3) -&gt; [5, 8, 11]</pre></div>
+<p>Slicing a range gives another <strong>range</strong>, not a list. Nothing is ever built
+until you ask for the values.</p>
+<h2 id="not-a-generator">Not a generator</h2>
+<p>This is the distinction most explanations miss.</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">Python</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-python">r = <span class="hljs-built_in">range</span>(<span class="hljs-number">3</span>)
+<span class="hljs-built_in">print</span>(<span class="hljs-string">&quot;first pass: &quot;</span>, <span class="hljs-built_in">list</span>(r))
+<span class="hljs-built_in">print</span>(<span class="hljs-string">&quot;second pass:&quot;</span>, <span class="hljs-built_in">list</span>(r))
+
+gen = (i <span class="hljs-keyword">for</span> i <span class="hljs-keyword">in</span> <span class="hljs-built_in">range</span>(<span class="hljs-number">3</span>))
+<span class="hljs-built_in">print</span>(<span class="hljs-string">&quot;generator first pass: &quot;</span>, <span class="hljs-built_in">list</span>(gen))
+<span class="hljs-built_in">print</span>(<span class="hljs-string">&quot;generator second pass:&quot;</span>, <span class="hljs-built_in">list</span>(gen))
+
+<span class="hljs-built_in">print</span>(<span class="hljs-string">&quot;range has a length:&quot;</span>, <span class="hljs-built_in">len</span>(r))
+<span class="hljs-keyword">try</span>:
+    <span class="hljs-built_in">len</span>(i <span class="hljs-keyword">for</span> i <span class="hljs-keyword">in</span> <span class="hljs-built_in">range</span>(<span class="hljs-number">3</span>))
+<span class="hljs-keyword">except</span> TypeError <span class="hljs-keyword">as</span> error:
+    <span class="hljs-built_in">print</span>(<span class="hljs-string">f&quot;a generator does not: <span class="hljs-subst">{error}</span>&quot;</span>)</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>first pass:  [0, 1, 2]
+second pass: [0, 1, 2]
+generator first pass:  [0, 1, 2]
+generator second pass: []
+range has a length: 3
+a generator does not: object of type &#39;generator&#39; has no len()</pre></div>
+<p>A generator is consumed. A range is a <strong>sequence</strong> — re-iterable, indexable,
+measurable — that happens not to store its elements. That makes it far more
+useful than a generator for anything you need to touch twice.</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">Python</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-python">r = <span class="hljs-built_in">range</span>(<span class="hljs-number">10</span>)
+<span class="hljs-built_in">print</span>(<span class="hljs-string">&quot;supports in:      &quot;</span>, <span class="hljs-number">7</span> <span class="hljs-keyword">in</span> r)
+<span class="hljs-built_in">print</span>(<span class="hljs-string">&quot;supports reversed:&quot;</span>, <span class="hljs-built_in">list</span>(<span class="hljs-built_in">reversed</span>(r))[:<span class="hljs-number">3</span>])
+<span class="hljs-built_in">print</span>(<span class="hljs-string">&quot;supports count:   &quot;</span>, r.<span class="hljs-title function_ invoke__">count</span>(<span class="hljs-number">5</span>))
+<span class="hljs-built_in">print</span>(<span class="hljs-string">&quot;supports index:   &quot;</span>, r.<span class="hljs-title function_ invoke__">index</span>(<span class="hljs-number">5</span>))
+<span class="hljs-built_in">print</span>(<span class="hljs-string">&quot;is a Sequence:    &quot;</span>, <span class="hljs-built_in">isinstance</span>(r, <span class="hljs-built_in">__import__</span>(<span class="hljs-string">&quot;collections.abc&quot;</span>, fromlist=[<span class="hljs-string">&quot;Sequence&quot;</span>]).<span class="hljs-property">Sequence</span>))</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>supports in:       True
+supports reversed: [9, 8, 7]
+supports count:    1
+supports index:    5
+is a Sequence:     True</pre></div>
+<h2 id="membership-is-arithmetic-not-a-scan">Membership is arithmetic, not a scan</h2>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">Python</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-python"><span class="hljs-keyword">import</span> time
+
+big_range = <span class="hljs-built_in">range</span>(<span class="hljs-number">50_000_000</span>)
+big_list_equivalent = <span class="hljs-built_in">range</span>(<span class="hljs-number">1000</span>)
+
+start = time.<span class="hljs-title function_ invoke__">perf_counter</span>()
+result = <span class="hljs-number">49_999_999</span> <span class="hljs-keyword">in</span> big_range
+range_time = time.<span class="hljs-title function_ invoke__">perf_counter</span>() - start
+
+<span class="hljs-built_in">print</span>(<span class="hljs-string">&quot;found it:&quot;</span>, result)
+<span class="hljs-built_in">print</span>(<span class="hljs-string">&quot;instant even at 50 million:&quot;</span>, range_time &lt; <span class="hljs-number">0.01</span>)
+
+<span class="hljs-built_in">print</span>(<span class="hljs-string">&quot;a float falls back to scanning:&quot;</span>, <span class="hljs-number">2.0</span> <span class="hljs-keyword">in</span> <span class="hljs-built_in">range</span>(<span class="hljs-number">5</span>))</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>found it: True
+instant even at 50 million: True
+a float falls back to scanning: True</pre></div>
+<p><code>n in range(...)</code> solves an equation rather than walking the sequence, so it
+is O(1) for integers. The same check against a 50-million-element list would
+take seconds.</p>
+<h2 id="where-you-do-need-the-list">Where you do need the list</h2>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">Python</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-python">numbers = <span class="hljs-built_in">range</span>(<span class="hljs-number">5</span>)
+
+<span class="hljs-keyword">try</span>:
+    numbers.<span class="hljs-title function_ invoke__">append</span>(<span class="hljs-number">5</span>)
+<span class="hljs-keyword">except</span> AttributeError <span class="hljs-keyword">as</span> error:
+    <span class="hljs-built_in">print</span>(<span class="hljs-string">f&quot;<span class="hljs-subst">{<span class="hljs-built_in">type</span>(error).__name__}</span>: <span class="hljs-subst">{error}</span>&quot;</span>)
+
+<span class="hljs-keyword">try</span>:
+    numbers[<span class="hljs-number">0</span>] = <span class="hljs-number">99</span>
+<span class="hljs-keyword">except</span> TypeError <span class="hljs-keyword">as</span> error:
+    <span class="hljs-built_in">print</span>(<span class="hljs-string">f&quot;<span class="hljs-subst">{<span class="hljs-built_in">type</span>(error).__name__}</span>: <span class="hljs-subst">{error}</span>&quot;</span>)
+
+mutable = <span class="hljs-built_in">list</span>(numbers)
+mutable.<span class="hljs-title function_ invoke__">append</span>(<span class="hljs-number">5</span>)
+mutable[<span class="hljs-number">0</span>] = <span class="hljs-number">99</span>
+<span class="hljs-built_in">print</span>(<span class="hljs-string">&quot;as a list:&quot;</span>, mutable)
+
+<span class="hljs-keyword">import</span> random
+shuffled = <span class="hljs-built_in">list</span>(<span class="hljs-built_in">range</span>(<span class="hljs-number">5</span>))
+random.<span class="hljs-title function_ invoke__">seed</span>(<span class="hljs-number">0</span>)
+random.<span class="hljs-title function_ invoke__">shuffle</span>(shuffled)
+<span class="hljs-built_in">print</span>(<span class="hljs-string">&quot;shuffled needs a list:&quot;</span>, <span class="hljs-built_in">len</span>(shuffled) == <span class="hljs-number">5</span>)</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>AttributeError: &#39;range&#39; object has no attribute &#39;append&#39;
+TypeError: &#39;range&#39; object does not support item assignment
+as a list: [99, 1, 2, 3, 4, 5]
+shuffled needs a list: True</pre></div>
+<p>A range is immutable. Anything that changes the contents needs a real list.</p>
+<h2 id="the-loop-that-does-not-need-one">The loop that does not need one</h2>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">Python</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-python">total = <span class="hljs-number">0</span>
+<span class="hljs-keyword">for</span> i <span class="hljs-keyword">in</span> <span class="hljs-built_in">range</span>(<span class="hljs-number">1_000_000</span>):
+    total += i
+<span class="hljs-built_in">print</span>(<span class="hljs-string">&quot;range loop total:&quot;</span>, total)
+
+<span class="hljs-built_in">print</span>(<span class="hljs-string">&quot;enumerate beats range(len(...)):&quot;</span>)
+items = [<span class="hljs-string">&quot;a&quot;</span>, <span class="hljs-string">&quot;b&quot;</span>, <span class="hljs-string">&quot;c&quot;</span>]
+<span class="hljs-keyword">for</span> index, value <span class="hljs-keyword">in</span> <span class="hljs-built_in">enumerate</span>(items):
+    <span class="hljs-built_in">print</span>(<span class="hljs-string">&quot; &quot;</span>, index, value)
+
+<span class="hljs-built_in">print</span>(<span class="hljs-string">&quot;iterating directly is better still:&quot;</span>)
+<span class="hljs-keyword">for</span> value <span class="hljs-keyword">in</span> items:
+    <span class="hljs-built_in">print</span>(<span class="hljs-string">&quot; &quot;</span>, value)</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>range loop total: 499999500000
+enumerate beats range(len(...)):
+  0 a
+  1 b
+  2 c
+iterating directly is better still:
+  a
+  b
+  c</pre></div>
+<p><code>for i in range(len(items))</code> is the most common unnecessary range in Python.
+If you need the index use <code>enumerate</code>; if you do not, iterate the thing
+itself.</p>
+<h2 id="choosing">Choosing</h2>
+<div class="table-wrap"><table><thead>
+<tr>
+<th>You want</th>
+<th>Use</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>To loop a fixed number of times</td>
+<td><code>range(n)</code></td>
+</tr>
+<tr>
+<td>Index and value together</td>
+<td><code>enumerate(items)</code></td>
+</tr>
+<tr>
+<td>To change, sort or shuffle the numbers</td>
+<td><code>list(range(n))</code></td>
+</tr>
+<tr>
+<td>Membership on a huge span of integers</td>
+<td><code>range</code> — it is O(1)</td>
+</tr>
+<tr>
+<td>A one-pass computed sequence</td>
+<td>a generator</td>
+</tr>
+<tr>
+<td>Random access to lazily produced values</td>
+<td><code>range</code> is the only lazy option that allows it</td>
+</tr>
+</tbody>
+</table></div><div class="callout callout--keypoints">
+<p class="callout__label">Key points</p>
+<ul>
+<li>A range computes each value on demand, so its size costs nothing.</li>
+<li>It is <strong>not</strong> a generator: it can be looped over repeatedly, indexed and measured.</li>
+<li><code>x in range(...)</code> is arithmetic, so it is instant even on a huge range.</li>
+<li>You only need the list when you must change it, shuffle it or store it.</li>
+<li><code>for i in range(n):</code> never needs <code>list()</code> around it.</li>
+</ul>
+</div></div>
+<section class="faq"><h2 id="questions-people-ask">Questions people ask</h2><details class="faq__item"><summary>Is range a generator?</summary><p>No. A generator is used up once; a range can be iterated repeatedly, indexed, sliced, reversed and asked for its length. It is a lazy sequence, not an iterator.</p></details><details class="faq__item"><summary>When do I need list(range(...))?</summary><p>When you need to change it — sort, append, shuffle. If you are only iterating, the list is waste.</p></details><details class="faq__item"><summary>Why is `in` fast on a range?</summary><p>For integers it does arithmetic rather than scanning, so it is O(1). Checking a non-integer falls back to a scan.</p></details><details class="faq__item"><summary>What happened to xrange?</summary><p>Python 2 had both; range built a list and xrange was lazy. Python 3 dropped xrange and made range lazy, which is why old tutorials disagree with your interpreter.</p></details></section>
+<section class="related"><h2 id="related">Read next</h2><div class="chips"><a class="chip" href="/python/explained/generator-vs-list-comprehension/">Generator vs list comprehension in Python</a><a class="chip" href="/python/explained/list-vs-tuple/">list vs tuple in Python</a></div></section>
+<aside class="ad ad--end ad--house" data-ad-placement="end"><span class="ad__mark">From our tools</span><a class="ad__house" href="https://qr.thetoolcove.com/" rel="noopener"><span class="ad__tile" aria-hidden="true">QR</span><span class="ad__text"><span class="ad__title">QR and barcode generator</span><span class="ad__blurb">Links, Wi-Fi and contact cards. PNG or SVG out.</span></span><span class="ad__cta" aria-hidden="true">Open</span></a></aside>
+<div class="trust"><p class="trust__who">Written by <strong>Vasanth M</strong> · checked against Python 3.13</p><p class="trust__date">Last reviewed <time datetime="2026-12-20">20 December 2026</time></p><a class="trust__report" href="mailto:vasanthm996@gmail.com?subject=Correction%3A%20range%20vs%20list%20in%20Python">Report an error on this page</a></div></main>
+<aside class="rail"><div class="railbox"><h2 class="railbox__title">On this page</h2><nav class="toc"><a class="toc__link" href="#what-a-range-actually-holds">What a range actually holds</a><a class="toc__link" href="#not-a-generator">Not a generator</a><a class="toc__link" href="#membership-is-arithmetic-not-a-scan">Membership is arithmetic, not a scan</a><a class="toc__link" href="#where-you-do-need-the-list">Where you do need the list</a><a class="toc__link" href="#the-loop-that-does-not-need-one">The loop that does not need one</a><a class="toc__link" href="#choosing">Choosing</a></nav></div><aside class="ad ad--rail ad--house" data-ad-placement="rail"><span class="ad__mark">From our tools</span><a class="ad__house" href="https://higherlower.thetoolcove.com/" rel="noopener"><span class="ad__tile" aria-hidden="true">HI/LO</span><span class="ad__text"><span class="ad__title">Higher or Lower</span><span class="ad__blurb">Two numbers. Pick the bigger one. Lose anyway.</span></span><span class="ad__cta" aria-hidden="true">Open</span></a></aside></aside>
+</div>
+<footer class="site-foot">
+  <nav class="foot-links" aria-label="Site information">
+    <a href="/about/">About</a><a href="/contact/">Contact</a>
+    <a href="/privacy/">Privacy</a><a href="/terms/">Terms</a>
+  </nav>
+  <p class="foot-note">© <span data-year>2026</span> Vasanth M · English only, worldwide · every example run before publishing</p>
+</footer>
+<script src="/assets/js/year.046f87a0.js" defer></script>
+<script src="/assets/js/app.a444d18c.js" defer></script>
+<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"Person","@id":"https://programming-learning-hub.pages.dev/#publisher","name":"Vasanth M","url":"https://programming-learning-hub.pages.dev/","description":"Vasanth M writes and reviews every page on Learn Hub."},{"@type":"WebSite","@id":"https://programming-learning-hub.pages.dev/#website","name":"Learn Hub","url":"https://programming-learning-hub.pages.dev/","description":"Programming, SQL, system design, DevOps and interview practice. Every page explains why it works, runs in your browser, and shows when it was last checked.","publisher":{"@id":"https://programming-learning-hub.pages.dev/#publisher"},"inLanguage":"en"},{"@type":"ImageObject","@id":"https://programming-learning-hub.pages.dev/python/explained/range-vs-list/#primaryimage","url":"https://programming-learning-hub.pages.dev/assets/og-image.png","contentUrl":"https://programming-learning-hub.pages.dev/assets/og-image.png","width":1200,"height":630,"caption":"range vs list in Python"},{"@type":"WebPage","@id":"https://programming-learning-hub.pages.dev/python/explained/range-vs-list/#webpage","url":"https://programming-learning-hub.pages.dev/python/explained/range-vs-list/","name":"range vs list in Python","description":"Why range uses the same memory for ten items and ten million, what it can still do that a generator cannot, and when you actually need the list.","isPartOf":{"@id":"https://programming-learning-hub.pages.dev/#website"},"primaryImageOfPage":{"@id":"https://programming-learning-hub.pages.dev/python/explained/range-vs-list/#primaryimage"},"image":{"@id":"https://programming-learning-hub.pages.dev/python/explained/range-vs-list/#primaryimage"},"inLanguage":"en","dateModified":"2026-12-20","breadcrumb":{"@id":"https://programming-learning-hub.pages.dev/python/explained/range-vs-list/#breadcrumb"}},{"@type":"BreadcrumbList","@id":"https://programming-learning-hub.pages.dev/python/explained/range-vs-list/#breadcrumb","itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":"https://programming-learning-hub.pages.dev/"},{"@type":"ListItem","position":2,"name":"Learn Python, in order","item":"https://programming-learning-hub.pages.dev/python/"},{"@type":"ListItem","position":3,"name":"Explained","item":"https://programming-learning-hub.pages.dev/python/explained/"},{"@type":"ListItem","position":4,"name":"range vs list in Python","item":"https://programming-learning-hub.pages.dev/python/explained/range-vs-list/"}]},{"@type":"FAQPage","@id":"https://programming-learning-hub.pages.dev/python/explained/range-vs-list/#faq","mainEntityOfPage":{"@id":"https://programming-learning-hub.pages.dev/python/explained/range-vs-list/#webpage"},"inLanguage":"en","mainEntity":[{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/python/explained/range-vs-list/#faq-1","name":"Is range a generator?","acceptedAnswer":{"@type":"Answer","text":"No. A generator is used up once; a range can be iterated repeatedly, indexed, sliced, reversed and asked for its length. It is a lazy sequence, not an iterator."}},{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/python/explained/range-vs-list/#faq-2","name":"When do I need list(range(...))?","acceptedAnswer":{"@type":"Answer","text":"When you need to change it — sort, append, shuffle. If you are only iterating, the list is waste."}},{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/python/explained/range-vs-list/#faq-3","name":"Why is `in` fast on a range?","acceptedAnswer":{"@type":"Answer","text":"For integers it does arithmetic rather than scanning, so it is O(1). Checking a non-integer falls back to a scan."}},{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/python/explained/range-vs-list/#faq-4","name":"What happened to xrange?","acceptedAnswer":{"@type":"Answer","text":"Python 2 had both; range built a list and xrange was lazy. Python 3 dropped xrange and made range lazy, which is why old tutorials disagree with your interpreter."}}]}]}</script>
+</body>
+</html>

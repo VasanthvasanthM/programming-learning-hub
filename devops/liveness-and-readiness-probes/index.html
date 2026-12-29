@@ -1,0 +1,462 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Kubernetes liveness and readiness probes — with examples · Learn Hub</title>
+    <meta name="description" content="Readiness decides whether a pod gets traffic; liveness decides whether it gets restarted. The manifest fields, the timing arithmetic, and the classic mistakes." />
+    <link rel="canonical" href="https://programming-learning-hub.pages.dev/devops/liveness-and-readiness-probes/" />
+    <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1" />
+    <meta property="og:type" content="article" />
+    <meta property="og:title" content="Kubernetes liveness and readiness probes — with examples" />
+    <meta property="og:description" content="Readiness decides whether a pod gets traffic; liveness decides whether it gets restarted. The manifest fields, the timing arithmetic, and the classic mistakes." />
+    <meta property="og:url" content="https://programming-learning-hub.pages.dev/devops/liveness-and-readiness-probes/" />
+    <meta property="og:site_name" content="Learn Hub" />
+    <meta property="og:image" content="https://programming-learning-hub.pages.dev/assets/og-image.png" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:image" content="https://programming-learning-hub.pages.dev/assets/og-image.png" />
+    <link rel="icon" href="/assets/favicon.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="/assets/icon/apple-touch-icon.png" />
+    <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#0f1216" media="(prefers-color-scheme: dark)" />
+    <link rel="stylesheet" href="/assets/css/app.ece6fca0.css" />
+    <script src="/assets/js/theme.7c9479cf.js"></script>
+</head>
+<body class="page--lesson">
+<a class="skip" href="#main">Skip to content</a>
+<header class="site-head">
+  <a class="brand" href="/"><svg class="brand__mark" viewBox="0 0 64 64" width="26" height="26" aria-hidden="true" focusable="false"><rect width="64" height="64" rx="12" fill="currentColor"/><path d="M16 20 L26 32 L16 44" fill="none" stroke="var(--paper)" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/><rect x="32" y="38" width="18" height="6" rx="3" fill="var(--paper)"/><rect x="12" y="52" width="40" height="4" rx="2" fill="var(--accent)"/></svg><span class="brand__word">learn<span>hub</span></span></a>
+  <nav class="nav" aria-label="Sections"><a class="nav__link" href="/cpp/">C++</a><a class="nav__link" href="/csharp/">C#</a><a class="nav__link" href="/css/">CSS</a><a class="nav__link is-current" href="/devops/" aria-current="page">DevOps</a><a class="nav__link" href="/go/">Go</a><a class="nav__link" href="/html/">HTML</a><a class="nav__link" href="/java/">Java</a><a class="nav__link" href="/javascript/">JavaScript</a><a class="nav__link" href="/k6/">K6</a><a class="nav__link" href="/lld/">LLD</a><a class="nav__link" href="/nextjs/">Next.js</a><a class="nav__link" href="/numpy/">NumPy</a><a class="nav__link" href="/python/">Python</a><a class="nav__link" href="/react/">React</a><a class="nav__link" href="/rust/">Rust</a><a class="nav__link" href="/sql/">SQL</a><a class="nav__link" href="/typescript/">TypeScript</a></nav>
+  <button class="theme-toggle" type="button" data-theme-toggle aria-label="Switch theme">◐</button>
+</header>
+<div class="shell">
+<aside class="side" aria-label="In this track"><a class="side__track" href="/devops/">Learn DevOps, in order</a><p class="side__count" data-progress-for="devops">74 lessons</p><div class="side__bar"><i data-progress-bar="devops"></i></div><h3 class="side__block">A · Linux and networking</h3><ul class="side__list"><li><a href="/devops/files-and-permissions/" data-lesson="/devops/files-and-permissions/">Linux files and permissions — commands with examples</a></li><li><a href="/devops/processes-and-signals/" data-lesson="/devops/processes-and-signals/">Linux processes and signals — commands with examples</a></li><li><a href="/devops/ssh-and-keys/" data-lesson="/devops/ssh-and-keys/">SSH and keys — commands with examples</a></li><li><a href="/devops/bash-scripting-basics/" data-lesson="/devops/bash-scripting-basics/">Bash scripting basics — commands with examples</a></li><li><a href="/devops/cron-and-systemd/" data-lesson="/devops/cron-and-systemd/">Cron and systemd — commands with examples</a></li><li><a href="/devops/reading-logs/" data-lesson="/devops/reading-logs/">Reading logs on Linux — commands with examples</a></li><li><a href="/devops/ports-dns-and-curl/" data-lesson="/devops/ports-dns-and-curl/">Ports, DNS and curl — commands with examples</a></li><li><a href="/devops/environment-variables-and-secrets/" data-lesson="/devops/environment-variables-and-secrets/">Environment variables and secrets — commands with examples</a></li></ul><h3 class="side__block">B · Git</h3><ul class="side__list"><li><a href="/devops/commits-and-branches/" data-lesson="/devops/commits-and-branches/">Git commits and branches — commands with examples</a></li><li><a href="/devops/merge-vs-rebase/" data-lesson="/devops/merge-vs-rebase/">Git merge vs rebase — commands with examples</a></li><li><a href="/devops/resolving-conflicts/" data-lesson="/devops/resolving-conflicts/">Resolving Git merge conflicts — commands with examples</a></li><li><a href="/devops/reset-revert-restore/" data-lesson="/devops/reset-revert-restore/">Git reset vs revert vs restore — undo with examples</a></li><li><a href="/devops/pull-request-flow/" data-lesson="/devops/pull-request-flow/">The pull request flow — Git commands with examples</a></li><li><a href="/devops/tags-and-releases/" data-lesson="/devops/tags-and-releases/">Git tags and releases — commands with examples</a></li></ul><h3 class="side__block">C · Docker</h3><ul class="side__list"><li><a href="/devops/image-vs-container/" data-lesson="/devops/image-vs-container/">Docker image vs container — commands with examples</a></li><li><a href="/devops/writing-a-dockerfile/" data-lesson="/devops/writing-a-dockerfile/">Writing a Dockerfile — instructions with examples</a></li><li><a href="/devops/layers-and-build-cache/" data-lesson="/devops/layers-and-build-cache/">Docker layers and the build cache — with examples</a></li><li><a href="/devops/volumes-and-persistence/" data-lesson="/devops/volumes-and-persistence/">Docker volumes and persistence — commands with examples</a></li><li><a href="/devops/networks-and-port-mapping/" data-lesson="/devops/networks-and-port-mapping/">Docker networks and port mapping — commands with examples</a></li><li><a href="/devops/docker-compose/" data-lesson="/devops/docker-compose/">Docker Compose — commands and file reference with examples</a></li><li><a href="/devops/multi-stage-builds/" data-lesson="/devops/multi-stage-builds/">Docker multi-stage builds — with examples</a></li><li><a href="/devops/shrinking-an-image/" data-lesson="/devops/shrinking-an-image/">Shrinking a Docker image — techniques with examples</a></li><li><a href="/devops/containers-vs-virtual-machines/" data-lesson="/devops/containers-vs-virtual-machines/">Containers vs virtual machines — the real difference</a></li></ul><h3 class="side__block">D · CI/CD</h3><ul class="side__list"><li><a href="/devops/what-ci-actually-is/" data-lesson="/devops/what-ci-actually-is/">What continuous integration actually is</a></li><li><a href="/devops/first-github-actions-workflow/" data-lesson="/devops/first-github-actions-workflow/">A first GitHub Actions workflow — with examples</a></li><li><a href="/devops/build-test-deploy/" data-lesson="/devops/build-test-deploy/">Build, test and deploy — chaining jobs with examples</a></li><li><a href="/devops/secrets-in-ci/" data-lesson="/devops/secrets-in-ci/">Secrets in CI — commands and examples</a></li><li><a href="/devops/caching-dependencies-in-ci/" data-lesson="/devops/caching-dependencies-in-ci/">Caching dependencies in CI — with examples</a></li><li><a href="/devops/matrix-builds/" data-lesson="/devops/matrix-builds/">Matrix builds in GitHub Actions — with examples</a></li><li><a href="/devops/green-pipeline-nothing-ran/" data-lesson="/devops/green-pipeline-nothing-ran/">Why a green pipeline can mean nothing ran</a></li></ul><h3 class="side__block">E · Kubernetes</h3><ul class="side__list"><li><a href="/devops/why-kubernetes-and-when-not-to/" data-lesson="/devops/why-kubernetes-and-when-not-to/">Why Kubernetes, and when not to use it</a></li><li><a href="/devops/pods/" data-lesson="/devops/pods/">Kubernetes pods — manifest and commands with examples</a></li><li><a href="/devops/deployments-and-replicas/" data-lesson="/devops/deployments-and-replicas/">Kubernetes deployments and replicas — with examples</a></li><li><a href="/devops/services/" data-lesson="/devops/services/">Kubernetes services — manifest and commands with examples</a></li><li><a href="/devops/ingress/" data-lesson="/devops/ingress/">Kubernetes ingress — manifest and commands with examples</a></li><li><a href="/devops/configmaps-and-secrets/" data-lesson="/devops/configmaps-and-secrets/">Kubernetes ConfigMaps and Secrets — with examples</a></li><li class="is-current"><a href="/devops/liveness-and-readiness-probes/" data-lesson="/devops/liveness-and-readiness-probes/">Kubernetes liveness and readiness probes — with examples</a></li><li><a href="/devops/autoscaling/" data-lesson="/devops/autoscaling/">Kubernetes autoscaling — HPA manifest and commands</a></li><li><a href="/devops/init-containers-and-sidecars/" data-lesson="/devops/init-containers-and-sidecars/">Kubernetes init containers and sidecars — with examples</a></li><li><a href="/devops/taints-tolerations-and-node-selection/" data-lesson="/devops/taints-tolerations-and-node-selection/">Kubernetes taints, tolerations and node selection</a></li><li><a href="/devops/persistent-volumes-and-claims/" data-lesson="/devops/persistent-volumes-and-claims/">Kubernetes persistent volumes and claims — with examples</a></li><li><a href="/devops/jobs-and-cronjobs/" data-lesson="/devops/jobs-and-cronjobs/">Kubernetes Jobs and CronJobs — manifest and commands</a></li><li><a href="/devops/statefulsets-and-daemonsets/" data-lesson="/devops/statefulsets-and-daemonsets/">Kubernetes StatefulSets and DaemonSets — with examples</a></li><li><a href="/devops/namespaces-quotas-and-rbac/" data-lesson="/devops/namespaces-quotas-and-rbac/">Kubernetes namespaces, quotas and RBAC — with examples</a></li></ul><h3 class="side__block">F · Helm</h3><ul class="side__list"><li><a href="/devops/what-helm-is/" data-lesson="/devops/what-helm-is/">What Helm is — charts, releases and commands</a></li><li><a href="/devops/chart-structure-and-values/" data-lesson="/devops/chart-structure-and-values/">Helm chart structure and values — with examples</a></li><li><a href="/devops/writing-helm-templates/" data-lesson="/devops/writing-helm-templates/">Writing Helm templates — functions and examples</a></li><li><a href="/devops/helm-named-templates/" data-lesson="/devops/helm-named-templates/">Helm named templates and helpers — with examples</a></li><li><a href="/devops/helm-control-flow/" data-lesson="/devops/helm-control-flow/">Helm control flow — if, range and with, with examples</a></li><li><a href="/devops/helm-upgrades-and-rollbacks/" data-lesson="/devops/helm-upgrades-and-rollbacks/">Helm upgrades and rollbacks — commands with examples</a></li><li><a href="/devops/helm-dependencies-and-subcharts/" data-lesson="/devops/helm-dependencies-and-subcharts/">Helm dependencies and subcharts — with examples</a></li><li><a href="/devops/helm-hooks-and-debugging/" data-lesson="/devops/helm-hooks-and-debugging/">Helm hooks and debugging — commands with examples</a></li></ul><h3 class="side__block">G · Terraform</h3><ul class="side__list"><li><a href="/devops/why-infrastructure-as-code/" data-lesson="/devops/why-infrastructure-as-code/">Why infrastructure as code</a></li><li><a href="/devops/terraform-basics/" data-lesson="/devops/terraform-basics/">Terraform basics — commands with examples</a></li><li><a href="/devops/terraform-variables-and-outputs/" data-lesson="/devops/terraform-variables-and-outputs/">Terraform variables, outputs and expressions</a></li><li><a href="/devops/terraform-count-for-each-lifecycle/" data-lesson="/devops/terraform-count-for-each-lifecycle/">Terraform count, for_each and lifecycle</a></li><li><a href="/devops/terraform-state-and-locking/" data-lesson="/devops/terraform-state-and-locking/">Terraform state files and locking</a></li><li><a href="/devops/terraform-modules-and-reuse/" data-lesson="/devops/terraform-modules-and-reuse/">Terraform modules and reuse — with examples</a></li></ul><h3 class="side__block">H · Jenkins</h3><ul class="side__list"><li><a href="/devops/what-jenkins-is/" data-lesson="/devops/what-jenkins-is/">What Jenkins is — controller, agents and executors</a></li><li><a href="/devops/your-first-jenkinsfile/" data-lesson="/devops/your-first-jenkinsfile/">Your first Jenkinsfile — declarative pipeline basics</a></li><li><a href="/devops/jenkins-agents-and-labels/" data-lesson="/devops/jenkins-agents-and-labels/">Jenkins agents, labels and workspaces — with examples</a></li><li><a href="/devops/jenkins-stages-parallel-and-when/" data-lesson="/devops/jenkins-stages-parallel-and-when/">Jenkins parallel stages and when conditions</a></li><li><a href="/devops/jenkins-credentials/" data-lesson="/devops/jenkins-credentials/">Credentials in Jenkins — withCredentials and masking</a></li><li><a href="/devops/jenkins-post-and-build-result/" data-lesson="/devops/jenkins-post-and-build-result/">Jenkins post, retry, timeout and build result</a></li><li><a href="/devops/jenkins-triggers-and-cron/" data-lesson="/devops/jenkins-triggers-and-cron/">Jenkins triggers — webhooks, polling and the H in cron</a></li><li><a href="/devops/jenkins-shared-libraries/" data-lesson="/devops/jenkins-shared-libraries/">Jenkins shared libraries — reusing pipeline code</a></li></ul><h3 class="side__block">I · Ansible</h3><ul class="side__list"><li><a href="/devops/what-ansible-is/" data-lesson="/devops/what-ansible-is/">What Ansible is, and how the inventory picks hosts</a></li><li><a href="/devops/your-first-ansible-playbook/" data-lesson="/devops/your-first-ansible-playbook/">Your first Ansible playbook, and what idempotence means</a></li><li><a href="/devops/ansible-modules-you-actually-use/" data-lesson="/devops/ansible-modules-you-actually-use/">The Ansible modules you actually use</a></li><li><a href="/devops/ansible-variables-and-precedence/" data-lesson="/devops/ansible-variables-and-precedence/">Ansible variables and the precedence ladder</a></li><li><a href="/devops/ansible-facts-and-templates/" data-lesson="/devops/ansible-facts-and-templates/">Ansible facts and templates — with examples</a></li><li><a href="/devops/ansible-loops-conditions-handlers/" data-lesson="/devops/ansible-loops-conditions-handlers/">Ansible loops, conditions and handlers</a></li><li><a href="/devops/ansible-roles-and-reuse/" data-lesson="/devops/ansible-roles-and-reuse/">Ansible roles and reuse — structure and variables</a></li><li><a href="/devops/ansible-rolling-updates/" data-lesson="/devops/ansible-rolling-updates/">Ansible rolling updates — serial, forks and failure</a></li></ul></aside>
+<main class="main" id="main"><nav class="crumb" aria-label="Breadcrumb"><a href="/">Home</a><span class="crumb__sep" aria-hidden="true">›</span><a href="/devops/">Learn DevOps, in order</a><span class="crumb__sep" aria-hidden="true">›</span><span aria-current="page">Kubernetes liveness and readiness probes — with examples</span></nav><h1>Kubernetes liveness and readiness probes — with examples</h1>
+<p class="meta"><span class="meta__date">Last reviewed <time datetime="2026-12-27">27 December 2026</time></span></p>
+<div class="answer"><h2 class="answer__label" id="short-answer">Short answer</h2><p>A readiness probe decides whether a pod receives traffic, and a liveness probe decides whether it is restarted. Failing readiness removes the pod from its Service; failing liveness kills the container. Use a startup probe for slow starts so liveness does not kill the pod before it is up.</p></div>
+<div class="prose"><p>Two probes, two completely different jobs:</p>
+<ul>
+<li><strong>Readiness</strong> — &quot;should this pod receive traffic?&quot; Failing removes it from its
+Service. The container keeps running.</li>
+<li><strong>Liveness</strong> — &quot;is this container broken?&quot; Failing <strong>kills and restarts</strong> it.</li>
+</ul>
+<div class="callout callout--warning">
+<p class="callout__label">Watch out</p>
+<p>Confusing them is the single most common way to turn a small problem into an
+outage, because a liveness probe that checks a dependency will restart every pod
+when that dependency has a bad minute.</p>
+</div>
+<div class="callout callout--note">
+<p class="callout__label">Note</p>
+<p>Nothing on this page can be run without a Kubernetes cluster, so there is no
+captured output here. The pages that scaffold a resource -- Deployments,
+Services, ConfigMaps, Jobs, Ingress -- use <code>kubectl create --dry-run=client</code>,
+which is client-side and really is captured. <code>kubectl run</code>, <code>kubectl autoscale</code>
+and <code>kubectl create role</code> all contact the API server despite looking local.</p>
+</div>
+<p>On this page you will learn how to:</p>
+<ul>
+<li>keep readiness and liveness apart, and why confusing them causes outages</li>
+<li>pick between <code>httpGet</code>, <code>tcpSocket</code> and <code>exec</code></li>
+<li>compute how long a broken pod keeps receiving traffic</li>
+<li>fix a mystery <code>CrashLoopBackOff</code> with a <code>startupProbe</code></li>
+</ul>
+<div class="callout callout--syntax">
+<p class="callout__label">Syntax</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">YAML</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-yaml">          <span class="hljs-attr">readinessProbe:</span>
+            <span class="hljs-attr">httpGet:</span>
+              <span class="hljs-attr">path:</span> <span class="hljs-string">/readyz</span>
+              <span class="hljs-attr">port:</span> <span class="hljs-number">3000</span>
+            <span class="hljs-attr">periodSeconds:</span> <span class="hljs-number">5</span>
+            <span class="hljs-attr">failureThreshold:</span> <span class="hljs-number">2</span></code></pre></figure>
+<p>Every setting is a number, and together they decide how fast Kubernetes reacts.</p>
+</div>
+<h2 id="the-fields-at-a-glance">The fields at a glance</h2>
+<div class="table-wrap"><table><thead>
+<tr>
+<th>Field</th>
+<th>Default</th>
+<th>What it does</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>initialDelaySeconds</code></td>
+<td>0</td>
+<td>Wait this long before the first check</td>
+</tr>
+<tr>
+<td><code>periodSeconds</code></td>
+<td>10</td>
+<td>How often to check</td>
+</tr>
+<tr>
+<td><code>timeoutSeconds</code></td>
+<td>1</td>
+<td>How long to wait for a response</td>
+</tr>
+<tr>
+<td><code>failureThreshold</code></td>
+<td>3</td>
+<td>Consecutive failures before acting</td>
+</tr>
+<tr>
+<td><code>successThreshold</code></td>
+<td>1</td>
+<td>Consecutive successes to be considered healthy again</td>
+</tr>
+</tbody>
+</table></div><div class="callout callout--warning">
+<p class="callout__label">Watch out</p>
+<p>The <code>timeoutSeconds</code> default of 1 second is the one that catches people. An
+endpoint that occasionally takes 1.2 seconds is a failing probe.</p>
+</div>
+<h2 id="the-manifest">The manifest</h2>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">YAML</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-yaml"><span class="hljs-attr">apiVersion:</span> <span class="hljs-string">apps/v1</span>
+<span class="hljs-attr">kind:</span> <span class="hljs-string">Deployment</span>
+<span class="hljs-attr">metadata:</span>
+  <span class="hljs-attr">name:</span> <span class="hljs-string">shop-api</span>
+<span class="hljs-attr">spec:</span>
+  <span class="hljs-attr">replicas:</span> <span class="hljs-number">3</span>
+  <span class="hljs-attr">selector:</span>
+    <span class="hljs-attr">matchLabels:</span>
+      <span class="hljs-attr">app:</span> <span class="hljs-string">shop-api</span>
+  <span class="hljs-attr">template:</span>
+    <span class="hljs-attr">metadata:</span>
+      <span class="hljs-attr">labels:</span>
+        <span class="hljs-attr">app:</span> <span class="hljs-string">shop-api</span>
+    <span class="hljs-attr">spec:</span>
+      <span class="hljs-attr">containers:</span>
+        <span class="hljs-bullet">-</span> <span class="hljs-attr">name:</span> <span class="hljs-string">api</span>
+          <span class="hljs-attr">image:</span> <span class="hljs-string">shop-api:1.0</span>
+          <span class="hljs-attr">ports:</span>
+            <span class="hljs-bullet">-</span> <span class="hljs-attr">containerPort:</span> <span class="hljs-number">3000</span>
+
+          <span class="hljs-attr">startupProbe:</span>
+            <span class="hljs-attr">httpGet:</span>
+              <span class="hljs-attr">path:</span> <span class="hljs-string">/healthz</span>
+              <span class="hljs-attr">port:</span> <span class="hljs-number">3000</span>
+            <span class="hljs-attr">periodSeconds:</span> <span class="hljs-number">5</span>
+            <span class="hljs-attr">failureThreshold:</span> <span class="hljs-number">30</span>        <span class="hljs-comment"># allows up to 150s to start</span>
+
+          <span class="hljs-attr">readinessProbe:</span>
+            <span class="hljs-attr">httpGet:</span>
+              <span class="hljs-attr">path:</span> <span class="hljs-string">/readyz</span>
+              <span class="hljs-attr">port:</span> <span class="hljs-number">3000</span>
+            <span class="hljs-attr">periodSeconds:</span> <span class="hljs-number">5</span>
+            <span class="hljs-attr">timeoutSeconds:</span> <span class="hljs-number">3</span>
+            <span class="hljs-attr">failureThreshold:</span> <span class="hljs-number">2</span>
+
+          <span class="hljs-attr">livenessProbe:</span>
+            <span class="hljs-attr">httpGet:</span>
+              <span class="hljs-attr">path:</span> <span class="hljs-string">/healthz</span>
+              <span class="hljs-attr">port:</span> <span class="hljs-number">3000</span>
+            <span class="hljs-attr">periodSeconds:</span> <span class="hljs-number">10</span>
+            <span class="hljs-attr">timeoutSeconds:</span> <span class="hljs-number">3</span>
+            <span class="hljs-attr">failureThreshold:</span> <span class="hljs-number">3</span></code></pre></figure>
+<aside class="ad ad--mid ad--house" data-ad-placement="mid"><span class="ad__mark">From our tools</span><a class="ad__house" href="https://waves.thetoolcove.com/" rel="noopener"><span class="ad__tile" aria-hidden="true">SVG</span><span class="ad__text"><span class="ad__title">CSS wave and blob generator</span><span class="ad__blurb">Copy the SVG or the CSS. No account.</span></span><span class="ad__cta" aria-hidden="true">Open</span></a></aside>
+
+<p>Note that the three probes use <strong>two different endpoints</strong>, and that is
+deliberate:</p>
+<div class="table-wrap"><table><thead>
+<tr>
+<th>Probe</th>
+<th>Endpoint</th>
+<th>What it should check</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>startupProbe</code></td>
+<td><code>/healthz</code></td>
+<td>The process has finished booting</td>
+</tr>
+<tr>
+<td><code>readinessProbe</code></td>
+<td><code>/readyz</code></td>
+<td>This pod can serve a request <strong>right now</strong></td>
+</tr>
+<tr>
+<td><code>livenessProbe</code></td>
+<td><code>/healthz</code></td>
+<td>The process is not wedged</td>
+</tr>
+</tbody>
+</table></div><figure class="code"><figcaption class="code__bar"><span class="code__name">bash</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-bash">$ kubectl get pods
+NAME                        READY   STATUS    RESTARTS   AGE
+shop-api-7d4b8c9f5d-2xk9p   1/1     Running   0          2m</code></pre></figure>
+<div class="callout callout--note">
+<p class="callout__label">Note</p>
+<p><code>READY 1/1</code> means readiness passes. <code>RESTARTS 0</code> means liveness has not failed.
+Those are two independent facts in one line.</p>
+</div>
+<h2 id="the-three-probe-types">The three probe types</h2>
+<p><strong>What they do.</strong> How the check is performed.</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">YAML</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-yaml"><span class="hljs-comment"># HTTP -- any 2xx or 3xx is a pass</span>
+<span class="hljs-attr">livenessProbe:</span>
+  <span class="hljs-attr">httpGet:</span>
+    <span class="hljs-attr">path:</span> <span class="hljs-string">/healthz</span>
+    <span class="hljs-attr">port:</span> <span class="hljs-number">3000</span>
+
+<span class="hljs-comment"># TCP -- can a connection be opened at all</span>
+<span class="hljs-attr">readinessProbe:</span>
+  <span class="hljs-attr">tcpSocket:</span>
+    <span class="hljs-attr">port:</span> <span class="hljs-number">5432</span>
+
+<span class="hljs-comment"># Command -- exit 0 is a pass</span>
+<span class="hljs-attr">livenessProbe:</span>
+  <span class="hljs-attr">exec:</span>
+    <span class="hljs-attr">command:</span> [<span class="hljs-string">&quot;sh&quot;</span>, <span class="hljs-string">&quot;-c&quot;</span>, <span class="hljs-string">&quot;pg_isready -U postgres&quot;</span>]</code></pre></figure>
+<div class="table-wrap"><table><thead>
+<tr>
+<th>Type</th>
+<th>Use it for</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>httpGet</code></td>
+<td>Anything serving HTTP — the usual choice</td>
+</tr>
+<tr>
+<td><code>tcpSocket</code></td>
+<td>Databases and non-HTTP services</td>
+</tr>
+<tr>
+<td><code>exec</code></td>
+<td>When only a command can tell, such as <code>pg_isready</code></td>
+</tr>
+</tbody>
+</table></div><div class="callout callout--warning">
+<p class="callout__label">Watch out</p>
+<p><code>exec</code> is the expensive one. It starts a process inside the container on every
+check, so a one-second period means a process a second forever.</p>
+</div>
+<h2 id="what-each-failure-looks-like">What each failure looks like</h2>
+<p><strong>Readiness failing:</strong></p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">bash</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-bash">$ kubectl get pods
+NAME                        READY   STATUS    RESTARTS   AGE
+shop-api-7d4b8c9f5d-2xk9p   0/1     Running   0          4m
+$ kubectl get endpoints shop-api
+NAME       ENDPOINTS                            AGE
+shop-api   10.244.2.17:3000,10.244.2.18:3000    9m
+$ kubectl describe pod shop-api-7d4b8c9f5d-2xk9p | <span class="hljs-built_in">tail</span> <span class="hljs-attr">-2</span>
+  Warning  Unhealthy  30s (x12 over 3m)  kubelet  Readiness probe failed:
+           HTTP probe failed with statuscode: 503</code></pre></figure>
+<div class="callout callout--note">
+<p class="callout__label">Note</p>
+<p><code>0/1</code> and <code>Running</code>, with zero restarts. The pod is alive and has been removed
+from the Service's endpoints — note only two addresses are listed for three pods.
+This is the system behaving correctly: a pod that cannot serve is not sent
+traffic, and is not killed either.</p>
+</div>
+<p><strong>Liveness failing:</strong></p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">bash</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-bash">$ kubectl get pods
+NAME                        READY   STATUS    RESTARTS      AGE
+shop-api-7d4b8c9f5d-2xk9p   0/1     Running   4 (20s ago)   6m
+$ kubectl describe pod shop-api-7d4b8c9f5d-2xk9p | <span class="hljs-built_in">tail</span> <span class="hljs-attr">-3</span>
+  Warning  Unhealthy  2m (x9 over 5m)  kubelet  Liveness probe failed:
+           Get <span class="hljs-string">&quot;http://10.244.1.21:3000/healthz&quot;</span>: context deadline exceeded
+  Normal   Killing    2m (x3 over 5m)  kubelet  Container api failed liveness
+           probe, will be restarted</code></pre></figure>
+<div class="callout callout--tip">
+<p class="callout__label">Tip</p>
+<p>The restart count is climbing, and the events say <code>Killing</code>. That is the
+difference you look for: readiness failures never restart anything.</p>
+</div>
+<h2 id="why-it-works-the-timing-is-arithmetic">Why it works — the timing is arithmetic</h2>
+<p>Every probe setting is a number, and together they decide exactly how long a
+broken pod keeps receiving traffic and how long a slow starter has before it is
+killed. Both are worth computing rather than guessing.</p>
+<p>There is no cluster behind this page, so the timings below are worked examples
+rather than captured output. Every number is <code>periodSeconds x failureThreshold</code>
+plus at most one <code>timeoutSeconds</code>:</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">text</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-text">How long a broken pod keeps getting traffic (readiness):
+
+  defaults (period 10, failures 3)     acts after  30s (up to  31s with the timeout)
+  tuned   (period 5,  failures 2)      acts after  10s (up to  13s with the timeout)
+  lax     (period 30, failures 3)      acts after  90s (up to  95s with the timeout)
+
+Plus endpoint propagation, typically 1-2s, during which requests
+still arrive at the broken pod and fail.
+
+A pod that takes 45s to boot, with liveness period 10 / failures 3:
+
+  liveness first acts at   30s
+  application is ready at  45s
+  -&gt; KILLED at 30s, 15s before it was ready.
+     It restarts, boots again, is killed again: CrashLoopBackOff
+     caused entirely by the probe, not by the application.
+
+Fix 1 -- startupProbe period 5 failures 30:
+  allows up to 150s to start, and liveness does not run until it passes
+  once started, liveness still reacts within 30s
+
+Fix 2 -- livenessProbe initialDelaySeconds 60:
+  also avoids the early kill
+  but a pod that wedges after starting is not noticed for 90s, every restart, forever
+
+That is why startupProbe exists: it buys slow starts time
+WITHOUT making liveness permanently slower to react.</code></pre></figure>
+<p>Two conclusions from that output.</p>
+<p>The default readiness settings leave a broken pod in rotation for about 30
+seconds. For a service behind a load balancer that is often fine; for one
+handling payments it is thousands of failed requests. Tightening <code>periodSeconds</code>
+and <code>failureThreshold</code> is the lever, and the cost is more probe traffic and more
+sensitivity to a slow response.</p>
+<div class="callout callout--warning">
+<p class="callout__label">Watch out</p>
+<p>The startup case is the one that produces mystery crash loops. An application
+that takes longer to boot than <code>period × failureThreshold</code> is killed before it
+can ever pass, restarts, and does the same thing again — a <code>CrashLoopBackOff</code>
+with nothing wrong with the application at all.</p>
+</div>
+<div class="callout callout--tip">
+<p class="callout__label">Tip</p>
+<p><code>initialDelaySeconds</code> solves it badly, by making liveness permanently slow to
+notice a real problem. <code>startupProbe</code> solves it properly: generous time to start,
+then normal liveness sensitivity.</p>
+</div>
+<h2 id="the-mistake-that-causes-outages">The mistake that causes outages</h2>
+<div class="callout callout--warning">
+<p class="callout__label">Watch out</p>
+<p>Never check a dependency in a liveness probe.</p>
+</div>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">YAML</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-yaml"><span class="hljs-comment"># WRONG -- liveness depends on the database</span>
+<span class="hljs-attr">livenessProbe:</span>
+  <span class="hljs-attr">httpGet:</span>
+    <span class="hljs-attr">path:</span> <span class="hljs-string">/readyz</span>          <span class="hljs-comment"># this endpoint checks the database</span>
+    <span class="hljs-attr">port:</span> <span class="hljs-number">3000</span></code></pre></figure>
+<p>When the database has a bad thirty seconds, every pod fails liveness and is
+restarted simultaneously. They all come back, all fail again, and you have turned
+a brief dependency blip into a cluster-wide crash loop — while also losing every
+in-flight request and any chance of serving cached responses.</p>
+<p>The correct split:</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">YAML</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-yaml"><span class="hljs-attr">readinessProbe:</span>
+  <span class="hljs-attr">httpGet:</span>
+    <span class="hljs-attr">path:</span> <span class="hljs-string">/readyz</span>          <span class="hljs-comment"># checks the database: cannot serve without it</span>
+    <span class="hljs-attr">port:</span> <span class="hljs-number">3000</span>
+<span class="hljs-attr">livenessProbe:</span>
+  <span class="hljs-attr">httpGet:</span>
+    <span class="hljs-attr">path:</span> <span class="hljs-string">/healthz</span>         <span class="hljs-comment"># checks only that the process responds</span>
+    <span class="hljs-attr">port:</span> <span class="hljs-number">3000</span></code></pre></figure>
+<p><code>/healthz</code> should be close to <code>return 200</code>. It answers &quot;is this process wedged?&quot;
+and nothing else. If the database is down, readiness takes the pods out of
+rotation, they stay alive, and when the database returns they are serving again
+within one probe period — with no restarts at all.</p>
+<h2 id="real-world-scenarios">Real-world scenarios</h2>
+<p><strong>&quot;Pods restart every few minutes with no application errors.&quot;</strong></p>
+<p>Liveness is failing. Check <code>timeoutSeconds</code> first — the default is 1 second, and
+an endpoint that sometimes takes longer under load will fail intermittently. The
+events say <code>context deadline exceeded</code> when it is a timeout rather than a bad
+status code.</p>
+<p><strong>&quot;A deploy causes 30 seconds of errors even with <code>maxUnavailable: 0</code>.&quot;</strong></p>
+<p>The readiness probe is passing before the application can really serve, so
+Kubernetes considers the new pod ready and sends traffic it cannot handle. Make
+<code>/readyz</code> check what it actually needs — database pool connected, caches warm,
+migrations applied — rather than returning 200 unconditionally.</p>
+<p><strong>&quot;<code>CrashLoopBackOff</code>, and the application logs look fine.&quot;</strong></p>
+<p>Compare boot time with <code>periodSeconds × failureThreshold</code> on the liveness probe.
+If boot takes longer, the probe is the cause. Add a <code>startupProbe</code>.</p>
+<p><strong>&quot;One pod is <code>0/1</code> and the others are fine.&quot;</strong></p>
+<p>Readiness failing on one pod only, so it is specific to that instance — a lost
+database connection, a full disk on that node, or a stuck worker.
+<code>kubectl logs</code> on that pod, and compare with a healthy one.</p>
+<p><strong>&quot;Rolling restarts never finish.&quot;</strong></p>
+<p>New pods never reach ready, so the rollout correctly refuses to continue.
+<code>kubectl describe pod</code> on a new pod and read the <code>Unhealthy</code> events; the
+statuscode or the timeout message says which.</p>
+<p><strong>&quot;Should a worker with no HTTP server have probes?&quot;</strong></p>
+<p>Yes, and <code>exec</code> is the usual way — a command that checks the queue connection or
+a heartbeat file. Without any probe, a wedged worker stays <code>Running</code> forever and
+nothing notices.</p>
+<h2 id="common-mistakes">Common mistakes</h2>
+<div class="table-wrap"><table><thead>
+<tr>
+<th>Mistake</th>
+<th>What happens</th>
+<th>The fix</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Checking a dependency in liveness</td>
+<td>One dependency blip restarts every pod at once, turning 40 seconds into a multi-minute outage</td>
+<td>Liveness on <code>/healthz</code>, readiness on <code>/readyz</code></td>
+</tr>
+<tr>
+<td>Leaving <code>timeoutSeconds</code> at 1</td>
+<td>Any endpoint that is occasionally slow fails intermittently — events say <code>context deadline exceeded</code></td>
+<td>Raise it to about 3 seconds</td>
+</tr>
+<tr>
+<td><code>initialDelaySeconds</code> for a slow start</td>
+<td>Liveness becomes permanently slow to notice a real wedge</td>
+<td>A <code>startupProbe</code>, which buys time only at boot</td>
+</tr>
+<tr>
+<td>A readiness endpoint that always returns 200</td>
+<td>The pod reports ready before it can serve, defeating a zero-downtime rollout</td>
+<td>Check the pool, the caches, the migrations</td>
+</tr>
+<tr>
+<td>No probes at all</td>
+<td>The pod is ready the instant the process starts, and a wedged process is never restarted</td>
+<td>Add at least readiness; <code>exec</code> works for a worker</td>
+</tr>
+<tr>
+<td>An <code>exec</code> probe with a short period</td>
+<td>A new process inside the container every second, forever</td>
+<td>Lengthen <code>periodSeconds</code>, or use <code>httpGet</code></td>
+</tr>
+</tbody>
+</table></div><h2 id="practice">Practice</h2>
+<p>A pod's <code>/readyz</code> checks the database, and the team has used the same path for
+both liveness and readiness. The database is briefly unreachable for 40 seconds.
+With <code>periodSeconds: 10</code> and <code>failureThreshold: 3</code> on both, what happens — and
+what should have happened?</p>
+<p><strong>What happens:</strong> at about 30 seconds both probes have failed three times.
+Readiness removes every pod from the Service, which is correct. Liveness kills
+every container at the same moment, which is not — so when the database returns
+at 40 seconds, the pods are mid-restart rather than ready to serve. They boot,
+and if boot takes longer than 30 seconds the liveness probe kills them again. A
+40-second dependency blip becomes a multi-minute outage.</p>
+<p><strong>What should have happened:</strong> liveness points at <code>/healthz</code>, which only confirms
+the process responds. Readiness takes the pods out of rotation at 30 seconds, the
+containers keep running, and within one probe period of the database returning
+they are serving again. Zero restarts, and the outage lasts exactly as long as
+the dependency problem did.</p>
+<div class="callout callout--tip">
+<p class="callout__label">Tip</p>
+<p>The general rule worth carrying: readiness may depend on the world; liveness may
+only depend on the process.</p>
+</div>
+<div class="callout callout--keypoints">
+<p class="callout__label">Key points</p>
+<ul>
+<li>Readiness asks &quot;should this pod get traffic?&quot; and removes it from the Service. Liveness asks &quot;is this container broken?&quot; and restarts it.</li>
+<li>Readiness may depend on the world; liveness may only depend on the process.</li>
+<li>A liveness probe that checks a dependency restarts <strong>every</strong> pod when that dependency has a bad minute.</li>
+<li><code>timeoutSeconds</code> defaults to <strong>1 second</strong> — an endpoint that occasionally takes 1.2 seconds is a failing probe.</li>
+<li>The defaults leave a broken pod in rotation for about 30 seconds; tighten <code>periodSeconds</code> and <code>failureThreshold</code> when that matters.</li>
+<li>Use <code>startupProbe</code> for a slow boot, not <code>initialDelaySeconds</code> — the latter makes liveness permanently slow to react.</li>
+</ul>
+</div></div>
+<section class="faq"><h2 id="questions-people-ask">Questions people ask</h2><details class="faq__item"><summary>What is the difference between liveness and readiness?</summary><p>Readiness controls traffic and liveness controls restarts. A pod failing readiness is left alone but removed from the Service; a pod failing liveness is killed and restarted. Mixing them up causes restart loops.</p></details><details class="faq__item"><summary>Should the two probes use the same endpoint?</summary><p>No. Readiness may check dependencies such as the database, because without them the pod cannot serve. Liveness must only check that the process is alive, or a database outage will restart every pod in the cluster.</p></details><details class="faq__item"><summary>Why does my pod restart during startup?</summary><p>The liveness probe started checking before the application finished booting, so it failed and the container was killed. Add a startup probe, which suspends liveness until the application is up.</p></details><details class="faq__item"><summary>What does a pod show when readiness fails?</summary><p>Running with READY 0/1. The container is alive and the Service has removed it from its endpoints, so it receives no traffic. The restart count does not increase, which is how you tell it apart from a liveness failure.</p></details><details class="faq__item"><summary>How long does a failing pod keep getting traffic?</summary><p>Up to periodSeconds times failureThreshold, plus the time for endpoints to update. With the defaults that is about 30 seconds, during which requests still arrive and fail.</p></details></section>
+<aside class="ad ad--end ad--house" data-ad-placement="end"><span class="ad__mark">From our tools</span><a class="ad__house" href="https://walink.thetoolcove.com/" rel="noopener"><span class="ad__tile" aria-hidden="true">CHAT</span><span class="ad__text"><span class="ad__title">WhatsApp link builder</span><span class="ad__blurb">A click-to-chat link with the message ready.</span></span><span class="ad__cta" aria-hidden="true">Open</span></a></aside>
+<div class="trust"><p class="trust__who">Written by <strong>Vasanth M</strong></p><p class="trust__date">Last reviewed <time datetime="2026-12-27">27 December 2026</time></p><a class="trust__report" href="mailto:vasanthm996@gmail.com?subject=Correction%3A%20Kubernetes%20liveness%20and%20readiness%20probes%20%E2%80%94%20with%20examples">Report an error on this page</a></div>
+<nav class="pn-row" aria-label="Lesson navigation"><a class="pn pn--prev" href="/devops/configmaps-and-secrets/"><span>← Previous</span><strong>Kubernetes ConfigMaps and Secrets — with examples</strong></a><a class="pn pn--next" href="/devops/autoscaling/"><span>Next lesson →</span><strong>Kubernetes autoscaling — HPA manifest and commands</strong></a></nav></main>
+<aside class="rail"><div class="railbox"><h2 class="railbox__title">On this page</h2><nav class="toc"><a class="toc__link" href="#the-fields-at-a-glance">The fields at a glance</a><a class="toc__link" href="#the-manifest">The manifest</a><a class="toc__link" href="#the-three-probe-types">The three probe types</a><a class="toc__link" href="#what-each-failure-looks-like">What each failure looks like</a><a class="toc__link" href="#why-it-works-the-timing-is-arithmetic">Why it works — the timing is arithmetic</a><a class="toc__link" href="#the-mistake-that-causes-outages">The mistake that causes outages</a><a class="toc__link" href="#real-world-scenarios">Real-world scenarios</a><a class="toc__link" href="#common-mistakes">Common mistakes</a><a class="toc__link" href="#practice">Practice</a></nav></div><aside class="ad ad--rail ad--house" data-ad-placement="rail"><span class="ad__mark">From our tools</span><a class="ad__house" href="https://runner.thetoolcove.com/" rel="noopener"><span class="ad__tile" aria-hidden="true">RUN</span><span class="ad__text"><span class="ad__title">Endless runner</span><span class="ad__blurb">One button. Ten seconds. Back to work.</span></span><span class="ad__cta" aria-hidden="true">Open</span></a></aside></aside>
+</div>
+<footer class="site-foot">
+  <nav class="foot-links" aria-label="Site information">
+    <a href="/about/">About</a><a href="/contact/">Contact</a>
+    <a href="/privacy/">Privacy</a><a href="/terms/">Terms</a>
+  </nav>
+  <p class="foot-note">© <span data-year>2026</span> Vasanth M · English only, worldwide · every example run before publishing</p>
+</footer>
+<script src="/assets/js/year.046f87a0.js" defer></script>
+<script src="/assets/js/app.a444d18c.js" defer></script>
+<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"Person","@id":"https://programming-learning-hub.pages.dev/#publisher","name":"Vasanth M","url":"https://programming-learning-hub.pages.dev/","description":"Vasanth M writes and reviews every page on Learn Hub."},{"@type":"WebSite","@id":"https://programming-learning-hub.pages.dev/#website","name":"Learn Hub","url":"https://programming-learning-hub.pages.dev/","description":"Programming, SQL, system design, DevOps and interview practice. Every page explains why it works, runs in your browser, and shows when it was last checked.","publisher":{"@id":"https://programming-learning-hub.pages.dev/#publisher"},"inLanguage":"en"},{"@type":"ImageObject","@id":"https://programming-learning-hub.pages.dev/devops/liveness-and-readiness-probes/#primaryimage","url":"https://programming-learning-hub.pages.dev/assets/og-image.png","contentUrl":"https://programming-learning-hub.pages.dev/assets/og-image.png","width":1200,"height":630,"caption":"Kubernetes liveness and readiness probes — with examples"},{"@type":"WebPage","@id":"https://programming-learning-hub.pages.dev/devops/liveness-and-readiness-probes/#webpage","url":"https://programming-learning-hub.pages.dev/devops/liveness-and-readiness-probes/","name":"Kubernetes liveness and readiness probes — with examples","description":"Readiness decides whether a pod gets traffic; liveness decides whether it gets restarted. The manifest fields, the timing arithmetic, and the classic mistakes.","isPartOf":{"@id":"https://programming-learning-hub.pages.dev/#website"},"primaryImageOfPage":{"@id":"https://programming-learning-hub.pages.dev/devops/liveness-and-readiness-probes/#primaryimage"},"image":{"@id":"https://programming-learning-hub.pages.dev/devops/liveness-and-readiness-probes/#primaryimage"},"inLanguage":"en","dateModified":"2026-12-27","breadcrumb":{"@id":"https://programming-learning-hub.pages.dev/devops/liveness-and-readiness-probes/#breadcrumb"}},{"@type":"BreadcrumbList","@id":"https://programming-learning-hub.pages.dev/devops/liveness-and-readiness-probes/#breadcrumb","itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":"https://programming-learning-hub.pages.dev/"},{"@type":"ListItem","position":2,"name":"Learn DevOps, in order","item":"https://programming-learning-hub.pages.dev/devops/"},{"@type":"ListItem","position":3,"name":"Kubernetes liveness and readiness probes — with examples","item":"https://programming-learning-hub.pages.dev/devops/liveness-and-readiness-probes/"}]},{"@type":"FAQPage","@id":"https://programming-learning-hub.pages.dev/devops/liveness-and-readiness-probes/#faq","mainEntityOfPage":{"@id":"https://programming-learning-hub.pages.dev/devops/liveness-and-readiness-probes/#webpage"},"inLanguage":"en","mainEntity":[{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/devops/liveness-and-readiness-probes/#faq-1","name":"What is the difference between liveness and readiness?","acceptedAnswer":{"@type":"Answer","text":"Readiness controls traffic and liveness controls restarts. A pod failing readiness is left alone but removed from the Service; a pod failing liveness is killed and restarted. Mixing them up causes restart loops."}},{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/devops/liveness-and-readiness-probes/#faq-2","name":"Should the two probes use the same endpoint?","acceptedAnswer":{"@type":"Answer","text":"No. Readiness may check dependencies such as the database, because without them the pod cannot serve. Liveness must only check that the process is alive, or a database outage will restart every pod in the cluster."}},{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/devops/liveness-and-readiness-probes/#faq-3","name":"Why does my pod restart during startup?","acceptedAnswer":{"@type":"Answer","text":"The liveness probe started checking before the application finished booting, so it failed and the container was killed. Add a startup probe, which suspends liveness until the application is up."}},{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/devops/liveness-and-readiness-probes/#faq-4","name":"What does a pod show when readiness fails?","acceptedAnswer":{"@type":"Answer","text":"Running with READY 0/1. The container is alive and the Service has removed it from its endpoints, so it receives no traffic. The restart count does not increase, which is how you tell it apart from a liveness failure."}},{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/devops/liveness-and-readiness-probes/#faq-5","name":"How long does a failing pod keep getting traffic?","acceptedAnswer":{"@type":"Answer","text":"Up to periodSeconds times failureThreshold, plus the time for endpoints to update. With the defaults that is about 30 seconds, during which requests still arrive and fail."}}]}]}</script>
+</body>
+</html>

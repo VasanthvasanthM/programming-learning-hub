@@ -1,0 +1,600 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Ansible variables and the precedence ladder · Learn Hub</title>
+    <meta name="description" content="Where to define a variable, which definition wins when several apply, and why extra-vars beating everything is both the fix and the trap." />
+    <link rel="canonical" href="https://programming-learning-hub.pages.dev/devops/ansible-variables-and-precedence/" />
+    <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1" />
+    <meta property="og:type" content="article" />
+    <meta property="og:title" content="Ansible variables and the precedence ladder" />
+    <meta property="og:description" content="Where to define a variable, which definition wins when several apply, and why extra-vars beating everything is both the fix and the trap." />
+    <meta property="og:url" content="https://programming-learning-hub.pages.dev/devops/ansible-variables-and-precedence/" />
+    <meta property="og:site_name" content="Learn Hub" />
+    <meta property="og:image" content="https://programming-learning-hub.pages.dev/assets/og-image.png" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:image" content="https://programming-learning-hub.pages.dev/assets/og-image.png" />
+    <link rel="icon" href="/assets/favicon.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="/assets/icon/apple-touch-icon.png" />
+    <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#0f1216" media="(prefers-color-scheme: dark)" />
+    <link rel="stylesheet" href="/assets/css/app.ece6fca0.css" />
+    <script src="/assets/js/theme.7c9479cf.js"></script>
+</head>
+<body class="page--lesson">
+<a class="skip" href="#main">Skip to content</a>
+<header class="site-head">
+  <a class="brand" href="/"><svg class="brand__mark" viewBox="0 0 64 64" width="26" height="26" aria-hidden="true" focusable="false"><rect width="64" height="64" rx="12" fill="currentColor"/><path d="M16 20 L26 32 L16 44" fill="none" stroke="var(--paper)" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/><rect x="32" y="38" width="18" height="6" rx="3" fill="var(--paper)"/><rect x="12" y="52" width="40" height="4" rx="2" fill="var(--accent)"/></svg><span class="brand__word">learn<span>hub</span></span></a>
+  <nav class="nav" aria-label="Sections"><a class="nav__link" href="/cpp/">C++</a><a class="nav__link" href="/csharp/">C#</a><a class="nav__link" href="/css/">CSS</a><a class="nav__link is-current" href="/devops/" aria-current="page">DevOps</a><a class="nav__link" href="/go/">Go</a><a class="nav__link" href="/html/">HTML</a><a class="nav__link" href="/java/">Java</a><a class="nav__link" href="/javascript/">JavaScript</a><a class="nav__link" href="/k6/">K6</a><a class="nav__link" href="/lld/">LLD</a><a class="nav__link" href="/nextjs/">Next.js</a><a class="nav__link" href="/numpy/">NumPy</a><a class="nav__link" href="/python/">Python</a><a class="nav__link" href="/react/">React</a><a class="nav__link" href="/rust/">Rust</a><a class="nav__link" href="/sql/">SQL</a><a class="nav__link" href="/typescript/">TypeScript</a></nav>
+  <button class="theme-toggle" type="button" data-theme-toggle aria-label="Switch theme">◐</button>
+</header>
+<div class="shell">
+<aside class="side" aria-label="In this track"><a class="side__track" href="/devops/">Learn DevOps, in order</a><p class="side__count" data-progress-for="devops">74 lessons</p><div class="side__bar"><i data-progress-bar="devops"></i></div><h3 class="side__block">A · Linux and networking</h3><ul class="side__list"><li><a href="/devops/files-and-permissions/" data-lesson="/devops/files-and-permissions/">Linux files and permissions — commands with examples</a></li><li><a href="/devops/processes-and-signals/" data-lesson="/devops/processes-and-signals/">Linux processes and signals — commands with examples</a></li><li><a href="/devops/ssh-and-keys/" data-lesson="/devops/ssh-and-keys/">SSH and keys — commands with examples</a></li><li><a href="/devops/bash-scripting-basics/" data-lesson="/devops/bash-scripting-basics/">Bash scripting basics — commands with examples</a></li><li><a href="/devops/cron-and-systemd/" data-lesson="/devops/cron-and-systemd/">Cron and systemd — commands with examples</a></li><li><a href="/devops/reading-logs/" data-lesson="/devops/reading-logs/">Reading logs on Linux — commands with examples</a></li><li><a href="/devops/ports-dns-and-curl/" data-lesson="/devops/ports-dns-and-curl/">Ports, DNS and curl — commands with examples</a></li><li><a href="/devops/environment-variables-and-secrets/" data-lesson="/devops/environment-variables-and-secrets/">Environment variables and secrets — commands with examples</a></li></ul><h3 class="side__block">B · Git</h3><ul class="side__list"><li><a href="/devops/commits-and-branches/" data-lesson="/devops/commits-and-branches/">Git commits and branches — commands with examples</a></li><li><a href="/devops/merge-vs-rebase/" data-lesson="/devops/merge-vs-rebase/">Git merge vs rebase — commands with examples</a></li><li><a href="/devops/resolving-conflicts/" data-lesson="/devops/resolving-conflicts/">Resolving Git merge conflicts — commands with examples</a></li><li><a href="/devops/reset-revert-restore/" data-lesson="/devops/reset-revert-restore/">Git reset vs revert vs restore — undo with examples</a></li><li><a href="/devops/pull-request-flow/" data-lesson="/devops/pull-request-flow/">The pull request flow — Git commands with examples</a></li><li><a href="/devops/tags-and-releases/" data-lesson="/devops/tags-and-releases/">Git tags and releases — commands with examples</a></li></ul><h3 class="side__block">C · Docker</h3><ul class="side__list"><li><a href="/devops/image-vs-container/" data-lesson="/devops/image-vs-container/">Docker image vs container — commands with examples</a></li><li><a href="/devops/writing-a-dockerfile/" data-lesson="/devops/writing-a-dockerfile/">Writing a Dockerfile — instructions with examples</a></li><li><a href="/devops/layers-and-build-cache/" data-lesson="/devops/layers-and-build-cache/">Docker layers and the build cache — with examples</a></li><li><a href="/devops/volumes-and-persistence/" data-lesson="/devops/volumes-and-persistence/">Docker volumes and persistence — commands with examples</a></li><li><a href="/devops/networks-and-port-mapping/" data-lesson="/devops/networks-and-port-mapping/">Docker networks and port mapping — commands with examples</a></li><li><a href="/devops/docker-compose/" data-lesson="/devops/docker-compose/">Docker Compose — commands and file reference with examples</a></li><li><a href="/devops/multi-stage-builds/" data-lesson="/devops/multi-stage-builds/">Docker multi-stage builds — with examples</a></li><li><a href="/devops/shrinking-an-image/" data-lesson="/devops/shrinking-an-image/">Shrinking a Docker image — techniques with examples</a></li><li><a href="/devops/containers-vs-virtual-machines/" data-lesson="/devops/containers-vs-virtual-machines/">Containers vs virtual machines — the real difference</a></li></ul><h3 class="side__block">D · CI/CD</h3><ul class="side__list"><li><a href="/devops/what-ci-actually-is/" data-lesson="/devops/what-ci-actually-is/">What continuous integration actually is</a></li><li><a href="/devops/first-github-actions-workflow/" data-lesson="/devops/first-github-actions-workflow/">A first GitHub Actions workflow — with examples</a></li><li><a href="/devops/build-test-deploy/" data-lesson="/devops/build-test-deploy/">Build, test and deploy — chaining jobs with examples</a></li><li><a href="/devops/secrets-in-ci/" data-lesson="/devops/secrets-in-ci/">Secrets in CI — commands and examples</a></li><li><a href="/devops/caching-dependencies-in-ci/" data-lesson="/devops/caching-dependencies-in-ci/">Caching dependencies in CI — with examples</a></li><li><a href="/devops/matrix-builds/" data-lesson="/devops/matrix-builds/">Matrix builds in GitHub Actions — with examples</a></li><li><a href="/devops/green-pipeline-nothing-ran/" data-lesson="/devops/green-pipeline-nothing-ran/">Why a green pipeline can mean nothing ran</a></li></ul><h3 class="side__block">E · Kubernetes</h3><ul class="side__list"><li><a href="/devops/why-kubernetes-and-when-not-to/" data-lesson="/devops/why-kubernetes-and-when-not-to/">Why Kubernetes, and when not to use it</a></li><li><a href="/devops/pods/" data-lesson="/devops/pods/">Kubernetes pods — manifest and commands with examples</a></li><li><a href="/devops/deployments-and-replicas/" data-lesson="/devops/deployments-and-replicas/">Kubernetes deployments and replicas — with examples</a></li><li><a href="/devops/services/" data-lesson="/devops/services/">Kubernetes services — manifest and commands with examples</a></li><li><a href="/devops/ingress/" data-lesson="/devops/ingress/">Kubernetes ingress — manifest and commands with examples</a></li><li><a href="/devops/configmaps-and-secrets/" data-lesson="/devops/configmaps-and-secrets/">Kubernetes ConfigMaps and Secrets — with examples</a></li><li><a href="/devops/liveness-and-readiness-probes/" data-lesson="/devops/liveness-and-readiness-probes/">Kubernetes liveness and readiness probes — with examples</a></li><li><a href="/devops/autoscaling/" data-lesson="/devops/autoscaling/">Kubernetes autoscaling — HPA manifest and commands</a></li><li><a href="/devops/init-containers-and-sidecars/" data-lesson="/devops/init-containers-and-sidecars/">Kubernetes init containers and sidecars — with examples</a></li><li><a href="/devops/taints-tolerations-and-node-selection/" data-lesson="/devops/taints-tolerations-and-node-selection/">Kubernetes taints, tolerations and node selection</a></li><li><a href="/devops/persistent-volumes-and-claims/" data-lesson="/devops/persistent-volumes-and-claims/">Kubernetes persistent volumes and claims — with examples</a></li><li><a href="/devops/jobs-and-cronjobs/" data-lesson="/devops/jobs-and-cronjobs/">Kubernetes Jobs and CronJobs — manifest and commands</a></li><li><a href="/devops/statefulsets-and-daemonsets/" data-lesson="/devops/statefulsets-and-daemonsets/">Kubernetes StatefulSets and DaemonSets — with examples</a></li><li><a href="/devops/namespaces-quotas-and-rbac/" data-lesson="/devops/namespaces-quotas-and-rbac/">Kubernetes namespaces, quotas and RBAC — with examples</a></li></ul><h3 class="side__block">F · Helm</h3><ul class="side__list"><li><a href="/devops/what-helm-is/" data-lesson="/devops/what-helm-is/">What Helm is — charts, releases and commands</a></li><li><a href="/devops/chart-structure-and-values/" data-lesson="/devops/chart-structure-and-values/">Helm chart structure and values — with examples</a></li><li><a href="/devops/writing-helm-templates/" data-lesson="/devops/writing-helm-templates/">Writing Helm templates — functions and examples</a></li><li><a href="/devops/helm-named-templates/" data-lesson="/devops/helm-named-templates/">Helm named templates and helpers — with examples</a></li><li><a href="/devops/helm-control-flow/" data-lesson="/devops/helm-control-flow/">Helm control flow — if, range and with, with examples</a></li><li><a href="/devops/helm-upgrades-and-rollbacks/" data-lesson="/devops/helm-upgrades-and-rollbacks/">Helm upgrades and rollbacks — commands with examples</a></li><li><a href="/devops/helm-dependencies-and-subcharts/" data-lesson="/devops/helm-dependencies-and-subcharts/">Helm dependencies and subcharts — with examples</a></li><li><a href="/devops/helm-hooks-and-debugging/" data-lesson="/devops/helm-hooks-and-debugging/">Helm hooks and debugging — commands with examples</a></li></ul><h3 class="side__block">G · Terraform</h3><ul class="side__list"><li><a href="/devops/why-infrastructure-as-code/" data-lesson="/devops/why-infrastructure-as-code/">Why infrastructure as code</a></li><li><a href="/devops/terraform-basics/" data-lesson="/devops/terraform-basics/">Terraform basics — commands with examples</a></li><li><a href="/devops/terraform-variables-and-outputs/" data-lesson="/devops/terraform-variables-and-outputs/">Terraform variables, outputs and expressions</a></li><li><a href="/devops/terraform-count-for-each-lifecycle/" data-lesson="/devops/terraform-count-for-each-lifecycle/">Terraform count, for_each and lifecycle</a></li><li><a href="/devops/terraform-state-and-locking/" data-lesson="/devops/terraform-state-and-locking/">Terraform state files and locking</a></li><li><a href="/devops/terraform-modules-and-reuse/" data-lesson="/devops/terraform-modules-and-reuse/">Terraform modules and reuse — with examples</a></li></ul><h3 class="side__block">H · Jenkins</h3><ul class="side__list"><li><a href="/devops/what-jenkins-is/" data-lesson="/devops/what-jenkins-is/">What Jenkins is — controller, agents and executors</a></li><li><a href="/devops/your-first-jenkinsfile/" data-lesson="/devops/your-first-jenkinsfile/">Your first Jenkinsfile — declarative pipeline basics</a></li><li><a href="/devops/jenkins-agents-and-labels/" data-lesson="/devops/jenkins-agents-and-labels/">Jenkins agents, labels and workspaces — with examples</a></li><li><a href="/devops/jenkins-stages-parallel-and-when/" data-lesson="/devops/jenkins-stages-parallel-and-when/">Jenkins parallel stages and when conditions</a></li><li><a href="/devops/jenkins-credentials/" data-lesson="/devops/jenkins-credentials/">Credentials in Jenkins — withCredentials and masking</a></li><li><a href="/devops/jenkins-post-and-build-result/" data-lesson="/devops/jenkins-post-and-build-result/">Jenkins post, retry, timeout and build result</a></li><li><a href="/devops/jenkins-triggers-and-cron/" data-lesson="/devops/jenkins-triggers-and-cron/">Jenkins triggers — webhooks, polling and the H in cron</a></li><li><a href="/devops/jenkins-shared-libraries/" data-lesson="/devops/jenkins-shared-libraries/">Jenkins shared libraries — reusing pipeline code</a></li></ul><h3 class="side__block">I · Ansible</h3><ul class="side__list"><li><a href="/devops/what-ansible-is/" data-lesson="/devops/what-ansible-is/">What Ansible is, and how the inventory picks hosts</a></li><li><a href="/devops/your-first-ansible-playbook/" data-lesson="/devops/your-first-ansible-playbook/">Your first Ansible playbook, and what idempotence means</a></li><li><a href="/devops/ansible-modules-you-actually-use/" data-lesson="/devops/ansible-modules-you-actually-use/">The Ansible modules you actually use</a></li><li class="is-current"><a href="/devops/ansible-variables-and-precedence/" data-lesson="/devops/ansible-variables-and-precedence/">Ansible variables and the precedence ladder</a></li><li><a href="/devops/ansible-facts-and-templates/" data-lesson="/devops/ansible-facts-and-templates/">Ansible facts and templates — with examples</a></li><li><a href="/devops/ansible-loops-conditions-handlers/" data-lesson="/devops/ansible-loops-conditions-handlers/">Ansible loops, conditions and handlers</a></li><li><a href="/devops/ansible-roles-and-reuse/" data-lesson="/devops/ansible-roles-and-reuse/">Ansible roles and reuse — structure and variables</a></li><li><a href="/devops/ansible-rolling-updates/" data-lesson="/devops/ansible-rolling-updates/">Ansible rolling updates — serial, forks and failure</a></li></ul></aside>
+<main class="main" id="main"><nav class="crumb" aria-label="Breadcrumb"><a href="/">Home</a><span class="crumb__sep" aria-hidden="true">›</span><a href="/devops/">Learn DevOps, in order</a><span class="crumb__sep" aria-hidden="true">›</span><span aria-current="page">Ansible variables and the precedence ladder</span></nav><h1>Ansible variables and the precedence ladder</h1>
+<p class="meta"><span class="meta__date">Last reviewed <time datetime="2026-12-27">27 December 2026</time></span></p>
+<div class="answer"><h2 class="answer__label" id="short-answer">Short answer</h2><p>Ansible resolves a variable by taking the highest-priority definition, not by merging them. Role defaults sit at the bottom, group and host variables in the middle, role vars and set_fact near the top, and extra-vars on the command line beats everything.</p></div>
+<div class="prose"><p>You can define a variable in a dozen places. Often several apply at once.</p>
+<p>Ansible does not merge them. It picks <strong>one</strong> and throws the rest away.</p>
+<p>Knowing which one wins is most of what makes Ansible variables confusing.</p>
+<div class="callout callout--note">
+<p class="callout__label">Note</p>
+<p>Nothing on this page can be run here, so there is no captured output. Ansible is
+not supported as a control node on Windows, and this machine has no Linux host to
+run it from.</p>
+<p>The tables below are worked examples, and the commands are transcripts.</p>
+</div>
+<p>On this page you will learn how to:</p>
+<ul>
+<li>choose between <code>group_vars</code>, <code>host_vars</code>, play <code>vars:</code> and a role's <code>defaults/</code></li>
+<li>read the precedence ladder from its lowest rung to its highest</li>
+<li>work out why editing <code>group_vars</code> sometimes changes nothing at all</li>
+<li>see why two sibling groups are resolved alphabetically</li>
+<li>keep secrets in the repository with <code>ansible-vault</code></li>
+</ul>
+<div class="callout callout--syntax">
+<p class="callout__label">Syntax</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">YAML</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-yaml"><span class="hljs-comment"># group_vars/&lt;group-name&gt;.yml — applies to every host in that group</span>
+<span class="hljs-string">&lt;variable_name&gt;:</span> <span class="hljs-string">&lt;value&gt;</span></code></pre></figure>
+<p>The file name picks the hosts. The <em>path</em> decides which rung of the ladder it is.</p>
+</div>
+<h2 id="where-variables-live">Where variables live</h2>
+<div class="table-wrap"><table><thead>
+<tr>
+<th>Place</th>
+<th>Example</th>
+<th>Use for</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>defaults/main.yml</code> in a role</td>
+<td><code>app_port: 8080</code></td>
+<td>A default, meant to be changed</td>
+</tr>
+<tr>
+<td><code>group_vars/all.yml</code></td>
+<td><code>ntp_server: ...</code></td>
+<td>Settings for every server</td>
+</tr>
+<tr>
+<td><code>group_vars/web.yml</code></td>
+<td><code>app_port: 8080</code></td>
+<td>Settings for one group</td>
+</tr>
+<tr>
+<td><code>host_vars/web-3.yml</code></td>
+<td><code>app_port: 8081</code></td>
+<td>One server that differs</td>
+</tr>
+<tr>
+<td><code>vars:</code> in a play</td>
+<td><code>app_port: 9090</code></td>
+<td>This play only</td>
+</tr>
+<tr>
+<td><code>vars_files:</code></td>
+<td>a file of variables</td>
+<td>Shared between plays</td>
+</tr>
+<tr>
+<td><code>vars/main.yml</code> in a role</td>
+<td><code>app_user: shop</code></td>
+<td>Internal to the role</td>
+</tr>
+<tr>
+<td><code>set_fact</code></td>
+<td>worked out at run time</td>
+<td>Values you calculate</td>
+</tr>
+<tr>
+<td><code>--extra-vars</code></td>
+<td><code>-e app_port=7000</code></td>
+<td>A deliberate one-off</td>
+</tr>
+</tbody>
+</table></div><figure class="code"><figcaption class="code__bar"><span class="code__name">text</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-text">group_vars/
+├── all.yml              applies to every host
+├── web.yml              applies to the web group
+└── production.yml       applies to the production group
+host_vars/
+└── web-3.yml            applies to web-3 only</code></pre></figure>
+<aside class="ad ad--mid ad--house" data-ad-placement="mid"><span class="ad__mark">From our tools</span><a class="ad__house" href="https://rental.thetoolcove.com/" rel="noopener"><span class="ad__tile" aria-hidden="true">ROI</span><span class="ad__text"><span class="ad__title">Rental yield calculator</span><span class="ad__blurb">Gross and net yield, and the break-even rent.</span></span><span class="ad__cta" aria-hidden="true">Open</span></a></aside>
+
+<div class="callout callout--note">
+<p class="callout__label">Note</p>
+<p>The folder names are fixed. Put <code>group_vars/web.yml</code> next to your inventory and
+every machine in the <code>web</code> group picks it up. You never reference the file from
+anywhere — the name <em>is</em> the wiring.</p>
+</div>
+<h2 id="the-precedence-ladder">The precedence ladder</h2>
+<p>Ansible's official list has 22 levels. These are the nine an ordinary playbook
+meets, lowest priority first:</p>
+<div class="table-wrap"><table><thead>
+<tr>
+<th>Rung</th>
+<th>Where it is defined</th>
+<th>Priority</th>
+<th>What it is for</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td><code>defaults/main.yml</code> in a role</td>
+<td>Lowest of all</td>
+<td>A default the caller is meant to change</td>
+</tr>
+<tr>
+<td>2</td>
+<td><code>group_vars/all.yml</code></td>
+<td>Low</td>
+<td>Settings for every machine</td>
+</tr>
+<tr>
+<td>3</td>
+<td><code>group_vars/&lt;group&gt;.yml</code></td>
+<td>Low</td>
+<td>Settings for one group</td>
+</tr>
+<tr>
+<td>4</td>
+<td><code>host_vars/&lt;host&gt;.yml</code></td>
+<td>Medium</td>
+<td>The one machine that differs</td>
+</tr>
+<tr>
+<td>5</td>
+<td>play <code>vars:</code></td>
+<td>Medium-high</td>
+<td>This play only</td>
+</tr>
+<tr>
+<td>6</td>
+<td>play <code>vars_files:</code></td>
+<td>Medium-high</td>
+<td>Shared between plays</td>
+</tr>
+<tr>
+<td>7</td>
+<td><code>vars/main.yml</code> in a role</td>
+<td>High</td>
+<td>Internal constants</td>
+</tr>
+<tr>
+<td>8</td>
+<td><code>set_fact</code></td>
+<td>Higher</td>
+<td>Values worked out at run time</td>
+</tr>
+<tr>
+<td>9</td>
+<td><code>--extra-vars</code>, or <code>-e</code></td>
+<td><strong>Beats everything</strong></td>
+<td>A deliberate one-off</td>
+</tr>
+</tbody>
+</table></div><p>Three properties of that ladder cause almost all the confusion:</p>
+<div class="table-wrap"><table><thead>
+<tr>
+<th>Property</th>
+<th>Consequence</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Ansible never merges definitions</td>
+<td>It takes the highest rung and throws the rest away, without a warning</td>
+</tr>
+<tr>
+<td>Priority is positional</td>
+<td>Only <em>where</em> you wrote the value matters; the value itself is irrelevant</td>
+</tr>
+<tr>
+<td>A child group beats its parent</td>
+<td>But two <em>sibling</em> groups are merged alphabetically, so the later name wins</td>
+</tr>
+</tbody>
+</table></div><h2 id="why-it-works">Why it works</h2>
+<p>The rungs are strictly ordered, so the result is decided entirely by which ones
+happen to be defined. Here is that ladder worked out, adding one definition at a
+time:</p>
+<p>The walk-through below is a worked example rather than captured output, for the
+reason given at the top of the page:</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">text</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-text">adding one definition at a time, lowest priority first:
+
+highest rung now defined        app_port  definitions   beaten
+----------------------------------------------------------------------------
+role defaults/main.yml              8080            1   0
+group_vars/all.yml                  8000            2   1
+group_vars/web.yml                  8081            3   2
+host_vars/web-3.yml                 8082            4   3
+play vars:                          9090            5   4
+play vars_files:                    9091            6   5
+role vars/main.yml                  9200            7   6
+set_fact                            9300            8   7
+--extra-vars                        7000            9   8
+
+a real playbook that defines app_port in three places:
+  group_vars/web.yml           = 8081   loaded, then discarded
+  play vars:                   = 9090   loaded, then discarded
+  role vars/main.yml           = 9200   WINS
+
+effective value: 9200
+the group_vars value is read and thrown away, which is why editing
+it appears to do nothing at all.
+
+a host in two sibling groups that both define app_port:
+  group_vars/staging.yml        = 8085
+  group_vars/webservers.yml     = 8081   WINS (later alphabetically)
+effective value: 8081
+renaming either group can change which one wins.</code></pre></figure>
+<p>Look at the last row of the first table.</p>
+<p><code>--extra-vars</code> wins with <strong>7000</strong> — the lowest number on the list.</p>
+<div class="callout callout--note">
+<p class="callout__label">Note</p>
+<p>Precedence is about where you wrote the value, never about the value itself. The
+lowest number on the list won because it was passed on the command line.</p>
+</div>
+<h3 id="i-changed-group-vars-and-nothing-happened">&quot;I changed group_vars and nothing happened&quot;</h3>
+<p>That is the middle block of the output. Three places define <code>app_port</code>:</p>
+<div class="table-wrap"><table><thead>
+<tr>
+<th>Definition</th>
+<th>Value</th>
+<th>What becomes of it</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>group_vars/web.yml</code></td>
+<td>8081</td>
+<td>Read, then discarded</td>
+</tr>
+<tr>
+<td>play <code>vars:</code></td>
+<td>9090</td>
+<td>Read, then discarded</td>
+</tr>
+<tr>
+<td>role <code>vars/main.yml</code></td>
+<td>9200</td>
+<td><strong>Wins</strong></td>
+</tr>
+</tbody>
+</table></div><p>Nothing warns you. The group value is loaded and simply dropped, which is why
+editing it looks like it does nothing.</p>
+<h3 id="two-groups-same-level">Two groups, same level</h3>
+<p>The last block is the quiet one.</p>
+<p>A server is in <code>staging</code> and <code>webservers</code>. Both set <code>app_port</code>. The winner is
+decided by <strong>alphabetical order of the group name</strong>.</p>
+<p>Not by which group is more specific. Not by which was listed first.</p>
+<div class="callout callout--warning">
+<p class="callout__label">Watch out</p>
+<p>Rename <code>staging</code> to <code>stage</code> and the winner changes, with no edit to any variable
+file at all. If two same-level groups define the same variable, the value is
+hostage to the group names.</p>
+</div>
+<h2 id="the-two-rules">The two rules</h2>
+<h3 id="1-put-tunables-in-defaults-not-vars">1. Put tunables in <code>defaults/</code>, not <code>vars/</code></h3>
+<div class="table-wrap"><table><thead>
+<tr>
+<th>In a role</th>
+<th>Priority</th>
+<th>Put there</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>defaults/main.yml</code></td>
+<td><strong>Lowest of all</strong></td>
+<td>Anything a caller may want to change</td>
+</tr>
+<tr>
+<td><code>vars/main.yml</code></td>
+<td>Very high</td>
+<td>Internal constants nobody should change</td>
+</tr>
+</tbody>
+</table></div><p><code>defaults/</code> is the bottom of the whole ladder. That is exactly what you want for
+something people should be able to override.</p>
+<h3 id="2-give-each-variable-one-home">2. Give each variable one home</h3>
+<p>Most confusion is one variable defined at three levels by three people over two
+years. If it belongs to a group, it lives in <code>group_vars</code> and nowhere else.</p>
+<div class="callout callout--tip">
+<p class="callout__label">Tip</p>
+<p>When you need a different value somewhere, override it from a rung <em>above</em> the
+one home — never by adding a second definition at the same level. One home plus
+one deliberate override stays readable; three definitions never do.</p>
+</div>
+<h2 id="seeing-where-a-value-came-from">Seeing where a value came from</h2>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">bash</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-bash">$ ansible-inventory <span class="hljs-attr">--host</span> web-3
+{
+    <span class="hljs-string">&quot;app_port&quot;</span>: 8082,
+    <span class="hljs-string">&quot;ansible_host&quot;</span>: <span class="hljs-string">&quot;10.0.3.14&quot;</span>,
+    <span class="hljs-string">&quot;environment_name&quot;</span>: <span class="hljs-string">&quot;production&quot;</span>
+}</code></pre></figure>
+<p>This runs nothing. It just shows what the inventory gives that server.</p>
+<div class="callout callout--warning">
+<p class="callout__label">Watch out</p>
+<p>It does not show play vars or role vars, because those do not exist until a play
+runs. So this command can confidently report the value you expect while the
+playbook goes on to use a different one.</p>
+</div>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">YAML</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-yaml">    <span class="hljs-bullet">-</span> <span class="hljs-attr">name:</span> <span class="hljs-string">Show</span> <span class="hljs-string">the</span> <span class="hljs-string">value</span> <span class="hljs-string">and</span> <span class="hljs-string">where</span> <span class="hljs-string">we</span> <span class="hljs-string">are</span>
+      <span class="hljs-attr">ansible.builtin.debug:</span>
+        <span class="hljs-attr">var:</span> <span class="hljs-string">app_port</span>
+        <span class="hljs-attr">verbosity:</span> <span class="hljs-number">1</span></code></pre></figure>
+<p><code>verbosity: 1</code> means this prints only when you pass <code>-v</code>. You can leave it in the
+playbook forever without cluttering normal runs.</p>
+<h2 id="set-fact-and-register"><code>set_fact</code> and <code>register</code></h2>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">YAML</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-yaml">    <span class="hljs-bullet">-</span> <span class="hljs-attr">name:</span> <span class="hljs-string">Find</span> <span class="hljs-string">the</span> <span class="hljs-string">installed</span> <span class="hljs-string">version</span>
+      <span class="hljs-attr">ansible.builtin.command:</span> <span class="hljs-string">/srv/shop-api/bin/version</span>
+      <span class="hljs-attr">register:</span> <span class="hljs-string">version_output</span>
+      <span class="hljs-attr">changed_when:</span> <span class="hljs-literal">false</span>
+
+    <span class="hljs-bullet">-</span> <span class="hljs-attr">name:</span> <span class="hljs-string">Keep</span> <span class="hljs-string">it</span> <span class="hljs-string">as</span> <span class="hljs-string">a</span> <span class="hljs-string">variable</span>
+      <span class="hljs-attr">ansible.builtin.set_fact:</span>
+        <span class="hljs-attr">app_version:</span> <span class="hljs-string">&quot;<span class="hljs-template-variable">{{ version_output.stdout | trim }}</span>&quot;</span></code></pre></figure>
+<div class="table-wrap"><table><thead>
+<tr>
+<th></th>
+<th>Lives for</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>register</code></td>
+<td>That server, the rest of the play</td>
+</tr>
+<tr>
+<td><code>set_fact</code></td>
+<td>That server, the rest of the run</td>
+</tr>
+</tbody>
+</table></div><div class="callout callout--warning">
+<p class="callout__label">Watch out</p>
+<p>Both are per-host. A <code>set_fact</code> that ran on <code>web-1</code> defines nothing at all on
+<code>web-2</code>, so a later task on another machine fails with an undefined variable.
+Need the value everywhere? Work it out once with <code>run_once: true</code>, or put it in
+<code>group_vars</code>.</p>
+</div>
+<h2 id="extra-vars-always-wins"><code>--extra-vars</code> always wins</h2>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">bash</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-bash">$ ansible-playbook site.yml <span class="hljs-attr">-e</span> app_port=7000
+$ ansible-playbook site.yml <span class="hljs-attr">-e</span> @overrides.yml</code></pre></figure>
+<p>Nothing overrides extra-vars. Not even <code>set_fact</code>.</p>
+<p>That makes it right for a one-off — a maintenance run, a quick test. And wrong for
+anything routine.</p>
+<div class="callout callout--warning">
+<p class="callout__label">Watch out</p>
+<p>It wins silently. A deploy script with <code>-e app_env=staging</code> left in it beats
+every file in your repository, and reading those files will never explain why.
+When a value makes no sense, check the command line before the files.</p>
+</div>
+<h2 id="secrets-ansible-vault">Secrets — <code>ansible-vault</code></h2>
+<p>Some variables are passwords. Vault encrypts them so they can live in version
+control alongside everything else.</p>
+<div class="callout callout--note">
+<p class="callout__label">Note</p>
+<p>Encryption does not move a variable on the ladder. An encrypted
+<code>group_vars/web.yml</code> is still <code>group_vars</code>, at exactly the same rung, and a play
+<code>vars:</code> block still beats it.</p>
+</div>
+<div class="table-wrap"><table><thead>
+<tr>
+<th>Command</th>
+<th>Does</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>ansible-vault create secrets.yml</code></td>
+<td>Make a new encrypted file</td>
+</tr>
+<tr>
+<td><code>ansible-vault edit secrets.yml</code></td>
+<td>Decrypt, edit, re-encrypt</td>
+</tr>
+<tr>
+<td><code>ansible-vault view secrets.yml</code></td>
+<td>Print it without editing</td>
+</tr>
+<tr>
+<td><code>ansible-vault encrypt vars.yml</code></td>
+<td>Encrypt a file you already have</td>
+</tr>
+<tr>
+<td><code>ansible-vault decrypt vars.yml</code></td>
+<td>Back to plain text</td>
+</tr>
+<tr>
+<td><code>ansible-vault rekey secrets.yml</code></td>
+<td>Change the password</td>
+</tr>
+<tr>
+<td><code>ansible-vault encrypt_string 'value' --name 'db_password'</code></td>
+<td>Encrypt one value</td>
+</tr>
+</tbody>
+</table></div><figure class="code"><figcaption class="code__bar"><span class="code__name">bash</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-bash">$ ansible-vault encrypt_string <span class="hljs-string">&#x27;hunter2-not-a-real-password&#x27;</span> <span class="hljs-attr">--name</span> <span class="hljs-string">&#x27;db_password&#x27;</span>
+db_password: !vault |
+          <span class="hljs-variable">$ANSIBLE_VAULT</span>;1.1;AES256
+          39353464636431623664383164323362623862323966383637353963346233
+          6162373464363164373738363633393864383739316635390a386433393635
+          3764386132373862663164623161366335383564653332313737643135390a
+Encryption successful
+
+$ ansible-playbook site.yml <span class="hljs-attr">--ask-vault-pass</span>
+Vault password:
+
+$ ansible-playbook site.yml <span class="hljs-attr">--vault-password-file</span> ~/.vault_pass</code></pre></figure>
+<div class="callout callout--tip">
+<p class="callout__label">Tip</p>
+<p>Prefer <code>encrypt_string</code>. It encrypts one value, so the rest of the file stays
+readable and reviewable. Encrypt a whole file and every change to it becomes a
+diff nobody can review.</p>
+</div>
+<div class="table-wrap"><table><thead>
+<tr>
+<th>How the password is supplied</th>
+<th>Use for</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>--ask-vault-pass</code></td>
+<td>A run you are sitting in front of</td>
+</tr>
+<tr>
+<td><code>--vault-password-file ~/.vault_pass</code></td>
+<td>Scheduled and automated runs — no prompt</td>
+</tr>
+<tr>
+<td><code>ANSIBLE_VAULT_PASSWORD_FILE</code></td>
+<td>The same, set once in the environment</td>
+</tr>
+</tbody>
+</table></div><div class="callout callout--warning">
+<p class="callout__label">Watch out</p>
+<p>Vault protects the repository, not the server. Anyone who can run the playbook
+can read every secret in it, because the playbook must decrypt them to work. And
+a <code>--vault-password-file</code> is itself the secret now — keep it out of the
+repository.</p>
+</div>
+<h2 id="real-world-scenarios">Real-world scenarios</h2>
+<p><strong>&quot;I changed <code>group_vars/web.yml</code> and nothing happened.&quot;</strong></p>
+<p>Something higher defines it too — a play <code>vars:</code> block or a role's <code>vars/main.yml</code>.</p>
+<p><strong>&quot;Two servers get different ports from the same playbook.&quot;</strong></p>
+<p>One has a <code>host_vars</code> file. That beats <code>group_vars</code>, which is what it is for.</p>
+<p><strong>&quot;We renamed a group and a setting changed.&quot;</strong></p>
+<p>Two groups at the same level both defined it. The winner is alphabetical.</p>
+<p><strong>&quot;Nobody can override a variable in our role.&quot;</strong></p>
+<p>It is in <code>vars/main.yml</code>. Move it to <code>defaults/main.yml</code>.</p>
+<p><strong>&quot;A value is wrong and it is in no variable file.&quot;</strong></p>
+<p>Check the command line for <code>-e</code>.</p>
+<p><strong>&quot;<code>set_fact</code> was undefined on another server.&quot;</strong></p>
+<p>Facts are per-server. The task only ran where it ran.</p>
+<h2 id="common-mistakes">Common mistakes</h2>
+<div class="table-wrap"><table><thead>
+<tr>
+<th>Mistake</th>
+<th>What happens</th>
+<th>The fix</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Tunables in <code>vars/</code> instead of <code>defaults/</code></td>
+<td>Nobody can override them, because <code>vars/</code> sits near the top of the ladder</td>
+<td>Move anything a caller may want to change into <code>defaults/main.yml</code></td>
+</tr>
+<tr>
+<td>Defining one variable at three levels</td>
+<td>Two of the three are read and discarded, with no warning</td>
+<td>Give each variable one home, and override from a layer above</td>
+</tr>
+<tr>
+<td>Expecting Ansible to merge values</td>
+<td>You get one of them, not a combination</td>
+<td>It picks the highest rung; there is no merge</td>
+</tr>
+<tr>
+<td>Assuming the more specific group wins</td>
+<td>Two groups at the same level are resolved alphabetically instead</td>
+<td>Keep same-level groups from defining the same variable, or use <code>host_vars</code></td>
+</tr>
+<tr>
+<td>Leaving <code>-e</code> in a deploy script</td>
+<td>It silently beats every file in the repository, forever</td>
+<td>Keep extra-vars for genuine one-offs; put routine settings in files</td>
+</tr>
+<tr>
+<td>Expecting <code>set_fact</code> to apply everywhere</td>
+<td>It is defined only on the host whose task ran</td>
+<td><code>run_once: true</code>, or put the value in <code>group_vars</code></td>
+</tr>
+<tr>
+<td>Debugging by reading only the variable files</td>
+<td>The winning definition may be a role's <code>vars/</code>, a <code>set_fact</code>, or the command line</td>
+<td>Check <code>ansible-inventory --host</code>, then <code>debug</code> inside the play, then the command line</td>
+</tr>
+<tr>
+<td>Reading <code>ansible-inventory --host</code> as the final answer</td>
+<td>It shows inventory variables only — play vars and role vars do not exist yet</td>
+<td>Confirm inside the play with <code>debug</code> and <code>verbosity: 1</code></td>
+</tr>
+</tbody>
+</table></div><h2 id="practice">Practice</h2>
+<p>A role has <code>defaults/main.yml</code> with <code>app_port: 8080</code>.</p>
+<p>A team adds <code>group_vars/web.yml</code> with <code>app_port: 8081</code>. It works.</p>
+<p>Six months later someone adds <code>vars/main.yml</code> to the role with <code>app_port: 8080</code>,
+&quot;to document the default&quot;.</p>
+<p>What happens?</p>
+<p><strong>Every web server goes back to 8080.</strong> <code>vars/main.yml</code> sits near the top of the
+ladder, <code>group_vars</code> sits in the middle. The role's new file wins everywhere.</p>
+<div class="callout callout--warning">
+<p class="callout__label">Watch out</p>
+<p>It is hard to find because every tool agrees with you. <code>group_vars/web.yml</code> still
+says 8081 and is still being loaded. Even <code>ansible-inventory --host web-1</code>
+reports 8081, because that command reads <em>inventory</em> variables only and role vars
+do not exist until a play runs. The tool you reach for shows the value you
+expect, while the playbook quietly uses another.</p>
+</div>
+<p><strong>The fix is to delete the new file.</strong> Documenting a default is a fine idea.
+<code>vars/main.yml</code> is the wrong place for it — the default was already in
+<code>defaults/main.yml</code>.</p>
+<div class="callout callout--tip">
+<p class="callout__label">Tip</p>
+<p>Every variable gets one home, chosen the day you create it. Override from a layer
+above when you must, never by adding a second definition somewhere else.</p>
+</div>
+<div class="callout callout--keypoints">
+<p class="callout__label">Key points</p>
+<ul>
+<li>Ansible never merges variable definitions. The highest rung wins and the rest are discarded, silently.</li>
+<li>Priority depends on <em>where</em> you wrote the value, never on the value itself.</li>
+<li>Role <code>defaults/main.yml</code> is the lowest rung of all and <code>vars/main.yml</code> is near the top — tunables go in the first.</li>
+<li><code>--extra-vars</code> beats everything, which makes it right for a one-off and wrong inside a deploy script.</li>
+<li>Two sibling groups defining the same variable are resolved alphabetically, so renaming a group can change a value.</li>
+<li><code>register</code> and <code>set_fact</code> are per-host. Neither defines anything on another machine.</li>
+<li><code>ansible-inventory --host</code> shows inventory variables only, so it can report a value the playbook will not use.</li>
+</ul>
+</div></div>
+<section class="faq"><h2 id="questions-people-ask">Questions people ask</h2><details class="faq__item"><summary>Which variable definition wins?</summary><p>The highest one on the precedence ladder. Extra-vars passed on the command line always win, role defaults always lose, and most confusion happens in the middle where group and host variables sit.</p></details><details class="faq__item"><summary>Why does my group_vars value not take effect?</summary><p>Something higher is also defining it — usually a play vars block or a role vars file. Both of those beat group variables, so the group value is loaded and then discarded.</p></details><details class="faq__item"><summary>What is the difference between defaults and vars in a role?</summary><p>defaults is the lowest priority in the whole system and is meant to be overridden. vars is near the top and is very hard to override, so put tunables in defaults and internal constants in vars.</p></details><details class="faq__item"><summary>If a host is in two groups that both set a variable, which applies?</summary><p>A child group beats its parent. For two groups at the same level Ansible merges them in alphabetical order, so the later name wins, which means renaming a group can silently change a value.</p></details><details class="faq__item"><summary>How do I see where a variable came from?</summary><p>Run the debug module on it with increased verbosity, or use the ansible-inventory command with the host flag to print the resolved variables for one machine before any play runs.</p></details></section>
+<aside class="ad ad--end ad--house" data-ad-placement="end"><span class="ad__mark">From our tools</span><a class="ad__house" href="https://media.thetoolcove.com/" rel="noopener"><span class="ad__tile" aria-hidden="true">AV</span><span class="ad__text"><span class="ad__title">Audio and video studio</span><span class="ad__blurb">Trim, convert and compress without an upload.</span></span><span class="ad__cta" aria-hidden="true">Open</span></a></aside>
+<div class="trust"><p class="trust__who">Written by <strong>Vasanth M</strong></p><p class="trust__date">Last reviewed <time datetime="2026-12-27">27 December 2026</time></p><a class="trust__report" href="mailto:vasanthm996@gmail.com?subject=Correction%3A%20Ansible%20variables%20and%20the%20precedence%20ladder">Report an error on this page</a></div>
+<nav class="pn-row" aria-label="Lesson navigation"><a class="pn pn--prev" href="/devops/ansible-modules-you-actually-use/"><span>← Previous</span><strong>The Ansible modules you actually use</strong></a><a class="pn pn--next" href="/devops/ansible-facts-and-templates/"><span>Next lesson →</span><strong>Ansible facts and templates — with examples</strong></a></nav></main>
+<aside class="rail"><div class="railbox"><h2 class="railbox__title">On this page</h2><nav class="toc"><a class="toc__link" href="#where-variables-live">Where variables live</a><a class="toc__link" href="#the-precedence-ladder">The precedence ladder</a><a class="toc__link" href="#why-it-works">Why it works</a><a class="toc__link" href="#the-two-rules">The two rules</a><a class="toc__link" href="#seeing-where-a-value-came-from">Seeing where a value came from</a><a class="toc__link" href="#set-fact-and-register">`set_fact` and `register`</a><a class="toc__link" href="#extra-vars-always-wins">`--extra-vars` always wins</a><a class="toc__link" href="#secrets-ansible-vault">Secrets — `ansible-vault`</a><a class="toc__link" href="#real-world-scenarios">Real-world scenarios</a><a class="toc__link" href="#common-mistakes">Common mistakes</a><a class="toc__link" href="#practice">Practice</a></nav></div><aside class="ad ad--rail ad--house" data-ad-placement="rail"><span class="ad__mark">From our tools</span><a class="ad__house" href="https://time.thetoolcove.com/" rel="noopener"><span class="ad__tile" aria-hidden="true">TIME</span><span class="ad__text"><span class="ad__title">Time, date and age tools</span><span class="ad__blurb">Differences, timezones and working days.</span></span><span class="ad__cta" aria-hidden="true">Open</span></a></aside></aside>
+</div>
+<footer class="site-foot">
+  <nav class="foot-links" aria-label="Site information">
+    <a href="/about/">About</a><a href="/contact/">Contact</a>
+    <a href="/privacy/">Privacy</a><a href="/terms/">Terms</a>
+  </nav>
+  <p class="foot-note">© <span data-year>2026</span> Vasanth M · English only, worldwide · every example run before publishing</p>
+</footer>
+<script src="/assets/js/year.046f87a0.js" defer></script>
+<script src="/assets/js/app.a444d18c.js" defer></script>
+<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"Person","@id":"https://programming-learning-hub.pages.dev/#publisher","name":"Vasanth M","url":"https://programming-learning-hub.pages.dev/","description":"Vasanth M writes and reviews every page on Learn Hub."},{"@type":"WebSite","@id":"https://programming-learning-hub.pages.dev/#website","name":"Learn Hub","url":"https://programming-learning-hub.pages.dev/","description":"Programming, SQL, system design, DevOps and interview practice. Every page explains why it works, runs in your browser, and shows when it was last checked.","publisher":{"@id":"https://programming-learning-hub.pages.dev/#publisher"},"inLanguage":"en"},{"@type":"ImageObject","@id":"https://programming-learning-hub.pages.dev/devops/ansible-variables-and-precedence/#primaryimage","url":"https://programming-learning-hub.pages.dev/assets/og-image.png","contentUrl":"https://programming-learning-hub.pages.dev/assets/og-image.png","width":1200,"height":630,"caption":"Ansible variables and the precedence ladder"},{"@type":"WebPage","@id":"https://programming-learning-hub.pages.dev/devops/ansible-variables-and-precedence/#webpage","url":"https://programming-learning-hub.pages.dev/devops/ansible-variables-and-precedence/","name":"Ansible variables and the precedence ladder","description":"Where to define a variable, which definition wins when several apply, and why extra-vars beating everything is both the fix and the trap.","isPartOf":{"@id":"https://programming-learning-hub.pages.dev/#website"},"primaryImageOfPage":{"@id":"https://programming-learning-hub.pages.dev/devops/ansible-variables-and-precedence/#primaryimage"},"image":{"@id":"https://programming-learning-hub.pages.dev/devops/ansible-variables-and-precedence/#primaryimage"},"inLanguage":"en","dateModified":"2026-12-27","breadcrumb":{"@id":"https://programming-learning-hub.pages.dev/devops/ansible-variables-and-precedence/#breadcrumb"}},{"@type":"BreadcrumbList","@id":"https://programming-learning-hub.pages.dev/devops/ansible-variables-and-precedence/#breadcrumb","itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":"https://programming-learning-hub.pages.dev/"},{"@type":"ListItem","position":2,"name":"Learn DevOps, in order","item":"https://programming-learning-hub.pages.dev/devops/"},{"@type":"ListItem","position":3,"name":"Ansible variables and the precedence ladder","item":"https://programming-learning-hub.pages.dev/devops/ansible-variables-and-precedence/"}]},{"@type":"FAQPage","@id":"https://programming-learning-hub.pages.dev/devops/ansible-variables-and-precedence/#faq","mainEntityOfPage":{"@id":"https://programming-learning-hub.pages.dev/devops/ansible-variables-and-precedence/#webpage"},"inLanguage":"en","mainEntity":[{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/devops/ansible-variables-and-precedence/#faq-1","name":"Which variable definition wins?","acceptedAnswer":{"@type":"Answer","text":"The highest one on the precedence ladder. Extra-vars passed on the command line always win, role defaults always lose, and most confusion happens in the middle where group and host variables sit."}},{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/devops/ansible-variables-and-precedence/#faq-2","name":"Why does my group_vars value not take effect?","acceptedAnswer":{"@type":"Answer","text":"Something higher is also defining it — usually a play vars block or a role vars file. Both of those beat group variables, so the group value is loaded and then discarded."}},{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/devops/ansible-variables-and-precedence/#faq-3","name":"What is the difference between defaults and vars in a role?","acceptedAnswer":{"@type":"Answer","text":"defaults is the lowest priority in the whole system and is meant to be overridden. vars is near the top and is very hard to override, so put tunables in defaults and internal constants in vars."}},{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/devops/ansible-variables-and-precedence/#faq-4","name":"If a host is in two groups that both set a variable, which applies?","acceptedAnswer":{"@type":"Answer","text":"A child group beats its parent. For two groups at the same level Ansible merges them in alphabetical order, so the later name wins, which means renaming a group can silently change a value."}},{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/devops/ansible-variables-and-precedence/#faq-5","name":"How do I see where a variable came from?","acceptedAnswer":{"@type":"Answer","text":"Run the debug module on it with increased verbosity, or use the ansible-inventory command with the host flag to print the resolved variables for one machine before any play runs."}}]}]}</script>
+</body>
+</html>

@@ -1,0 +1,296 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>How TypeScript infers a generic · Learn Hub</title>
+    <meta name="description" content="Why you almost never write a type argument, how the expected type at a call site changes what you get, and the three ways to steer inference." />
+    <link rel="canonical" href="https://programming-learning-hub.pages.dev/typescript/generic-inference/" />
+    <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1" />
+    <meta property="og:type" content="article" />
+    <meta property="og:title" content="How TypeScript infers a generic" />
+    <meta property="og:description" content="Why you almost never write a type argument, how the expected type at a call site changes what you get, and the three ways to steer inference." />
+    <meta property="og:url" content="https://programming-learning-hub.pages.dev/typescript/generic-inference/" />
+    <meta property="og:site_name" content="Learn Hub" />
+    <meta property="og:image" content="https://programming-learning-hub.pages.dev/assets/og-image.png" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:image" content="https://programming-learning-hub.pages.dev/assets/og-image.png" />
+    <link rel="icon" href="/assets/favicon.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="/assets/icon/apple-touch-icon.png" />
+    <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#0f1216" media="(prefers-color-scheme: dark)" />
+    <link rel="stylesheet" href="/assets/css/app.ece6fca0.css" />
+    <script src="/assets/js/theme.7c9479cf.js"></script>
+</head>
+<body class="page--lesson">
+<a class="skip" href="#main">Skip to content</a>
+<header class="site-head">
+  <a class="brand" href="/"><svg class="brand__mark" viewBox="0 0 64 64" width="26" height="26" aria-hidden="true" focusable="false"><rect width="64" height="64" rx="12" fill="currentColor"/><path d="M16 20 L26 32 L16 44" fill="none" stroke="var(--paper)" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/><rect x="32" y="38" width="18" height="6" rx="3" fill="var(--paper)"/><rect x="12" y="52" width="40" height="4" rx="2" fill="var(--accent)"/></svg><span class="brand__word">learn<span>hub</span></span></a>
+  <nav class="nav" aria-label="Sections"><a class="nav__link" href="/cpp/">C++</a><a class="nav__link" href="/csharp/">C#</a><a class="nav__link" href="/css/">CSS</a><a class="nav__link" href="/devops/">DevOps</a><a class="nav__link" href="/go/">Go</a><a class="nav__link" href="/html/">HTML</a><a class="nav__link" href="/java/">Java</a><a class="nav__link" href="/javascript/">JavaScript</a><a class="nav__link" href="/k6/">K6</a><a class="nav__link" href="/lld/">LLD</a><a class="nav__link" href="/nextjs/">Next.js</a><a class="nav__link" href="/numpy/">NumPy</a><a class="nav__link" href="/python/">Python</a><a class="nav__link" href="/react/">React</a><a class="nav__link" href="/rust/">Rust</a><a class="nav__link" href="/sql/">SQL</a><a class="nav__link is-current" href="/typescript/" aria-current="page">TypeScript</a></nav>
+  <button class="theme-toggle" type="button" data-theme-toggle aria-label="Switch theme">◐</button>
+</header>
+<div class="shell">
+<aside class="side" aria-label="In this track"><a class="side__track" href="/typescript/">Learn TypeScript</a><p class="side__count" data-progress-for="typescript">12 lessons</p><div class="side__bar"><i data-progress-bar="typescript"></i></div><h3 class="side__block">A · Why types</h3><ul class="side__list"><li><a href="/typescript/what-typescript-is/" data-lesson="/typescript/what-typescript-is/">What TypeScript is, and what it is not</a></li><li><a href="/typescript/tsc-vs-node/" data-lesson="/typescript/tsc-vs-node/">tsc vs Node — why running it proves nothing</a></li><li><a href="/typescript/structural-typing/" data-lesson="/typescript/structural-typing/">Structural typing — why shape is the only thing that counts</a></li><li><a href="/typescript/tsconfig-that-matters/" data-lesson="/typescript/tsconfig-that-matters/">The tsconfig options that actually matter</a></li></ul><h3 class="side__block">B · The type system</h3><ul class="side__list"><li><a href="/typescript/literal-types/" data-lesson="/typescript/literal-types/">Primitives and literal types</a></li><li><a href="/typescript/unions-and-narrowing/" data-lesson="/typescript/unions-and-narrowing/">Unions and narrowing</a></li><li><a href="/typescript/interface-vs-type/" data-lesson="/typescript/interface-vs-type/">interface vs type — the differences that matter</a></li><li><a href="/typescript/unknown-any-never/" data-lesson="/typescript/unknown-any-never/">unknown vs any vs never</a></li></ul><h3 class="side__block">C · Generics</h3><ul class="side__list"><li><a href="/typescript/generics-and-constraints/" data-lesson="/typescript/generics-and-constraints/">Generics and constraints</a></li><li class="is-current"><a href="/typescript/generic-inference/" data-lesson="/typescript/generic-inference/">How TypeScript infers a generic</a></li><li><a href="/typescript/utility-types/" data-lesson="/typescript/utility-types/">Utility types</a></li></ul><h3 class="side__block">D · The boundary</h3><ul class="side__list"><li><a href="/typescript/parsing-at-the-boundary/" data-lesson="/typescript/parsing-at-the-boundary/">Parsing at the boundary</a></li></ul></aside>
+<main class="main" id="main"><nav class="crumb" aria-label="Breadcrumb"><a href="/">Home</a><span class="crumb__sep" aria-hidden="true">›</span><a href="/typescript/">Learn TypeScript</a><span class="crumb__sep" aria-hidden="true">›</span><span aria-current="page">How TypeScript infers a generic</span></nav><h1>How TypeScript infers a generic</h1>
+<p class="meta"><span class="badge badge--ok">✓ code tested</span><span class="badge badge--ver">TypeScript 7.1.2</span><span class="meta__date">Last reviewed <time datetime="2026-12-23">23 December 2026</time></span></p>
+<div class="answer"><h2 class="answer__label" id="short-answer">Short answer</h2><p>TypeScript works out the type from the first argument that settles it, then checks the rest against that. An expected type at the call site can steer the result, and plain literals widen unless a constraint or `as const` stops them.</p></div>
+<div class="prose"><p>You almost never write the type argument. TypeScript reads it off the values
+you pass.</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">inferred.ts</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-ts"><span class="hljs-keyword">function</span> <span class="hljs-title function_">wrap</span>&lt;T&gt;(<span class="hljs-params"><span class="hljs-attr">value</span>: T</span>): { <span class="hljs-attr">value</span>: T } {
+  <span class="hljs-keyword">return</span> { value };
+}
+
+<span class="hljs-comment">// No type arguments anywhere, and every one of these is different.</span>
+<span class="hljs-keyword">const</span> a = <span class="hljs-title function_">wrap</span>(<span class="hljs-number">42</span>);
+<span class="hljs-keyword">const</span> b = <span class="hljs-title function_">wrap</span>(<span class="hljs-string">&#x27;text&#x27;</span>);
+<span class="hljs-keyword">const</span> c = <span class="hljs-title function_">wrap</span>([<span class="hljs-number">1</span>, <span class="hljs-number">2</span>]);
+<span class="hljs-keyword">const</span> d = <span class="hljs-title function_">wrap</span>({ <span class="hljs-attr">id</span>: <span class="hljs-number">1</span> });
+
+<span class="hljs-variable language_">console</span>.<span class="hljs-title function_">log</span>(<span class="hljs-title class_">JSON</span>.<span class="hljs-title function_">stringify</span>([a, b, c, d]));
+
+<span class="hljs-comment">// The inferred types really are distinct — these fail if they are not.</span>
+<span class="hljs-keyword">const</span> <span class="hljs-attr">n</span>: <span class="hljs-built_in">number</span> = a.<span class="hljs-property">value</span>;
+<span class="hljs-keyword">const</span> <span class="hljs-attr">s</span>: <span class="hljs-built_in">string</span> = b.<span class="hljs-property">value</span>;
+<span class="hljs-variable language_">console</span>.<span class="hljs-title function_">log</span>(n.<span class="hljs-title function_">toFixed</span>(<span class="hljs-number">1</span>), s.<span class="hljs-title function_">toUpperCase</span>());</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>[{&quot;value&quot;:42},{&quot;value&quot;:&quot;text&quot;},{&quot;value&quot;:[1,2]},{&quot;value&quot;:{&quot;id&quot;:1}}]
+42.0 TEXT</pre></div>
+<aside class="ad ad--mid ad--house" data-ad-placement="mid"><span class="ad__mark">From our tools</span><a class="ad__house" href="https://time.thetoolcove.com/" rel="noopener"><span class="ad__tile" aria-hidden="true">TIME</span><span class="ad__text"><span class="ad__title">Time, date and age tools</span><span class="ad__blurb">Differences, timezones and working days.</span></span><span class="ad__cta" aria-hidden="true">Open</span></a></aside>
+
+<p>Writing them out by hand is legal and almost always noise:</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">explicit.ts</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-ts"><span class="hljs-keyword">function</span> <span class="hljs-title function_">wrap</span>&lt;T&gt;(<span class="hljs-params"><span class="hljs-attr">value</span>: T</span>): { <span class="hljs-attr">value</span>: T } {
+  <span class="hljs-keyword">return</span> { value };
+}
+
+<span class="hljs-comment">// Identical to wrap(42), with more to maintain.</span>
+<span class="hljs-keyword">const</span> a = wrap&lt;<span class="hljs-built_in">number</span>&gt;(<span class="hljs-number">42</span>);
+<span class="hljs-variable language_">console</span>.<span class="hljs-title function_">log</span>(a.<span class="hljs-property">value</span>);</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>42</pre></div>
+<p>The reason to care is that inference has <strong>rules</strong>, and sometimes they give you
+a wider type than you wanted.</p>
+<div class="table-wrap"><table><thead>
+<tr>
+<th></th>
+<th></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Where it looks</td>
+<td>The <strong>arguments</strong>, left to right, for the first that settles the type</td>
+</tr>
+<tr>
+<td>Then</td>
+<td>It checks the remaining arguments against that</td>
+</tr>
+<tr>
+<td>An expected type at the call site</td>
+<td>Flows <strong>inwards</strong> and can change the result</td>
+</tr>
+<tr>
+<td>The return type</td>
+<td>Is <strong>not</strong> read — a type parameter only in the return position infers nothing</td>
+</tr>
+<tr>
+<td>Callback position</td>
+<td>Does <strong>not</strong> have to be last on TypeScript 7.1</td>
+</tr>
+</tbody>
+</table></div><h2 id="widening-again">Widening, again</h2>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">widened.ts</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-ts-errors"><span class="hljs-comment">// file: widened.ts</span>
+<span class="hljs-keyword">function</span> <span class="hljs-title function_">wrap</span>&lt;T&gt;(<span class="hljs-params"><span class="hljs-attr">value</span>: T</span>): { <span class="hljs-attr">value</span>: T } {
+  <span class="hljs-keyword">return</span> { value };
+}
+
+<span class="hljs-keyword">type</span> <span class="hljs-title class_">Status</span> = <span class="hljs-string">&#x27;on&#x27;</span> | <span class="hljs-string">&#x27;off&#x27;</span>;
+
+<span class="hljs-comment">// T is inferred as string, not &#x27;on&#x27;.</span>
+<span class="hljs-keyword">const</span> wrapped = <span class="hljs-title function_">wrap</span>(<span class="hljs-string">&#x27;on&#x27;</span>);
+
+<span class="hljs-keyword">const</span> <span class="hljs-attr">status</span>: <span class="hljs-title class_">Status</span> = wrapped.<span class="hljs-property">value</span>;</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>widened.ts(11,7): error TS2322: Type &#39;string&#39; is not assignable to type &#39;Status&#39;.</pre></div>
+<p>The argument was the literal <code>'on'</code>, and <code>T</code> came out as <code>string</code>.</p>
+<p>Three things stop that. First, a constraint:</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">constrained.ts</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-ts"><span class="hljs-comment">// `extends string` makes the literal type the better inference.</span>
+<span class="hljs-keyword">function</span> <span class="hljs-title function_">wrapNarrow</span>&lt;T <span class="hljs-keyword">extends</span> <span class="hljs-built_in">string</span>&gt;(<span class="hljs-params"><span class="hljs-attr">value</span>: T</span>): { <span class="hljs-attr">value</span>: T } {
+  <span class="hljs-keyword">return</span> { value };
+}
+
+<span class="hljs-keyword">type</span> <span class="hljs-title class_">Status</span> = <span class="hljs-string">&#x27;on&#x27;</span> | <span class="hljs-string">&#x27;off&#x27;</span>;
+
+<span class="hljs-keyword">const</span> wrapped = <span class="hljs-title function_">wrapNarrow</span>(<span class="hljs-string">&#x27;on&#x27;</span>);
+<span class="hljs-keyword">const</span> <span class="hljs-attr">status</span>: <span class="hljs-title class_">Status</span> = wrapped.<span class="hljs-property">value</span>;
+
+<span class="hljs-variable language_">console</span>.<span class="hljs-title function_">log</span>(<span class="hljs-string">&#x27;kept the literal:&#x27;</span>, status);</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>kept the literal: on</pre></div>
+<p>Second, <code>as const</code> at the call:</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">asconst.ts</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-ts"><span class="hljs-keyword">function</span> <span class="hljs-title function_">wrap</span>&lt;T&gt;(<span class="hljs-params"><span class="hljs-attr">value</span>: T</span>): { <span class="hljs-attr">value</span>: T } {
+  <span class="hljs-keyword">return</span> { value };
+}
+
+<span class="hljs-keyword">type</span> <span class="hljs-title class_">Status</span> = <span class="hljs-string">&#x27;on&#x27;</span> | <span class="hljs-string">&#x27;off&#x27;</span>;
+
+<span class="hljs-keyword">const</span> wrapped = <span class="hljs-title function_">wrap</span>(<span class="hljs-string">&#x27;on&#x27;</span> <span class="hljs-keyword">as</span> <span class="hljs-keyword">const</span>);
+<span class="hljs-keyword">const</span> <span class="hljs-attr">status</span>: <span class="hljs-title class_">Status</span> = wrapped.<span class="hljs-property">value</span>;
+
+<span class="hljs-variable language_">console</span>.<span class="hljs-title function_">log</span>(<span class="hljs-string">&#x27;also kept it:&#x27;</span>, status);</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>also kept it: on</pre></div>
+<p>Third, writing the type argument yourself. It works, and it is the least
+pleasant: you repeat it at every call.</p>
+<h2 id="two-arguments-one-type-parameter">Two arguments, one type parameter</h2>
+<p>A type parameter in more than one place does <strong>not</strong> collect candidates and
+union them, whatever you may have read.</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">candidates.ts</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-ts-errors"><span class="hljs-comment">// file: candidates.ts</span>
+<span class="hljs-keyword">function</span> <span class="hljs-title function_">pair</span>&lt;T&gt;(<span class="hljs-params"><span class="hljs-attr">a</span>: T, <span class="hljs-attr">b</span>: T</span>): T[] {
+  <span class="hljs-keyword">return</span> [a, b];
+}
+
+<span class="hljs-comment">// Both arguments agree: fine.</span>
+<span class="hljs-title function_">pair</span>(<span class="hljs-number">1</span>, <span class="hljs-number">2</span>);
+<span class="hljs-title function_">pair</span>(<span class="hljs-string">&#x27;a&#x27;</span>, <span class="hljs-string">&#x27;b&#x27;</span>);
+
+<span class="hljs-comment">// They disagree.</span>
+<span class="hljs-title function_">pair</span>(<span class="hljs-number">1</span>, <span class="hljs-string">&#x27;two&#x27;</span>);</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>candidates.ts(11,9): error TS2345: Argument of type &#39;string&#39; is not assignable to parameter of type &#39;number&#39;.</pre></div>
+<p>One error, and read which one it is: <code>'two'</code> is rejected as <em>not a number</em>. The
+first argument settled <code>T</code> as <code>number</code>, and the second was checked against it.</p>
+<p>So <code>&lt;T&gt;(a: T, b: T)</code> already enforces &quot;both the same type&quot;. If you have read
+that it needs <code>NoInfer&lt;T&gt;</code> to behave, that is not what 7.1 does.</p>
+<h2 id="the-expected-type-flows-inwards">The expected type flows inwards</h2>
+<p>This is the part worth knowing, and it explains most inference that looks
+inconsistent. <strong>The annotation on the thing receiving the result can change
+what happens inside the call.</strong></p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">contextual.ts</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-ts"><span class="hljs-keyword">function</span> <span class="hljs-title function_">tag</span>&lt;T&gt;(<span class="hljs-params"><span class="hljs-attr">values</span>: T[]</span>): T[] {
+  <span class="hljs-keyword">return</span> values;
+}
+
+<span class="hljs-keyword">type</span> <span class="hljs-title class_">Level</span> = <span class="hljs-string">&#x27;debug&#x27;</span> | <span class="hljs-string">&#x27;info&#x27;</span>;
+
+<span class="hljs-comment">// The annotation on the BINDING flows into the call, so T becomes Level and</span>
+<span class="hljs-comment">// the literals are kept. No constraint, no `as const`.</span>
+<span class="hljs-keyword">const</span> <span class="hljs-attr">steered</span>: <span class="hljs-title class_">Level</span>[] = <span class="hljs-title function_">tag</span>([<span class="hljs-string">&#x27;debug&#x27;</span>, <span class="hljs-string">&#x27;info&#x27;</span>]);
+
+<span class="hljs-variable language_">console</span>.<span class="hljs-title function_">log</span>(<span class="hljs-string">&#x27;contextually typed:&#x27;</span>, steered.<span class="hljs-title function_">join</span>(<span class="hljs-string">&#x27;, &#x27;</span>));</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>contextually typed: debug, info</pre></div>
+<p>Remove the annotation and the identical call gives something different:</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">uncontextual.ts</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-ts-errors"><span class="hljs-comment">// file: uncontextual.ts</span>
+<span class="hljs-keyword">function</span> <span class="hljs-title function_">tag</span>&lt;T&gt;(<span class="hljs-params"><span class="hljs-attr">values</span>: T[]</span>): T[] {
+  <span class="hljs-keyword">return</span> values;
+}
+
+<span class="hljs-keyword">type</span> <span class="hljs-title class_">Level</span> = <span class="hljs-string">&#x27;debug&#x27;</span> | <span class="hljs-string">&#x27;info&#x27;</span>;
+
+<span class="hljs-comment">// No contextual type at the call, so the fresh literals widen to string.</span>
+<span class="hljs-keyword">const</span> unsteered = <span class="hljs-title function_">tag</span>([<span class="hljs-string">&#x27;debug&#x27;</span>, <span class="hljs-string">&#x27;info&#x27;</span>]);
+
+<span class="hljs-comment">// The widening only becomes visible here.</span>
+<span class="hljs-keyword">const</span> <span class="hljs-attr">later</span>: <span class="hljs-title class_">Level</span>[] = unsteered;</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>uncontextual.ts(12,7): error TS2322: Type &#39;string[]&#39; is not assignable to type &#39;Level[]&#39;.
+  Type &#39;string&#39; is not assignable to type &#39;Level&#39;.</pre></div>
+<p>Same function, same argument, two different types. What decided it was whether
+anything was expected at the call site.</p>
+<p>That is why an inference problem so often disappears when you annotate the
+variable. It is also why moving a call into a <code>return</code> can change its type.</p>
+<h2 id="why-it-works">Why it works</h2>
+<p>Inference runs in passes, and the order explains everything above.</p>
+<p><strong>First</strong>, TypeScript settles each type parameter from the arguments that can
+determine it. It takes the first one that mentions the parameter and infers
+from it. Later arguments are then <em>checked</em> against that result, not allowed to
+reopen it. That is why <code>pair(1, 'two')</code> complains about the second argument.</p>
+<p><strong>Then</strong>, an expected type is applied if there is one. The type wanted at the
+call site is pushed <em>into</em> the inference, and it can keep literal types that
+would otherwise widen.</p>
+<p><strong>Last</strong>, callbacks are checked. A function whose parameters have no
+annotations cannot be checked until the type parameters are known. So it waits,
+wherever it sits in the argument list.</p>
+<p>Widening is the default when none of that applies. A plain <code>'on'</code> carries a
+literal type marked &quot;may widen&quot;. Nothing in <code>function wrap&lt;T&gt;(value: T)</code> says
+the precise type is wanted. A constraint of <code>extends string</code> is the signal that
+says otherwise; <code>as const</code> removes the marking at the source.</p>
+<p>So all three steering tools do one of two things: give the solver an expected
+type, or stop a literal from widening.</p>
+<h2 id="common-mistakes">Common mistakes</h2>
+<div class="table-wrap"><table><thead>
+<tr>
+<th>Mistake</th>
+<th>What it costs</th>
+<th>The fix</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Writing type arguments to work around a bad inference</td>
+<td>Hides the problem at every other call site</td>
+<td>Fix the signature</td>
+</tr>
+<tr>
+<td>Annotating a variable to &quot;fix&quot; it without knowing why</td>
+<td>It worked as an expected type; elsewhere it will infer differently</td>
+<td>Understand which argument settled it</td>
+</tr>
+<tr>
+<td>Believing a callback must come last</td>
+<td>Out of date</td>
+<td>Not on 7.1</td>
+</tr>
+<tr>
+<td>Assuming inference reads the return type</td>
+<td>It infers from arguments only</td>
+<td>Give it something to infer from</td>
+</tr>
+</tbody>
+</table></div><h2 id="practice">Practice</h2>
+<details><summary>Same function, same argument, called twice. One line fails. What is different?</summary>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">quiz.ts</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-ts-errors"><span class="hljs-comment">// file: quiz.ts</span>
+<span class="hljs-keyword">type</span> <span class="hljs-title class_">Level</span> = <span class="hljs-string">&#x27;debug&#x27;</span> | <span class="hljs-string">&#x27;info&#x27;</span>;
+
+<span class="hljs-keyword">function</span> <span class="hljs-title function_">tag</span>&lt;T&gt;(<span class="hljs-params"><span class="hljs-attr">values</span>: T[]</span>): T[] {
+  <span class="hljs-keyword">return</span> values;
+}
+
+<span class="hljs-comment">// 1. annotated at the point of the call</span>
+<span class="hljs-keyword">const</span> <span class="hljs-attr">direct</span>: <span class="hljs-title class_">Level</span>[] = <span class="hljs-title function_">tag</span>([<span class="hljs-string">&#x27;debug&#x27;</span>, <span class="hljs-string">&#x27;info&#x27;</span>]);
+
+<span class="hljs-comment">// 2. inferred first, annotated afterwards</span>
+<span class="hljs-keyword">const</span> stored = <span class="hljs-title function_">tag</span>([<span class="hljs-string">&#x27;debug&#x27;</span>, <span class="hljs-string">&#x27;info&#x27;</span>]);
+<span class="hljs-keyword">const</span> <span class="hljs-attr">indirect</span>: <span class="hljs-title class_">Level</span>[] = stored;</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>quiz.ts(13,7): error TS2322: Type &#39;string[]&#39; is not assignable to type &#39;Level[]&#39;.
+  Type &#39;string&#39; is not assignable to type &#39;Level&#39;.</pre></div>
+<p>One error, and it is on line 13 — not on the call.</p>
+<p>Call 1 has an expected type. <code>Level[]</code> is pushed into the inference, <code>T</code> becomes
+<code>Level</code>, and the literal element types survive. Nothing is wrong, so line 9 is
+not in the output.</p>
+<p>Call 2 is the identical expression with nothing expecting anything. The
+literals widen, <code>T</code> becomes <code>string</code>, and <code>stored</code> is <code>string[]</code>. The error
+surfaces a line later, where there is no generic call at all.</p>
+<p>That is the practical lesson: <strong>the error is often not where the inference
+happened.</strong> When a generic infers something surprising, look at what the call
+site expected, not just at what you passed.</p>
+</details>
+<div class="callout callout--keypoints">
+<p class="callout__label">Key points</p>
+<ul>
+<li>Inference reads the arguments, not the return type.</li>
+<li>The first argument that settles a type parameter wins; the rest are checked against it.</li>
+<li>An expected type at the call site flows inwards and can change what is inferred.</li>
+<li>A type parameter appearing only in the return position has nothing to infer from.</li>
+<li>Explicit type arguments are a workaround; a better signature is the fix.</li>
+</ul>
+</div></div>
+<section class="faq"><h2 id="questions-people-ask">Questions people ask</h2><details class="faq__item"><summary>Do I need to pass type arguments explicitly?</summary><p>Rarely. Inference handles almost every call. Writing one by hand usually means the signature is wrong.</p></details><details class="faq__item"><summary>Why did my generic infer string instead of the literal?</summary><p>Literals widen when nothing expects anything narrower. Annotate the variable, add `extends string`, or pass the value with `as const`.</p></details><details class="faq__item"><summary>What happens with two arguments of different types?</summary><p>The first settles the type and the second is checked against it, so `pair(1, &#39;two&#39;)` says &#39;two&#39; is not a number. No union is made.</p></details><details class="faq__item"><summary>Can I infer some type arguments and pass others?</summary><p>Not partly. Supplying one means supplying all, which is why a default type parameter is often the better design.</p></details><details class="faq__item"><summary>Must a callback come after the data for inference to work?</summary><p>Not on TypeScript 7.1. Callbacks are checked in a later pass, so either order works. Data-first is still the nicer convention.</p></details></section>
+<aside class="ad ad--end ad--house" data-ad-placement="end"><span class="ad__mark">From our tools</span><a class="ad__house" href="https://waves.thetoolcove.com/" rel="noopener"><span class="ad__tile" aria-hidden="true">SVG</span><span class="ad__text"><span class="ad__title">CSS wave and blob generator</span><span class="ad__blurb">Copy the SVG or the CSS. No account.</span></span><span class="ad__cta" aria-hidden="true">Open</span></a></aside>
+<div class="trust"><p class="trust__who">Written by <strong>Vasanth M</strong> · checked against TypeScript 7.1.2</p><p class="trust__date">Last reviewed <time datetime="2026-12-23">23 December 2026</time></p><a class="trust__report" href="mailto:vasanthm996@gmail.com?subject=Correction%3A%20How%20TypeScript%20infers%20a%20generic">Report an error on this page</a></div>
+<nav class="pn-row" aria-label="Lesson navigation"><a class="pn pn--prev" href="/typescript/generics-and-constraints/"><span>← Previous</span><strong>Generics and constraints</strong></a><a class="pn pn--next" href="/typescript/utility-types/"><span>Next lesson →</span><strong>Utility types</strong></a></nav></main>
+<aside class="rail"><div class="railbox"><h2 class="railbox__title">On this page</h2><nav class="toc"><a class="toc__link" href="#widening-again">Widening, again</a><a class="toc__link" href="#two-arguments-one-type-parameter">Two arguments, one type parameter</a><a class="toc__link" href="#the-expected-type-flows-inwards">The expected type flows inwards</a><a class="toc__link" href="#why-it-works">Why it works</a><a class="toc__link" href="#common-mistakes">Common mistakes</a><a class="toc__link" href="#practice">Practice</a></nav></div><aside class="ad ad--rail ad--house" data-ad-placement="rail"><span class="ad__mark">From our tools</span><a class="ad__house" href="https://bgremover.thetoolcove.com/" rel="noopener"><span class="ad__tile" aria-hidden="true">CUT</span><span class="ad__text"><span class="ad__title">Remove a background</span><span class="ad__blurb">Runs on your machine, so the photo never leaves.</span></span><span class="ad__cta" aria-hidden="true">Open</span></a></aside></aside>
+</div>
+<footer class="site-foot">
+  <nav class="foot-links" aria-label="Site information">
+    <a href="/about/">About</a><a href="/contact/">Contact</a>
+    <a href="/privacy/">Privacy</a><a href="/terms/">Terms</a>
+  </nav>
+  <p class="foot-note">© <span data-year>2026</span> Vasanth M · English only, worldwide · every example run before publishing</p>
+</footer>
+<script src="/assets/js/year.046f87a0.js" defer></script>
+<script src="/assets/js/app.a444d18c.js" defer></script>
+<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"Person","@id":"https://programming-learning-hub.pages.dev/#publisher","name":"Vasanth M","url":"https://programming-learning-hub.pages.dev/","description":"Vasanth M writes and reviews every page on Learn Hub."},{"@type":"WebSite","@id":"https://programming-learning-hub.pages.dev/#website","name":"Learn Hub","url":"https://programming-learning-hub.pages.dev/","description":"Programming, SQL, system design, DevOps and interview practice. Every page explains why it works, runs in your browser, and shows when it was last checked.","publisher":{"@id":"https://programming-learning-hub.pages.dev/#publisher"},"inLanguage":"en"},{"@type":"ImageObject","@id":"https://programming-learning-hub.pages.dev/typescript/generic-inference/#primaryimage","url":"https://programming-learning-hub.pages.dev/assets/og-image.png","contentUrl":"https://programming-learning-hub.pages.dev/assets/og-image.png","width":1200,"height":630,"caption":"How TypeScript infers a generic"},{"@type":"WebPage","@id":"https://programming-learning-hub.pages.dev/typescript/generic-inference/#webpage","url":"https://programming-learning-hub.pages.dev/typescript/generic-inference/","name":"How TypeScript infers a generic","description":"Why you almost never write a type argument, how the expected type at a call site changes what you get, and the three ways to steer inference.","isPartOf":{"@id":"https://programming-learning-hub.pages.dev/#website"},"primaryImageOfPage":{"@id":"https://programming-learning-hub.pages.dev/typescript/generic-inference/#primaryimage"},"image":{"@id":"https://programming-learning-hub.pages.dev/typescript/generic-inference/#primaryimage"},"inLanguage":"en","dateModified":"2026-12-23","breadcrumb":{"@id":"https://programming-learning-hub.pages.dev/typescript/generic-inference/#breadcrumb"}},{"@type":"BreadcrumbList","@id":"https://programming-learning-hub.pages.dev/typescript/generic-inference/#breadcrumb","itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":"https://programming-learning-hub.pages.dev/"},{"@type":"ListItem","position":2,"name":"Learn TypeScript","item":"https://programming-learning-hub.pages.dev/typescript/"},{"@type":"ListItem","position":3,"name":"How TypeScript infers a generic","item":"https://programming-learning-hub.pages.dev/typescript/generic-inference/"}]},{"@type":"FAQPage","@id":"https://programming-learning-hub.pages.dev/typescript/generic-inference/#faq","mainEntityOfPage":{"@id":"https://programming-learning-hub.pages.dev/typescript/generic-inference/#webpage"},"inLanguage":"en","mainEntity":[{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/typescript/generic-inference/#faq-1","name":"Do I need to pass type arguments explicitly?","acceptedAnswer":{"@type":"Answer","text":"Rarely. Inference handles almost every call. Writing one by hand usually means the signature is wrong."}},{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/typescript/generic-inference/#faq-2","name":"Why did my generic infer string instead of the literal?","acceptedAnswer":{"@type":"Answer","text":"Literals widen when nothing expects anything narrower. Annotate the variable, add `extends string`, or pass the value with `as const`."}},{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/typescript/generic-inference/#faq-3","name":"What happens with two arguments of different types?","acceptedAnswer":{"@type":"Answer","text":"The first settles the type and the second is checked against it, so `pair(1, 'two')` says 'two' is not a number. No union is made."}},{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/typescript/generic-inference/#faq-4","name":"Can I infer some type arguments and pass others?","acceptedAnswer":{"@type":"Answer","text":"Not partly. Supplying one means supplying all, which is why a default type parameter is often the better design."}},{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/typescript/generic-inference/#faq-5","name":"Must a callback come after the data for inference to work?","acceptedAnswer":{"@type":"Answer","text":"Not on TypeScript 7.1. Callbacks are checked in a later pass, so either order works. Data-first is still the nicer convention."}}]}]}</script>
+</body>
+</html>

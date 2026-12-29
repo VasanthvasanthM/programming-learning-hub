@@ -1,0 +1,538 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Median without a median function · Learn Hub</title>
+    <meta name="description" content="Reporting a median first-response time when the database has no MEDIAN, why the mean fails an SLA that the median passes, and the even-count case." />
+    <link rel="canonical" href="https://programming-learning-hub.pages.dev/sql/median-without-median/" />
+    <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1" />
+    <meta property="og:type" content="article" />
+    <meta property="og:title" content="Median without a median function" />
+    <meta property="og:description" content="Reporting a median first-response time when the database has no MEDIAN, why the mean fails an SLA that the median passes, and the even-count case." />
+    <meta property="og:url" content="https://programming-learning-hub.pages.dev/sql/median-without-median/" />
+    <meta property="og:site_name" content="Learn Hub" />
+    <meta property="og:image" content="https://programming-learning-hub.pages.dev/assets/og-image.png" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:image" content="https://programming-learning-hub.pages.dev/assets/og-image.png" />
+    <link rel="icon" href="/assets/favicon.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="/assets/icon/apple-touch-icon.png" />
+    <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#0f1216" media="(prefers-color-scheme: dark)" />
+    <link rel="stylesheet" href="/assets/css/app.ece6fca0.css" />
+    <script src="/assets/js/theme.7c9479cf.js"></script>
+</head>
+<body class="page--lesson">
+<a class="skip" href="#main">Skip to content</a>
+<header class="site-head">
+  <a class="brand" href="/"><svg class="brand__mark" viewBox="0 0 64 64" width="26" height="26" aria-hidden="true" focusable="false"><rect width="64" height="64" rx="12" fill="currentColor"/><path d="M16 20 L26 32 L16 44" fill="none" stroke="var(--paper)" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/><rect x="32" y="38" width="18" height="6" rx="3" fill="var(--paper)"/><rect x="12" y="52" width="40" height="4" rx="2" fill="var(--accent)"/></svg><span class="brand__word">learn<span>hub</span></span></a>
+  <nav class="nav" aria-label="Sections"><a class="nav__link" href="/cpp/">C++</a><a class="nav__link" href="/csharp/">C#</a><a class="nav__link" href="/css/">CSS</a><a class="nav__link" href="/devops/">DevOps</a><a class="nav__link" href="/go/">Go</a><a class="nav__link" href="/html/">HTML</a><a class="nav__link" href="/java/">Java</a><a class="nav__link" href="/javascript/">JavaScript</a><a class="nav__link" href="/k6/">K6</a><a class="nav__link" href="/lld/">LLD</a><a class="nav__link" href="/nextjs/">Next.js</a><a class="nav__link" href="/numpy/">NumPy</a><a class="nav__link" href="/python/">Python</a><a class="nav__link" href="/react/">React</a><a class="nav__link" href="/rust/">Rust</a><a class="nav__link is-current" href="/sql/" aria-current="page">SQL</a><a class="nav__link" href="/typescript/">TypeScript</a></nav>
+  <button class="theme-toggle" type="button" data-theme-toggle aria-label="Switch theme">◐</button>
+</header>
+<div class="shell">
+<aside class="side" aria-label="In this track"><a class="side__track" href="/sql/">Learn SQL, in order</a><p class="side__count" data-progress-for="sql">82 lessons</p><div class="side__bar"><i data-progress-bar="sql"></i></div><h3 class="side__block">A · Getting started</h3><ul class="side__list"><li><a href="/sql/what-a-table-is/" data-lesson="/sql/what-a-table-is/">What a table really is</a></li><li><a href="/sql/select/" data-lesson="/sql/select/">SELECT — choosing columns</a></li><li><a href="/sql/where/" data-lesson="/sql/where/">WHERE — choosing rows</a></li><li><a href="/sql/order-by/" data-lesson="/sql/order-by/">ORDER BY — putting rows in order</a></li><li><a href="/sql/limit/" data-lesson="/sql/limit/">LIMIT and OFFSET — taking a few rows</a></li><li><a href="/sql/distinct/" data-lesson="/sql/distinct/">DISTINCT — removing duplicate rows</a></li><li><a href="/sql/aliases/" data-lesson="/sql/aliases/">Aliases — naming columns and tables</a></li></ul><h3 class="side__block">B · Filtering</h3><ul class="side__list"><li><a href="/sql/comparison-operators/" data-lesson="/sql/comparison-operators/">Comparison operators</a></li><li><a href="/sql/in-operator/" data-lesson="/sql/in-operator/">IN and NOT IN</a></li><li><a href="/sql/between/" data-lesson="/sql/between/">BETWEEN — matching a range</a></li><li><a href="/sql/like-and-wildcards/" data-lesson="/sql/like-and-wildcards/">LIKE and wildcards</a></li><li><a href="/sql/null-and-is-null/" data-lesson="/sql/null-and-is-null/">NULL and IS NULL</a></li><li><a href="/sql/case-when/" data-lesson="/sql/case-when/">CASE WHEN — conditions inside a query</a></li></ul><h3 class="side__block">C · Aggregation</h3><ul class="side__list"><li><a href="/sql/aggregate-functions/" data-lesson="/sql/aggregate-functions/">COUNT, SUM, AVG, MIN and MAX</a></li><li><a href="/sql/group-by/" data-lesson="/sql/group-by/">GROUP BY — one row per group</a></li><li><a href="/sql/having/" data-lesson="/sql/having/">HAVING — filtering groups</a></li><li><a href="/sql/where-vs-having/" data-lesson="/sql/where-vs-having/">WHERE vs HAVING</a></li><li><a href="/sql/conditional-counts/" data-lesson="/sql/conditional-counts/">Counting with a condition</a></li></ul><h3 class="side__block">D · Joins</h3><ul class="side__list"><li><a href="/sql/what-a-join-is/" data-lesson="/sql/what-a-join-is/">What a join really is</a></li><li><a href="/sql/inner-join/" data-lesson="/sql/inner-join/">INNER JOIN</a></li><li><a href="/sql/left-join/" data-lesson="/sql/left-join/">LEFT JOIN</a></li><li><a href="/sql/right-and-full-outer-join/" data-lesson="/sql/right-and-full-outer-join/">RIGHT JOIN and FULL OUTER JOIN</a></li><li><a href="/sql/cross-join/" data-lesson="/sql/cross-join/">CROSS JOIN</a></li><li><a href="/sql/self-join/" data-lesson="/sql/self-join/">Self join — joining a table to itself</a></li><li><a href="/sql/joining-three-tables/" data-lesson="/sql/joining-three-tables/">Joining three or more tables</a></li><li><a href="/sql/join-vs-subquery/" data-lesson="/sql/join-vs-subquery/">Join vs subquery</a></li></ul><h3 class="side__block">E · Subqueries and CTEs</h3><ul class="side__list"><li><a href="/sql/scalar-subquery/" data-lesson="/sql/scalar-subquery/">Scalar subqueries</a></li><li><a href="/sql/subquery-in-where/" data-lesson="/sql/subquery-in-where/">Subqueries in WHERE</a></li><li><a href="/sql/correlated-subquery/" data-lesson="/sql/correlated-subquery/">Correlated subqueries</a></li><li><a href="/sql/exists-vs-in/" data-lesson="/sql/exists-vs-in/">EXISTS vs IN</a></li><li><a href="/sql/common-table-expressions/" data-lesson="/sql/common-table-expressions/">Common table expressions (WITH)</a></li><li><a href="/sql/recursive-cte/" data-lesson="/sql/recursive-cte/">Recursive CTEs</a></li></ul><h3 class="side__block">F · Window functions</h3><ul class="side__list"><li><a href="/sql/what-a-window-is/" data-lesson="/sql/what-a-window-is/">What a window function is</a></li><li><a href="/sql/row-number/" data-lesson="/sql/row-number/">ROW_NUMBER</a></li><li><a href="/sql/rank-vs-dense-rank/" data-lesson="/sql/rank-vs-dense-rank/">RANK vs DENSE_RANK</a></li><li><a href="/sql/partition-by/" data-lesson="/sql/partition-by/">PARTITION BY</a></li><li><a href="/sql/lag-and-lead/" data-lesson="/sql/lag-and-lead/">LAG and LEAD</a></li><li><a href="/sql/running-total/" data-lesson="/sql/running-total/">Running totals and the frame clause</a></li><li><a href="/sql/window-vs-group-by/" data-lesson="/sql/window-vs-group-by/">Window functions vs GROUP BY</a></li></ul><h3 class="side__block">G · Changing data</h3><ul class="side__list"><li><a href="/sql/insert/" data-lesson="/sql/insert/">INSERT — adding rows</a></li><li><a href="/sql/update/" data-lesson="/sql/update/">UPDATE — changing rows</a></li><li><a href="/sql/delete/" data-lesson="/sql/delete/">DELETE — removing rows</a></li><li><a href="/sql/upsert/" data-lesson="/sql/upsert/">UPSERT — insert or update</a></li><li><a href="/sql/transactions/" data-lesson="/sql/transactions/">Transactions — BEGIN, COMMIT, ROLLBACK</a></li><li><a href="/sql/acid/" data-lesson="/sql/acid/">ACID — what the guarantees actually mean</a></li></ul><h3 class="side__block">H · Schema and keys</h3><ul class="side__list"><li><a href="/sql/create-table/" data-lesson="/sql/create-table/">CREATE TABLE</a></li><li><a href="/sql/data-types/" data-lesson="/sql/data-types/">Data types — picking the right column</a></li><li><a href="/sql/primary-key/" data-lesson="/sql/primary-key/">Primary keys</a></li><li><a href="/sql/foreign-key/" data-lesson="/sql/foreign-key/">Foreign keys</a></li><li><a href="/sql/unique-and-not-null/" data-lesson="/sql/unique-and-not-null/">UNIQUE and NOT NULL</a></li><li><a href="/sql/indexes/" data-lesson="/sql/indexes/">Indexes</a></li><li><a href="/sql/normalisation/" data-lesson="/sql/normalisation/">Normalisation</a></li><li><a href="/sql/denormalisation/" data-lesson="/sql/denormalisation/">Denormalisation</a></li></ul><h3 class="side__block">I · Performance</h3><ul class="side__list"><li><a href="/sql/reading-explain/" data-lesson="/sql/reading-explain/">Reading EXPLAIN</a></li><li><a href="/sql/when-an-index-is-ignored/" data-lesson="/sql/when-an-index-is-ignored/">When an index is ignored</a></li><li><a href="/sql/n-plus-one/" data-lesson="/sql/n-plus-one/">The N+1 query problem</a></li><li><a href="/sql/select-star/" data-lesson="/sql/select-star/">Why SELECT * is a problem</a></li></ul><h3 class="side__block">J · Interview queries</h3><ul class="side__list"><li><a href="/sql/second-highest-salary/" data-lesson="/sql/second-highest-salary/">Second-highest salary</a></li><li><a href="/sql/nth-highest-salary/" data-lesson="/sql/nth-highest-salary/">Nth-highest salary</a></li><li><a href="/sql/find-duplicates/" data-lesson="/sql/find-duplicates/">Find duplicates</a></li><li><a href="/sql/delete-duplicates/" data-lesson="/sql/delete-duplicates/">Deleting duplicates</a></li><li><a href="/sql/employees-earning-more-than-manager/" data-lesson="/sql/employees-earning-more-than-manager/">Employees earning more than their manager</a></li><li><a href="/sql/department-top-earner/" data-lesson="/sql/department-top-earner/">Department top earner</a></li><li><a href="/sql/running-total-per-group/" data-lesson="/sql/running-total-per-group/">Running total per group</a></li><li><a href="/sql/month-over-month-growth/" data-lesson="/sql/month-over-month-growth/">Month-over-month growth</a></li><li><a href="/sql/gaps-and-islands/" data-lesson="/sql/gaps-and-islands/">Gaps and islands</a></li><li><a href="/sql/consecutive-login-days/" data-lesson="/sql/consecutive-login-days/">Consecutive-day streaks</a></li><li><a href="/sql/pivot-rows-to-columns/" data-lesson="/sql/pivot-rows-to-columns/">Pivoting rows into columns</a></li><li class="is-current"><a href="/sql/median-without-median/" data-lesson="/sql/median-without-median/">Median without a median function</a></li><li><a href="/sql/first-and-last-event/" data-lesson="/sql/first-and-last-event/">First and last event per group</a></li><li><a href="/sql/customers-with-no-orders/" data-lesson="/sql/customers-with-no-orders/">Customers with no orders</a></li><li><a href="/sql/self-join-pairs/" data-lesson="/sql/self-join-pairs/">Pairing rows with a self join</a></li><li><a href="/sql/percentage-of-total/" data-lesson="/sql/percentage-of-total/">Percentage of total</a></li><li><a href="/sql/rank-with-ties/" data-lesson="/sql/rank-with-ties/">Ranking with ties</a></li><li><a href="/sql/date-range-overlap/" data-lesson="/sql/date-range-overlap/">Finding overlapping date ranges</a></li><li><a href="/sql/cumulative-distinct-count/" data-lesson="/sql/cumulative-distinct-count/">Cumulative distinct count</a></li><li><a href="/sql/top-n-per-category/" data-lesson="/sql/top-n-per-category/">Top N per category</a></li><li><a href="/sql/dedupe-by-latest-timestamp/" data-lesson="/sql/dedupe-by-latest-timestamp/">The latest row per key</a></li><li><a href="/sql/funnel-conversion/" data-lesson="/sql/funnel-conversion/">Funnel conversion rates</a></li><li><a href="/sql/hierarchical-manager-chain/" data-lesson="/sql/hierarchical-manager-chain/">Walking a manager chain</a></li><li><a href="/sql/retention-cohort/" data-lesson="/sql/retention-cohort/">Retention cohorts</a></li><li><a href="/sql/sessionising-events-by-gap/" data-lesson="/sql/sessionising-events-by-gap/">Grouping events into sessions</a></li></ul></aside>
+<main class="main" id="main"><nav class="crumb" aria-label="Breadcrumb"><a href="/">Home</a><span class="crumb__sep" aria-hidden="true">›</span><a href="/sql/">Learn SQL, in order</a><span class="crumb__sep" aria-hidden="true">›</span><span aria-current="page">Median without a median function</span></nav><h1>Median without a median function</h1>
+<p class="meta"><span class="badge badge--ok">✓ code tested</span><span class="badge badge--ver">SQLite 3</span><span class="meta__date">Last reviewed <time datetime="2026-12-25">25 December 2026</time></span></p>
+<div class="answer"><h2 class="answer__label" id="short-answer">Short answer</h2><p>Number the rows within each group by the value, count the group, then average the one or two rows at the middle positions. The positions are (n+1)/2 and (n+2)/2 with integer division, which collapses to a single row for odd counts and two for even.</p></div>
+<div class="prose"><p><strong>Difficulty: Hard</strong> · Needs: <code>ROW_NUMBER</code>, a window <code>COUNT</code>, integer division</p>
+<p>The support SLA is a 60-minute first response. The monthly report says one
+queue is eight hours over. The queue lead says that is not what happened.</p>
+<h2 id="the-problem">The problem</h2>
+<div class="table-wrap"><table><thead>
+<tr>
+<th>Rule</th>
+<th>Why it is there</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Report the median, not the mean</td>
+<td>One abandoned ticket must not speak for a month</td>
+</tr>
+<tr>
+<td>Per queue, in one query</td>
+<td>Four queues today, forty next year</td>
+</tr>
+<tr>
+<td>Even counts average the two middle rows</td>
+<td>The middle of an even list falls between rows</td>
+</tr>
+<tr>
+<td>A queue with one ticket still reports</td>
+<td>A new queue is not an error</td>
+</tr>
+</tbody>
+</table></div><h2 id="the-data">The data</h2>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">SQL</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-sql"><span class="hljs-keyword">CREATE TABLE</span> first_response (
+    ticket  <span class="hljs-type">INTEGER</span> <span class="hljs-keyword">PRIMARY KEY</span>,
+    queue   TEXT    <span class="hljs-keyword">NOT NULL</span>,
+    minutes <span class="hljs-type">INTEGER</span> <span class="hljs-keyword">NOT NULL</span>
+) STRICT;
+
+<span class="hljs-keyword">INSERT INTO</span> first_response (ticket, queue, minutes) <span class="hljs-keyword">VALUES</span>
+    <span class="hljs-comment">-- Billing: five tickets, one of them opened on a Friday night</span>
+    (<span class="hljs-number">101</span>, <span class="hljs-string">&#x27;Billing&#x27;</span>,     <span class="hljs-number">12</span>),
+    (<span class="hljs-number">102</span>, <span class="hljs-string">&#x27;Billing&#x27;</span>,     <span class="hljs-number">18</span>),
+    (<span class="hljs-number">103</span>, <span class="hljs-string">&#x27;Billing&#x27;</span>,     <span class="hljs-number">31</span>),
+    (<span class="hljs-number">104</span>, <span class="hljs-string">&#x27;Billing&#x27;</span>,     <span class="hljs-number">46</span>),
+    (<span class="hljs-number">105</span>, <span class="hljs-string">&#x27;Billing&#x27;</span>,   <span class="hljs-number">2440</span>),
+    <span class="hljs-comment">-- Technical: four tickets, an even count</span>
+    (<span class="hljs-number">201</span>, <span class="hljs-string">&#x27;Technical&#x27;</span>,   <span class="hljs-number">22</span>),
+    (<span class="hljs-number">202</span>, <span class="hljs-string">&#x27;Technical&#x27;</span>,   <span class="hljs-number">35</span>),
+    (<span class="hljs-number">203</span>, <span class="hljs-string">&#x27;Technical&#x27;</span>,   <span class="hljs-number">58</span>),
+    (<span class="hljs-number">204</span>, <span class="hljs-string">&#x27;Technical&#x27;</span>,   <span class="hljs-number">97</span>),
+    <span class="hljs-comment">-- Onboarding: opened this month</span>
+    (<span class="hljs-number">301</span>, <span class="hljs-string">&#x27;Onboarding&#x27;</span>,  <span class="hljs-number">40</span>),
+    <span class="hljs-comment">-- Security: two tickets, both answered in the same minute</span>
+    (<span class="hljs-number">401</span>, <span class="hljs-string">&#x27;Security&#x27;</span>,    <span class="hljs-number">15</span>),
+    (<span class="hljs-number">402</span>, <span class="hljs-string">&#x27;Security&#x27;</span>,    <span class="hljs-number">15</span>);</code></pre></figure>
+<aside class="ad ad--mid ad--house" data-ad-placement="mid"><span class="ad__mark">From our tools</span><a class="ad__house" href="https://qr.thetoolcove.com/" rel="noopener"><span class="ad__tile" aria-hidden="true">QR</span><span class="ad__text"><span class="ad__title">QR and barcode generator</span><span class="ad__blurb">Links, Wi-Fi and contact cards. PNG or SVG out.</span></span><span class="ad__cta" aria-hidden="true">Open</span></a></aside>
+
+<figure class="code"><figcaption class="code__bar"><span class="code__name">SQL</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-sql"><span class="hljs-keyword">SELECT</span> queue, <span class="hljs-built_in">COUNT</span>(<span class="hljs-operator">*</span>) <span class="hljs-keyword">AS</span> tickets,
+       <span class="hljs-built_in">MIN</span>(minutes) <span class="hljs-keyword">AS</span> fastest, <span class="hljs-built_in">MAX</span>(minutes) <span class="hljs-keyword">AS</span> slowest,
+       ROUND(<span class="hljs-built_in">AVG</span>(minutes), <span class="hljs-number">1</span>) <span class="hljs-keyword">AS</span> mean
+<span class="hljs-keyword">FROM</span> first_response
+<span class="hljs-keyword">GROUP</span> <span class="hljs-keyword">BY</span> queue
+<span class="hljs-keyword">ORDER</span> <span class="hljs-keyword">BY</span> queue;</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>queue      | tickets | fastest | slowest | mean
+-----------+---------+---------+---------+------
+Billing    | 5       | 12      | 2440    | 509.4
+Onboarding | 1       | 40      | 40      | 40.0
+Security   | 2       | 15      | 15      | 15.0
+Technical  | 4       | 22      | 97      | 53.0
+(4 rows)</pre></div>
+<p>That <code>mean</code> column is the monthly report. Billing is reported at over eight
+hours against a sixty-minute target.</p>
+<div class="callout callout--syntax">
+<p class="callout__label">Syntax</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">SQL</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-sql"><span class="hljs-keyword">SELECT</span> queue, <span class="hljs-built_in">AVG</span>(minutes) <span class="hljs-keyword">AS</span> median <span class="hljs-keyword">FROM</span> (
+    <span class="hljs-keyword">SELECT</span> queue, minutes,
+           <span class="hljs-built_in">ROW_NUMBER</span>() <span class="hljs-keyword">OVER</span> (<span class="hljs-keyword">PARTITION</span> <span class="hljs-keyword">BY</span> queue <span class="hljs-keyword">ORDER</span> <span class="hljs-keyword">BY</span> minutes) <span class="hljs-keyword">AS</span> pos,
+           <span class="hljs-built_in">COUNT</span>(<span class="hljs-operator">*</span>)     <span class="hljs-keyword">OVER</span> (<span class="hljs-keyword">PARTITION</span> <span class="hljs-keyword">BY</span> queue)                  <span class="hljs-keyword">AS</span> n
+    <span class="hljs-keyword">FROM</span> first_response
+)
+<span class="hljs-keyword">WHERE</span> pos <span class="hljs-keyword">IN</span> ((n <span class="hljs-operator">+</span> <span class="hljs-number">1</span>) <span class="hljs-operator">/</span> <span class="hljs-number">2</span>, (n <span class="hljs-operator">+</span> <span class="hljs-number">2</span>) <span class="hljs-operator">/</span> <span class="hljs-number">2</span>)
+<span class="hljs-keyword">GROUP</span> <span class="hljs-keyword">BY</span> queue;</code></pre></figure>
+<p>&quot;Number the rows, count them, keep the middle one or two, average those.&quot;</p>
+</div>
+<h2 id="why-the-mean-is-the-wrong-statistic-here">Why the mean is the wrong statistic here</h2>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">SQL</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-sql"><span class="hljs-keyword">SELECT</span> ticket, minutes
+<span class="hljs-keyword">FROM</span> first_response
+<span class="hljs-keyword">WHERE</span> queue <span class="hljs-operator">=</span> <span class="hljs-string">&#x27;Billing&#x27;</span>
+<span class="hljs-keyword">ORDER</span> <span class="hljs-keyword">BY</span> minutes;</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>ticket | minutes
+-------+--------
+101    | 12
+102    | 18
+103    | 31
+104    | 46
+105    | 2440
+(5 rows)</pre></div>
+<p>Four tickets answered inside an hour, and one that sat for nearly two days.
+The mean is not describing the queue. It is describing ticket 105, with four
+other numbers attached.</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">SQL</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-sql"><span class="hljs-keyword">SELECT</span> ROUND(<span class="hljs-built_in">AVG</span>(minutes), <span class="hljs-number">1</span>) <span class="hljs-keyword">AS</span> mean_all,
+       ROUND(<span class="hljs-built_in">AVG</span>(minutes) <span class="hljs-keyword">FILTER</span> (<span class="hljs-keyword">WHERE</span> ticket <span class="hljs-operator">&lt;&gt;</span> <span class="hljs-number">105</span>), <span class="hljs-number">1</span>) <span class="hljs-keyword">AS</span> mean_without_105
+<span class="hljs-keyword">FROM</span> first_response
+<span class="hljs-keyword">WHERE</span> queue <span class="hljs-operator">=</span> <span class="hljs-string">&#x27;Billing&#x27;</span>;</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>mean_all | mean_without_105
+---------+-----------------
+509.4    | 26.8
+(1 row)</pre></div>
+<p>One row out of five moves the mean by a factor of twenty. A median cannot do
+that, because it is a position rather than a total — moving one value only
+moves the answer if it crosses the middle.</p>
+<h2 id="the-positions">The positions</h2>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">SQL</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-sql"><span class="hljs-keyword">SELECT</span> queue, minutes,
+       <span class="hljs-built_in">ROW_NUMBER</span>() <span class="hljs-keyword">OVER</span> (<span class="hljs-keyword">PARTITION</span> <span class="hljs-keyword">BY</span> queue <span class="hljs-keyword">ORDER</span> <span class="hljs-keyword">BY</span> minutes, ticket) <span class="hljs-keyword">AS</span> pos,
+       <span class="hljs-built_in">COUNT</span>(<span class="hljs-operator">*</span>)     <span class="hljs-keyword">OVER</span> (<span class="hljs-keyword">PARTITION</span> <span class="hljs-keyword">BY</span> queue) <span class="hljs-keyword">AS</span> n,
+       (<span class="hljs-built_in">COUNT</span>(<span class="hljs-operator">*</span>) <span class="hljs-keyword">OVER</span> (<span class="hljs-keyword">PARTITION</span> <span class="hljs-keyword">BY</span> queue) <span class="hljs-operator">+</span> <span class="hljs-number">1</span>) <span class="hljs-operator">/</span> <span class="hljs-number">2</span> <span class="hljs-keyword">AS</span> lower_middle,
+       (<span class="hljs-built_in">COUNT</span>(<span class="hljs-operator">*</span>) <span class="hljs-keyword">OVER</span> (<span class="hljs-keyword">PARTITION</span> <span class="hljs-keyword">BY</span> queue) <span class="hljs-operator">+</span> <span class="hljs-number">2</span>) <span class="hljs-operator">/</span> <span class="hljs-number">2</span> <span class="hljs-keyword">AS</span> upper_middle
+<span class="hljs-keyword">FROM</span> first_response
+<span class="hljs-keyword">ORDER</span> <span class="hljs-keyword">BY</span> queue, pos;</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>queue      | minutes | pos | n | lower_middle | upper_middle
+-----------+---------+-----+---+--------------+-------------
+Billing    | 12      | 1   | 5 | 3            | 3
+Billing    | 18      | 2   | 5 | 3            | 3
+Billing    | 31      | 3   | 5 | 3            | 3
+Billing    | 46      | 4   | 5 | 3            | 3
+Billing    | 2440    | 5   | 5 | 3            | 3
+Onboarding | 40      | 1   | 1 | 1            | 1
+Security   | 15      | 1   | 2 | 1            | 2
+Security   | 15      | 2   | 2 | 1            | 2
+Technical  | 22      | 1   | 4 | 2            | 3
+Technical  | 35      | 2   | 4 | 2            | 3
+Technical  | 58      | 3   | 4 | 2            | 3
+Technical  | 97      | 4   | 4 | 2            | 3
+(12 rows)</pre></div>
+<p>Those two expressions do the whole job, and they rely on integer division.</p>
+<div class="table-wrap"><table><thead>
+<tr>
+<th><code>n</code></th>
+<th><code>(n+1)/2</code></th>
+<th><code>(n+2)/2</code></th>
+<th>Rows kept</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td>1</td>
+<td>1</td>
+<td>one</td>
+</tr>
+<tr>
+<td>2</td>
+<td>1</td>
+<td>2</td>
+<td>two</td>
+</tr>
+<tr>
+<td>4</td>
+<td>2</td>
+<td>3</td>
+<td>two</td>
+</tr>
+<tr>
+<td>5</td>
+<td>3</td>
+<td>3</td>
+<td>one</td>
+</tr>
+</tbody>
+</table></div><p>For an odd count both expressions land on the same row, so the <code>IN</code> matches
+once. For an even count they straddle the middle and match twice. No <code>CASE</code>
+is needed anywhere.</p>
+<p>This depends on <code>/</code> truncating. In SQLite, PostgreSQL and MySQL, integer
+divided by integer is integer division. Write <code>2.0</code> instead of <code>2</code> and the
+query still runs:</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">SQL</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-sql"><span class="hljs-keyword">SELECT</span> queue, ROUND(<span class="hljs-built_in">AVG</span>(minutes), <span class="hljs-number">1</span>) <span class="hljs-keyword">AS</span> median_minutes,
+       <span class="hljs-built_in">COUNT</span>(<span class="hljs-operator">*</span>) <span class="hljs-keyword">AS</span> rows_matched
+<span class="hljs-keyword">FROM</span> (
+    <span class="hljs-keyword">SELECT</span> queue, minutes,
+           <span class="hljs-built_in">ROW_NUMBER</span>() <span class="hljs-keyword">OVER</span> (<span class="hljs-keyword">PARTITION</span> <span class="hljs-keyword">BY</span> queue <span class="hljs-keyword">ORDER</span> <span class="hljs-keyword">BY</span> minutes, ticket) <span class="hljs-keyword">AS</span> pos,
+           <span class="hljs-built_in">COUNT</span>(<span class="hljs-operator">*</span>)     <span class="hljs-keyword">OVER</span> (<span class="hljs-keyword">PARTITION</span> <span class="hljs-keyword">BY</span> queue) <span class="hljs-keyword">AS</span> n
+    <span class="hljs-keyword">FROM</span> first_response
+)
+<span class="hljs-keyword">WHERE</span> pos <span class="hljs-keyword">IN</span> ((n <span class="hljs-operator">+</span> <span class="hljs-number">1</span>) <span class="hljs-operator">/</span> <span class="hljs-number">2.0</span>, (n <span class="hljs-operator">+</span> <span class="hljs-number">2</span>) <span class="hljs-operator">/</span> <span class="hljs-number">2.0</span>)
+<span class="hljs-keyword">GROUP</span> <span class="hljs-keyword">BY</span> queue
+<span class="hljs-keyword">ORDER</span> <span class="hljs-keyword">BY</span> queue;</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>queue      | median_minutes | rows_matched
+-----------+----------------+-------------
+Billing    | 31.0           | 1
+Onboarding | 40.0           | 1
+Security   | 15.0           | 1
+Technical  | 58.0           | 1
+(4 rows)</pre></div>
+<p>Every queue matched one row instead of one or two, and Technical now reports
+58 rather than 46.5. For four rows the positions become 2.5 and 3.0; nothing
+sits at 2.5, so only the upper middle survives.</p>
+<div class="callout callout--warning">
+<p class="callout__label">Watch out</p>
+<p>The odd-count groups are unaffected, which is what makes this dangerous. The
+query looks right, three of the four answers are right, and the even-sized
+groups are quietly reporting their upper middle as the median.</p>
+</div>
+<h2 id="the-answer">The answer</h2>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">SQL</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-sql"><span class="hljs-keyword">SELECT</span> queue,
+       ROUND(<span class="hljs-built_in">AVG</span>(minutes), <span class="hljs-number">1</span>) <span class="hljs-keyword">AS</span> median_minutes
+<span class="hljs-keyword">FROM</span> (
+    <span class="hljs-keyword">SELECT</span> queue, minutes,
+           <span class="hljs-built_in">ROW_NUMBER</span>() <span class="hljs-keyword">OVER</span> (<span class="hljs-keyword">PARTITION</span> <span class="hljs-keyword">BY</span> queue <span class="hljs-keyword">ORDER</span> <span class="hljs-keyword">BY</span> minutes, ticket) <span class="hljs-keyword">AS</span> pos,
+           <span class="hljs-built_in">COUNT</span>(<span class="hljs-operator">*</span>)     <span class="hljs-keyword">OVER</span> (<span class="hljs-keyword">PARTITION</span> <span class="hljs-keyword">BY</span> queue) <span class="hljs-keyword">AS</span> n
+    <span class="hljs-keyword">FROM</span> first_response
+)
+<span class="hljs-keyword">WHERE</span> pos <span class="hljs-keyword">IN</span> ((n <span class="hljs-operator">+</span> <span class="hljs-number">1</span>) <span class="hljs-operator">/</span> <span class="hljs-number">2</span>, (n <span class="hljs-operator">+</span> <span class="hljs-number">2</span>) <span class="hljs-operator">/</span> <span class="hljs-number">2</span>)
+<span class="hljs-keyword">GROUP</span> <span class="hljs-keyword">BY</span> queue
+<span class="hljs-keyword">ORDER</span> <span class="hljs-keyword">BY</span> queue;</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>queue      | median_minutes
+-----------+---------------
+Billing    | 31.0
+Onboarding | 40.0
+Security   | 15.0
+Technical  | 46.5
+(4 rows)</pre></div>
+<p>Billing's median first response is 31 minutes, against a mean of 509.4. The
+queue was inside the SLA all month and the report said otherwise.</p>
+<p>Technical's 46.5 is the average of 35 and 58 — a value no ticket actually
+took, which is what a continuous median is.</p>
+<h2 id="the-symmetric-version">The symmetric version</h2>
+<p>The same idea written without arithmetic on the count. Number the rows twice,
+once from each end, and keep the rows where the two numberings nearly meet:</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">SQL</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-sql"><span class="hljs-keyword">SELECT</span> queue, ROUND(<span class="hljs-built_in">AVG</span>(minutes), <span class="hljs-number">1</span>) <span class="hljs-keyword">AS</span> median_minutes
+<span class="hljs-keyword">FROM</span> (
+    <span class="hljs-keyword">SELECT</span> queue, minutes,
+           <span class="hljs-built_in">ROW_NUMBER</span>() <span class="hljs-keyword">OVER</span> (<span class="hljs-keyword">PARTITION</span> <span class="hljs-keyword">BY</span> queue <span class="hljs-keyword">ORDER</span> <span class="hljs-keyword">BY</span> minutes, ticket) <span class="hljs-keyword">AS</span> from_low,
+           <span class="hljs-built_in">ROW_NUMBER</span>() <span class="hljs-keyword">OVER</span> (<span class="hljs-keyword">PARTITION</span> <span class="hljs-keyword">BY</span> queue <span class="hljs-keyword">ORDER</span> <span class="hljs-keyword">BY</span> minutes <span class="hljs-keyword">DESC</span>, ticket <span class="hljs-keyword">DESC</span>) <span class="hljs-keyword">AS</span> from_high
+    <span class="hljs-keyword">FROM</span> first_response
+)
+<span class="hljs-keyword">WHERE</span> from_low <span class="hljs-keyword">IN</span> (from_high <span class="hljs-operator">-</span> <span class="hljs-number">1</span>, from_high, from_high <span class="hljs-operator">+</span> <span class="hljs-number">1</span>)
+<span class="hljs-keyword">GROUP</span> <span class="hljs-keyword">BY</span> queue
+<span class="hljs-keyword">ORDER</span> <span class="hljs-keyword">BY</span> queue;</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>queue      | median_minutes
+-----------+---------------
+Billing    | 31.0
+Onboarding | 40.0
+Security   | 15.0
+Technical  | 46.5
+(4 rows)</pre></div>
+<p>Same answers. A row is in the middle exactly when it sits the same distance
+from both ends. The <code>- 1</code> and <code>+ 1</code> admit the two rows that straddle the
+middle in an even-sized group.</p>
+<p>Both tie-break terms have to point the same way round. <code>ORDER BY minutes DESC, ticket DESC</code> is the exact reverse of <code>ORDER BY minutes, ticket</code>, so Security's
+two identical values keep consistent positions. Reverse only the first term
+and a group of tied values can match zero rows or four.</p>
+<h2 id="the-discrete-median">The discrete median</h2>
+<p>Sometimes the answer has to be a value that really occurred — a response time
+you can point at a ticket for. That is the lower of the two middles:</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">SQL</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-sql"><span class="hljs-keyword">SELECT</span> queue, minutes <span class="hljs-keyword">AS</span> discrete_median, ticket
+<span class="hljs-keyword">FROM</span> (
+    <span class="hljs-keyword">SELECT</span> queue, minutes, ticket,
+           <span class="hljs-built_in">ROW_NUMBER</span>() <span class="hljs-keyword">OVER</span> (<span class="hljs-keyword">PARTITION</span> <span class="hljs-keyword">BY</span> queue <span class="hljs-keyword">ORDER</span> <span class="hljs-keyword">BY</span> minutes, ticket) <span class="hljs-keyword">AS</span> pos,
+           <span class="hljs-built_in">COUNT</span>(<span class="hljs-operator">*</span>)     <span class="hljs-keyword">OVER</span> (<span class="hljs-keyword">PARTITION</span> <span class="hljs-keyword">BY</span> queue) <span class="hljs-keyword">AS</span> n
+    <span class="hljs-keyword">FROM</span> first_response
+)
+<span class="hljs-keyword">WHERE</span> pos <span class="hljs-operator">=</span> (n <span class="hljs-operator">+</span> <span class="hljs-number">1</span>) <span class="hljs-operator">/</span> <span class="hljs-number">2</span>
+<span class="hljs-keyword">ORDER</span> <span class="hljs-keyword">BY</span> queue;</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>queue      | discrete_median | ticket
+-----------+-----------------+-------
+Billing    | 31              | 103
+Onboarding | 40              | 301
+Security   | 15              | 401
+Technical  | 35              | 202
+(4 rows)</pre></div>
+<p>One row per queue, always, and each one names a real ticket. Technical
+reports 35 rather than 46.5.</p>
+<div class="table-wrap"><table><thead>
+<tr>
+<th></th>
+<th>Even count gives</th>
+<th>Value exists in the data</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Continuous median</td>
+<td>The average of two rows</td>
+<td>Not necessarily</td>
+</tr>
+<tr>
+<td>Discrete median</td>
+<td>The lower middle row</td>
+<td>Always</td>
+</tr>
+</tbody>
+</table></div><p>Neither is more correct. A latency report usually wants the continuous one; a
+report that has to link to the example ticket wants the discrete one.</p>
+<h2 id="across-the-whole-table">Across the whole table</h2>
+<p>Drop the <code>PARTITION BY</code> and the same query answers for the table as a whole.
+Not per queue — one median over all twelve tickets:</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">SQL</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-sql"><span class="hljs-keyword">SELECT</span> ROUND(<span class="hljs-built_in">AVG</span>(minutes), <span class="hljs-number">1</span>) <span class="hljs-keyword">AS</span> overall_median
+<span class="hljs-keyword">FROM</span> (
+    <span class="hljs-keyword">SELECT</span> minutes,
+           <span class="hljs-built_in">ROW_NUMBER</span>() <span class="hljs-keyword">OVER</span> (<span class="hljs-keyword">ORDER</span> <span class="hljs-keyword">BY</span> minutes, ticket) <span class="hljs-keyword">AS</span> pos,
+           <span class="hljs-built_in">COUNT</span>(<span class="hljs-operator">*</span>)     <span class="hljs-keyword">OVER</span> () <span class="hljs-keyword">AS</span> n
+    <span class="hljs-keyword">FROM</span> first_response
+)
+<span class="hljs-keyword">WHERE</span> pos <span class="hljs-keyword">IN</span> ((n <span class="hljs-operator">+</span> <span class="hljs-number">1</span>) <span class="hljs-operator">/</span> <span class="hljs-number">2</span>, (n <span class="hljs-operator">+</span> <span class="hljs-number">2</span>) <span class="hljs-operator">/</span> <span class="hljs-number">2</span>);</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>overall_median
+--------------
+33.0
+(1 row)</pre></div>
+<p><code>COUNT(*) OVER ()</code> with an empty <code>OVER</code> counts every row: no partition, no
+frame. This query is the previous one with two clauses deleted, which is why
+the same machinery serves both scopes.</p>
+<h2 id="where-a-real-percentile-function-exists">Where a real percentile function exists</h2>
+<p>PostgreSQL and Oracle have an ordered-set aggregate:</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">text</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-text">SELECT queue,
+       percentile_cont(0.5) WITHIN GROUP (ORDER BY minutes) AS median
+FROM first_response
+GROUP BY queue;</code></pre></figure>
+<p><code>percentile_cont(0.5)</code> is the continuous median and <code>percentile_disc(0.5)</code>
+the discrete one. SQLite, MySQL and SQL Server have neither, which is why the
+window-function form above is the portable answer and the one asked for in
+interviews.</p>
+<h2 id="why-it-works">Why it works</h2>
+<p>A median is defined by <strong>position</strong>, and SQL has no position until you create
+one. <code>ROW_NUMBER</code> is that creation step, and everything else follows.</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">text</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-text">Billing, ordered          pos   n=5    (n+1)/2=3  (n+2)/2=3
+   12                      1
+   18                      2
+   31   ← the middle       3           ✓          ✓
+   46                      4
+ 2440                      5
+
+Technical, ordered        pos   n=4    (n+1)/2=2  (n+2)/2=3
+   22                      1
+   35   ← straddles        2           ✓
+   58   ← straddles        3                      ✓
+   97                      4</code></pre></figure>
+<p>The window <code>COUNT</code> is the other half, and it is why this needs windows rather
+than a plain <code>GROUP BY</code>. Each row has to know two things at once: its own
+position in the group, and how large the group is. <code>GROUP BY</code> can give the
+second but destroys the first, because aggregating collapses the rows whose
+positions you are trying to read.</p>
+<p>That is the general shape of this whole family of problems. A window function
+lets a row see a property of its group without giving up being a row.</p>
+<p>The mean and the median differ in what they are made of. A mean is a sum, so
+every value contributes its magnitude and one extreme value can dominate. A
+median is an index, so every value contributes only its rank. Which to report
+is a question about the distribution, and a tail is exactly when the two
+disagree.</p>
+<h2 id="common-mistakes">Common mistakes</h2>
+<div class="table-wrap"><table><thead>
+<tr>
+<th>Mistake</th>
+<th>What happens</th>
+<th>The fix</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>AVG</code> reported as the typical value</td>
+<td>One outlier moves it by a factor of twenty</td>
+<td>Median, or publish both</td>
+</tr>
+<tr>
+<td><code>(n + 1) / 2.0</code></td>
+<td>Float positions match no integer <code>pos</code></td>
+<td>Keep the division integral</td>
+</tr>
+<tr>
+<td><code>LIMIT 1 OFFSET n/2</code></td>
+<td>One group per query, and the even case needs two rows</td>
+<td><code>ROW_NUMBER</code> with <code>PARTITION BY</code></td>
+</tr>
+<tr>
+<td><code>GROUP BY</code> instead of a window <code>COUNT</code></td>
+<td>The row positions are gone by the time the count exists</td>
+<td><code>COUNT(*) OVER (PARTITION BY …)</code></td>
+</tr>
+<tr>
+<td><code>ORDER BY minutes</code> with no tie-break</td>
+<td>Tied rows numbered arbitrarily; harmless for the value, not for the ticket</td>
+<td>Add the key</td>
+</tr>
+<tr>
+<td>Reversing only the value in the symmetric form</td>
+<td>Tied groups match the wrong number of rows</td>
+<td>Reverse every term</td>
+</tr>
+<tr>
+<td>Forgetting the even case entirely</td>
+<td>The median of four values is reported as one of them</td>
+<td>Average the two middles</td>
+</tr>
+</tbody>
+</table></div><h2 id="practice">Practice</h2>
+<details><summary><strong>Medium.</strong> Publish the report the SLA review actually needs: per queue, the median, the mean, and how far apart they are.</summary>
+<p>The median needs a filtered sub-select and the mean does not, so the two are
+computed separately and joined on the queue.</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">SQL</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-sql"><span class="hljs-keyword">WITH</span> positioned <span class="hljs-keyword">AS</span> (
+    <span class="hljs-keyword">SELECT</span> queue, minutes,
+           <span class="hljs-built_in">ROW_NUMBER</span>() <span class="hljs-keyword">OVER</span> (<span class="hljs-keyword">PARTITION</span> <span class="hljs-keyword">BY</span> queue <span class="hljs-keyword">ORDER</span> <span class="hljs-keyword">BY</span> minutes, ticket) <span class="hljs-keyword">AS</span> pos,
+           <span class="hljs-built_in">COUNT</span>(<span class="hljs-operator">*</span>)     <span class="hljs-keyword">OVER</span> (<span class="hljs-keyword">PARTITION</span> <span class="hljs-keyword">BY</span> queue) <span class="hljs-keyword">AS</span> n
+    <span class="hljs-keyword">FROM</span> first_response
+),
+medians <span class="hljs-keyword">AS</span> (
+    <span class="hljs-keyword">SELECT</span> queue, <span class="hljs-built_in">AVG</span>(minutes) <span class="hljs-keyword">AS</span> median
+    <span class="hljs-keyword">FROM</span> positioned
+    <span class="hljs-keyword">WHERE</span> pos <span class="hljs-keyword">IN</span> ((n <span class="hljs-operator">+</span> <span class="hljs-number">1</span>) <span class="hljs-operator">/</span> <span class="hljs-number">2</span>, (n <span class="hljs-operator">+</span> <span class="hljs-number">2</span>) <span class="hljs-operator">/</span> <span class="hljs-number">2</span>)
+    <span class="hljs-keyword">GROUP</span> <span class="hljs-keyword">BY</span> queue
+),
+means <span class="hljs-keyword">AS</span> (
+    <span class="hljs-keyword">SELECT</span> queue, <span class="hljs-built_in">COUNT</span>(<span class="hljs-operator">*</span>) <span class="hljs-keyword">AS</span> tickets, <span class="hljs-built_in">AVG</span>(minutes) <span class="hljs-keyword">AS</span> mean
+    <span class="hljs-keyword">FROM</span> first_response
+    <span class="hljs-keyword">GROUP</span> <span class="hljs-keyword">BY</span> queue
+)
+<span class="hljs-keyword">SELECT</span> m.queue, m.tickets,
+       ROUND(d.median, <span class="hljs-number">1</span>) <span class="hljs-keyword">AS</span> median,
+       ROUND(m.mean, <span class="hljs-number">1</span>)   <span class="hljs-keyword">AS</span> mean,
+       ROUND(m.mean <span class="hljs-operator">-</span> d.median, <span class="hljs-number">1</span>) <span class="hljs-keyword">AS</span> mean_minus_median,
+       <span class="hljs-keyword">CASE</span> <span class="hljs-keyword">WHEN</span> d.median <span class="hljs-operator">&lt;=</span> <span class="hljs-number">60</span> <span class="hljs-keyword">AND</span> m.mean <span class="hljs-operator">&gt;</span> <span class="hljs-number">60</span> <span class="hljs-keyword">THEN</span> <span class="hljs-string">&#x27;tail, not a trend&#x27;</span> <span class="hljs-keyword">ELSE</span> <span class="hljs-string">&#x27;&#x27;</span> <span class="hljs-keyword">END</span> <span class="hljs-keyword">AS</span> note
+<span class="hljs-keyword">FROM</span> means <span class="hljs-keyword">AS</span> m
+<span class="hljs-keyword">JOIN</span> medians <span class="hljs-keyword">AS</span> d <span class="hljs-keyword">ON</span> d.queue <span class="hljs-operator">=</span> m.queue
+<span class="hljs-keyword">ORDER</span> <span class="hljs-keyword">BY</span> m.mean <span class="hljs-operator">-</span> d.median <span class="hljs-keyword">DESC</span>;</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>queue      | tickets | median | mean  | mean_minus_median | note
+-----------+---------+--------+-------+-------------------+------------------
+Billing    | 5       | 31.0   | 509.4 | 478.4             | tail, not a trend
+Technical  | 4       | 46.5   | 53.0  | 6.5               |
+Onboarding | 1       | 40.0   | 40.0  | 0.0               |
+Security   | 2       | 15.0   | 15.0  | 0.0               |
+(4 rows)</pre></div>
+<p>Billing is the only queue where the two statistics disagree about the SLA,
+and the gap column says by how much. Security's mean and median are identical
+because both its values are.</p>
+<p>A positive <code>mean_minus_median</code> means the distribution leans long — a few slow
+tickets pulling the average up. Technical's small positive gap is an ordinary
+tail. Billing's is a single ticket.</p>
+<p>The two CTEs read the same table twice, which is the honest cost of needing
+one statistic computed by position and one by sum. Trying to fold them into a
+single pass is possible and much harder to read.</p>
+</details>
+<details><summary><strong>Hard.</strong> The review wants the 90th percentile too, by the same method, and the ticket that sits at it.</summary>
+<p>A median is the 50th percentile, so the position arithmetic generalises. For
+a percentile <code>p</code> over <code>n</code> rows, the nearest-rank position is the smallest
+integer at or above <code>p × n</code>.</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">SQL</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-sql"><span class="hljs-keyword">WITH</span> positioned <span class="hljs-keyword">AS</span> (
+    <span class="hljs-keyword">SELECT</span> queue, ticket, minutes,
+           <span class="hljs-built_in">ROW_NUMBER</span>() <span class="hljs-keyword">OVER</span> (<span class="hljs-keyword">PARTITION</span> <span class="hljs-keyword">BY</span> queue <span class="hljs-keyword">ORDER</span> <span class="hljs-keyword">BY</span> minutes, ticket) <span class="hljs-keyword">AS</span> pos,
+           <span class="hljs-built_in">COUNT</span>(<span class="hljs-operator">*</span>)     <span class="hljs-keyword">OVER</span> (<span class="hljs-keyword">PARTITION</span> <span class="hljs-keyword">BY</span> queue) <span class="hljs-keyword">AS</span> n
+    <span class="hljs-keyword">FROM</span> first_response
+)
+<span class="hljs-keyword">SELECT</span> queue, n <span class="hljs-keyword">AS</span> tickets,
+       <span class="hljs-built_in">MAX</span>(<span class="hljs-keyword">CASE</span> <span class="hljs-keyword">WHEN</span> pos <span class="hljs-operator">=</span> (n <span class="hljs-operator">+</span> <span class="hljs-number">1</span>) <span class="hljs-operator">/</span> <span class="hljs-number">2</span> <span class="hljs-keyword">THEN</span> minutes <span class="hljs-keyword">END</span>) <span class="hljs-keyword">AS</span> p50,
+       <span class="hljs-built_in">MAX</span>(<span class="hljs-keyword">CASE</span> <span class="hljs-keyword">WHEN</span> pos <span class="hljs-operator">=</span> <span class="hljs-built_in">CAST</span>((n <span class="hljs-operator">*</span> <span class="hljs-number">9</span> <span class="hljs-operator">+</span> <span class="hljs-number">9</span>) <span class="hljs-operator">/</span> <span class="hljs-number">10</span> <span class="hljs-keyword">AS</span> <span class="hljs-type">INTEGER</span>) <span class="hljs-keyword">THEN</span> minutes <span class="hljs-keyword">END</span>) <span class="hljs-keyword">AS</span> p90,
+       <span class="hljs-built_in">MAX</span>(<span class="hljs-keyword">CASE</span> <span class="hljs-keyword">WHEN</span> pos <span class="hljs-operator">=</span> <span class="hljs-built_in">CAST</span>((n <span class="hljs-operator">*</span> <span class="hljs-number">9</span> <span class="hljs-operator">+</span> <span class="hljs-number">9</span>) <span class="hljs-operator">/</span> <span class="hljs-number">10</span> <span class="hljs-keyword">AS</span> <span class="hljs-type">INTEGER</span>) <span class="hljs-keyword">THEN</span> ticket <span class="hljs-keyword">END</span>) <span class="hljs-keyword">AS</span> p90_ticket
+<span class="hljs-keyword">FROM</span> positioned
+<span class="hljs-keyword">GROUP</span> <span class="hljs-keyword">BY</span> queue, n
+<span class="hljs-keyword">ORDER</span> <span class="hljs-keyword">BY</span> queue;</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>queue      | tickets | p50 | p90  | p90_ticket
+-----------+---------+-----+------+-----------
+Billing    | 5       | 31  | 2440 | 105
+Onboarding | 1       | 40  | 40   | 301
+Security   | 2       | 15  | 15   | 402
+Technical  | 4       | 35  | 97   | 204
+(4 rows)</pre></div>
+<p><code>(n * 9 + 9) / 10</code> is ceiling division. Adding nine before truncating gives
+the smallest integer at or above <code>0.9 × n</code>, with no <code>CEIL</code> call. Five rows
+give position 5, four rows position 4, one row position 1.</p>
+<p>Billing's p90 is 2440 and names ticket 105. That is the right answer, and the
+reason a p90 is published beside a p50 rather than instead of it. The median
+says the queue is healthy. The p90 says one customer had a terrible month.
+Both are true, and no single number carries them both.</p>
+<p>For a small group the 90th percentile is barely meaningful: with four tickets
+it is simply the slowest one. That is a property of the data, not the query,
+and a report with a ticket count beside each percentile lets the reader see it.</p>
+<p><code>MAX(CASE WHEN … END)</code> is the collapse pattern again. It is not computing a
+maximum — exactly one row per group satisfies each condition, and <code>MAX</code>
+reduces the group to that row's value, giving <code>NULL</code> if none matched.</p>
+</details>
+<div class="callout callout--keypoints">
+<p class="callout__label">Key points</p>
+<ul>
+<li>A median is a position, and <code>ROW_NUMBER</code> is how SQL gets one.</li>
+<li><code>COUNT(*) OVER (PARTITION BY …)</code> lets a row know its group size without being collapsed.</li>
+<li><code>(n+1)/2</code> and <code>(n+2)/2</code> under integer division handle odd and even counts with no <code>CASE</code>.</li>
+<li>The continuous median averages the two middle rows; the discrete one takes the lower.</li>
+<li>A mean is a sum and a median is an index — in a tailed distribution they tell different stories.</li>
+</ul>
+</div></div>
+<section class="faq"><h2 id="questions-people-ask">Questions people ask</h2><details class="faq__item"><summary>Why is there no MEDIAN function?</summary><p>It is not in the SQL standard as an aggregate. PostgreSQL and Oracle offer PERCENTILE_CONT as an ordered-set aggregate instead; SQLite, MySQL and SQL Server have neither.</p></details><details class="faq__item"><summary>Why average two values for an even count?</summary><p>Because the middle falls between two rows. That definition is the continuous median; taking the lower of the two is the discrete median, and both are defensible if you say which.</p></details><details class="faq__item"><summary>Why not use LIMIT with OFFSET?</summary><p>It works for one group and cannot do several in one query. It also needs the row count up front, which means two round trips, and gets the even case wrong unless you ask for two rows.</p></details><details class="faq__item"><summary>Is the average not good enough?</summary><p>Not when the distribution has a tail. One ticket left over a weekend moved a queue&#39;s mean from well inside a 60-minute target to eight hours outside it, while the median never moved.</p></details></section>
+<aside class="ad ad--end ad--house" data-ad-placement="end"><span class="ad__mark">From our tools</span><a class="ad__house" href="https://legal.thetoolcove.com/" rel="noopener"><span class="ad__tile" aria-hidden="true">DOC</span><span class="ad__text"><span class="ad__title">Privacy policy generator</span><span class="ad__blurb">Answer the questions, get the page.</span></span><span class="ad__cta" aria-hidden="true">Open</span></a></aside>
+<div class="trust"><p class="trust__who">Written by <strong>Vasanth M</strong> · checked against SQLite 3</p><p class="trust__date">Last reviewed <time datetime="2026-12-25">25 December 2026</time></p><a class="trust__report" href="mailto:vasanthm996@gmail.com?subject=Correction%3A%20Median%20without%20a%20median%20function">Report an error on this page</a></div>
+<nav class="pn-row" aria-label="Lesson navigation"><a class="pn pn--prev" href="/sql/pivot-rows-to-columns/"><span>← Previous</span><strong>Pivoting rows into columns</strong></a><a class="pn pn--next" href="/sql/first-and-last-event/"><span>Next lesson →</span><strong>First and last event per group</strong></a></nav></main>
+<aside class="rail"><div class="railbox"><h2 class="railbox__title">On this page</h2><nav class="toc"><a class="toc__link" href="#the-problem">The problem</a><a class="toc__link" href="#the-data">The data</a><a class="toc__link" href="#why-the-mean-is-the-wrong-statistic-here">Why the mean is the wrong statistic here</a><a class="toc__link" href="#the-positions">The positions</a><a class="toc__link" href="#the-answer">The answer</a><a class="toc__link" href="#the-symmetric-version">The symmetric version</a><a class="toc__link" href="#the-discrete-median">The discrete median</a><a class="toc__link" href="#across-the-whole-table">Across the whole table</a><a class="toc__link" href="#where-a-real-percentile-function-exists">Where a real percentile function exists</a><a class="toc__link" href="#why-it-works">Why it works</a><a class="toc__link" href="#common-mistakes">Common mistakes</a><a class="toc__link" href="#practice">Practice</a></nav></div><aside class="ad ad--rail ad--house" data-ad-placement="rail"><span class="ad__mark">From our tools</span><a class="ad__house" href="https://guess.thetoolcove.com/" rel="noopener"><span class="ad__tile" aria-hidden="true">PRICE</span><span class="ad__text"><span class="ad__title">Price Guessr</span><span class="ad__blurb">Guess the price. Harder than it sounds.</span></span><span class="ad__cta" aria-hidden="true">Open</span></a></aside></aside>
+</div>
+<footer class="site-foot">
+  <nav class="foot-links" aria-label="Site information">
+    <a href="/about/">About</a><a href="/contact/">Contact</a>
+    <a href="/privacy/">Privacy</a><a href="/terms/">Terms</a>
+  </nav>
+  <p class="foot-note">© <span data-year>2026</span> Vasanth M · English only, worldwide · every example run before publishing</p>
+</footer>
+<script src="/assets/js/year.046f87a0.js" defer></script>
+<script src="/assets/js/app.a444d18c.js" defer></script>
+<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"Person","@id":"https://programming-learning-hub.pages.dev/#publisher","name":"Vasanth M","url":"https://programming-learning-hub.pages.dev/","description":"Vasanth M writes and reviews every page on Learn Hub."},{"@type":"WebSite","@id":"https://programming-learning-hub.pages.dev/#website","name":"Learn Hub","url":"https://programming-learning-hub.pages.dev/","description":"Programming, SQL, system design, DevOps and interview practice. Every page explains why it works, runs in your browser, and shows when it was last checked.","publisher":{"@id":"https://programming-learning-hub.pages.dev/#publisher"},"inLanguage":"en"},{"@type":"ImageObject","@id":"https://programming-learning-hub.pages.dev/sql/median-without-median/#primaryimage","url":"https://programming-learning-hub.pages.dev/assets/og-image.png","contentUrl":"https://programming-learning-hub.pages.dev/assets/og-image.png","width":1200,"height":630,"caption":"Median without a median function"},{"@type":"WebPage","@id":"https://programming-learning-hub.pages.dev/sql/median-without-median/#webpage","url":"https://programming-learning-hub.pages.dev/sql/median-without-median/","name":"Median without a median function","description":"Reporting a median first-response time when the database has no MEDIAN, why the mean fails an SLA that the median passes, and the even-count case.","isPartOf":{"@id":"https://programming-learning-hub.pages.dev/#website"},"primaryImageOfPage":{"@id":"https://programming-learning-hub.pages.dev/sql/median-without-median/#primaryimage"},"image":{"@id":"https://programming-learning-hub.pages.dev/sql/median-without-median/#primaryimage"},"inLanguage":"en","dateModified":"2026-12-25","breadcrumb":{"@id":"https://programming-learning-hub.pages.dev/sql/median-without-median/#breadcrumb"}},{"@type":"BreadcrumbList","@id":"https://programming-learning-hub.pages.dev/sql/median-without-median/#breadcrumb","itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":"https://programming-learning-hub.pages.dev/"},{"@type":"ListItem","position":2,"name":"Learn SQL, in order","item":"https://programming-learning-hub.pages.dev/sql/"},{"@type":"ListItem","position":3,"name":"Median without a median function","item":"https://programming-learning-hub.pages.dev/sql/median-without-median/"}]},{"@type":"FAQPage","@id":"https://programming-learning-hub.pages.dev/sql/median-without-median/#faq","mainEntityOfPage":{"@id":"https://programming-learning-hub.pages.dev/sql/median-without-median/#webpage"},"inLanguage":"en","mainEntity":[{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/sql/median-without-median/#faq-1","name":"Why is there no MEDIAN function?","acceptedAnswer":{"@type":"Answer","text":"It is not in the SQL standard as an aggregate. PostgreSQL and Oracle offer PERCENTILE_CONT as an ordered-set aggregate instead; SQLite, MySQL and SQL Server have neither."}},{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/sql/median-without-median/#faq-2","name":"Why average two values for an even count?","acceptedAnswer":{"@type":"Answer","text":"Because the middle falls between two rows. That definition is the continuous median; taking the lower of the two is the discrete median, and both are defensible if you say which."}},{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/sql/median-without-median/#faq-3","name":"Why not use LIMIT with OFFSET?","acceptedAnswer":{"@type":"Answer","text":"It works for one group and cannot do several in one query. It also needs the row count up front, which means two round trips, and gets the even case wrong unless you ask for two rows."}},{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/sql/median-without-median/#faq-4","name":"Is the average not good enough?","acceptedAnswer":{"@type":"Answer","text":"Not when the distribution has a tail. One ticket left over a weekend moved a queue's mean from well inside a 60-minute target to eight hours outside it, while the median never moved."}}]}]}</script>
+</body>
+</html>

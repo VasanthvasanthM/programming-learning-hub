@@ -1,0 +1,378 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Inheritance and virtual methods in C# · Learn Hub</title>
+    <meta name="description" content="Deriving one class from another, overriding a method, why virtual dispatch means the base class calls your override, and the new keyword that silently does not." />
+    <link rel="canonical" href="https://programming-learning-hub.pages.dev/csharp/inheritance/" />
+    <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1" />
+    <meta property="og:type" content="article" />
+    <meta property="og:title" content="Inheritance and virtual methods in C#" />
+    <meta property="og:description" content="Deriving one class from another, overriding a method, why virtual dispatch means the base class calls your override, and the new keyword that silently does not." />
+    <meta property="og:url" content="https://programming-learning-hub.pages.dev/csharp/inheritance/" />
+    <meta property="og:site_name" content="Learn Hub" />
+    <meta property="og:image" content="https://programming-learning-hub.pages.dev/assets/og-image.png" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:image" content="https://programming-learning-hub.pages.dev/assets/og-image.png" />
+    <link rel="icon" href="/assets/favicon.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="/assets/icon/apple-touch-icon.png" />
+    <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#0f1216" media="(prefers-color-scheme: dark)" />
+    <link rel="stylesheet" href="/assets/css/app.ece6fca0.css" />
+    <script src="/assets/js/theme.7c9479cf.js"></script>
+</head>
+<body class="page--lesson">
+<a class="skip" href="#main">Skip to content</a>
+<header class="site-head">
+  <a class="brand" href="/"><svg class="brand__mark" viewBox="0 0 64 64" width="26" height="26" aria-hidden="true" focusable="false"><rect width="64" height="64" rx="12" fill="currentColor"/><path d="M16 20 L26 32 L16 44" fill="none" stroke="var(--paper)" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/><rect x="32" y="38" width="18" height="6" rx="3" fill="var(--paper)"/><rect x="12" y="52" width="40" height="4" rx="2" fill="var(--accent)"/></svg><span class="brand__word">learn<span>hub</span></span></a>
+  <nav class="nav" aria-label="Sections"><a class="nav__link" href="/cpp/">C++</a><a class="nav__link is-current" href="/csharp/" aria-current="page">C#</a><a class="nav__link" href="/css/">CSS</a><a class="nav__link" href="/devops/">DevOps</a><a class="nav__link" href="/go/">Go</a><a class="nav__link" href="/html/">HTML</a><a class="nav__link" href="/java/">Java</a><a class="nav__link" href="/javascript/">JavaScript</a><a class="nav__link" href="/k6/">K6</a><a class="nav__link" href="/lld/">LLD</a><a class="nav__link" href="/nextjs/">Next.js</a><a class="nav__link" href="/numpy/">NumPy</a><a class="nav__link" href="/python/">Python</a><a class="nav__link" href="/react/">React</a><a class="nav__link" href="/rust/">Rust</a><a class="nav__link" href="/sql/">SQL</a><a class="nav__link" href="/typescript/">TypeScript</a></nav>
+  <button class="theme-toggle" type="button" data-theme-toggle aria-label="Switch theme">◐</button>
+</header>
+<div class="shell">
+<aside class="side" aria-label="In this track"><a class="side__track" href="/csharp/">Learn C#, in order</a><p class="side__count" data-progress-for="csharp">45 lessons</p><div class="side__bar"><i data-progress-bar="csharp"></i></div><h3 class="side__block">A · Getting started</h3><ul class="side__list"><li><a href="/csharp/what-csharp-is/" data-lesson="/csharp/what-csharp-is/">What C# is, and where it runs</a></li><li><a href="/csharp/install-and-first-program/" data-lesson="/csharp/install-and-first-program/">Install .NET and run your first program</a></li><li><a href="/csharp/variables/" data-lesson="/csharp/variables/">Variables in C#</a></li><li><a href="/csharp/data-types/" data-lesson="/csharp/data-types/">C# data types</a></li><li><a href="/csharp/printing-and-input/" data-lesson="/csharp/printing-and-input/">Printing and reading input in C#</a></li><li><a href="/csharp/operators/" data-lesson="/csharp/operators/">C# operators</a></li><li><a href="/csharp/comments-and-style/" data-lesson="/csharp/comments-and-style/">Comments and style in C#</a></li><li><a href="/csharp/type-conversion/" data-lesson="/csharp/type-conversion/">Type conversion in C#</a></li></ul><h3 class="side__block">B · Control flow</h3><ul class="side__list"><li><a href="/csharp/if-else/" data-lesson="/csharp/if-else/">if, else if and else in C#</a></li><li><a href="/csharp/while-loops/" data-lesson="/csharp/while-loops/">while and do-while loops in C#</a></li><li><a href="/csharp/for-loops/" data-lesson="/csharp/for-loops/">for and foreach loops in C#</a></li><li><a href="/csharp/break-and-continue/" data-lesson="/csharp/break-and-continue/">break and continue in C#</a></li><li><a href="/csharp/nested-loops/" data-lesson="/csharp/nested-loops/">Nested loops in C#</a></li><li><a href="/csharp/switch/" data-lesson="/csharp/switch/">switch statements and switch expressions in C#</a></li></ul><h3 class="side__block">C · Data structures</h3><ul class="side__list"><li><a href="/csharp/strings/" data-lesson="/csharp/strings/">Strings in C#</a></li><li><a href="/csharp/arrays-and-lists/" data-lesson="/csharp/arrays-and-lists/">Arrays and List in C#</a></li><li><a href="/csharp/tuples-and-records/" data-lesson="/csharp/tuples-and-records/">Tuples and records in C#</a></li><li><a href="/csharp/dictionaries/" data-lesson="/csharp/dictionaries/">Dictionary in C#</a></li><li><a href="/csharp/sets/" data-lesson="/csharp/sets/">HashSet in C#</a></li><li><a href="/csharp/indexing-and-ranges/" data-lesson="/csharp/indexing-and-ranges/">Indexing and ranges in C#</a></li><li><a href="/csharp/looping-over-collections/" data-lesson="/csharp/looping-over-collections/">Looping over collections in C#</a></li><li><a href="/csharp/copy-vs-reference/" data-lesson="/csharp/copy-vs-reference/">Value types vs reference types in C#</a></li></ul><h3 class="side__block">D · Methods</h3><ul class="side__list"><li><a href="/csharp/defining-methods/" data-lesson="/csharp/defining-methods/">Defining and calling methods in C#</a></li><li><a href="/csharp/parameters-and-defaults/" data-lesson="/csharp/parameters-and-defaults/">Parameters, defaults and named arguments in C#</a></li><li><a href="/csharp/return-values/" data-lesson="/csharp/return-values/">Return values, out and tuples in C#</a></li><li><a href="/csharp/scope/" data-lesson="/csharp/scope/">Scope in C#</a></li><li><a href="/csharp/variable-arguments/" data-lesson="/csharp/variable-arguments/">params and variable arguments in C#</a></li><li><a href="/csharp/lambdas/" data-lesson="/csharp/lambdas/">Lambdas and delegates in C#</a></li><li><a href="/csharp/recursion/" data-lesson="/csharp/recursion/">Recursion in C#</a></li></ul><h3 class="side__block">E · Errors and files</h3><ul class="side__list"><li><a href="/csharp/try-catch/" data-lesson="/csharp/try-catch/">try, catch and finally in C#</a></li><li><a href="/csharp/throwing-exceptions/" data-lesson="/csharp/throwing-exceptions/">Throwing exceptions in C#</a></li><li><a href="/csharp/reading-and-writing-files/" data-lesson="/csharp/reading-and-writing-files/">Reading and writing files in C#</a></li><li><a href="/csharp/using-and-disposal/" data-lesson="/csharp/using-and-disposal/">using and IDisposable in C#</a></li><li><a href="/csharp/how-to-debug/" data-lesson="/csharp/how-to-debug/">How to debug C#, and how to read a stack trace</a></li></ul><h3 class="side__block">F · Classes and objects</h3><ul class="side__list"><li><a href="/csharp/classes-and-objects/" data-lesson="/csharp/classes-and-objects/">Classes and objects in C#</a></li><li><a href="/csharp/fields-and-properties/" data-lesson="/csharp/fields-and-properties/">Fields, properties and access in C#</a></li><li><a href="/csharp/constructors/" data-lesson="/csharp/constructors/">Constructors and object initialisers in C#</a></li><li class="is-current"><a href="/csharp/inheritance/" data-lesson="/csharp/inheritance/">Inheritance and virtual methods in C#</a></li><li><a href="/csharp/interfaces/" data-lesson="/csharp/interfaces/">Interfaces in C#</a></li><li><a href="/csharp/equality-and-printing/" data-lesson="/csharp/equality-and-printing/">Equality, GetHashCode and ToString in C#</a></li></ul><h3 class="side__block">G · Real code</h3><ul class="side__list"><li><a href="/csharp/namespaces-and-using/" data-lesson="/csharp/namespaces-and-using/">Namespaces and using in C#</a></li><li><a href="/csharp/projects-and-nuget/" data-lesson="/csharp/projects-and-nuget/">Projects, the SDK and NuGet in C#</a></li><li><a href="/csharp/async-and-await/" data-lesson="/csharp/async-and-await/">async and await in C#</a></li><li><a href="/csharp/cancellation-and-streams/" data-lesson="/csharp/cancellation-and-streams/">Cancellation and async streams in C#</a></li><li><a href="/csharp/build-a-project/" data-lesson="/csharp/build-a-project/">Build a small C# project end to end</a></li></ul></aside>
+<main class="main" id="main"><nav class="crumb" aria-label="Breadcrumb"><a href="/">Home</a><span class="crumb__sep" aria-hidden="true">›</span><a href="/csharp/">Learn C#, in order</a><span class="crumb__sep" aria-hidden="true">›</span><span aria-current="page">Inheritance and virtual methods in C#</span></nav><h1>Inheritance and virtual methods in C#</h1>
+<p class="meta"><span class="badge badge--ok">✓ code tested</span><span class="badge badge--ver">.NET 9</span><span class="meta__date">Last reviewed <time datetime="2026-12-26">26 December 2026</time></span></p>
+<div class="answer"><h2 class="answer__label" id="short-answer">Short answer</h2><p>A derived class gets the base class&#39;s members and may override anything marked virtual or abstract. Virtual dispatch means the base class&#39;s own code calls your override — which is precisely what Go&#39;s embedding cannot do.</p></div>
+<div class="prose"><p>A derived class inherits the base class's members and may replace anything marked
+<code>virtual</code> or <code>abstract</code>.</p>
+<div class="callout callout--syntax">
+<p class="callout__label">Syntax</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">csharp</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-csharp"><span class="hljs-keyword">class</span> <span class="hljs-title">Base</span> { <span class="hljs-function"><span class="hljs-keyword">public</span> <span class="hljs-keyword">virtual</span> <span class="hljs-built_in">string</span> <span class="hljs-title">Speak</span>()</span> =&gt; <span class="hljs-string">&quot;...&quot;</span>; }
+<span class="hljs-keyword">class</span> <span class="hljs-title">Derived</span> : <span class="hljs-title">Base</span> { <span class="hljs-function"><span class="hljs-keyword">public</span> <span class="hljs-keyword">override</span> <span class="hljs-built_in">string</span> <span class="hljs-title">Speak</span>()</span> =&gt; <span class="hljs-string">&quot;...&quot;</span>; }
+
+<span class="hljs-keyword">abstract</span> <span class="hljs-keyword">class</span> <span class="hljs-title">Shape</span> { <span class="hljs-function"><span class="hljs-keyword">public</span> <span class="hljs-keyword">abstract</span> <span class="hljs-built_in">double</span> <span class="hljs-title">Area</span>()</span>; }
+<span class="hljs-keyword">sealed</span> <span class="hljs-keyword">class</span> <span class="hljs-title">Circle</span> : <span class="hljs-title">Shape</span> { <span class="hljs-function"><span class="hljs-keyword">public</span> <span class="hljs-keyword">override</span> <span class="hljs-built_in">double</span> <span class="hljs-title">Area</span>()</span> =&gt; <span class="hljs-number">0</span>; }</code></pre></figure>
+</div>
+<h2 id="overriding">Overriding</h2>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">Program.cs</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-csharp">Animal[] animals = { <span class="hljs-keyword">new</span> Dog(<span class="hljs-string">&quot;Rex&quot;</span>), <span class="hljs-keyword">new</span> Cat(<span class="hljs-string">&quot;Mia&quot;</span>), <span class="hljs-keyword">new</span> Animal(<span class="hljs-string">&quot;Thing&quot;</span>) };
+
+<span class="hljs-keyword">foreach</span> (<span class="hljs-keyword">var</span> animal <span class="hljs-keyword">in</span> animals)
+{
+    Console.WriteLine(animal.Speak());
+}
+
+<span class="hljs-keyword">class</span> <span class="hljs-title">Animal</span>
+{
+    <span class="hljs-function"><span class="hljs-keyword">public</span> <span class="hljs-title">Animal</span>(<span class="hljs-params"><span class="hljs-built_in">string</span> name</span>)</span> =&gt; Name = name;
+
+    <span class="hljs-keyword">public</span> <span class="hljs-built_in">string</span> Name { <span class="hljs-keyword">get</span>; }
+
+    <span class="hljs-function"><span class="hljs-keyword">public</span> <span class="hljs-keyword">virtual</span> <span class="hljs-built_in">string</span> <span class="hljs-title">Speak</span>()</span> =&gt; <span class="hljs-string">$&quot;<span class="hljs-subst">{Name}</span> makes a sound&quot;</span>;
+}
+
+<span class="hljs-keyword">class</span> <span class="hljs-title">Dog</span> : <span class="hljs-title">Animal</span>
+{
+    <span class="hljs-function"><span class="hljs-keyword">public</span> <span class="hljs-title">Dog</span>(<span class="hljs-params"><span class="hljs-built_in">string</span> name</span>) : <span class="hljs-title">base</span>(<span class="hljs-params">name</span>)</span> { }
+
+    <span class="hljs-function"><span class="hljs-keyword">public</span> <span class="hljs-keyword">override</span> <span class="hljs-built_in">string</span> <span class="hljs-title">Speak</span>()</span> =&gt; <span class="hljs-string">$&quot;<span class="hljs-subst">{Name}</span> barks&quot;</span>;
+}
+
+<span class="hljs-keyword">class</span> <span class="hljs-title">Cat</span> : <span class="hljs-title">Animal</span>
+{
+    <span class="hljs-function"><span class="hljs-keyword">public</span> <span class="hljs-title">Cat</span>(<span class="hljs-params"><span class="hljs-built_in">string</span> name</span>) : <span class="hljs-title">base</span>(<span class="hljs-params">name</span>)</span> { }
+
+    <span class="hljs-function"><span class="hljs-keyword">public</span> <span class="hljs-keyword">override</span> <span class="hljs-built_in">string</span> <span class="hljs-title">Speak</span>()</span> =&gt; <span class="hljs-string">$&quot;<span class="hljs-subst">{Name}</span> meows&quot;</span>;
+}</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>Rex barks
+Mia meows
+Thing makes a sound</pre></div>
+<aside class="ad ad--mid ad--house" data-ad-placement="mid"><span class="ad__mark">From our tools</span><a class="ad__house" href="https://waves.thetoolcove.com/" rel="noopener"><span class="ad__tile" aria-hidden="true">SVG</span><span class="ad__text"><span class="ad__title">CSS wave and blob generator</span><span class="ad__blurb">Copy the SVG or the CSS. No account.</span></span><span class="ad__cta" aria-hidden="true">Open</span></a></aside>
+
+<p>The array is of <code>Animal</code>, and each element ran <strong>its own</strong> <code>Speak</code>. That is virtual
+dispatch: the method chosen depends on the object's real type, not the variable's.</p>
+<h2 id="the-base-class-calls-your-override">The base class calls your override</h2>
+<p>This is the part Go cannot do, and it is worth seeing directly:</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">Program.cs</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-csharp">Animal asBase = <span class="hljs-keyword">new</span> Dog(<span class="hljs-string">&quot;Rex&quot;</span>);
+
+Console.WriteLine(asBase.Speak());
+Console.WriteLine(asBase.Describe());
+
+<span class="hljs-keyword">class</span> <span class="hljs-title">Animal</span>
+{
+    <span class="hljs-function"><span class="hljs-keyword">public</span> <span class="hljs-title">Animal</span>(<span class="hljs-params"><span class="hljs-built_in">string</span> name</span>)</span> =&gt; Name = name;
+
+    <span class="hljs-keyword">public</span> <span class="hljs-built_in">string</span> Name { <span class="hljs-keyword">get</span>; }
+
+    <span class="hljs-function"><span class="hljs-keyword">public</span> <span class="hljs-keyword">virtual</span> <span class="hljs-built_in">string</span> <span class="hljs-title">Speak</span>()</span> =&gt; <span class="hljs-string">$&quot;<span class="hljs-subst">{Name}</span> makes a sound&quot;</span>;
+
+    <span class="hljs-function"><span class="hljs-keyword">public</span> <span class="hljs-built_in">string</span> <span class="hljs-title">Describe</span>()</span> =&gt; <span class="hljs-string">$&quot;I am <span class="hljs-subst">{Name}</span> and: <span class="hljs-subst">{Speak()}</span>&quot;</span>;
+}
+
+<span class="hljs-keyword">class</span> <span class="hljs-title">Dog</span> : <span class="hljs-title">Animal</span>
+{
+    <span class="hljs-function"><span class="hljs-keyword">public</span> <span class="hljs-title">Dog</span>(<span class="hljs-params"><span class="hljs-built_in">string</span> name</span>) : <span class="hljs-title">base</span>(<span class="hljs-params">name</span>)</span> { }
+
+    <span class="hljs-function"><span class="hljs-keyword">public</span> <span class="hljs-keyword">override</span> <span class="hljs-built_in">string</span> <span class="hljs-title">Speak</span>()</span> =&gt; <span class="hljs-string">$&quot;<span class="hljs-subst">{Name}</span> barks&quot;</span>;
+}</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>Rex barks
+I am Rex and: Rex barks</pre></div>
+<p>Read the second line. <code>Describe</code> is <strong><code>Animal</code>'s</strong> method, it calls <code>Speak()</code>, and it got
+<strong><code>Dog</code>'s</strong> override.</p>
+<div class="callout callout--tip">
+<p class="callout__label">Tip</p>
+<p>This is the exact mirror of Go's embedding lesson. In Go, an embedded type's method calls
+its <strong>own</strong> version — the equivalent program prints &quot;Rex makes a sound&quot;, because Go has no
+virtual dispatch and <code>Animal</code> has no idea <code>Dog</code> exists. C# resolves the call through the
+object's type at runtime, so the base class genuinely runs your code.</p>
+</div>
+<p>That difference is the whole of why Go needs interfaces where C# can use a base class.</p>
+<h2 id="calling-the-base-implementation">Calling the base implementation</h2>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">Program.cs</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-csharp">Console.WriteLine(<span class="hljs-keyword">new</span> Dog(<span class="hljs-string">&quot;Rex&quot;</span>).Speak());
+
+<span class="hljs-keyword">class</span> <span class="hljs-title">Animal</span>
+{
+    <span class="hljs-function"><span class="hljs-keyword">public</span> <span class="hljs-title">Animal</span>(<span class="hljs-params"><span class="hljs-built_in">string</span> name</span>)</span> =&gt; Name = name;
+
+    <span class="hljs-keyword">public</span> <span class="hljs-built_in">string</span> Name { <span class="hljs-keyword">get</span>; }
+
+    <span class="hljs-function"><span class="hljs-keyword">public</span> <span class="hljs-keyword">virtual</span> <span class="hljs-built_in">string</span> <span class="hljs-title">Speak</span>()</span> =&gt; <span class="hljs-string">$&quot;<span class="hljs-subst">{Name}</span> makes a sound&quot;</span>;
+}
+
+<span class="hljs-keyword">class</span> <span class="hljs-title">Dog</span> : <span class="hljs-title">Animal</span>
+{
+    <span class="hljs-function"><span class="hljs-keyword">public</span> <span class="hljs-title">Dog</span>(<span class="hljs-params"><span class="hljs-built_in">string</span> name</span>) : <span class="hljs-title">base</span>(<span class="hljs-params">name</span>)</span> { }
+
+    <span class="hljs-function"><span class="hljs-keyword">public</span> <span class="hljs-keyword">override</span> <span class="hljs-built_in">string</span> <span class="hljs-title">Speak</span>()</span> =&gt; <span class="hljs-string">$&quot;<span class="hljs-subst">{<span class="hljs-keyword">base</span>.Speak()}</span>, specifically a bark&quot;</span>;
+}</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>Rex makes a sound, specifically a bark</pre></div>
+<p><code>base.Speak()</code> calls the version you overrode. Go has no equivalent — you name the
+embedded field instead, <code>d.Animal.Speak()</code>, which works but is not the same thing.</p>
+<h2 id="abstract-no-implementation-at-all">abstract: no implementation at all</h2>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">Program.cs</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-csharp">Shape[] shapes = { <span class="hljs-keyword">new</span> Circle(<span class="hljs-number">2</span>), <span class="hljs-keyword">new</span> Rectangle(<span class="hljs-number">3</span>, <span class="hljs-number">4</span>) };
+
+<span class="hljs-keyword">foreach</span> (<span class="hljs-keyword">var</span> shape <span class="hljs-keyword">in</span> shapes)
+{
+    Console.WriteLine(<span class="hljs-string">$&quot;<span class="hljs-subst">{shape.Name}</span>: <span class="hljs-subst">{shape.Area():F2}</span>&quot;</span>);
+}
+
+<span class="hljs-keyword">abstract</span> <span class="hljs-keyword">class</span> <span class="hljs-title">Shape</span>
+{
+    <span class="hljs-function"><span class="hljs-keyword">public</span> <span class="hljs-keyword">abstract</span> <span class="hljs-built_in">double</span> <span class="hljs-title">Area</span>()</span>;
+    <span class="hljs-keyword">public</span> <span class="hljs-keyword">abstract</span> <span class="hljs-built_in">string</span> Name { <span class="hljs-keyword">get</span>; }
+
+    <span class="hljs-keyword">public</span> <span class="hljs-built_in">string</span> Summary =&gt; <span class="hljs-string">$&quot;<span class="hljs-subst">{Name}</span> of area <span class="hljs-subst">{Area():F2}</span>&quot;</span>;
+}
+
+<span class="hljs-keyword">class</span> <span class="hljs-title">Circle</span> : <span class="hljs-title">Shape</span>
+{
+    <span class="hljs-function"><span class="hljs-keyword">public</span> <span class="hljs-title">Circle</span>(<span class="hljs-params"><span class="hljs-built_in">double</span> radius</span>)</span> =&gt; Radius = radius;
+
+    <span class="hljs-keyword">public</span> <span class="hljs-built_in">double</span> Radius { <span class="hljs-keyword">get</span>; }
+
+    <span class="hljs-function"><span class="hljs-keyword">public</span> <span class="hljs-keyword">override</span> <span class="hljs-built_in">double</span> <span class="hljs-title">Area</span>()</span> =&gt; Math.PI * Radius * Radius;
+    <span class="hljs-keyword">public</span> <span class="hljs-keyword">override</span> <span class="hljs-built_in">string</span> Name =&gt; <span class="hljs-string">&quot;circle&quot;</span>;
+}
+
+<span class="hljs-keyword">class</span> <span class="hljs-title">Rectangle</span> : <span class="hljs-title">Shape</span>
+{
+    <span class="hljs-function"><span class="hljs-keyword">public</span> <span class="hljs-title">Rectangle</span>(<span class="hljs-params"><span class="hljs-built_in">double</span> width, <span class="hljs-built_in">double</span> height</span>)</span>
+    {
+        Width = width;
+        Height = height;
+    }
+
+    <span class="hljs-keyword">public</span> <span class="hljs-built_in">double</span> Width { <span class="hljs-keyword">get</span>; }
+    <span class="hljs-keyword">public</span> <span class="hljs-built_in">double</span> Height { <span class="hljs-keyword">get</span>; }
+
+    <span class="hljs-function"><span class="hljs-keyword">public</span> <span class="hljs-keyword">override</span> <span class="hljs-built_in">double</span> <span class="hljs-title">Area</span>()</span> =&gt; Width * Height;
+    <span class="hljs-keyword">public</span> <span class="hljs-keyword">override</span> <span class="hljs-built_in">string</span> Name =&gt; <span class="hljs-string">&quot;rectangle&quot;</span>;
+}</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>circle: 12.57
+rectangle: 12.00</pre></div>
+<p><code>abstract</code> declares a member with <strong>no body</strong> that derived classes must supply. A class
+with any abstract member must itself be <code>abstract</code>, and cannot be instantiated —
+<code>new Shape()</code> is <code>CS0144</code>.</p>
+<p>Note <code>Summary</code> on the base class: it uses <code>Name</code> and <code>Area()</code> without knowing how either
+is implemented. That is the pattern — the base defines the algorithm, the derived classes
+fill in the steps.</p>
+<h2 id="new-hides-instead-of-overriding">new hides instead of overriding</h2>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">Program.cs</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-csharp"><span class="hljs-keyword">var</span> dog = <span class="hljs-keyword">new</span> Dog();
+Animal asAnimal = dog;
+
+Console.WriteLine(<span class="hljs-string">$&quot;through Dog:    <span class="hljs-subst">{dog.Speak()}</span>&quot;</span>);
+Console.WriteLine(<span class="hljs-string">$&quot;through Animal: <span class="hljs-subst">{asAnimal.Speak()}</span>&quot;</span>);
+
+Console.WriteLine(<span class="hljs-string">$&quot;overridden, through Animal: <span class="hljs-subst">{((Animal)<span class="hljs-keyword">new</span> Wolf()).Speak()}</span>&quot;</span>);
+
+<span class="hljs-keyword">class</span> <span class="hljs-title">Animal</span>
+{
+    <span class="hljs-function"><span class="hljs-keyword">public</span> <span class="hljs-keyword">virtual</span> <span class="hljs-built_in">string</span> <span class="hljs-title">Speak</span>()</span> =&gt; <span class="hljs-string">&quot;generic sound&quot;</span>;
+}
+
+<span class="hljs-keyword">class</span> <span class="hljs-title">Dog</span> : <span class="hljs-title">Animal</span>
+{
+    <span class="hljs-function"><span class="hljs-keyword">public</span> <span class="hljs-keyword">new</span> <span class="hljs-built_in">string</span> <span class="hljs-title">Speak</span>()</span> =&gt; <span class="hljs-string">&quot;bark&quot;</span>;
+}
+
+<span class="hljs-keyword">class</span> <span class="hljs-title">Wolf</span> : <span class="hljs-title">Animal</span>
+{
+    <span class="hljs-function"><span class="hljs-keyword">public</span> <span class="hljs-keyword">override</span> <span class="hljs-built_in">string</span> <span class="hljs-title">Speak</span>()</span> =&gt; <span class="hljs-string">&quot;howl&quot;</span>;
+}</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>through Dog:    bark
+through Animal: generic sound
+overridden, through Animal: howl</pre></div>
+<p>Read the first two lines. The <strong>same object</strong> gave two different answers depending on the
+variable's declared type, because <code>new</code> <strong>hides</strong> the base method rather than overriding
+it.</p>
+<p><code>Wolf</code> used <code>override</code> and behaves correctly through either type.</p>
+<div class="callout callout--warning">
+<p class="callout__label">Watch out</p>
+<p><code>new</code> on a method is almost always a mistake. Omitting it where you meant <code>override</code>
+produces warning <code>CS0108</code> — &quot;hides inherited member; use the new keyword if hiding was
+intended&quot; — and taking that advice literally is how this bug gets written.</p>
+</div>
+<h2 id="sealed">sealed</h2>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">Program.cs</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-csharp">Console.WriteLine(<span class="hljs-keyword">new</span> FinalDog(<span class="hljs-string">&quot;Rex&quot;</span>).Speak());
+
+<span class="hljs-keyword">class</span> <span class="hljs-title">Animal</span>
+{
+    <span class="hljs-function"><span class="hljs-keyword">public</span> <span class="hljs-title">Animal</span>(<span class="hljs-params"><span class="hljs-built_in">string</span> name</span>)</span> =&gt; Name = name;
+    <span class="hljs-keyword">public</span> <span class="hljs-built_in">string</span> Name { <span class="hljs-keyword">get</span>; }
+    <span class="hljs-function"><span class="hljs-keyword">public</span> <span class="hljs-keyword">virtual</span> <span class="hljs-built_in">string</span> <span class="hljs-title">Speak</span>()</span> =&gt; <span class="hljs-string">$&quot;<span class="hljs-subst">{Name}</span> makes a sound&quot;</span>;
+}
+
+<span class="hljs-keyword">sealed</span> <span class="hljs-keyword">class</span> <span class="hljs-title">FinalDog</span> : <span class="hljs-title">Animal</span>
+{
+    <span class="hljs-function"><span class="hljs-keyword">public</span> <span class="hljs-title">FinalDog</span>(<span class="hljs-params"><span class="hljs-built_in">string</span> name</span>) : <span class="hljs-title">base</span>(<span class="hljs-params">name</span>)</span> { }
+    <span class="hljs-function"><span class="hljs-keyword">public</span> <span class="hljs-keyword">override</span> <span class="hljs-built_in">string</span> <span class="hljs-title">Speak</span>()</span> =&gt; <span class="hljs-string">$&quot;<span class="hljs-subst">{Name}</span> barks&quot;</span>;
+}</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>Rex barks</pre></div>
+<p><code>sealed</code> on a class forbids deriving from it. <code>sealed override</code> on a method stops further
+overriding while allowing the class itself to be extended.</p>
+<p><code>string</code> is sealed, which is why you cannot derive from it. Sealing by default is a
+defensible design choice — it is what Kotlin and Rust effectively do, and what Go achieves
+by having no inheritance at all.</p>
+<h2 id="why-it-works">Why it works</h2>
+<p>Every object carries a pointer to its type, and a <code>virtual</code> method is called through a
+<strong>table</strong> on that type rather than by a fixed address. <code>Speak()</code> compiles to &quot;look up slot
+3 in this object's method table and call it&quot; — so the object decides, not the variable.</p>
+<p>That is the entire explanation for the base-calls-your-override behaviour. <code>Describe</code> was
+compiled against slot 3 of <code>Animal</code>, and a <code>Dog</code> object has its own entry in that slot.</p>
+<p><code>new</code> works differently: it creates a <strong>separate</strong> method that does not participate in the
+table at all. The compiler resolves which one to call from the variable's declared type at
+compile time, which is why the same object answered twice.</p>
+<p>The practical guidance is the one the .NET guidelines give: <strong>prefer composition to
+inheritance</strong>. A derived class depends on its base's internals, so a change in the base
+can break every derived class — the fragile base class problem. Inheritance earns its
+place when there is a genuine is-a relationship and the base was designed to be extended.</p>
+<p>C# also allows only <strong>single</strong> inheritance of classes, with any number of interfaces. That
+is deliberate: multiple inheritance of implementation creates ambiguity about which
+version of a shared member runs, and interfaces side-step it by carrying no state.</p>
+<h2 id="common-mistakes">Common mistakes</h2>
+<div class="table-wrap"><table><thead>
+<tr>
+<th>Mistake</th>
+<th>What happens</th>
+<th>The fix</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Forgetting <code>virtual</code> on the base method</td>
+<td><code>override</code> will not compile</td>
+<td>Mark it <code>virtual</code> or <code>abstract</code></td>
+</tr>
+<tr>
+<td>Using <code>new</code> where <code>override</code> was meant</td>
+<td>Behaviour depends on the variable's type</td>
+<td><code>override</code></td>
+</tr>
+<tr>
+<td>Taking <code>CS0108</code>'s advice literally</td>
+<td>You silence a warning and create the bug</td>
+<td>Use <code>override</code></td>
+</tr>
+<tr>
+<td>Deep inheritance hierarchies</td>
+<td>A base change breaks everything below</td>
+<td>Composition, or an interface</td>
+</tr>
+<tr>
+<td>Calling a virtual method from a constructor</td>
+<td>The override sees uninitialised fields</td>
+<td>Lesson 37</td>
+</tr>
+</tbody>
+</table></div><h2 id="practice">Practice</h2>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">Program.cs</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-csharp">Base b = <span class="hljs-keyword">new</span> Derived();
+
+Console.WriteLine(b.Virtual());
+Console.WriteLine(b.Hidden());
+
+<span class="hljs-keyword">class</span> <span class="hljs-title">Base</span>
+{
+    <span class="hljs-function"><span class="hljs-keyword">public</span> <span class="hljs-keyword">virtual</span> <span class="hljs-built_in">string</span> <span class="hljs-title">Virtual</span>()</span> =&gt; <span class="hljs-string">&quot;base virtual&quot;</span>;
+    <span class="hljs-function"><span class="hljs-keyword">public</span> <span class="hljs-built_in">string</span> <span class="hljs-title">Hidden</span>()</span> =&gt; <span class="hljs-string">&quot;base hidden&quot;</span>;
+}
+
+<span class="hljs-keyword">class</span> <span class="hljs-title">Derived</span> : <span class="hljs-title">Base</span>
+{
+    <span class="hljs-function"><span class="hljs-keyword">public</span> <span class="hljs-keyword">override</span> <span class="hljs-built_in">string</span> <span class="hljs-title">Virtual</span>()</span> =&gt; <span class="hljs-string">&quot;derived virtual&quot;</span>;
+    <span class="hljs-function"><span class="hljs-keyword">public</span> <span class="hljs-keyword">new</span> <span class="hljs-built_in">string</span> <span class="hljs-title">Hidden</span>()</span> =&gt; <span class="hljs-string">&quot;derived hidden&quot;</span>;
+}</code></pre></figure>
+<details><summary>What is printed, and why do the two differ?</summary>
+<figure class="code"><figcaption class="code__bar"><span class="code__name"></span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-">derived virtual
+base hidden</code></pre></figure>
+<p><code>Virtual()</code> is dispatched through the object's type, so <code>Derived</code>'s override runs even
+though the variable is declared as <code>Base</code>.</p>
+<p><code>Hidden()</code> is resolved from the <strong>declared type</strong> at compile time, so the <code>Base</code> version
+runs. The object is a <code>Derived</code> in both cases — only the mechanism differs.</p>
+<p>That is why <code>new</code> on a method is a trap: the behaviour depends on how a caller happens to
+have declared their variable.</p>
+</details>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">Program.cs</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-csharp"><span class="hljs-keyword">var</span> shapes = <span class="hljs-keyword">new</span> Shape[] { <span class="hljs-keyword">new</span> Square(<span class="hljs-number">3</span>) };
+
+<span class="hljs-keyword">foreach</span> (<span class="hljs-keyword">var</span> s <span class="hljs-keyword">in</span> shapes)
+{
+    Console.WriteLine(s.Summary);
+}
+
+<span class="hljs-keyword">abstract</span> <span class="hljs-keyword">class</span> <span class="hljs-title">Shape</span>
+{
+    <span class="hljs-function"><span class="hljs-keyword">public</span> <span class="hljs-keyword">abstract</span> <span class="hljs-built_in">double</span> <span class="hljs-title">Area</span>()</span>;
+    <span class="hljs-keyword">public</span> <span class="hljs-built_in">string</span> Summary =&gt; <span class="hljs-string">$&quot;area <span class="hljs-subst">{Area():F1}</span>&quot;</span>;
+}
+
+<span class="hljs-keyword">class</span> <span class="hljs-title">Square</span> : <span class="hljs-title">Shape</span>
+{
+    <span class="hljs-function"><span class="hljs-keyword">public</span> <span class="hljs-title">Square</span>(<span class="hljs-params"><span class="hljs-built_in">double</span> side</span>)</span> =&gt; Side = side;
+    <span class="hljs-keyword">public</span> <span class="hljs-built_in">double</span> Side { <span class="hljs-keyword">get</span>; }
+    <span class="hljs-function"><span class="hljs-keyword">public</span> <span class="hljs-keyword">override</span> <span class="hljs-built_in">double</span> <span class="hljs-title">Area</span>()</span> =&gt; Side * Side;
+}</code></pre></figure>
+<details><summary>How does Shape.Summary call a method that has no implementation?</summary>
+<p>It prints <code>area 9.0</code>.</p>
+<p><code>Summary</code> lives on <code>Shape</code> and calls <code>Area()</code>, which <code>Shape</code> only <strong>declares</strong>. At runtime
+the call goes through the object's method table and finds <code>Square</code>'s implementation.</p>
+<p>That is the template-method pattern: the base class owns the algorithm and the derived
+classes supply the pieces. Go cannot express this with embedding at all — it needs an
+interface.</p>
+</details>
+<div class="callout callout--keypoints">
+<p class="callout__label">Key points</p>
+<ul>
+<li>A derived class may <code>override</code> anything marked <code>virtual</code> or <code>abstract</code>.</li>
+<li>Virtual dispatch means the <strong>base class's own code</strong> calls your override.</li>
+<li><code>base.Method()</code> calls the version you replaced.</li>
+<li><code>new</code> hides rather than overrides, so behaviour depends on the declared type.</li>
+<li>Single class inheritance, any number of interfaces — and prefer composition.</li>
+</ul>
+</div></div>
+<section class="faq"><h2 id="questions-people-ask">Questions people ask</h2><details class="faq__item"><summary>What is the difference between virtual and abstract?</summary><p>virtual has an implementation a derived class may replace; abstract has none and a derived class must supply one. A class containing an abstract member must itself be abstract.</p></details><details class="faq__item"><summary>What does the new keyword on a method do?</summary><p>It hides the base method instead of overriding it, so which one runs depends on the variable&#39;s declared type rather than the object&#39;s. It is almost always a mistake.</p></details><details class="faq__item"><summary>Can I inherit from more than one class?</summary><p>No — single inheritance only. A class may implement any number of interfaces, which is how C# covers the cases multiple inheritance is used for.</p></details><details class="faq__item"><summary>Should I use inheritance or composition?</summary><p>Composition, usually. Inheritance couples a derived class to its base&#39;s internals, and a change in the base can break every derived class. Use it when there is a genuine is-a relationship.</p></details></section>
+<aside class="ad ad--end ad--house" data-ad-placement="end"><span class="ad__mark">From our tools</span><a class="ad__house" href="https://qr.thetoolcove.com/" rel="noopener"><span class="ad__tile" aria-hidden="true">QR</span><span class="ad__text"><span class="ad__title">QR and barcode generator</span><span class="ad__blurb">Links, Wi-Fi and contact cards. PNG or SVG out.</span></span><span class="ad__cta" aria-hidden="true">Open</span></a></aside>
+<div class="trust"><p class="trust__who">Written by <strong>Vasanth M</strong> · checked against .NET 9</p><p class="trust__date">Last reviewed <time datetime="2026-12-26">26 December 2026</time></p><a class="trust__report" href="mailto:vasanthm996@gmail.com?subject=Correction%3A%20Inheritance%20and%20virtual%20methods%20in%20C%23">Report an error on this page</a></div>
+<nav class="pn-row" aria-label="Lesson navigation"><a class="pn pn--prev" href="/csharp/constructors/"><span>← Previous</span><strong>Constructors and object initialisers in C#</strong></a><a class="pn pn--next" href="/csharp/interfaces/"><span>Next lesson →</span><strong>Interfaces in C#</strong></a></nav></main>
+<aside class="rail"><div class="railbox"><h2 class="railbox__title">On this page</h2><nav class="toc"><a class="toc__link" href="#overriding">Overriding</a><a class="toc__link" href="#the-base-class-calls-your-override">The base class calls your override</a><a class="toc__link" href="#calling-the-base-implementation">Calling the base implementation</a><a class="toc__link" href="#abstract-no-implementation-at-all">abstract: no implementation at all</a><a class="toc__link" href="#new-hides-instead-of-overriding">new hides instead of overriding</a><a class="toc__link" href="#sealed">sealed</a><a class="toc__link" href="#why-it-works">Why it works</a><a class="toc__link" href="#common-mistakes">Common mistakes</a><a class="toc__link" href="#practice">Practice</a></nav></div><aside class="ad ad--rail ad--house" data-ad-placement="rail"><span class="ad__mark">From our tools</span><a class="ad__house" href="https://fba.thetoolcove.com/" rel="noopener"><span class="ad__tile" aria-hidden="true">FBA</span><span class="ad__text"><span class="ad__title">Marketplace margin calculator</span><span class="ad__blurb">Fees, shipping and the number you keep.</span></span><span class="ad__cta" aria-hidden="true">Open</span></a></aside></aside>
+</div>
+<footer class="site-foot">
+  <nav class="foot-links" aria-label="Site information">
+    <a href="/about/">About</a><a href="/contact/">Contact</a>
+    <a href="/privacy/">Privacy</a><a href="/terms/">Terms</a>
+  </nav>
+  <p class="foot-note">© <span data-year>2026</span> Vasanth M · English only, worldwide · every example run before publishing</p>
+</footer>
+<script src="/assets/js/year.046f87a0.js" defer></script>
+<script src="/assets/js/app.a444d18c.js" defer></script>
+<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"Person","@id":"https://programming-learning-hub.pages.dev/#publisher","name":"Vasanth M","url":"https://programming-learning-hub.pages.dev/","description":"Vasanth M writes and reviews every page on Learn Hub."},{"@type":"WebSite","@id":"https://programming-learning-hub.pages.dev/#website","name":"Learn Hub","url":"https://programming-learning-hub.pages.dev/","description":"Programming, SQL, system design, DevOps and interview practice. Every page explains why it works, runs in your browser, and shows when it was last checked.","publisher":{"@id":"https://programming-learning-hub.pages.dev/#publisher"},"inLanguage":"en"},{"@type":"ImageObject","@id":"https://programming-learning-hub.pages.dev/csharp/inheritance/#primaryimage","url":"https://programming-learning-hub.pages.dev/assets/og-image.png","contentUrl":"https://programming-learning-hub.pages.dev/assets/og-image.png","width":1200,"height":630,"caption":"Inheritance and virtual methods in C#"},{"@type":"WebPage","@id":"https://programming-learning-hub.pages.dev/csharp/inheritance/#webpage","url":"https://programming-learning-hub.pages.dev/csharp/inheritance/","name":"Inheritance and virtual methods in C#","description":"Deriving one class from another, overriding a method, why virtual dispatch means the base class calls your override, and the new keyword that silently does not.","isPartOf":{"@id":"https://programming-learning-hub.pages.dev/#website"},"primaryImageOfPage":{"@id":"https://programming-learning-hub.pages.dev/csharp/inheritance/#primaryimage"},"image":{"@id":"https://programming-learning-hub.pages.dev/csharp/inheritance/#primaryimage"},"inLanguage":"en","dateModified":"2026-12-26","breadcrumb":{"@id":"https://programming-learning-hub.pages.dev/csharp/inheritance/#breadcrumb"}},{"@type":"BreadcrumbList","@id":"https://programming-learning-hub.pages.dev/csharp/inheritance/#breadcrumb","itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":"https://programming-learning-hub.pages.dev/"},{"@type":"ListItem","position":2,"name":"Learn C#, in order","item":"https://programming-learning-hub.pages.dev/csharp/"},{"@type":"ListItem","position":3,"name":"Inheritance and virtual methods in C#","item":"https://programming-learning-hub.pages.dev/csharp/inheritance/"}]},{"@type":"FAQPage","@id":"https://programming-learning-hub.pages.dev/csharp/inheritance/#faq","mainEntityOfPage":{"@id":"https://programming-learning-hub.pages.dev/csharp/inheritance/#webpage"},"inLanguage":"en","mainEntity":[{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/csharp/inheritance/#faq-1","name":"What is the difference between virtual and abstract?","acceptedAnswer":{"@type":"Answer","text":"virtual has an implementation a derived class may replace; abstract has none and a derived class must supply one. A class containing an abstract member must itself be abstract."}},{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/csharp/inheritance/#faq-2","name":"What does the new keyword on a method do?","acceptedAnswer":{"@type":"Answer","text":"It hides the base method instead of overriding it, so which one runs depends on the variable's declared type rather than the object's. It is almost always a mistake."}},{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/csharp/inheritance/#faq-3","name":"Can I inherit from more than one class?","acceptedAnswer":{"@type":"Answer","text":"No — single inheritance only. A class may implement any number of interfaces, which is how C# covers the cases multiple inheritance is used for."}},{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/csharp/inheritance/#faq-4","name":"Should I use inheritance or composition?","acceptedAnswer":{"@type":"Answer","text":"Composition, usually. Inheritance couples a derived class to its base's internals, and a change in the base can break every derived class. Use it when there is a genuine is-a relationship."}}]}]}</script>
+</body>
+</html>

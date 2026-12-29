@@ -1,0 +1,441 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Jenkins parallel stages and when conditions · Learn Hub</title>
+    <meta name="description" content="Why six parallel stages on two executors are not parallel, how when decides which stages run, and what beforeAgent saves you on every skipped stage." />
+    <link rel="canonical" href="https://programming-learning-hub.pages.dev/devops/jenkins-stages-parallel-and-when/" />
+    <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1" />
+    <meta property="og:type" content="article" />
+    <meta property="og:title" content="Jenkins parallel stages and when conditions" />
+    <meta property="og:description" content="Why six parallel stages on two executors are not parallel, how when decides which stages run, and what beforeAgent saves you on every skipped stage." />
+    <meta property="og:url" content="https://programming-learning-hub.pages.dev/devops/jenkins-stages-parallel-and-when/" />
+    <meta property="og:site_name" content="Learn Hub" />
+    <meta property="og:image" content="https://programming-learning-hub.pages.dev/assets/og-image.png" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:image" content="https://programming-learning-hub.pages.dev/assets/og-image.png" />
+    <link rel="icon" href="/assets/favicon.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="/assets/icon/apple-touch-icon.png" />
+    <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#0f1216" media="(prefers-color-scheme: dark)" />
+    <link rel="stylesheet" href="/assets/css/app.ece6fca0.css" />
+    <script src="/assets/js/theme.7c9479cf.js"></script>
+</head>
+<body class="page--lesson">
+<a class="skip" href="#main">Skip to content</a>
+<header class="site-head">
+  <a class="brand" href="/"><svg class="brand__mark" viewBox="0 0 64 64" width="26" height="26" aria-hidden="true" focusable="false"><rect width="64" height="64" rx="12" fill="currentColor"/><path d="M16 20 L26 32 L16 44" fill="none" stroke="var(--paper)" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/><rect x="32" y="38" width="18" height="6" rx="3" fill="var(--paper)"/><rect x="12" y="52" width="40" height="4" rx="2" fill="var(--accent)"/></svg><span class="brand__word">learn<span>hub</span></span></a>
+  <nav class="nav" aria-label="Sections"><a class="nav__link" href="/cpp/">C++</a><a class="nav__link" href="/csharp/">C#</a><a class="nav__link" href="/css/">CSS</a><a class="nav__link is-current" href="/devops/" aria-current="page">DevOps</a><a class="nav__link" href="/go/">Go</a><a class="nav__link" href="/html/">HTML</a><a class="nav__link" href="/java/">Java</a><a class="nav__link" href="/javascript/">JavaScript</a><a class="nav__link" href="/k6/">K6</a><a class="nav__link" href="/lld/">LLD</a><a class="nav__link" href="/nextjs/">Next.js</a><a class="nav__link" href="/numpy/">NumPy</a><a class="nav__link" href="/python/">Python</a><a class="nav__link" href="/react/">React</a><a class="nav__link" href="/rust/">Rust</a><a class="nav__link" href="/sql/">SQL</a><a class="nav__link" href="/typescript/">TypeScript</a></nav>
+  <button class="theme-toggle" type="button" data-theme-toggle aria-label="Switch theme">◐</button>
+</header>
+<div class="shell">
+<aside class="side" aria-label="In this track"><a class="side__track" href="/devops/">Learn DevOps, in order</a><p class="side__count" data-progress-for="devops">74 lessons</p><div class="side__bar"><i data-progress-bar="devops"></i></div><h3 class="side__block">A · Linux and networking</h3><ul class="side__list"><li><a href="/devops/files-and-permissions/" data-lesson="/devops/files-and-permissions/">Linux files and permissions — commands with examples</a></li><li><a href="/devops/processes-and-signals/" data-lesson="/devops/processes-and-signals/">Linux processes and signals — commands with examples</a></li><li><a href="/devops/ssh-and-keys/" data-lesson="/devops/ssh-and-keys/">SSH and keys — commands with examples</a></li><li><a href="/devops/bash-scripting-basics/" data-lesson="/devops/bash-scripting-basics/">Bash scripting basics — commands with examples</a></li><li><a href="/devops/cron-and-systemd/" data-lesson="/devops/cron-and-systemd/">Cron and systemd — commands with examples</a></li><li><a href="/devops/reading-logs/" data-lesson="/devops/reading-logs/">Reading logs on Linux — commands with examples</a></li><li><a href="/devops/ports-dns-and-curl/" data-lesson="/devops/ports-dns-and-curl/">Ports, DNS and curl — commands with examples</a></li><li><a href="/devops/environment-variables-and-secrets/" data-lesson="/devops/environment-variables-and-secrets/">Environment variables and secrets — commands with examples</a></li></ul><h3 class="side__block">B · Git</h3><ul class="side__list"><li><a href="/devops/commits-and-branches/" data-lesson="/devops/commits-and-branches/">Git commits and branches — commands with examples</a></li><li><a href="/devops/merge-vs-rebase/" data-lesson="/devops/merge-vs-rebase/">Git merge vs rebase — commands with examples</a></li><li><a href="/devops/resolving-conflicts/" data-lesson="/devops/resolving-conflicts/">Resolving Git merge conflicts — commands with examples</a></li><li><a href="/devops/reset-revert-restore/" data-lesson="/devops/reset-revert-restore/">Git reset vs revert vs restore — undo with examples</a></li><li><a href="/devops/pull-request-flow/" data-lesson="/devops/pull-request-flow/">The pull request flow — Git commands with examples</a></li><li><a href="/devops/tags-and-releases/" data-lesson="/devops/tags-and-releases/">Git tags and releases — commands with examples</a></li></ul><h3 class="side__block">C · Docker</h3><ul class="side__list"><li><a href="/devops/image-vs-container/" data-lesson="/devops/image-vs-container/">Docker image vs container — commands with examples</a></li><li><a href="/devops/writing-a-dockerfile/" data-lesson="/devops/writing-a-dockerfile/">Writing a Dockerfile — instructions with examples</a></li><li><a href="/devops/layers-and-build-cache/" data-lesson="/devops/layers-and-build-cache/">Docker layers and the build cache — with examples</a></li><li><a href="/devops/volumes-and-persistence/" data-lesson="/devops/volumes-and-persistence/">Docker volumes and persistence — commands with examples</a></li><li><a href="/devops/networks-and-port-mapping/" data-lesson="/devops/networks-and-port-mapping/">Docker networks and port mapping — commands with examples</a></li><li><a href="/devops/docker-compose/" data-lesson="/devops/docker-compose/">Docker Compose — commands and file reference with examples</a></li><li><a href="/devops/multi-stage-builds/" data-lesson="/devops/multi-stage-builds/">Docker multi-stage builds — with examples</a></li><li><a href="/devops/shrinking-an-image/" data-lesson="/devops/shrinking-an-image/">Shrinking a Docker image — techniques with examples</a></li><li><a href="/devops/containers-vs-virtual-machines/" data-lesson="/devops/containers-vs-virtual-machines/">Containers vs virtual machines — the real difference</a></li></ul><h3 class="side__block">D · CI/CD</h3><ul class="side__list"><li><a href="/devops/what-ci-actually-is/" data-lesson="/devops/what-ci-actually-is/">What continuous integration actually is</a></li><li><a href="/devops/first-github-actions-workflow/" data-lesson="/devops/first-github-actions-workflow/">A first GitHub Actions workflow — with examples</a></li><li><a href="/devops/build-test-deploy/" data-lesson="/devops/build-test-deploy/">Build, test and deploy — chaining jobs with examples</a></li><li><a href="/devops/secrets-in-ci/" data-lesson="/devops/secrets-in-ci/">Secrets in CI — commands and examples</a></li><li><a href="/devops/caching-dependencies-in-ci/" data-lesson="/devops/caching-dependencies-in-ci/">Caching dependencies in CI — with examples</a></li><li><a href="/devops/matrix-builds/" data-lesson="/devops/matrix-builds/">Matrix builds in GitHub Actions — with examples</a></li><li><a href="/devops/green-pipeline-nothing-ran/" data-lesson="/devops/green-pipeline-nothing-ran/">Why a green pipeline can mean nothing ran</a></li></ul><h3 class="side__block">E · Kubernetes</h3><ul class="side__list"><li><a href="/devops/why-kubernetes-and-when-not-to/" data-lesson="/devops/why-kubernetes-and-when-not-to/">Why Kubernetes, and when not to use it</a></li><li><a href="/devops/pods/" data-lesson="/devops/pods/">Kubernetes pods — manifest and commands with examples</a></li><li><a href="/devops/deployments-and-replicas/" data-lesson="/devops/deployments-and-replicas/">Kubernetes deployments and replicas — with examples</a></li><li><a href="/devops/services/" data-lesson="/devops/services/">Kubernetes services — manifest and commands with examples</a></li><li><a href="/devops/ingress/" data-lesson="/devops/ingress/">Kubernetes ingress — manifest and commands with examples</a></li><li><a href="/devops/configmaps-and-secrets/" data-lesson="/devops/configmaps-and-secrets/">Kubernetes ConfigMaps and Secrets — with examples</a></li><li><a href="/devops/liveness-and-readiness-probes/" data-lesson="/devops/liveness-and-readiness-probes/">Kubernetes liveness and readiness probes — with examples</a></li><li><a href="/devops/autoscaling/" data-lesson="/devops/autoscaling/">Kubernetes autoscaling — HPA manifest and commands</a></li><li><a href="/devops/init-containers-and-sidecars/" data-lesson="/devops/init-containers-and-sidecars/">Kubernetes init containers and sidecars — with examples</a></li><li><a href="/devops/taints-tolerations-and-node-selection/" data-lesson="/devops/taints-tolerations-and-node-selection/">Kubernetes taints, tolerations and node selection</a></li><li><a href="/devops/persistent-volumes-and-claims/" data-lesson="/devops/persistent-volumes-and-claims/">Kubernetes persistent volumes and claims — with examples</a></li><li><a href="/devops/jobs-and-cronjobs/" data-lesson="/devops/jobs-and-cronjobs/">Kubernetes Jobs and CronJobs — manifest and commands</a></li><li><a href="/devops/statefulsets-and-daemonsets/" data-lesson="/devops/statefulsets-and-daemonsets/">Kubernetes StatefulSets and DaemonSets — with examples</a></li><li><a href="/devops/namespaces-quotas-and-rbac/" data-lesson="/devops/namespaces-quotas-and-rbac/">Kubernetes namespaces, quotas and RBAC — with examples</a></li></ul><h3 class="side__block">F · Helm</h3><ul class="side__list"><li><a href="/devops/what-helm-is/" data-lesson="/devops/what-helm-is/">What Helm is — charts, releases and commands</a></li><li><a href="/devops/chart-structure-and-values/" data-lesson="/devops/chart-structure-and-values/">Helm chart structure and values — with examples</a></li><li><a href="/devops/writing-helm-templates/" data-lesson="/devops/writing-helm-templates/">Writing Helm templates — functions and examples</a></li><li><a href="/devops/helm-named-templates/" data-lesson="/devops/helm-named-templates/">Helm named templates and helpers — with examples</a></li><li><a href="/devops/helm-control-flow/" data-lesson="/devops/helm-control-flow/">Helm control flow — if, range and with, with examples</a></li><li><a href="/devops/helm-upgrades-and-rollbacks/" data-lesson="/devops/helm-upgrades-and-rollbacks/">Helm upgrades and rollbacks — commands with examples</a></li><li><a href="/devops/helm-dependencies-and-subcharts/" data-lesson="/devops/helm-dependencies-and-subcharts/">Helm dependencies and subcharts — with examples</a></li><li><a href="/devops/helm-hooks-and-debugging/" data-lesson="/devops/helm-hooks-and-debugging/">Helm hooks and debugging — commands with examples</a></li></ul><h3 class="side__block">G · Terraform</h3><ul class="side__list"><li><a href="/devops/why-infrastructure-as-code/" data-lesson="/devops/why-infrastructure-as-code/">Why infrastructure as code</a></li><li><a href="/devops/terraform-basics/" data-lesson="/devops/terraform-basics/">Terraform basics — commands with examples</a></li><li><a href="/devops/terraform-variables-and-outputs/" data-lesson="/devops/terraform-variables-and-outputs/">Terraform variables, outputs and expressions</a></li><li><a href="/devops/terraform-count-for-each-lifecycle/" data-lesson="/devops/terraform-count-for-each-lifecycle/">Terraform count, for_each and lifecycle</a></li><li><a href="/devops/terraform-state-and-locking/" data-lesson="/devops/terraform-state-and-locking/">Terraform state files and locking</a></li><li><a href="/devops/terraform-modules-and-reuse/" data-lesson="/devops/terraform-modules-and-reuse/">Terraform modules and reuse — with examples</a></li></ul><h3 class="side__block">H · Jenkins</h3><ul class="side__list"><li><a href="/devops/what-jenkins-is/" data-lesson="/devops/what-jenkins-is/">What Jenkins is — controller, agents and executors</a></li><li><a href="/devops/your-first-jenkinsfile/" data-lesson="/devops/your-first-jenkinsfile/">Your first Jenkinsfile — declarative pipeline basics</a></li><li><a href="/devops/jenkins-agents-and-labels/" data-lesson="/devops/jenkins-agents-and-labels/">Jenkins agents, labels and workspaces — with examples</a></li><li class="is-current"><a href="/devops/jenkins-stages-parallel-and-when/" data-lesson="/devops/jenkins-stages-parallel-and-when/">Jenkins parallel stages and when conditions</a></li><li><a href="/devops/jenkins-credentials/" data-lesson="/devops/jenkins-credentials/">Credentials in Jenkins — withCredentials and masking</a></li><li><a href="/devops/jenkins-post-and-build-result/" data-lesson="/devops/jenkins-post-and-build-result/">Jenkins post, retry, timeout and build result</a></li><li><a href="/devops/jenkins-triggers-and-cron/" data-lesson="/devops/jenkins-triggers-and-cron/">Jenkins triggers — webhooks, polling and the H in cron</a></li><li><a href="/devops/jenkins-shared-libraries/" data-lesson="/devops/jenkins-shared-libraries/">Jenkins shared libraries — reusing pipeline code</a></li></ul><h3 class="side__block">I · Ansible</h3><ul class="side__list"><li><a href="/devops/what-ansible-is/" data-lesson="/devops/what-ansible-is/">What Ansible is, and how the inventory picks hosts</a></li><li><a href="/devops/your-first-ansible-playbook/" data-lesson="/devops/your-first-ansible-playbook/">Your first Ansible playbook, and what idempotence means</a></li><li><a href="/devops/ansible-modules-you-actually-use/" data-lesson="/devops/ansible-modules-you-actually-use/">The Ansible modules you actually use</a></li><li><a href="/devops/ansible-variables-and-precedence/" data-lesson="/devops/ansible-variables-and-precedence/">Ansible variables and the precedence ladder</a></li><li><a href="/devops/ansible-facts-and-templates/" data-lesson="/devops/ansible-facts-and-templates/">Ansible facts and templates — with examples</a></li><li><a href="/devops/ansible-loops-conditions-handlers/" data-lesson="/devops/ansible-loops-conditions-handlers/">Ansible loops, conditions and handlers</a></li><li><a href="/devops/ansible-roles-and-reuse/" data-lesson="/devops/ansible-roles-and-reuse/">Ansible roles and reuse — structure and variables</a></li><li><a href="/devops/ansible-rolling-updates/" data-lesson="/devops/ansible-rolling-updates/">Ansible rolling updates — serial, forks and failure</a></li></ul></aside>
+<main class="main" id="main"><nav class="crumb" aria-label="Breadcrumb"><a href="/">Home</a><span class="crumb__sep" aria-hidden="true">›</span><a href="/devops/">Learn DevOps, in order</a><span class="crumb__sep" aria-hidden="true">›</span><span aria-current="page">Jenkins parallel stages and when conditions</span></nav><h1>Jenkins parallel stages and when conditions</h1>
+<p class="meta"><span class="meta__date">Last reviewed <time datetime="2026-12-27">27 December 2026</time></span></p>
+<div class="answer"><h2 class="answer__label" id="short-answer">Short answer</h2><p>Parallel stages are limited by two things at once — how many executors are free, and how long the slowest branch takes. Adding branches past your executor count does nothing, and no number of executors beats the longest single branch.</p></div>
+<div class="prose"><p>Two directives decide how a pipeline spends its time.</p>
+<ul>
+<li><code>parallel</code> runs stages at the same time.</li>
+<li><code>when</code> decides whether a stage runs at all.</li>
+</ul>
+<p>Both look simple. Both have a surprise.</p>
+<div class="callout callout--note">
+<p class="callout__label">Note</p>
+<p>Nothing on this page can be run here, so there is no captured output. Jenkins
+needs a running server to validate a Jenkinsfile, and the service here cannot be
+started without elevation.</p>
+<p>The tables below are worked examples, and the commands are transcripts.</p>
+</div>
+<p>On this page you will learn how to:</p>
+<ul>
+<li>run stages at the same time with <code>parallel</code></li>
+<li>work out how many executors a parallel block can actually use</li>
+<li>stop the other branches with <code>failFast</code>, and when not to</li>
+<li>guard a stage with <code>when</code>, and combine conditions</li>
+<li>stop skipped stages costing you an agent and a checkout</li>
+</ul>
+<div class="callout callout--syntax">
+<p class="callout__label">Syntax</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">groovy</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-groovy">stage(<span class="hljs-string">&#x27;Checks&#x27;</span>) {
+  failFast <span class="hljs-literal">true</span>
+  parallel {
+    stage(<span class="hljs-string">&#x27;&lt;name&gt;&#x27;</span>) { steps { sh <span class="hljs-string">&#x27;&lt;command&gt;&#x27;</span> } }
+  }
+}</code></pre></figure>
+<p><code>parallel</code> holds stages, never steps.</p>
+</div>
+<h2 id="at-a-glance">At a glance</h2>
+<div class="table-wrap"><table><thead>
+<tr>
+<th>Directive</th>
+<th>What it does</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>parallel { }</code></td>
+<td>Run the enclosed stages at the same time</td>
+</tr>
+<tr>
+<td><code>failFast true</code></td>
+<td>Cancel the others when one fails</td>
+</tr>
+<tr>
+<td><code>when { }</code></td>
+<td>Run this stage only if the condition is true</td>
+</tr>
+<tr>
+<td><code>when { beforeAgent true }</code></td>
+<td>Decide <strong>before</strong> claiming an agent</td>
+</tr>
+<tr>
+<td><code>matrix { }</code></td>
+<td>Generate parallel stages from combinations</td>
+</tr>
+<tr>
+<td><code>options { disableConcurrentBuilds() }</code></td>
+<td>One build of this job at a time</td>
+</tr>
+</tbody>
+</table></div><h2 id="running-stages-in-parallel">Running stages in parallel</h2>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">groovy</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-groovy">pipeline {
+    agent { label <span class="hljs-string">&#x27;linux&#x27;</span> }
+
+    stages {
+        stage(<span class="hljs-string">&#x27;Install&#x27;</span>) {
+            steps { sh <span class="hljs-string">&#x27;npm ci&#x27;</span> }
+        }
+
+        stage(<span class="hljs-string">&#x27;Checks&#x27;</span>) {
+            parallel {
+                stage(<span class="hljs-string">&#x27;Unit tests&#x27;</span>)        { steps { sh <span class="hljs-string">&#x27;npm run test:unit&#x27;</span> } }
+                stage(<span class="hljs-string">&#x27;Integration tests&#x27;</span>) { steps { sh <span class="hljs-string">&#x27;npm run test:integration&#x27;</span> } }
+                stage(<span class="hljs-string">&#x27;Lint&#x27;</span>)              { steps { sh <span class="hljs-string">&#x27;npm run lint&#x27;</span> } }
+                stage(<span class="hljs-string">&#x27;Type check&#x27;</span>)        { steps { sh <span class="hljs-string">&#x27;npm run typecheck&#x27;</span> } }
+                stage(<span class="hljs-string">&#x27;Security scan&#x27;</span>)     { steps { sh <span class="hljs-string">&#x27;npm audit&#x27;</span> } }
+                stage(<span class="hljs-string">&#x27;Build docs&#x27;</span>)        { steps { sh <span class="hljs-string">&#x27;npm run docs&#x27;</span> } }
+            }
+        }
+
+        stage(<span class="hljs-string">&#x27;Deploy&#x27;</span>) {
+            when { branch <span class="hljs-string">&#x27;main&#x27;</span> }
+            steps { sh <span class="hljs-string">&#x27;./deploy.sh&#x27;</span> }
+        }
+    }
+}</code></pre></figure>
+<aside class="ad ad--mid ad--house" data-ad-placement="mid"><span class="ad__mark">From our tools</span><a class="ad__house" href="https://image.thetoolcove.com/" rel="noopener"><span class="ad__tile" aria-hidden="true">IMG</span><span class="ad__text"><span class="ad__title">Convert HEIC, WebP and PNG</span><span class="ad__blurb">Drag a photo in, pick a format, download it.</span></span><span class="ad__cta" aria-hidden="true">Open</span></a></aside>
+
+<p>Six checks at once. That is the intention.</p>
+<div class="callout callout--note">
+<p class="callout__label">Note</p>
+<p>Whether it happens depends on how many executors are free. Declaring six parallel
+branches does not create six places to run them.</p>
+</div>
+<h2 id="why-it-works">Why it works</h2>
+<p>This is where Jenkins differs from GitHub Actions.</p>
+<p>A hosted runner pool feels endless, so adding parallel jobs usually helps. Your
+Jenkins has a fixed number of executors, and parallel branches queue for them like
+any other work.</p>
+<p>So a parallel block has <strong>two</strong> ceilings:</p>
+<ol>
+<li><strong>Your executor count.</strong> Six branches on two executors run two at a time.</li>
+<li><strong>Your slowest branch.</strong> No number of executors beats the longest branch.</li>
+</ol>
+<p>The walk-through below is a worked example rather than captured output, for the
+reason given at the top of the page:</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">text</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-text">6 branches, 1060s of work, longest branch 420s
+running them one after another: 1060s
+
+executors  wall clock  speedup  at once  limited by
+--------------------------------------------------------------------
+        1       1060s     1.0x        1  only 1 executor(s)
+        2        545s     1.9x        2  only 2 executor(s)
+        3        420s     2.5x        3  the slowest branch
+        6        420s     2.5x        6  the slowest branch
+       12        420s     2.5x        6  the slowest branch
+
+the floor is 420s -- the integration tests alone.
+no executor count beats that, so 1060s / 420s = 2.5x is the most
+this parallel block can ever save you.</code></pre></figure>
+<p><strong>The speedup stops at three executors.</strong> Not six.</p>
+<p>Here is why. One executor takes the 420-second integration tests. The other five
+branches — 640 seconds of work — spread across the two remaining executors and
+land at 335 and 305 seconds.</p>
+<p>Both finish inside the 420 seconds the integration tests need. So the stage is
+already as fast as it can be.</p>
+<p>Six executors and twelve executors give the identical 420 seconds.</p>
+<div class="callout callout--tip">
+<p class="callout__label">Tip</p>
+<p>People assume six branches want six executors. These want three. You can work the
+number out from the timings alone: total work divided by the longest branch,
+rounded up — 1060 over 420 is 2.5, so three.</p>
+</div>
+<h3 id="the-floor-is-not-zero">The floor is not zero</h3>
+<p>The integration tests take 420 seconds on their own. No amount of hardware beats
+that.</p>
+<div class="table-wrap"><table><thead>
+<tr>
+<th>Executors</th>
+<th>Wall clock</th>
+<th>Speedup</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>2 (common small setup)</td>
+<td>545s</td>
+<td><strong>1.9×</strong></td>
+</tr>
+<tr>
+<td>3 or more</td>
+<td>420s</td>
+<td><strong>2.5×</strong> — the maximum</td>
+</tr>
+</tbody>
+</table></div><p>Two executors gives <strong>1.9×</strong> from six &quot;parallel&quot; branches. Not six times. Less
+than two.</p>
+<div class="callout callout--tip">
+<p class="callout__label">Tip</p>
+<p>Do the arithmetic before adding branches. If one branch dominates, splitting
+<em>that</em> branch is worth more than parallelising the other five — six parallel
+checks where one takes seven minutes is a seven-minute stage with extra steps.</p>
+</div>
+<h2 id="failfast-stopping-the-others"><code>failFast</code> — stopping the others</h2>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">groovy</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-groovy">        stage(<span class="hljs-string">&#x27;Checks&#x27;</span>) {
+            failFast <span class="hljs-literal">true</span>
+            parallel {
+                stage(<span class="hljs-string">&#x27;Unit tests&#x27;</span>) { steps { sh <span class="hljs-string">&#x27;npm run test:unit&#x27;</span> } }
+                stage(<span class="hljs-string">&#x27;Lint&#x27;</span>)       { steps { sh <span class="hljs-string">&#x27;npm run lint&#x27;</span> } }
+            }
+        }</code></pre></figure>
+<p><code>failFast true</code> cancels the other branches as soon as one fails.</p>
+<div class="table-wrap"><table><thead>
+<tr>
+<th>Effect</th>
+<th><code>failFast true</code></th>
+<th>Left off</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Executors</td>
+<td>Returned as soon as one fails</td>
+<td>Held until every branch finishes</td>
+</tr>
+<tr>
+<td>What you learn</td>
+<td>One failure per run</td>
+<td>Every failure in the stage</td>
+</tr>
+<tr>
+<td>Right for</td>
+<td>A healthy pipeline on a busy Jenkins</td>
+<td>A wide breakage you are still diagnosing</td>
+</tr>
+</tbody>
+</table></div><div class="callout callout--tip">
+<p class="callout__label">Tip</p>
+<p>Leave it off while fixing something broad. If a dependency upgrade broke four of
+six checks, you want all four reports — not four runs.</p>
+</div>
+<h2 id="when-running-a-stage-only-sometimes"><code>when</code> — running a stage only sometimes</h2>
+<p><code>when</code> is how one Jenkinsfile serves every branch.</p>
+<div class="table-wrap"><table><thead>
+<tr>
+<th>Condition</th>
+<th>True when</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>branch 'main'</code></td>
+<td>The branch name matches</td>
+</tr>
+<tr>
+<td><code>branch pattern: 'release/*'</code></td>
+<td>The branch matches a pattern</td>
+</tr>
+<tr>
+<td><code>tag 'v*'</code></td>
+<td>The build is for a matching tag</td>
+</tr>
+<tr>
+<td><code>changeRequest()</code></td>
+<td>This is a pull request build</td>
+</tr>
+<tr>
+<td><code>environment name: 'DEPLOY', value: 'yes'</code></td>
+<td>A variable matches</td>
+</tr>
+<tr>
+<td><code>expression { ... }</code></td>
+<td>Any Groovy expression is true</td>
+</tr>
+<tr>
+<td><code>allOf { }</code> / <code>anyOf { }</code> / <code>not { }</code></td>
+<td>Combine the above</td>
+</tr>
+</tbody>
+</table></div><figure class="code"><figcaption class="code__bar"><span class="code__name">groovy</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-groovy">        stage(<span class="hljs-string">&#x27;Deploy to staging&#x27;</span>) {
+            when {
+                beforeAgent <span class="hljs-literal">true</span>
+                allOf {
+                    branch <span class="hljs-string">&#x27;main&#x27;</span>
+                    not { changeRequest() }
+                }
+            }
+            agent { label <span class="hljs-string">&#x27;deploy&#x27;</span> }
+            steps { sh <span class="hljs-string">&#x27;./deploy.sh staging&#x27;</span> }
+        }</code></pre></figure>
+<p>Here is the whole pipeline against the four situations it will really see:</p>
+<p>A second worked example, same caveat as above:</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">text</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-text">stage                 push to main       push to a feature     a pull request        a release tag
+-------------------------------------------------------------------------------------------------------
+Install                    run                  run                  run                  run
+Checks                     run                  run                  run                  run
+Comment on the PR        skipped              skipped                run                skipped
+Deploy to staging          run                skipped              skipped                run
+Deploy to live           skipped              skipped              skipped                run
+
+push to main         runs 3 of 5 stages: Install, Checks, Deploy to staging
+push to a feature    runs 2 of 5 stages: Install, Checks
+a pull request       runs 3 of 5 stages: Install, Checks, Comment on the PR
+a release tag        runs 4 of 5 stages: Install, Checks, Deploy to staging, Deploy to live
+
+across those 4 builds, 8 stage-runs are skipped.
+without &#x27;beforeAgent true&#x27; each one still claims an agent and checks out
+the code first: 8 x 9s = 72s of executor time
+spent on stages that then do nothing.</code></pre></figure>
+<div class="callout callout--note">
+<p class="callout__label">Note</p>
+<p>Every column is the same Jenkinsfile. That is the point: you maintain one pipeline
+that knows where it is, not four pipelines.</p>
+</div>
+<h3 id="always-add-beforeagent-true">Always add <code>beforeAgent true</code></h3>
+<p>Without it, Jenkins claims an executor and checks out your repository <strong>before</strong>
+checking the condition. Then it discovers the stage is skipped and releases
+everything.</p>
+<p>Across just four builds that wasted <strong>72 seconds</strong> of executor time on stages that
+did nothing.</p>
+<div class="callout callout--warning">
+<p class="callout__label">Watch out</p>
+<p>Put <code>beforeAgent true</code> first in every <code>when</code> block. There is no case where you
+want to allocate an agent and check out the repository in order to decide not to
+use either.</p>
+</div>
+<h2 id="real-world-scenarios">Real-world scenarios</h2>
+<p><strong>&quot;We added six parallel checks and the build is barely faster.&quot;</strong></p>
+<p>Count your free executors. Two executors gave 1.9×, not 6×.</p>
+<p><strong>&quot;We have plenty of executors and it is still slow.&quot;</strong></p>
+<p>You are at the floor. One branch is the whole stage. Split that branch.</p>
+<p><strong>&quot;Deploy stopped happening and all our builds are green.&quot;</strong></p>
+<p>A <code>when</code> condition no longer matches — usually a renamed branch. A skipped stage
+does not fail the build.</p>
+<p><strong>&quot;One branch failed and the others say aborted.&quot;</strong></p>
+<p><code>failFast true</code>. Turn it off if you need the full picture.</p>
+<p><strong>&quot;Our deploy stage runs on pull requests.&quot;</strong></p>
+<p>Add <code>not { changeRequest() }</code>.</p>
+<p><strong>&quot;Skipped stages seem to take time.&quot;</strong></p>
+<p>They do, without <code>beforeAgent true</code>.</p>
+<h2 id="common-mistakes">Common mistakes</h2>
+<div class="table-wrap"><table><thead>
+<tr>
+<th>Mistake</th>
+<th>What happens</th>
+<th>The fix</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Adding parallel branches without counting executors</td>
+<td>Six branches on two executors run two at a time, for about 1.9×</td>
+<td>Count free executors first, then add branches</td>
+</tr>
+<tr>
+<td>Parallelising around the slowest branch</td>
+<td>The stage still takes as long as that branch, plus overhead</td>
+<td>Split the longest branch instead</td>
+</tr>
+<tr>
+<td>Omitting <code>beforeAgent true</code></td>
+<td>Every skipped stage still claims an agent and checks out the repository</td>
+<td><code>beforeAgent true</code> first in every <code>when</code> block</td>
+</tr>
+<tr>
+<td>Reading a skipped stage as a passing stage</td>
+<td>A green build that verified nothing</td>
+<td>Check that the <code>when</code> condition still matches</td>
+</tr>
+<tr>
+<td><code>failFast true</code> while debugging a wide breakage</td>
+<td>The other branches abort, so you see one failure per run</td>
+<td>Turn it off until the breakage is understood</td>
+</tr>
+<tr>
+<td>Hard-coded branch names in <code>when</code></td>
+<td>The condition outlives the branch, and the deploy silently stops</td>
+<td>A pattern, or a variable the job supplies</td>
+</tr>
+<tr>
+<td><code>stash</code> with the same name in parallel branches</td>
+<td>The last one to finish wins, silently</td>
+<td>One stash name per branch</td>
+</tr>
+<tr>
+<td>Steps directly inside <code>parallel</code></td>
+<td>The file is rejected — <code>parallel</code> holds stages</td>
+<td>Wrap each branch in its own <code>stage</code></td>
+</tr>
+</tbody>
+</table></div><h2 id="practice">Practice</h2>
+<p>A team has 4 executors. Their <code>Checks</code> stage runs 6 parallel branches — five take
+about a minute each, one takes seven minutes.</p>
+<p>They want to split the five short branches into ten shorter ones, to &quot;use the
+parallelism better&quot;.</p>
+<p>Will that help?</p>
+<p><strong>No. The arithmetic says so before you try.</strong></p>
+<p>The stage cannot finish faster than its longest branch, and that is seven minutes.
+Splitting five one-minute branches into ten thirty-second branches changes nothing
+about the seven-minute one.</p>
+<p>The wall clock stays at seven minutes. They would add scheduling overhead and nine
+more rows in the pipeline view for zero seconds.</p>
+<p><strong>It can make things worse.</strong> With 4 executors and 11 branches, the short branches
+now compete with the long one for slots. If the long branch is declared last, it
+may not start until an executor frees up — making the stage <em>longer</em> than seven
+minutes.</p>
+<p><strong>The useful move is to split the seven-minute branch.</strong></p>
+<p>If those are integration tests, shard them. Four branches of about 100 seconds
+brings the floor from 420 seconds down to about 105. <em>Then</em> the executor count is
+worth tuning.</p>
+<p><strong>The rule: look at your longest branch first. It is the floor, and nothing you do
+to the other branches moves it.</strong></p>
+<div class="callout callout--keypoints">
+<p class="callout__label">Key points</p>
+<ul>
+<li>A parallel block has two ceilings: your executor count, and your slowest branch.</li>
+<li>The branches a stage can use is total work divided by the longest branch, rounded up — usually fewer than you have branches.</li>
+<li>Nothing you do to the other branches moves the floor. Split the longest one.</li>
+<li><code>failFast true</code> returns the executor sooner but reports only one failure per run.</li>
+<li><code>when</code> is how one Jenkinsfile serves every branch; a skipped stage does not fail the build, and verified nothing.</li>
+<li><code>beforeAgent true</code> belongs first in every <code>when</code> block — otherwise a skipped stage still costs an agent and a checkout.</li>
+</ul>
+</div></div>
+<section class="faq"><h2 id="questions-people-ask">Questions people ask</h2><details class="faq__item"><summary>Why did parallel stages not make my build faster?</summary><p>Because parallel branches still need executors, and because the stage can never finish sooner than its longest branch. Six branches on two executors run two at a time, and if one branch dominates the timings the speedup can be under two times rather than six.</p></details><details class="faq__item"><summary>What is failFast?</summary><p>Setting failFast true inside a parallel block cancels the remaining branches as soon as one fails. It saves executor time but means you only learn about the first failure, so leave it off while you are fixing a broad breakage.</p></details><details class="faq__item"><summary>What does beforeAgent do?</summary><p>It evaluates the when condition before claiming an agent. Without it, a skipped stage still allocates an executor and checks out the code first, which wastes a slot and several seconds on every skipped stage of every build.</p></details><details class="faq__item"><summary>Can I use when on the whole pipeline?</summary><p>No, when belongs to a stage. To skip an entire pipeline, filter at the trigger level or wrap the work in a single outer stage that carries the condition.</p></details><details class="faq__item"><summary>Does a skipped stage fail the build?</summary><p>No. A skipped stage is reported as skipped and the build can still be a success, which means a condition that silently stopped matching leaves you with green builds that deploy nothing.</p></details></section>
+<aside class="ad ad--end ad--house" data-ad-placement="end"><span class="ad__mark">From our tools</span><a class="ad__house" href="https://emi.thetoolcove.com/" rel="noopener"><span class="ad__tile" aria-hidden="true">EMI</span><span class="ad__text"><span class="ad__title">Loan and EMI planner</span><span class="ad__blurb">See what an extra payment actually saves.</span></span><span class="ad__cta" aria-hidden="true">Open</span></a></aside>
+<div class="trust"><p class="trust__who">Written by <strong>Vasanth M</strong></p><p class="trust__date">Last reviewed <time datetime="2026-12-27">27 December 2026</time></p><a class="trust__report" href="mailto:vasanthm996@gmail.com?subject=Correction%3A%20Jenkins%20parallel%20stages%20and%20when%20conditions">Report an error on this page</a></div>
+<nav class="pn-row" aria-label="Lesson navigation"><a class="pn pn--prev" href="/devops/jenkins-agents-and-labels/"><span>← Previous</span><strong>Jenkins agents, labels and workspaces — with examples</strong></a><a class="pn pn--next" href="/devops/jenkins-credentials/"><span>Next lesson →</span><strong>Credentials in Jenkins — withCredentials and masking</strong></a></nav></main>
+<aside class="rail"><div class="railbox"><h2 class="railbox__title">On this page</h2><nav class="toc"><a class="toc__link" href="#at-a-glance">At a glance</a><a class="toc__link" href="#running-stages-in-parallel">Running stages in parallel</a><a class="toc__link" href="#why-it-works">Why it works</a><a class="toc__link" href="#failfast-stopping-the-others">`failFast` — stopping the others</a><a class="toc__link" href="#when-running-a-stage-only-sometimes">`when` — running a stage only sometimes</a><a class="toc__link" href="#real-world-scenarios">Real-world scenarios</a><a class="toc__link" href="#common-mistakes">Common mistakes</a><a class="toc__link" href="#practice">Practice</a></nav></div><aside class="ad ad--rail ad--house" data-ad-placement="rail"><span class="ad__mark">From our tools</span><a class="ad__house" href="https://time.thetoolcove.com/" rel="noopener"><span class="ad__tile" aria-hidden="true">TIME</span><span class="ad__text"><span class="ad__title">Time, date and age tools</span><span class="ad__blurb">Differences, timezones and working days.</span></span><span class="ad__cta" aria-hidden="true">Open</span></a></aside></aside>
+</div>
+<footer class="site-foot">
+  <nav class="foot-links" aria-label="Site information">
+    <a href="/about/">About</a><a href="/contact/">Contact</a>
+    <a href="/privacy/">Privacy</a><a href="/terms/">Terms</a>
+  </nav>
+  <p class="foot-note">© <span data-year>2026</span> Vasanth M · English only, worldwide · every example run before publishing</p>
+</footer>
+<script src="/assets/js/year.046f87a0.js" defer></script>
+<script src="/assets/js/app.a444d18c.js" defer></script>
+<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"Person","@id":"https://programming-learning-hub.pages.dev/#publisher","name":"Vasanth M","url":"https://programming-learning-hub.pages.dev/","description":"Vasanth M writes and reviews every page on Learn Hub."},{"@type":"WebSite","@id":"https://programming-learning-hub.pages.dev/#website","name":"Learn Hub","url":"https://programming-learning-hub.pages.dev/","description":"Programming, SQL, system design, DevOps and interview practice. Every page explains why it works, runs in your browser, and shows when it was last checked.","publisher":{"@id":"https://programming-learning-hub.pages.dev/#publisher"},"inLanguage":"en"},{"@type":"ImageObject","@id":"https://programming-learning-hub.pages.dev/devops/jenkins-stages-parallel-and-when/#primaryimage","url":"https://programming-learning-hub.pages.dev/assets/og-image.png","contentUrl":"https://programming-learning-hub.pages.dev/assets/og-image.png","width":1200,"height":630,"caption":"Jenkins parallel stages and when conditions"},{"@type":"WebPage","@id":"https://programming-learning-hub.pages.dev/devops/jenkins-stages-parallel-and-when/#webpage","url":"https://programming-learning-hub.pages.dev/devops/jenkins-stages-parallel-and-when/","name":"Jenkins parallel stages and when conditions","description":"Why six parallel stages on two executors are not parallel, how when decides which stages run, and what beforeAgent saves you on every skipped stage.","isPartOf":{"@id":"https://programming-learning-hub.pages.dev/#website"},"primaryImageOfPage":{"@id":"https://programming-learning-hub.pages.dev/devops/jenkins-stages-parallel-and-when/#primaryimage"},"image":{"@id":"https://programming-learning-hub.pages.dev/devops/jenkins-stages-parallel-and-when/#primaryimage"},"inLanguage":"en","dateModified":"2026-12-27","breadcrumb":{"@id":"https://programming-learning-hub.pages.dev/devops/jenkins-stages-parallel-and-when/#breadcrumb"}},{"@type":"BreadcrumbList","@id":"https://programming-learning-hub.pages.dev/devops/jenkins-stages-parallel-and-when/#breadcrumb","itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":"https://programming-learning-hub.pages.dev/"},{"@type":"ListItem","position":2,"name":"Learn DevOps, in order","item":"https://programming-learning-hub.pages.dev/devops/"},{"@type":"ListItem","position":3,"name":"Jenkins parallel stages and when conditions","item":"https://programming-learning-hub.pages.dev/devops/jenkins-stages-parallel-and-when/"}]},{"@type":"FAQPage","@id":"https://programming-learning-hub.pages.dev/devops/jenkins-stages-parallel-and-when/#faq","mainEntityOfPage":{"@id":"https://programming-learning-hub.pages.dev/devops/jenkins-stages-parallel-and-when/#webpage"},"inLanguage":"en","mainEntity":[{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/devops/jenkins-stages-parallel-and-when/#faq-1","name":"Why did parallel stages not make my build faster?","acceptedAnswer":{"@type":"Answer","text":"Because parallel branches still need executors, and because the stage can never finish sooner than its longest branch. Six branches on two executors run two at a time, and if one branch dominates the timings the speedup can be under two times rather than six."}},{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/devops/jenkins-stages-parallel-and-when/#faq-2","name":"What is failFast?","acceptedAnswer":{"@type":"Answer","text":"Setting failFast true inside a parallel block cancels the remaining branches as soon as one fails. It saves executor time but means you only learn about the first failure, so leave it off while you are fixing a broad breakage."}},{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/devops/jenkins-stages-parallel-and-when/#faq-3","name":"What does beforeAgent do?","acceptedAnswer":{"@type":"Answer","text":"It evaluates the when condition before claiming an agent. Without it, a skipped stage still allocates an executor and checks out the code first, which wastes a slot and several seconds on every skipped stage of every build."}},{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/devops/jenkins-stages-parallel-and-when/#faq-4","name":"Can I use when on the whole pipeline?","acceptedAnswer":{"@type":"Answer","text":"No, when belongs to a stage. To skip an entire pipeline, filter at the trigger level or wrap the work in a single outer stage that carries the condition."}},{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/devops/jenkins-stages-parallel-and-when/#faq-5","name":"Does a skipped stage fail the build?","acceptedAnswer":{"@type":"Answer","text":"No. A skipped stage is reported as skipped and the build can still be a success, which means a condition that silently stopped matching leaves you with green builds that deploy nothing."}}]}]}</script>
+</body>
+</html>

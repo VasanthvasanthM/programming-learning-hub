@@ -1,0 +1,235 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Go modules, and installing packages · Learn Hub</title>
+    <meta name="description" content="go mod init, go get and go.sum — how Go pins dependencies, why there is no virtual environment, and what vendoring is for." />
+    <link rel="canonical" href="https://programming-learning-hub.pages.dev/go/modules-and-packages/" />
+    <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1" />
+    <meta property="og:type" content="article" />
+    <meta property="og:title" content="Go modules, and installing packages" />
+    <meta property="og:description" content="go mod init, go get and go.sum — how Go pins dependencies, why there is no virtual environment, and what vendoring is for." />
+    <meta property="og:url" content="https://programming-learning-hub.pages.dev/go/modules-and-packages/" />
+    <meta property="og:site_name" content="Learn Hub" />
+    <meta property="og:image" content="https://programming-learning-hub.pages.dev/assets/og-image.png" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:image" content="https://programming-learning-hub.pages.dev/assets/og-image.png" />
+    <link rel="icon" href="/assets/favicon.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="/assets/icon/apple-touch-icon.png" />
+    <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#0f1216" media="(prefers-color-scheme: dark)" />
+    <link rel="stylesheet" href="/assets/css/app.ece6fca0.css" />
+    <script src="/assets/js/theme.7c9479cf.js"></script>
+</head>
+<body class="page--lesson">
+<a class="skip" href="#main">Skip to content</a>
+<header class="site-head">
+  <a class="brand" href="/"><svg class="brand__mark" viewBox="0 0 64 64" width="26" height="26" aria-hidden="true" focusable="false"><rect width="64" height="64" rx="12" fill="currentColor"/><path d="M16 20 L26 32 L16 44" fill="none" stroke="var(--paper)" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/><rect x="32" y="38" width="18" height="6" rx="3" fill="var(--paper)"/><rect x="12" y="52" width="40" height="4" rx="2" fill="var(--accent)"/></svg><span class="brand__word">learn<span>hub</span></span></a>
+  <nav class="nav" aria-label="Sections"><a class="nav__link" href="/cpp/">C++</a><a class="nav__link" href="/csharp/">C#</a><a class="nav__link" href="/css/">CSS</a><a class="nav__link" href="/devops/">DevOps</a><a class="nav__link is-current" href="/go/" aria-current="page">Go</a><a class="nav__link" href="/html/">HTML</a><a class="nav__link" href="/java/">Java</a><a class="nav__link" href="/javascript/">JavaScript</a><a class="nav__link" href="/k6/">K6</a><a class="nav__link" href="/lld/">LLD</a><a class="nav__link" href="/nextjs/">Next.js</a><a class="nav__link" href="/numpy/">NumPy</a><a class="nav__link" href="/python/">Python</a><a class="nav__link" href="/react/">React</a><a class="nav__link" href="/rust/">Rust</a><a class="nav__link" href="/sql/">SQL</a><a class="nav__link" href="/typescript/">TypeScript</a></nav>
+  <button class="theme-toggle" type="button" data-theme-toggle aria-label="Switch theme">◐</button>
+</header>
+<div class="shell">
+<aside class="side" aria-label="In this track"><a class="side__track" href="/go/">Learn Go, in order</a><p class="side__count" data-progress-for="go">45 lessons</p><div class="side__bar"><i data-progress-bar="go"></i></div><h3 class="side__block">A · Getting started</h3><ul class="side__list"><li><a href="/go/what-go-is/" data-lesson="/go/what-go-is/">What Go is, and where it runs</a></li><li><a href="/go/install-and-first-program/" data-lesson="/go/install-and-first-program/">Install Go and run your first program</a></li><li><a href="/go/variables/" data-lesson="/go/variables/">Variables in Go</a></li><li><a href="/go/data-types/" data-lesson="/go/data-types/">Go data types</a></li><li><a href="/go/printing-and-input/" data-lesson="/go/printing-and-input/">Printing and reading input in Go</a></li><li><a href="/go/operators/" data-lesson="/go/operators/">Go operators</a></li><li><a href="/go/comments-and-style/" data-lesson="/go/comments-and-style/">Comments and style in Go</a></li><li><a href="/go/type-conversion/" data-lesson="/go/type-conversion/">Type conversion in Go</a></li></ul><h3 class="side__block">B · Control flow</h3><ul class="side__list"><li><a href="/go/if-else/" data-lesson="/go/if-else/">if, else if and else in Go</a></li><li><a href="/go/for-loops/" data-lesson="/go/for-loops/">for loops in Go</a></li><li><a href="/go/while-loops/" data-lesson="/go/while-loops/">Looping while a condition holds</a></li><li><a href="/go/break-and-continue/" data-lesson="/go/break-and-continue/">break and continue in Go</a></li><li><a href="/go/nested-loops/" data-lesson="/go/nested-loops/">Nested loops and labels in Go</a></li><li><a href="/go/switch/" data-lesson="/go/switch/">switch in Go</a></li></ul><h3 class="side__block">C · Data structures</h3><ul class="side__list"><li><a href="/go/strings/" data-lesson="/go/strings/">Strings in Go</a></li><li><a href="/go/slices/" data-lesson="/go/slices/">Slices in Go</a></li><li><a href="/go/arrays/" data-lesson="/go/arrays/">Arrays in Go, and how they differ from slices</a></li><li><a href="/go/maps/" data-lesson="/go/maps/">Maps in Go</a></li><li><a href="/go/sets/" data-lesson="/go/sets/">Sets in Go, built from a map</a></li><li><a href="/go/indexing-and-slicing/" data-lesson="/go/indexing-and-slicing/">Indexing and slicing in Go</a></li><li><a href="/go/looping-over-collections/" data-lesson="/go/looping-over-collections/">Looping over collections in Go</a></li><li><a href="/go/copy-vs-reference/" data-lesson="/go/copy-vs-reference/">Copy vs reference in Go</a></li></ul><h3 class="side__block">D · Functions</h3><ul class="side__list"><li><a href="/go/defining-functions/" data-lesson="/go/defining-functions/">Defining and calling functions in Go</a></li><li><a href="/go/parameters-and-defaults/" data-lesson="/go/parameters-and-defaults/">Parameters in Go, and why there are no defaults</a></li><li><a href="/go/return-values/" data-lesson="/go/return-values/">Return values in Go</a></li><li><a href="/go/scope/" data-lesson="/go/scope/">Scope and shadowing in Go</a></li><li><a href="/go/variable-arguments/" data-lesson="/go/variable-arguments/">Variadic functions in Go</a></li><li><a href="/go/closures/" data-lesson="/go/closures/">Anonymous functions and closures in Go</a></li><li><a href="/go/recursion/" data-lesson="/go/recursion/">Recursion in Go</a></li></ul><h3 class="side__block">E · Errors and files</h3><ul class="side__list"><li><a href="/go/errors-are-values/" data-lesson="/go/errors-are-values/">Errors are values in Go, not exceptions</a></li><li><a href="/go/creating-errors/" data-lesson="/go/creating-errors/">Creating and wrapping errors in Go</a></li><li><a href="/go/reading-and-writing-files/" data-lesson="/go/reading-and-writing-files/">Reading and writing files in Go</a></li><li><a href="/go/closing-resources/" data-lesson="/go/closing-resources/">defer, and closing resources properly in Go</a></li><li><a href="/go/how-to-debug/" data-lesson="/go/how-to-debug/">How to debug Go, and how to read a panic</a></li></ul><h3 class="side__block">F · Structs and interfaces</h3><ul class="side__list"><li><a href="/go/structs-and-methods/" data-lesson="/go/structs-and-methods/">Structs and methods in Go</a></li><li><a href="/go/fields-vs-methods/" data-lesson="/go/fields-vs-methods/">Pointer receivers vs value receivers in Go</a></li><li><a href="/go/constructor/" data-lesson="/go/constructor/">Constructors in Go, and the New function</a></li><li><a href="/go/inheritance/" data-lesson="/go/inheritance/">Embedding is not inheritance in Go</a></li><li><a href="/go/encapsulation/" data-lesson="/go/encapsulation/">Encapsulation in Go, by capital letter</a></li><li><a href="/go/equality-and-printing/" data-lesson="/go/equality-and-printing/">Comparing and printing structs in Go</a></li></ul><h3 class="side__block">G · Real code</h3><ul class="side__list"><li><a href="/go/packages-and-imports/" data-lesson="/go/packages-and-imports/">Packages and imports in Go</a></li><li class="is-current"><a href="/go/modules-and-packages/" data-lesson="/go/modules-and-packages/">Go modules, and installing packages</a></li><li><a href="/go/goroutines/" data-lesson="/go/goroutines/">Goroutines in Go</a></li><li><a href="/go/channels/" data-lesson="/go/channels/">Channels in Go</a></li><li><a href="/go/build-a-project/" data-lesson="/go/build-a-project/">Build a small Go project end to end</a></li></ul></aside>
+<main class="main" id="main"><nav class="crumb" aria-label="Breadcrumb"><a href="/">Home</a><span class="crumb__sep" aria-hidden="true">›</span><a href="/go/">Learn Go, in order</a><span class="crumb__sep" aria-hidden="true">›</span><span aria-current="page">Go modules, and installing packages</span></nav><h1>Go modules, and installing packages</h1>
+<p class="meta"><span class="badge badge--ok">✓ code tested</span><span class="badge badge--ver">Go 1.27</span><span class="meta__date">Last reviewed <time datetime="2026-12-24">24 December 2026</time></span></p>
+<div class="answer"><h2 class="answer__label" id="short-answer">Short answer</h2><p>A module is a directory with a go.mod naming it and listing its dependencies. Create one with go mod init, add dependencies with go get, and Go downloads them to a shared cache — there is no virtual environment because every project pins its own versions.</p></div>
+<div class="prose"><p>A <strong>module</strong> is a directory tree with a <code>go.mod</code> file at its root. That file names the
+module and lists what it depends on.</p>
+<h2 id="starting-one">Starting one</h2>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">bash</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-bash"><span class="hljs-built_in">mkdir</span> myapp &amp;&amp; <span class="hljs-built_in">cd</span> myapp
+go mod init example.com/myapp</code></pre></figure>
+<aside class="ad ad--mid ad--house" data-ad-placement="mid"><span class="ad__mark">From our tools</span><a class="ad__house" href="https://higherlower.thetoolcove.com/" rel="noopener"><span class="ad__tile" aria-hidden="true">HI/LO</span><span class="ad__text"><span class="ad__title">Higher or Lower</span><span class="ad__blurb">Two numbers. Pick the bigger one. Lose anyway.</span></span><span class="ad__cta" aria-hidden="true">Open</span></a></aside>
+
+<p>That writes a <code>go.mod</code>:</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">text</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-text">module example.com/myapp
+
+go 1.27</code></pre></figure>
+<p>The module path is the name other code would import it by. It does not have to be a
+real URL unless you intend to publish it — but using a domain you control is the
+convention, and it avoids collisions.</p>
+<div class="callout callout--tip">
+<p class="callout__label">Tip</p>
+<p>Every example on this track compiles as a single file with no module at all. You need
+one as soon as you import something outside the standard library.</p>
+</div>
+<h2 id="adding-a-dependency">Adding a dependency</h2>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">bash</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-bash">go get github.com/google/uuid</code></pre></figure>
+<p>That does three things:</p>
+<ol>
+<li>Downloads the module to the shared cache, under <code>$GOPATH/pkg/mod</code>.</li>
+<li>Adds a <code>require</code> line to <code>go.mod</code> with an exact version.</li>
+<li>Writes hashes to <code>go.sum</code>.</li>
+</ol>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">text</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-text">module example.com/myapp
+
+go 1.27
+
+require github.com/google/uuid v1.6.0</code></pre></figure>
+<p>Then the usual housekeeping command:</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">bash</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-bash">go mod tidy</code></pre></figure>
+<p><code>tidy</code> adds anything your code imports but <code>go.mod</code> does not list, and removes
+anything listed but no longer imported. Run it before committing.</p>
+<h2 id="the-commands-worth-knowing">The commands worth knowing</h2>
+<div class="table-wrap"><table><thead>
+<tr>
+<th>Command</th>
+<th>Does</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>go mod init &lt;path&gt;</code></td>
+<td>start a module</td>
+</tr>
+<tr>
+<td><code>go get &lt;path&gt;</code></td>
+<td>add or upgrade a dependency</td>
+</tr>
+<tr>
+<td><code>go get -u ./...</code></td>
+<td>upgrade everything</td>
+</tr>
+<tr>
+<td><code>go mod tidy</code></td>
+<td>sync <code>go.mod</code> with the imports</td>
+</tr>
+<tr>
+<td><code>go mod download</code></td>
+<td>fetch without building</td>
+</tr>
+<tr>
+<td><code>go mod why &lt;path&gt;</code></td>
+<td>explain why something is required</td>
+</tr>
+<tr>
+<td><code>go mod vendor</code></td>
+<td>copy dependencies into <code>vendor/</code></td>
+</tr>
+<tr>
+<td><code>go list -m all</code></td>
+<td>list the full dependency graph</td>
+</tr>
+</tbody>
+</table></div><h2 id="why-it-works-and-why-there-is-no-virtual-environment">Why it works — and why there is no virtual environment</h2>
+<p>This is the question everyone arriving from Python asks, and the answer is a design
+difference rather than a missing feature.</p>
+<p>In Python, <code>pip install</code> puts a package <strong>into the interpreter</strong>, so two projects
+wanting different versions conflict, and <code>venv</code> exists to give each one its own
+interpreter.</p>
+<p>Go never installs anything into the language. Dependencies are:</p>
+<ul>
+<li><strong>Pinned per project</strong>, by <code>go.mod</code>.</li>
+<li><strong>Stored in one shared, read-only cache</strong>, keyed by module <em>and version</em>.</li>
+<li><strong>Resolved at build time</strong>, from that file.</li>
+</ul>
+<p>So two projects on one machine can require different versions of the same library and
+both are already satisfied from the same cache. There is nothing to isolate, because
+nothing was ever shared mutably in the first place.</p>
+<h2 id="versioning-and-the-v2-rule">Versioning, and the v2 rule</h2>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">text</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-text">require (
+    github.com/google/uuid v1.6.0
+    gopkg.in/yaml.v3 v3.0.1
+)</code></pre></figure>
+<p>Go uses semantic versioning, with one rule that surprises people: <strong>major version 2
+and above goes in the import path.</strong></p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name"></span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-">github.com/foo/bar        → v0 and v1
+github.com/foo/bar/v2     → v2</code></pre></figure>
+<p>That looks clumsy and it has a point. Because the paths differ, one program can import
+<code>bar</code> and <code>bar/v2</code> at the same time, which is what lets a large dependency tree
+migrate gradually instead of all at once.</p>
+<p>Go also resolves versions by <strong>minimal version selection</strong>: given several requirements
+for one module, it picks the <em>highest version anyone asked for</em>, and no higher. It
+does not take the newest available. That is why a Go build today produces the same
+result as it did last year, with no lock file beyond <code>go.mod</code> itself.</p>
+<div class="callout callout--keypoints">
+<p class="callout__label">Key points</p>
+<ul>
+<li>A module is a directory with <code>go.mod</code>; <code>go mod init</code> creates one.</li>
+<li><code>go get</code> adds a pinned version; <code>go mod tidy</code> keeps the file honest.</li>
+<li><code>go.sum</code> hashes every dependency — commit both files.</li>
+<li>No virtual environment is needed: versions are per project, the cache is shared.</li>
+<li>Major version 2 and above appears in the import path.</li>
+</ul>
+</div>
+<h2 id="common-mistakes">Common mistakes</h2>
+<div class="table-wrap"><table><thead>
+<tr>
+<th>Mistake</th>
+<th>What happens</th>
+<th>The fix</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Working outside a module with external imports</td>
+<td><code>no required module provides package</code></td>
+<td><code>go mod init</code></td>
+</tr>
+<tr>
+<td>Adding <code>go.sum</code> to <code>.gitignore</code></td>
+<td>The build is no longer reproducible</td>
+<td>Commit both files</td>
+</tr>
+<tr>
+<td>Editing <code>go.mod</code> by hand to upgrade</td>
+<td>Easy to leave <code>go.sum</code> stale</td>
+<td><code>go get</code>, then <code>go mod tidy</code></td>
+</tr>
+<tr>
+<td>Importing <code>bar</code> and expecting v2</td>
+<td>v2 lives at <code>bar/v2</code></td>
+<td>Use the versioned path</td>
+</tr>
+<tr>
+<td>Looking for a virtual environment</td>
+<td>There is none to find</td>
+<td><code>go.mod</code> already isolates you</td>
+</tr>
+</tbody>
+</table></div><h2 id="practice">Practice</h2>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">main.go</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-go"><span class="hljs-keyword">package</span> main
+
+<span class="hljs-keyword">import</span> <span class="hljs-string">&quot;fmt&quot;</span>
+
+<span class="hljs-function"><span class="hljs-keyword">func</span> <span class="hljs-title">main</span><span class="hljs-params">()</span></span> {
+	fmt.Println(<span class="hljs-string">&quot;this file needs no module at all&quot;</span>)
+}</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>this file needs no module at all</pre></div>
+<details><summary>Why does this compile with no go.mod?</summary>
+<p>Because it imports only <code>fmt</code>, which is in the standard library and ships with the
+toolchain. Single-file programs using only the standard library need no module, which
+is how every example on this track is compiled.</p>
+<p>Add one import of <code>github.com/anything</code> and the same file stops building until you run
+<code>go mod init</code>.</p>
+</details>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">text</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-text">module example.com/app
+
+go 1.27
+
+require github.com/google/uuid v1.6.0</code></pre></figure>
+<details><summary>What happens if you delete the require line but keep the import?</summary>
+<p>The build fails with <code>no required module provides package github.com/google/uuid</code>, and
+helpfully tells you to run <code>go mod tidy</code>.</p>
+<p>Doing that puts the line back, because <code>tidy</code> reads your actual imports and makes
+<code>go.mod</code> match them. The file is a record of what the code needs, not an independent
+instruction.</p>
+</details></div>
+<section class="faq"><h2 id="questions-people-ask">Questions people ask</h2><details class="faq__item"><summary>Why does Go not need a virtual environment?</summary><p>Because dependencies are never installed into the language. go.mod pins exact versions per project and the download cache is shared and read-only, so two projects on one machine cannot disturb each other.</p></details><details class="faq__item"><summary>What is go.sum for?</summary><p>It records a cryptographic hash of every dependency. If a published version is ever changed, the hash will not match and the build fails rather than silently using different code.</p></details><details class="faq__item"><summary>Should I commit go.mod and go.sum?</summary><p>Both, always. They are what makes the build reproducible. Never add them to .gitignore.</p></details><details class="faq__item"><summary>When should I vendor?</summary><p>Rarely. go mod vendor copies dependencies into the repo so builds need no network at all, which is useful for air-gapped or heavily audited environments and is otherwise unnecessary.</p></details></section>
+<aside class="ad ad--end ad--house" data-ad-placement="end"><span class="ad__mark">From our tools</span><a class="ad__house" href="https://time.thetoolcove.com/" rel="noopener"><span class="ad__tile" aria-hidden="true">TIME</span><span class="ad__text"><span class="ad__title">Time, date and age tools</span><span class="ad__blurb">Differences, timezones and working days.</span></span><span class="ad__cta" aria-hidden="true">Open</span></a></aside>
+<div class="trust"><p class="trust__who">Written by <strong>Vasanth M</strong> · checked against Go 1.27</p><p class="trust__date">Last reviewed <time datetime="2026-12-24">24 December 2026</time></p><a class="trust__report" href="mailto:vasanthm996@gmail.com?subject=Correction%3A%20Go%20modules%2C%20and%20installing%20packages">Report an error on this page</a></div>
+<nav class="pn-row" aria-label="Lesson navigation"><a class="pn pn--prev" href="/go/packages-and-imports/"><span>← Previous</span><strong>Packages and imports in Go</strong></a><a class="pn pn--next" href="/go/goroutines/"><span>Next lesson →</span><strong>Goroutines in Go</strong></a></nav></main>
+<aside class="rail"><div class="railbox"><h2 class="railbox__title">On this page</h2><nav class="toc"><a class="toc__link" href="#starting-one">Starting one</a><a class="toc__link" href="#adding-a-dependency">Adding a dependency</a><a class="toc__link" href="#the-commands-worth-knowing">The commands worth knowing</a><a class="toc__link" href="#why-it-works-and-why-there-is-no-virtual-environment">Why it works — and why there is no virtual environment</a><a class="toc__link" href="#versioning-and-the-v2-rule">Versioning, and the v2 rule</a><a class="toc__link" href="#common-mistakes">Common mistakes</a><a class="toc__link" href="#practice">Practice</a></nav></div><aside class="ad ad--rail ad--house" data-ad-placement="rail"><span class="ad__mark">From our tools</span><a class="ad__house" href="https://waves.thetoolcove.com/" rel="noopener"><span class="ad__tile" aria-hidden="true">SVG</span><span class="ad__text"><span class="ad__title">CSS wave and blob generator</span><span class="ad__blurb">Copy the SVG or the CSS. No account.</span></span><span class="ad__cta" aria-hidden="true">Open</span></a></aside></aside>
+</div>
+<footer class="site-foot">
+  <nav class="foot-links" aria-label="Site information">
+    <a href="/about/">About</a><a href="/contact/">Contact</a>
+    <a href="/privacy/">Privacy</a><a href="/terms/">Terms</a>
+  </nav>
+  <p class="foot-note">© <span data-year>2026</span> Vasanth M · English only, worldwide · every example run before publishing</p>
+</footer>
+<script src="/assets/js/year.046f87a0.js" defer></script>
+<script src="/assets/js/app.a444d18c.js" defer></script>
+<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"Person","@id":"https://programming-learning-hub.pages.dev/#publisher","name":"Vasanth M","url":"https://programming-learning-hub.pages.dev/","description":"Vasanth M writes and reviews every page on Learn Hub."},{"@type":"WebSite","@id":"https://programming-learning-hub.pages.dev/#website","name":"Learn Hub","url":"https://programming-learning-hub.pages.dev/","description":"Programming, SQL, system design, DevOps and interview practice. Every page explains why it works, runs in your browser, and shows when it was last checked.","publisher":{"@id":"https://programming-learning-hub.pages.dev/#publisher"},"inLanguage":"en"},{"@type":"ImageObject","@id":"https://programming-learning-hub.pages.dev/go/modules-and-packages/#primaryimage","url":"https://programming-learning-hub.pages.dev/assets/og-image.png","contentUrl":"https://programming-learning-hub.pages.dev/assets/og-image.png","width":1200,"height":630,"caption":"Go modules, and installing packages"},{"@type":"WebPage","@id":"https://programming-learning-hub.pages.dev/go/modules-and-packages/#webpage","url":"https://programming-learning-hub.pages.dev/go/modules-and-packages/","name":"Go modules, and installing packages","description":"go mod init, go get and go.sum — how Go pins dependencies, why there is no virtual environment, and what vendoring is for.","isPartOf":{"@id":"https://programming-learning-hub.pages.dev/#website"},"primaryImageOfPage":{"@id":"https://programming-learning-hub.pages.dev/go/modules-and-packages/#primaryimage"},"image":{"@id":"https://programming-learning-hub.pages.dev/go/modules-and-packages/#primaryimage"},"inLanguage":"en","dateModified":"2026-12-24","breadcrumb":{"@id":"https://programming-learning-hub.pages.dev/go/modules-and-packages/#breadcrumb"}},{"@type":"BreadcrumbList","@id":"https://programming-learning-hub.pages.dev/go/modules-and-packages/#breadcrumb","itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":"https://programming-learning-hub.pages.dev/"},{"@type":"ListItem","position":2,"name":"Learn Go, in order","item":"https://programming-learning-hub.pages.dev/go/"},{"@type":"ListItem","position":3,"name":"Go modules, and installing packages","item":"https://programming-learning-hub.pages.dev/go/modules-and-packages/"}]},{"@type":"FAQPage","@id":"https://programming-learning-hub.pages.dev/go/modules-and-packages/#faq","mainEntityOfPage":{"@id":"https://programming-learning-hub.pages.dev/go/modules-and-packages/#webpage"},"inLanguage":"en","mainEntity":[{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/go/modules-and-packages/#faq-1","name":"Why does Go not need a virtual environment?","acceptedAnswer":{"@type":"Answer","text":"Because dependencies are never installed into the language. go.mod pins exact versions per project and the download cache is shared and read-only, so two projects on one machine cannot disturb each other."}},{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/go/modules-and-packages/#faq-2","name":"What is go.sum for?","acceptedAnswer":{"@type":"Answer","text":"It records a cryptographic hash of every dependency. If a published version is ever changed, the hash will not match and the build fails rather than silently using different code."}},{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/go/modules-and-packages/#faq-3","name":"Should I commit go.mod and go.sum?","acceptedAnswer":{"@type":"Answer","text":"Both, always. They are what makes the build reproducible. Never add them to .gitignore."}},{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/go/modules-and-packages/#faq-4","name":"When should I vendor?","acceptedAnswer":{"@type":"Answer","text":"Rarely. go mod vendor copies dependencies into the repo so builds need no network at all, which is useful for air-gapped or heavily audited environments and is otherwise unnecessary."}}]}]}</script>
+</body>
+</html>

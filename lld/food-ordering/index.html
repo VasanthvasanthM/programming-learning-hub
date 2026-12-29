@@ -1,0 +1,569 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Design a food ordering system · Learn Hub</title>
+    <meta name="description" content="The order lifecycle, why a line item must carry the price it was bought at, and how a delivery partner gets assigned without two orders claiming the same rider." />
+    <link rel="canonical" href="https://programming-learning-hub.pages.dev/lld/food-ordering/" />
+    <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1" />
+    <meta property="og:type" content="article" />
+    <meta property="og:title" content="Design a food ordering system" />
+    <meta property="og:description" content="The order lifecycle, why a line item must carry the price it was bought at, and how a delivery partner gets assigned without two orders claiming the same rider." />
+    <meta property="og:url" content="https://programming-learning-hub.pages.dev/lld/food-ordering/" />
+    <meta property="og:site_name" content="Learn Hub" />
+    <meta property="og:image" content="https://programming-learning-hub.pages.dev/assets/og-image.png" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:image" content="https://programming-learning-hub.pages.dev/assets/og-image.png" />
+    <link rel="icon" href="/assets/favicon.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="/assets/icon/apple-touch-icon.png" />
+    <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#0f1216" media="(prefers-color-scheme: dark)" />
+    <link rel="stylesheet" href="/assets/css/app.ece6fca0.css" />
+    <script src="/assets/js/theme.7c9479cf.js"></script>
+</head>
+<body class="page--lesson">
+<a class="skip" href="#main">Skip to content</a>
+<header class="site-head">
+  <a class="brand" href="/"><svg class="brand__mark" viewBox="0 0 64 64" width="26" height="26" aria-hidden="true" focusable="false"><rect width="64" height="64" rx="12" fill="currentColor"/><path d="M16 20 L26 32 L16 44" fill="none" stroke="var(--paper)" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/><rect x="32" y="38" width="18" height="6" rx="3" fill="var(--paper)"/><rect x="12" y="52" width="40" height="4" rx="2" fill="var(--accent)"/></svg><span class="brand__word">learn<span>hub</span></span></a>
+  <nav class="nav" aria-label="Sections"><a class="nav__link" href="/cpp/">C++</a><a class="nav__link" href="/csharp/">C#</a><a class="nav__link" href="/css/">CSS</a><a class="nav__link" href="/devops/">DevOps</a><a class="nav__link" href="/go/">Go</a><a class="nav__link" href="/html/">HTML</a><a class="nav__link" href="/java/">Java</a><a class="nav__link" href="/javascript/">JavaScript</a><a class="nav__link" href="/k6/">K6</a><a class="nav__link is-current" href="/lld/" aria-current="page">LLD</a><a class="nav__link" href="/nextjs/">Next.js</a><a class="nav__link" href="/numpy/">NumPy</a><a class="nav__link" href="/python/">Python</a><a class="nav__link" href="/react/">React</a><a class="nav__link" href="/rust/">Rust</a><a class="nav__link" href="/sql/">SQL</a><a class="nav__link" href="/typescript/">TypeScript</a></nav>
+  <button class="theme-toggle" type="button" data-theme-toggle aria-label="Switch theme">◐</button>
+</header>
+<div class="shell">
+<aside class="side" aria-label="In this track"><a class="side__track" href="/lld/">Low-level design, in order</a><p class="side__count" data-progress-for="lld">43 lessons</p><div class="side__bar"><i data-progress-bar="lld"></i></div><h3 class="side__block">Principles</h3><ul class="side__list"><li><a href="/lld/single-responsibility/" data-lesson="/lld/single-responsibility/">Single responsibility: one reason to change</a></li><li><a href="/lld/open-closed/" data-lesson="/lld/open-closed/">Open for extension, closed for modification</a></li><li><a href="/lld/liskov-substitution/" data-lesson="/lld/liskov-substitution/">Liskov substitution: when a subclass lies</a></li><li><a href="/lld/interface-segregation/" data-lesson="/lld/interface-segregation/">Interface segregation: methods a client cannot use</a></li><li><a href="/lld/dependency-inversion/" data-lesson="/lld/dependency-inversion/">Dependency inversion: who owns the interface</a></li><li><a href="/lld/dry-kiss-yagni/" data-lesson="/lld/dry-kiss-yagni/">DRY, KISS and YAGNI, and when each one is wrong</a></li><li><a href="/lld/composition-over-inheritance/" data-lesson="/lld/composition-over-inheritance/">Composition over inheritance, and when to still inherit</a></li><li><a href="/lld/coupling-and-cohesion/" data-lesson="/lld/coupling-and-cohesion/">Coupling and cohesion, measured not felt</a></li><li><a href="/lld/reading-a-class-diagram/" data-lesson="/lld/reading-a-class-diagram/">Reading a class diagram, and drawing one fast</a></li><li><a href="/lld/sequence-diagrams/" data-lesson="/lld/sequence-diagrams/">Sequence diagrams: proving the objects can talk</a></li></ul><h3 class="side__block">Patterns</h3><ul class="side__list"><li><a href="/lld/strategy/" data-lesson="/lld/strategy/">Strategy: swapping an algorithm at run time</a></li><li><a href="/lld/factory-method/" data-lesson="/lld/factory-method/">Factory method: letting a subclass choose the class</a></li><li><a href="/lld/abstract-factory/" data-lesson="/lld/abstract-factory/">Abstract factory: families that must match</a></li><li><a href="/lld/builder/" data-lesson="/lld/builder/">Builder: assembling something with many parts</a></li><li><a href="/lld/singleton/" data-lesson="/lld/singleton/">Singleton, and why interviewers dislike it</a></li><li><a href="/lld/observer/" data-lesson="/lld/observer/">Observer: telling others without knowing who</a></li><li><a href="/lld/decorator/" data-lesson="/lld/decorator/">Decorator: adding behaviour by wrapping</a></li><li><a href="/lld/adapter/" data-lesson="/lld/adapter/">Adapter: making a foreign interface fit</a></li><li><a href="/lld/facade/" data-lesson="/lld/facade/">Facade: one door into a complicated subsystem</a></li><li><a href="/lld/command/" data-lesson="/lld/command/">Command: a request you can store, queue and undo</a></li><li><a href="/lld/state/" data-lesson="/lld/state/">State: when behaviour depends on the state</a></li><li><a href="/lld/template-method/" data-lesson="/lld/template-method/">Template method: an algorithm with holes in it</a></li><li><a href="/lld/chain-of-responsibility/" data-lesson="/lld/chain-of-responsibility/">Chain of responsibility: pass it on until handled</a></li><li><a href="/lld/proxy/" data-lesson="/lld/proxy/">Proxy: standing in for the real object</a></li><li><a href="/lld/repository/" data-lesson="/lld/repository/">Repository: a collection that hides a database</a></li><li><a href="/lld/dependency-injection/" data-lesson="/lld/dependency-injection/">Dependency injection: three ways to pass a collaborator</a></li><li><a href="/lld/null-object/" data-lesson="/lld/null-object/">Null object: a do-nothing that removes the checks</a></li><li><a href="/lld/iterator/" data-lesson="/lld/iterator/">Iterator: walking a collection without exposing it</a></li></ul><h3 class="side__block">Design problems</h3><ul class="side__list"><li><a href="/lld/parking-lot/" data-lesson="/lld/parking-lot/">Design a parking lot</a></li><li><a href="/lld/elevator-bank/" data-lesson="/lld/elevator-bank/">Design an elevator bank</a></li><li><a href="/lld/atm/" data-lesson="/lld/atm/">Design an ATM</a></li><li><a href="/lld/vending-machine/" data-lesson="/lld/vending-machine/">Design a vending machine</a></li><li><a href="/lld/library/" data-lesson="/lld/library/">Design a library system</a></li><li><a href="/lld/movie-ticket-booking/" data-lesson="/lld/movie-ticket-booking/">Design movie ticket booking</a></li><li><a href="/lld/expense-splitting/" data-lesson="/lld/expense-splitting/">Design an expense splitting app</a></li><li><a href="/lld/tic-tac-toe/" data-lesson="/lld/tic-tac-toe/">Design tic-tac-toe</a></li><li><a href="/lld/chess/" data-lesson="/lld/chess/">Design chess</a></li><li><a href="/lld/snakes-and-ladders/" data-lesson="/lld/snakes-and-ladders/">Design snakes and ladders</a></li><li class="is-current"><a href="/lld/food-ordering/" data-lesson="/lld/food-ordering/">Design a food ordering system</a></li><li><a href="/lld/car-rental/" data-lesson="/lld/car-rental/">Design a car rental system</a></li><li><a href="/lld/hotel-booking/" data-lesson="/lld/hotel-booking/">Design a hotel booking system</a></li><li><a href="/lld/lru-cache/" data-lesson="/lld/lru-cache/">Design an LRU cache</a></li><li><a href="/lld/key-value-store/" data-lesson="/lld/key-value-store/">Design an in-memory key-value store</a></li></ul></aside>
+<main class="main" id="main"><nav class="crumb" aria-label="Breadcrumb"><a href="/">Home</a><span class="crumb__sep" aria-hidden="true">›</span><a href="/lld/">Low-level design, in order</a><span class="crumb__sep" aria-hidden="true">›</span><span aria-current="page">Design a food ordering system</span></nav><h1>Design a food ordering system</h1>
+<p class="meta"><span class="badge badge--ok">✓ code tested</span><span class="badge badge--ver">Python 3.13</span><span class="meta__date">Last reviewed <time datetime="2026-12-20">20 December 2026</time></span></p>
+<div class="answer"><h2 class="answer__label" id="short-answer">Short answer</h2><p>An order line must store the price it was placed at rather than pointing at the menu, or last week&#39;s receipts change when the restaurant raises a price. The rest is a lifecycle with legal transitions and a partner assignment that has to be an atomic claim.</p></div>
+<div class="prose"><p>An order line must store the price it was placed at, rather than pointing at the
+menu. Everything else is a lifecycle with legal transitions and an assignment
+that has to be an atomic claim.</p>
+<p>On this page you will learn:</p>
+<ul>
+<li>why a menu is current state and an order is what happened</li>
+<li>why the total is derived from the lines, and the lines are frozen</li>
+<li>why selecting a delivery partner and removing them must be one operation</li>
+<li>why cancellation is a race against real-world work rather than a status change</li>
+</ul>
+<div class="callout callout--syntax">
+<p class="callout__label">Syntax</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">Python</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-python"><span class="hljs-meta">@dataclass(<span class="hljs-params">frozen=<span class="hljs-literal">True</span></span>)</span>
+<span class="hljs-keyword">class</span> <span class="hljs-title class_">OrderLine</span>:
+    name: <span class="hljs-built_in">str</span>                <span class="hljs-comment"># COPIED from the menu item</span>
+    unit_price_cents: <span class="hljs-built_in">int</span>    <span class="hljs-comment"># COPIED — not a reference</span>
+    quantity: <span class="hljs-built_in">int</span></code></pre></figure>
+<p>The menu item is used at the moment of ordering and then forgotten. Keep a
+reference instead and raising a price rewrites every past receipt.</p>
+</div>
+<div class="table-wrap"><table><thead>
+<tr>
+<th>Which is it?</th>
+<th>Menu</th>
+<th>Order</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>What it is</td>
+<td>Current state</td>
+<td>A historical record</td>
+</tr>
+<tr>
+<td>Changes when</td>
+<td>The restaurant edits it</td>
+<td>Never, once placed</td>
+</tr>
+<tr>
+<td>Price</td>
+<td>Today's</td>
+<td>The one it was placed at, frozen</td>
+</tr>
+</tbody>
+</table></div><div class="table-wrap"><table><thead>
+<tr>
+<th>What is actually graded</th>
+<th>The answer</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Whether the line copies or references</td>
+<td>Copies. This is the whole problem wearing the costume of a detail</td>
+</tr>
+<tr>
+<td>Whether the total is stored</td>
+<td>No: derived from immutable lines, so it can never disagree with them</td>
+</tr>
+<tr>
+<td>How a partner is assigned</td>
+<td>A strategy behind an interface — and <code>claim</code> must choose <em>and</em> remove in one operation</td>
+</tr>
+<tr>
+<td>What makes cancellation special</td>
+<td>It races physical work: <code>CANCELLED</code> is reachable only from the early states, and anything later is a refund decision</td>
+</tr>
+</tbody>
+</table></div><h2 id="clarify-first">Clarify first</h2>
+<div class="table-wrap"><table><thead>
+<tr>
+<th>Ask</th>
+<th>Why it matters</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Is the menu shared with the order, or copied into it?</td>
+<td>The question that matters most, and the one that sounds like a detail</td>
+</tr>
+<tr>
+<td>Who delivers — the restaurant, or a partner pool?</td>
+<td>A pool means assignment, which is the concurrency part</td>
+</tr>
+<tr>
+<td>Can an order be cancelled, and until when?</td>
+<td>Decides how many terminal states the lifecycle has, and who absorbs the cost</td>
+</tr>
+<tr>
+<td>One restaurant per order?</td>
+<td>Say yes. Multi-restaurant orders are a different problem</td>
+</tr>
+<tr>
+<td>Are prices inclusive of tax and delivery?</td>
+<td>Decides whether the total is one number or several</td>
+</tr>
+</tbody>
+</table></div><h2 id="entities-and-relationships">Entities and relationships</h2>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">text</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-text">  +---------------+ 1   0..* +----------------+ 1   1..* +------------------+
+  |  Restaurant   |*--------*|     Order      |*--------*|    OrderLine     |
+  +---------------+          +----------------+          +------------------+
+  | menu: {id:Item}|         | id, customer   |          | item_id          |
+  +---------------+          | status         |          | name  (COPIED)   |
+         |  *-- 0..*         | placed_at      |          | unit_cents(COPIED)|
+         v                   | total_cents()  |          | quantity         |
+  +---------------+          +----------------+          +------------------+
+  |   MenuItem    |                  |  o-- 0..1
+  +---------------+                  v
+  | id, name      |          +--------------------+     +-------------------+
+  | price_cents   |          | DeliveryPartner    |     |  &lt;&lt;Protocol&gt;&gt;     |
+  +---------------+          +--------------------+     | AssignmentRule    |
+    (CURRENT state)          | id, free: bool     |     | pick(partners,    |
+                             +--------------------+     |   order)          |
+                                                        +-------------------+</code></pre></figure>
+<aside class="ad ad--mid ad--house" data-ad-placement="mid"><span class="ad__mark">From our tools</span><a class="ad__house" href="https://emi.thetoolcove.com/" rel="noopener"><span class="ad__tile" aria-hidden="true">EMI</span><span class="ad__text"><span class="ad__title">Loan and EMI planner</span><span class="ad__blurb">See what an extra payment actually saves.</span></span><span class="ad__cta" aria-hidden="true">Open</span></a></aside>
+
+<p>The capitalised words are the design. <code>OrderLine</code> holds <code>name</code> and <code>unit_cents</code>
+as <strong>copies</strong>, not as a reference to <code>MenuItem</code>. The menu is current state; the
+order is a record of what happened. They must not be the same object.</p>
+<h2 id="why-it-works-an-order-is-history-a-menu-is-state">Why it works — an order is history, a menu is state</h2>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">Python</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-python"><span class="hljs-keyword">from</span> dataclasses <span class="hljs-keyword">import</span> dataclass, field
+<span class="hljs-keyword">from</span> enum <span class="hljs-keyword">import</span> Enum
+<span class="hljs-keyword">from</span> typing <span class="hljs-keyword">import</span> Protocol
+
+
+<span class="hljs-keyword">class</span> <span class="hljs-title class_">Status</span>(<span class="hljs-title class_ inherited__">Enum</span>):
+    PLACED = <span class="hljs-string">&quot;placed&quot;</span>
+    ACCEPTED = <span class="hljs-string">&quot;accepted&quot;</span>
+    PREPARING = <span class="hljs-string">&quot;preparing&quot;</span>
+    OUT_FOR_DELIVERY = <span class="hljs-string">&quot;out for delivery&quot;</span>
+    DELIVERED = <span class="hljs-string">&quot;delivered&quot;</span>
+    CANCELLED = <span class="hljs-string">&quot;cancelled&quot;</span>
+
+
+ALLOWED: <span class="hljs-built_in">dict</span>[Status, <span class="hljs-built_in">set</span>[Status]] = {
+    Status.<span class="hljs-property">PLACED</span>: {Status.<span class="hljs-property">ACCEPTED</span>, Status.<span class="hljs-property">CANCELLED</span>},
+    Status.<span class="hljs-property">ACCEPTED</span>: {Status.<span class="hljs-property">PREPARING</span>, Status.<span class="hljs-property">CANCELLED</span>},
+    Status.<span class="hljs-property">PREPARING</span>: {Status.<span class="hljs-property">OUT_FOR_DELIVERY</span>},
+    Status.<span class="hljs-property">OUT_FOR_DELIVERY</span>: {Status.<span class="hljs-property">DELIVERED</span>},
+    Status.<span class="hljs-property">DELIVERED</span>: <span class="hljs-built_in">set</span>(),
+    Status.<span class="hljs-property">CANCELLED</span>: <span class="hljs-built_in">set</span>(),
+}
+
+
+<span class="hljs-meta">@dataclass</span>
+<span class="hljs-keyword">class</span> <span class="hljs-title class_">MenuItem</span>:
+    <span class="hljs-string">&quot;&quot;&quot;Current state. Changes whenever the restaurant changes it.&quot;&quot;&quot;</span>
+
+    <span class="hljs-built_in">id</span>: <span class="hljs-built_in">str</span>
+    name: <span class="hljs-built_in">str</span>
+    price_cents: <span class="hljs-built_in">int</span>
+
+
+<span class="hljs-meta">@dataclass(<span class="hljs-params">frozen=<span class="hljs-literal">True</span></span>)</span>
+<span class="hljs-keyword">class</span> <span class="hljs-title class_">OrderLine</span>:
+    <span class="hljs-string">&quot;&quot;&quot;History. The price is COPIED, never looked up again.&quot;&quot;&quot;</span>
+
+    item_id: <span class="hljs-built_in">str</span>
+    name: <span class="hljs-built_in">str</span>
+    unit_cents: <span class="hljs-built_in">int</span>
+    quantity: <span class="hljs-built_in">int</span>
+
+<span class="hljs-meta">    @property</span>
+    <span class="hljs-keyword">def</span> <span class="hljs-title function_">subtotal_cents</span>(<span class="hljs-params">self</span>) -&gt; <span class="hljs-built_in">int</span>:
+        <span class="hljs-keyword">return</span> <span class="hljs-variable language_">self</span>.<span class="hljs-property">unit_cents</span> * <span class="hljs-variable language_">self</span>.<span class="hljs-property">quantity</span>
+
+
+<span class="hljs-meta">@dataclass</span>
+<span class="hljs-keyword">class</span> <span class="hljs-title class_">Order</span>:
+    <span class="hljs-built_in">id</span>: <span class="hljs-built_in">str</span>
+    customer: <span class="hljs-built_in">str</span>
+    lines: <span class="hljs-built_in">list</span>[OrderLine] = field(default_factory=<span class="hljs-built_in">list</span>)
+    status: Status = Status.<span class="hljs-property">PLACED</span>
+    partner: <span class="hljs-built_in">str</span> | <span class="hljs-literal">None</span> = <span class="hljs-literal">None</span>
+
+    <span class="hljs-keyword">def</span> <span class="hljs-title function_">add</span>(<span class="hljs-params">self, item: MenuItem, quantity: <span class="hljs-built_in">int</span></span>) -&gt; <span class="hljs-literal">None</span>:
+        <span class="hljs-variable language_">self</span>.<span class="hljs-property">lines</span>.<span class="hljs-title function_ invoke__">append</span>(OrderLine(item.<span class="hljs-property">id</span>, item.<span class="hljs-property">name</span>, item.<span class="hljs-property">price_cents</span>, quantity))
+
+    <span class="hljs-keyword">def</span> <span class="hljs-title function_">total_cents</span>(<span class="hljs-params">self</span>) -&gt; <span class="hljs-built_in">int</span>:
+        <span class="hljs-keyword">return</span> <span class="hljs-built_in">sum</span>(line.<span class="hljs-property">subtotal_cents</span> <span class="hljs-keyword">for</span> line <span class="hljs-keyword">in</span> <span class="hljs-variable language_">self</span>.<span class="hljs-property">lines</span>)
+
+    <span class="hljs-keyword">def</span> <span class="hljs-title function_">move_to</span>(<span class="hljs-params">self, target: Status</span>) -&gt; <span class="hljs-built_in">str</span>:
+        <span class="hljs-keyword">if</span> target <span class="hljs-keyword">not</span> <span class="hljs-keyword">in</span> ALLOWED[<span class="hljs-variable language_">self</span>.<span class="hljs-property">status</span>]:
+            <span class="hljs-keyword">return</span> <span class="hljs-string">f&quot;<span class="hljs-subst">{self.<span class="hljs-built_in">id</span>}</span>: cannot go <span class="hljs-subst">{self.status.value}</span> -&gt; <span class="hljs-subst">{target.value}</span>&quot;</span>
+        <span class="hljs-variable language_">self</span>.<span class="hljs-property">status</span> = target
+        <span class="hljs-keyword">return</span> <span class="hljs-string">f&quot;<span class="hljs-subst">{self.<span class="hljs-built_in">id</span>}</span>: <span class="hljs-subst">{target.value}</span>&quot;</span>
+
+
+<span class="hljs-keyword">class</span> <span class="hljs-title class_">AssignmentRule</span>(<span class="hljs-title class_ inherited__">Protocol</span>):
+    <span class="hljs-keyword">def</span> <span class="hljs-title function_">pick</span>(<span class="hljs-params">self, free: <span class="hljs-built_in">list</span>[<span class="hljs-built_in">str</span>], order: Order</span>) -&gt; <span class="hljs-built_in">str</span> | <span class="hljs-literal">None</span>: ...
+
+
+<span class="hljs-keyword">class</span> <span class="hljs-title class_">FirstFree</span>(<span class="hljs-title class_ inherited__">AssignmentRule</span>):
+    <span class="hljs-keyword">def</span> <span class="hljs-title function_">pick</span>(<span class="hljs-params">self, free: <span class="hljs-built_in">list</span>[<span class="hljs-built_in">str</span>], order: Order</span>) -&gt; <span class="hljs-built_in">str</span> | <span class="hljs-literal">None</span>:
+        <span class="hljs-keyword">return</span> free[<span class="hljs-number">0</span>] <span class="hljs-keyword">if</span> free <span class="hljs-keyword">else</span> <span class="hljs-literal">None</span>
+
+
+<span class="hljs-keyword">class</span> <span class="hljs-title class_">PartnerPool</span>:
+    <span class="hljs-keyword">def</span> <span class="hljs-title function_">__init__</span>(<span class="hljs-params">self, partners: <span class="hljs-built_in">list</span>[<span class="hljs-built_in">str</span>], rule: AssignmentRule</span>) -&gt; <span class="hljs-literal">None</span>:
+        <span class="hljs-variable language_">self</span>.<span class="hljs-property">_free</span> = <span class="hljs-built_in">list</span>(partners)
+        <span class="hljs-variable language_">self</span>.<span class="hljs-property">_rule</span> = rule
+
+    <span class="hljs-keyword">def</span> <span class="hljs-title function_">claim</span>(<span class="hljs-params">self, order: Order</span>) -&gt; <span class="hljs-built_in">str</span>:
+        <span class="hljs-string">&quot;&quot;&quot;One operation: choose and remove, so two orders cannot share a rider.&quot;&quot;&quot;</span>
+        chosen = <span class="hljs-variable language_">self</span>.<span class="hljs-property">_rule</span>.<span class="hljs-title function_ invoke__">pick</span>(<span class="hljs-variable language_">self</span>.<span class="hljs-property">_free</span>, order)
+        <span class="hljs-keyword">if</span> chosen <span class="hljs-keyword">is</span> <span class="hljs-literal">None</span>:
+            <span class="hljs-keyword">return</span> <span class="hljs-string">f&quot;<span class="hljs-subst">{order.<span class="hljs-built_in">id</span>}</span>: no partner free&quot;</span>
+        <span class="hljs-variable language_">self</span>.<span class="hljs-property">_free</span>.<span class="hljs-title function_ invoke__">remove</span>(chosen)
+        order.<span class="hljs-property">partner</span> = chosen
+        <span class="hljs-keyword">return</span> <span class="hljs-string">f&quot;<span class="hljs-subst">{order.<span class="hljs-built_in">id</span>}</span>: assigned <span class="hljs-subst">{chosen}</span>&quot;</span>
+
+
+burger = MenuItem(<span class="hljs-string">&quot;m1&quot;</span>, <span class="hljs-string">&quot;burger&quot;</span>, <span class="hljs-number">850</span>)
+juice = MenuItem(<span class="hljs-string">&quot;m2&quot;</span>, <span class="hljs-string">&quot;juice&quot;</span>, <span class="hljs-number">300</span>)
+
+order = Order(<span class="hljs-string">&quot;ORD-1&quot;</span>, <span class="hljs-string">&quot;ama&quot;</span>)
+order.<span class="hljs-title function_ invoke__">add</span>(burger, <span class="hljs-number">2</span>)
+order.<span class="hljs-title function_ invoke__">add</span>(juice, <span class="hljs-number">1</span>)
+<span class="hljs-built_in">print</span>(<span class="hljs-string">&quot;total at order time:&quot;</span>, order.<span class="hljs-title function_ invoke__">total_cents</span>())
+
+burger.<span class="hljs-property">price_cents</span> = <span class="hljs-number">1100</span>                      <span class="hljs-comment"># the restaurant raises its price</span>
+<span class="hljs-built_in">print</span>(<span class="hljs-string">&quot;menu price now:&quot;</span>, burger.<span class="hljs-property">price_cents</span>)
+<span class="hljs-built_in">print</span>(<span class="hljs-string">&quot;total still:&quot;</span>, order.<span class="hljs-title function_ invoke__">total_cents</span>())
+<span class="hljs-built_in">print</span>(<span class="hljs-string">&quot;line still says:&quot;</span>, order.<span class="hljs-property">line</span>s[<span class="hljs-number">0</span>].<span class="hljs-property">name</span>, order.<span class="hljs-property">line</span>s[<span class="hljs-number">0</span>].<span class="hljs-property">unit_cents</span>)
+
+<span class="hljs-built_in">print</span>(order.<span class="hljs-title function_ invoke__">move_to</span>(Status.<span class="hljs-property">DELIVERED</span>))         <span class="hljs-comment"># cannot skip ahead</span>
+<span class="hljs-built_in">print</span>(order.<span class="hljs-title function_ invoke__">move_to</span>(Status.<span class="hljs-property">ACCEPTED</span>))
+<span class="hljs-built_in">print</span>(order.<span class="hljs-title function_ invoke__">move_to</span>(Status.<span class="hljs-property">DELIVERED</span>))         <span class="hljs-comment"># still cannot</span>
+
+pool = PartnerPool([<span class="hljs-string">&quot;rider-a&quot;</span>, <span class="hljs-string">&quot;rider-b&quot;</span>], FirstFree())
+<span class="hljs-built_in">print</span>(pool.<span class="hljs-title function_ invoke__">claim</span>(order))
+second = Order(<span class="hljs-string">&quot;ORD-2&quot;</span>, <span class="hljs-string">&quot;bo&quot;</span>)
+<span class="hljs-built_in">print</span>(pool.<span class="hljs-title function_ invoke__">claim</span>(second))
+<span class="hljs-built_in">print</span>(pool.<span class="hljs-title function_ invoke__">claim</span>(Order(<span class="hljs-string">&quot;ORD-3&quot;</span>, <span class="hljs-string">&quot;cem&quot;</span>)))</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>total at order time: 2000
+menu price now: 1100
+total still: 2000
+line still says: burger 850
+ORD-1: cannot go placed -&gt; delivered
+ORD-1: accepted
+ORD-1: cannot go accepted -&gt; delivered
+ORD-1: assigned rider-a
+ORD-2: assigned rider-b
+ORD-3: no partner free</pre></div>
+<p>Three results in there carry the lesson.</p>
+<p><strong><code>total still: 2000</code> after the menu went to 1100.</strong> The order kept the price it
+was placed at. A design where <code>OrderLine</code> holds a <code>MenuItem</code> reference would now
+report 2500, and every receipt, refund and report in the system would have
+changed retroactively because a restaurant edited a price. This is the same
+reasoning as freezing a currency rate onto an expense: a record of what happened
+must not move when current state moves.</p>
+<p><strong><code>line still says: burger 850</code>.</strong> The name is copied as well as the price.
+Renaming &quot;burger&quot; to &quot;classic burger&quot; must not rewrite yesterday's receipts
+either, and a reference would rewrite both.</p>
+<p><strong>Two transitions were refused by the table rather than by scattered checks.</strong>
+<code>placed -&gt; delivered</code> and <code>accepted -&gt; delivered</code> are simply absent from
+<code>ALLOWED</code>, so skipping the kitchen is not a rule anybody had to write. Note that
+the refusals are not errors: <code>move_to</code> reports them and leaves the order alone,
+because a restaurant tapping the wrong button is an expected event.</p>
+<p>The partner lines show the claim working. <code>ORD-1</code> took <code>rider-a</code>, <code>ORD-2</code> took
+<code>rider-b</code>, and <code>ORD-3</code> was told there was nobody free rather than being given a
+rider who was already out.</p>
+<h2 id="key-method-signatures">Key method signatures</h2>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">text</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-text">  Order.add(item: MenuItem, quantity: int) -&gt; None      # copies name and price
+  Order.total_cents() -&gt; int                            # derived from lines
+  Order.move_to(target: Status) -&gt; Result
+  AssignmentRule.pick(free: list[str], order: Order) -&gt; str | None
+  PartnerPool.claim(order: Order) -&gt; Result             # choose AND remove</code></pre></figure>
+<p><code>add</code> taking a <code>MenuItem</code> and storing scalars is the signature that enforces the
+whole design: the menu item is used at the moment of ordering and then forgotten.</p>
+<p><code>claim</code> combining selection and removal into one method is deliberate. A
+<code>pick</code> followed by a separate <code>assign</code> is the check-then-act shape that lets two
+orders take the same rider.</p>
+<h2 id="concurrency-concerns">Concurrency concerns</h2>
+<div class="table-wrap"><table><thead>
+<tr>
+<th>The concern</th>
+<th>What goes wrong</th>
+<th>The answer</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Partner assignment</td>
+<td>Two orders complete at once, one rider is free, both calls return the same name</td>
+<td>The last-parking-space shape again: a lock around choose-and-remove, or <code>UPDATE partners SET order_id = :order WHERE id = :partner AND order_id IS NULL</code></td>
+</tr>
+<tr>
+<td>Status transitions</td>
+<td>The restaurant marks <code>PREPARING</code> while the customer cancels, and both succeed</td>
+<td>Make the transition conditional: <code>WHERE id = :id AND status = :expected</code>, so one loses cleanly</td>
+</tr>
+<tr>
+<td>Cancellation</td>
+<td>By the time the cancel arrives the food may be cooked</td>
+<td><code>CANCELLED</code> is reachable only from <code>PLACED</code> and <code>ACCEPTED</code>. Anything later is a refund decision, not a state change</td>
+</tr>
+<tr>
+<td>Order totals</td>
+<td>Nothing</td>
+<td>They are derived from immutable lines, so two readers always agree — a direct benefit of the frozen <code>OrderLine</code></td>
+</tr>
+</tbody>
+</table></div><h2 id="the-same-design-in-java">The same design in Java</h2>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">Java</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-java"><span class="hljs-keyword">import</span> java.util.ArrayList;
+<span class="hljs-keyword">import</span> java.util.EnumMap;
+<span class="hljs-keyword">import</span> java.util.List;
+<span class="hljs-keyword">import</span> java.util.Map;
+<span class="hljs-keyword">import</span> java.util.Set;
+
+<span class="hljs-keyword">public</span> <span class="hljs-keyword">class</span> <span class="hljs-title class_">FoodOrderingDemo</span> {
+
+    <span class="hljs-keyword">enum</span> <span class="hljs-title class_">Status</span> {
+        PLACED(<span class="hljs-string">&quot;placed&quot;</span>), ACCEPTED(<span class="hljs-string">&quot;accepted&quot;</span>), PREPARING(<span class="hljs-string">&quot;preparing&quot;</span>),
+        OUT_FOR_DELIVERY(<span class="hljs-string">&quot;out for delivery&quot;</span>), DELIVERED(<span class="hljs-string">&quot;delivered&quot;</span>),
+        CANCELLED(<span class="hljs-string">&quot;cancelled&quot;</span>);
+
+        <span class="hljs-keyword">private</span> <span class="hljs-keyword">final</span> String label;
+        Status(String label) { <span class="hljs-built_in">this</span>.label = label; }
+        <span class="hljs-meta">@Override</span> <span class="hljs-keyword">public</span> <span class="hljs-type">String</span> <span class="hljs-title function_">toString</span><span class="hljs-params">()</span> { <span class="hljs-keyword">return</span> label; }
+    }
+
+    <span class="hljs-keyword">static</span> <span class="hljs-keyword">final</span> <span class="hljs-type">Map</span>&lt;Status, Set&lt;Status&gt;&gt; <span class="hljs-variable">ALLOWED</span> <span class="hljs-operator">=</span> <span class="hljs-keyword">new</span> <span class="hljs-title class_">EnumMap</span>&lt;&gt;(Status.class);
+    <span class="hljs-keyword">static</span> {
+        ALLOWED.put(Status.PLACED, Set.of(Status.ACCEPTED, Status.CANCELLED));
+        ALLOWED.put(Status.ACCEPTED, Set.of(Status.PREPARING, Status.CANCELLED));
+        ALLOWED.put(Status.PREPARING, Set.of(Status.OUT_FOR_DELIVERY));
+        ALLOWED.put(Status.OUT_FOR_DELIVERY, Set.of(Status.DELIVERED));
+        ALLOWED.put(Status.DELIVERED, Set.of());
+        ALLOWED.put(Status.CANCELLED, Set.of());
+    }
+
+    <span class="hljs-comment">/** Current state. Mutable on purpose. */</span>
+    <span class="hljs-keyword">static</span> <span class="hljs-keyword">final</span> <span class="hljs-keyword">class</span> <span class="hljs-title class_">MenuItem</span> {
+        <span class="hljs-keyword">final</span> String id;
+        String name;
+        <span class="hljs-type">int</span> priceCents;
+
+        MenuItem(String id, String name, <span class="hljs-type">int</span> priceCents) {
+            <span class="hljs-built_in">this</span>.id = id;
+            <span class="hljs-built_in">this</span>.name = name;
+            <span class="hljs-built_in">this</span>.priceCents = priceCents;
+        }
+    }
+
+    <span class="hljs-comment">/** History. The price is copied, never looked up again. */</span>
+    <span class="hljs-keyword">record</span> <span class="hljs-title class_">OrderLine</span><span class="hljs-params">(String itemId, String name, <span class="hljs-type">int</span> unitCents, <span class="hljs-type">int</span> quantity)</span> {
+        <span class="hljs-type">int</span> <span class="hljs-title function_">subtotalCents</span><span class="hljs-params">()</span> { <span class="hljs-keyword">return</span> unitCents * quantity; }
+    }
+
+    <span class="hljs-keyword">static</span> <span class="hljs-keyword">final</span> <span class="hljs-keyword">class</span> <span class="hljs-title class_">Order</span> {
+        <span class="hljs-keyword">final</span> String id;
+        <span class="hljs-keyword">final</span> String customer;
+        <span class="hljs-keyword">final</span> <span class="hljs-type">List</span>&lt;OrderLine&gt; <span class="hljs-variable">lines</span> <span class="hljs-operator">=</span> <span class="hljs-keyword">new</span> <span class="hljs-title class_">ArrayList</span>&lt;&gt;();
+        <span class="hljs-type">Status</span> <span class="hljs-variable">status</span> <span class="hljs-operator">=</span> Status.PLACED;
+        <span class="hljs-type">String</span> <span class="hljs-variable">partner</span> <span class="hljs-operator">=</span> <span class="hljs-literal">null</span>;
+
+        Order(String id, String customer) {
+            <span class="hljs-built_in">this</span>.id = id;
+            <span class="hljs-built_in">this</span>.customer = customer;
+        }
+
+        <span class="hljs-type">void</span> <span class="hljs-title function_">add</span><span class="hljs-params">(MenuItem item, <span class="hljs-type">int</span> quantity)</span> {
+            lines.add(<span class="hljs-keyword">new</span> <span class="hljs-title class_">OrderLine</span>(item.id, item.name, item.priceCents, quantity));
+        }
+
+        <span class="hljs-type">int</span> <span class="hljs-title function_">totalCents</span><span class="hljs-params">()</span> {
+            <span class="hljs-keyword">return</span> lines.stream().mapToInt(OrderLine::subtotalCents).sum();
+        }
+
+        <span class="hljs-type">String</span> <span class="hljs-title function_">moveTo</span><span class="hljs-params">(Status target)</span> {
+            <span class="hljs-keyword">if</span> (!ALLOWED.get(status).contains(target)) {
+                <span class="hljs-keyword">return</span> id + <span class="hljs-string">&quot;: cannot go &quot;</span> + status + <span class="hljs-string">&quot; -&gt; &quot;</span> + target;
+            }
+            status = target;
+            <span class="hljs-keyword">return</span> id + <span class="hljs-string">&quot;: &quot;</span> + target;
+        }
+    }
+
+    <span class="hljs-keyword">interface</span> <span class="hljs-title class_">AssignmentRule</span> {
+        <span class="hljs-type">String</span> <span class="hljs-title function_">pick</span><span class="hljs-params">(List&lt;String&gt; free, Order order)</span>;
+    }
+
+    <span class="hljs-keyword">static</span> <span class="hljs-keyword">final</span> <span class="hljs-keyword">class</span> <span class="hljs-title class_">FirstFree</span> <span class="hljs-keyword">implements</span> <span class="hljs-title class_">AssignmentRule</span> {
+        <span class="hljs-keyword">public</span> <span class="hljs-type">String</span> <span class="hljs-title function_">pick</span><span class="hljs-params">(List&lt;String&gt; free, Order order)</span> {
+            <span class="hljs-keyword">return</span> free.isEmpty() ? <span class="hljs-literal">null</span> : free.get(<span class="hljs-number">0</span>);
+        }
+    }
+
+    <span class="hljs-keyword">static</span> <span class="hljs-keyword">final</span> <span class="hljs-keyword">class</span> <span class="hljs-title class_">PartnerPool</span> {
+        <span class="hljs-keyword">private</span> <span class="hljs-keyword">final</span> List&lt;String&gt; free;
+        <span class="hljs-keyword">private</span> <span class="hljs-keyword">final</span> AssignmentRule rule;
+
+        PartnerPool(List&lt;String&gt; partners, AssignmentRule rule) {
+            <span class="hljs-built_in">this</span>.free = <span class="hljs-keyword">new</span> <span class="hljs-title class_">ArrayList</span>&lt;&gt;(partners);
+            <span class="hljs-built_in">this</span>.rule = rule;
+        }
+
+        <span class="hljs-comment">/** Choose and remove in one operation. */</span>
+        <span class="hljs-keyword">synchronized</span> <span class="hljs-type">String</span> <span class="hljs-title function_">claim</span><span class="hljs-params">(Order order)</span> {
+            <span class="hljs-type">String</span> <span class="hljs-variable">chosen</span> <span class="hljs-operator">=</span> rule.pick(free, order);
+            <span class="hljs-keyword">if</span> (chosen == <span class="hljs-literal">null</span>) { <span class="hljs-keyword">return</span> order.id + <span class="hljs-string">&quot;: no partner free&quot;</span>; }
+            free.remove(chosen);
+            order.partner = chosen;
+            <span class="hljs-keyword">return</span> order.id + <span class="hljs-string">&quot;: assigned &quot;</span> + chosen;
+        }
+    }
+
+    <span class="hljs-keyword">public</span> <span class="hljs-keyword">static</span> <span class="hljs-type">void</span> <span class="hljs-title function_">main</span><span class="hljs-params">(String[] args)</span> {
+        <span class="hljs-type">MenuItem</span> <span class="hljs-variable">burger</span> <span class="hljs-operator">=</span> <span class="hljs-keyword">new</span> <span class="hljs-title class_">MenuItem</span>(<span class="hljs-string">&quot;m1&quot;</span>, <span class="hljs-string">&quot;burger&quot;</span>, <span class="hljs-number">850</span>);
+        <span class="hljs-type">MenuItem</span> <span class="hljs-variable">juice</span> <span class="hljs-operator">=</span> <span class="hljs-keyword">new</span> <span class="hljs-title class_">MenuItem</span>(<span class="hljs-string">&quot;m2&quot;</span>, <span class="hljs-string">&quot;juice&quot;</span>, <span class="hljs-number">300</span>);
+
+        <span class="hljs-type">Order</span> <span class="hljs-variable">order</span> <span class="hljs-operator">=</span> <span class="hljs-keyword">new</span> <span class="hljs-title class_">Order</span>(<span class="hljs-string">&quot;ORD-1&quot;</span>, <span class="hljs-string">&quot;ama&quot;</span>);
+        order.add(burger, <span class="hljs-number">2</span>);
+        order.add(juice, <span class="hljs-number">1</span>);
+        System.out.println(<span class="hljs-string">&quot;total at order time: &quot;</span> + order.totalCents());
+
+        burger.priceCents = <span class="hljs-number">1100</span>;
+        System.out.println(<span class="hljs-string">&quot;menu price now: &quot;</span> + burger.priceCents);
+        System.out.println(<span class="hljs-string">&quot;total still: &quot;</span> + order.totalCents());
+        System.out.println(<span class="hljs-string">&quot;line still says: &quot;</span> + order.lines.get(<span class="hljs-number">0</span>).name()
+            + <span class="hljs-string">&quot; &quot;</span> + order.lines.get(<span class="hljs-number">0</span>).unitCents());
+
+        System.out.println(order.moveTo(Status.DELIVERED));
+        System.out.println(order.moveTo(Status.ACCEPTED));
+        System.out.println(order.moveTo(Status.DELIVERED));
+
+        <span class="hljs-type">PartnerPool</span> <span class="hljs-variable">pool</span> <span class="hljs-operator">=</span> <span class="hljs-keyword">new</span> <span class="hljs-title class_">PartnerPool</span>(List.of(<span class="hljs-string">&quot;rider-a&quot;</span>, <span class="hljs-string">&quot;rider-b&quot;</span>), <span class="hljs-keyword">new</span> <span class="hljs-title class_">FirstFree</span>());
+        System.out.println(pool.claim(order));
+        System.out.println(pool.claim(<span class="hljs-keyword">new</span> <span class="hljs-title class_">Order</span>(<span class="hljs-string">&quot;ORD-2&quot;</span>, <span class="hljs-string">&quot;bo&quot;</span>)));
+        System.out.println(pool.claim(<span class="hljs-keyword">new</span> <span class="hljs-title class_">Order</span>(<span class="hljs-string">&quot;ORD-3&quot;</span>, <span class="hljs-string">&quot;cem&quot;</span>)));
+    }
+}</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>total at order time: 2000
+menu price now: 1100
+total still: 2000
+line still says: burger 850
+ORD-1: cannot go placed -&gt; delivered
+ORD-1: accepted
+ORD-1: cannot go accepted -&gt; delivered
+ORD-1: assigned rider-a
+ORD-2: assigned rider-b
+ORD-3: no partner free</pre></div>
+<p>Identical output, line for line, including the frozen 850 and the two refused
+transitions.</p>
+<p><code>EnumMap</code> rather than <code>HashMap</code> for the transition table is the small Java win
+here: it is backed by an array indexed by ordinal, so lookups are constant time
+with no hashing, and it cannot hold a key that is not a <code>Status</code>.</p>
+<h2 id="common-mistakes">Common mistakes</h2>
+<div class="table-wrap"><table><thead>
+<tr>
+<th>Mistake</th>
+<th>What happens</th>
+<th>The fix</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>OrderLine</code> holding a reference to <code>MenuItem</code></td>
+<td>The defining mistake: prices change, and every historical order silently changes with them</td>
+<td>Copy the name and the price onto the line</td>
+</tr>
+<tr>
+<td>Storing the order total</td>
+<td>A second source of truth that can drift from the lines</td>
+<td>Derive it</td>
+</tr>
+<tr>
+<td>Letting any status go to any status</td>
+<td>A whole class of bug that a four-line table removes</td>
+<td>Declare the legal transitions</td>
+</tr>
+<tr>
+<td>A <code>pick</code> that does not remove</td>
+<td>Two orders, one rider</td>
+<td><code>claim</code> chooses and removes in one operation</td>
+</tr>
+<tr>
+<td>The customer's address as a live reference</td>
+<td>A customer who moves house changes where last month's order went</td>
+<td>It is a snapshot too</td>
+</tr>
+<tr>
+<td>Treating cancellation as a status like any other</td>
+<td>A cancel succeeds after the food is cooked</td>
+<td>It races physical work, and needs its own rule about when it is still allowed</td>
+</tr>
+</tbody>
+</table></div><h2 id="the-extension-question">The extension question</h2>
+<p><strong>&quot;A rider carries three orders at once. What changes?&quot;</strong></p>
+<p>Assignment stops being a claim and becomes routing, and saying that plainly is
+the first half.</p>
+<p>The design change is that <code>DeliveryPartner</code> gains a <em>capacity</em> and a current
+<em>route</em> rather than a boolean <code>free</code>, and <code>AssignmentRule.pick</code> has to consider
+whether adding this order to an existing route is acceptable — which means the
+rule needs the route, the pickup point and the promised times, not just a list of
+names. The interface widens for a real reason, which is the legitimate version of
+the thing the interface segregation page warns about.</p>
+<p>The part worth volunteering: <strong>batching trades delivery time for rider
+efficiency, and the trade is per order, not per system.</strong> Two orders from the same
+restaurant going to the same street are nearly free to batch; two from opposite
+directions make both customers wait. So the rule needs a rejection path — &quot;no
+acceptable batch, assign a fresh rider&quot; — and a system that always batches when
+capacity allows will reliably make the second customer angry.</p>
+<div class="callout callout--keypoints">
+<p class="callout__label">Key points</p>
+<ul>
+<li>A menu is current state; an order is what happened. The line copies the name and the price, never a reference.</li>
+<li>The delivery address is a snapshot too, for exactly the same reason.</li>
+<li>Derive the total from the lines, so it can never disagree with them — and so no reader needs a lock.</li>
+<li>Declare the legal status transitions, and make each transition conditional on the status you expected.</li>
+<li><code>claim</code> must select and remove a partner in one operation, or two orders take the same rider.</li>
+<li>Cancellation races real-world work: allow it only from the early states, and treat anything later as a refund decision.</li>
+</ul>
+</div></div>
+<section class="faq"><h2 id="questions-people-ask">Questions people ask</h2><details class="faq__item"><summary>Why copy the price onto the order line?</summary><p>Because an order is a historical record. If the line references the menu item, raising a price rewrites every past receipt, every refund calculation and every report. The menu is current state; the order is what happened.</p></details><details class="faq__item"><summary>Should the order total be stored or computed?</summary><p>Computed from the lines, which themselves store frozen prices. That way the total can never disagree with the lines, and there is no field to migrate when tax rules change.</p></details><details class="faq__item"><summary>How is a delivery partner assigned?</summary><p>By a strategy — nearest free, highest rated, fewest deliveries today — behind an interface, with the actual claim done atomically so two orders cannot take the same rider.</p></details><details class="faq__item"><summary>What is the usual extension question?</summary><p>Scheduled orders, or a partner carrying several orders at once. Batching is the harder one because it turns a single assignment into a routing problem with its own constraints.</p></details></section>
+<aside class="ad ad--end ad--house" data-ad-placement="end"><span class="ad__mark">From our tools</span><a class="ad__house" href="https://image.thetoolcove.com/" rel="noopener"><span class="ad__tile" aria-hidden="true">IMG</span><span class="ad__text"><span class="ad__title">Convert HEIC, WebP and PNG</span><span class="ad__blurb">Drag a photo in, pick a format, download it.</span></span><span class="ad__cta" aria-hidden="true">Open</span></a></aside>
+<div class="trust"><p class="trust__who">Written by <strong>Vasanth M</strong> · checked against Python 3.13</p><p class="trust__date">Last reviewed <time datetime="2026-12-20">20 December 2026</time></p><a class="trust__report" href="mailto:vasanthm996@gmail.com?subject=Correction%3A%20Design%20a%20food%20ordering%20system">Report an error on this page</a></div>
+<nav class="pn-row" aria-label="Lesson navigation"><a class="pn pn--prev" href="/lld/snakes-and-ladders/"><span>← Previous</span><strong>Design snakes and ladders</strong></a><a class="pn pn--next" href="/lld/car-rental/"><span>Next lesson →</span><strong>Design a car rental system</strong></a></nav></main>
+<aside class="rail"><div class="railbox"><h2 class="railbox__title">On this page</h2><nav class="toc"><a class="toc__link" href="#clarify-first">Clarify first</a><a class="toc__link" href="#entities-and-relationships">Entities and relationships</a><a class="toc__link" href="#why-it-works-an-order-is-history-a-menu-is-state">Why it works — an order is history, a menu is state</a><a class="toc__link" href="#key-method-signatures">Key method signatures</a><a class="toc__link" href="#concurrency-concerns">Concurrency concerns</a><a class="toc__link" href="#the-same-design-in-java">The same design in Java</a><a class="toc__link" href="#common-mistakes">Common mistakes</a><a class="toc__link" href="#the-extension-question">The extension question</a></nav></div><aside class="ad ad--rail ad--house" data-ad-placement="rail"><span class="ad__mark">From our tools</span><a class="ad__house" href="https://media.thetoolcove.com/" rel="noopener"><span class="ad__tile" aria-hidden="true">AV</span><span class="ad__text"><span class="ad__title">Audio and video studio</span><span class="ad__blurb">Trim, convert and compress without an upload.</span></span><span class="ad__cta" aria-hidden="true">Open</span></a></aside></aside>
+</div>
+<footer class="site-foot">
+  <nav class="foot-links" aria-label="Site information">
+    <a href="/about/">About</a><a href="/contact/">Contact</a>
+    <a href="/privacy/">Privacy</a><a href="/terms/">Terms</a>
+  </nav>
+  <p class="foot-note">© <span data-year>2026</span> Vasanth M · English only, worldwide · every example run before publishing</p>
+</footer>
+<script src="/assets/js/year.046f87a0.js" defer></script>
+<script src="/assets/js/app.a444d18c.js" defer></script>
+<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"Person","@id":"https://programming-learning-hub.pages.dev/#publisher","name":"Vasanth M","url":"https://programming-learning-hub.pages.dev/","description":"Vasanth M writes and reviews every page on Learn Hub."},{"@type":"WebSite","@id":"https://programming-learning-hub.pages.dev/#website","name":"Learn Hub","url":"https://programming-learning-hub.pages.dev/","description":"Programming, SQL, system design, DevOps and interview practice. Every page explains why it works, runs in your browser, and shows when it was last checked.","publisher":{"@id":"https://programming-learning-hub.pages.dev/#publisher"},"inLanguage":"en"},{"@type":"ImageObject","@id":"https://programming-learning-hub.pages.dev/lld/food-ordering/#primaryimage","url":"https://programming-learning-hub.pages.dev/assets/og-image.png","contentUrl":"https://programming-learning-hub.pages.dev/assets/og-image.png","width":1200,"height":630,"caption":"Design a food ordering system"},{"@type":"WebPage","@id":"https://programming-learning-hub.pages.dev/lld/food-ordering/#webpage","url":"https://programming-learning-hub.pages.dev/lld/food-ordering/","name":"Design a food ordering system","description":"The order lifecycle, why a line item must carry the price it was bought at, and how a delivery partner gets assigned without two orders claiming the same rider.","isPartOf":{"@id":"https://programming-learning-hub.pages.dev/#website"},"primaryImageOfPage":{"@id":"https://programming-learning-hub.pages.dev/lld/food-ordering/#primaryimage"},"image":{"@id":"https://programming-learning-hub.pages.dev/lld/food-ordering/#primaryimage"},"inLanguage":"en","dateModified":"2026-12-20","breadcrumb":{"@id":"https://programming-learning-hub.pages.dev/lld/food-ordering/#breadcrumb"}},{"@type":"BreadcrumbList","@id":"https://programming-learning-hub.pages.dev/lld/food-ordering/#breadcrumb","itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":"https://programming-learning-hub.pages.dev/"},{"@type":"ListItem","position":2,"name":"Low-level design, in order","item":"https://programming-learning-hub.pages.dev/lld/"},{"@type":"ListItem","position":3,"name":"Design a food ordering system","item":"https://programming-learning-hub.pages.dev/lld/food-ordering/"}]},{"@type":"FAQPage","@id":"https://programming-learning-hub.pages.dev/lld/food-ordering/#faq","mainEntityOfPage":{"@id":"https://programming-learning-hub.pages.dev/lld/food-ordering/#webpage"},"inLanguage":"en","mainEntity":[{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/lld/food-ordering/#faq-1","name":"Why copy the price onto the order line?","acceptedAnswer":{"@type":"Answer","text":"Because an order is a historical record. If the line references the menu item, raising a price rewrites every past receipt, every refund calculation and every report. The menu is current state; the order is what happened."}},{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/lld/food-ordering/#faq-2","name":"Should the order total be stored or computed?","acceptedAnswer":{"@type":"Answer","text":"Computed from the lines, which themselves store frozen prices. That way the total can never disagree with the lines, and there is no field to migrate when tax rules change."}},{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/lld/food-ordering/#faq-3","name":"How is a delivery partner assigned?","acceptedAnswer":{"@type":"Answer","text":"By a strategy — nearest free, highest rated, fewest deliveries today — behind an interface, with the actual claim done atomically so two orders cannot take the same rider."}},{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/lld/food-ordering/#faq-4","name":"What is the usual extension question?","acceptedAnswer":{"@type":"Answer","text":"Scheduled orders, or a partner carrying several orders at once. Batching is the harder one because it turns a single assignment into a routing problem with its own constraints."}}]}]}</script>
+</body>
+</html>

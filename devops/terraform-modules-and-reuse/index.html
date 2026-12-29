@@ -1,0 +1,732 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Terraform modules and reuse — with examples · Learn Hub</title>
+    <meta name="description" content="A module is a folder of Terraform you call with inputs. How to write one, call it twice, read its outputs, and when a module is the wrong answer." />
+    <link rel="canonical" href="https://programming-learning-hub.pages.dev/devops/terraform-modules-and-reuse/" />
+    <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1" />
+    <meta property="og:type" content="article" />
+    <meta property="og:title" content="Terraform modules and reuse — with examples" />
+    <meta property="og:description" content="A module is a folder of Terraform you call with inputs. How to write one, call it twice, read its outputs, and when a module is the wrong answer." />
+    <meta property="og:url" content="https://programming-learning-hub.pages.dev/devops/terraform-modules-and-reuse/" />
+    <meta property="og:site_name" content="Learn Hub" />
+    <meta property="og:image" content="https://programming-learning-hub.pages.dev/assets/og-image.png" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:image" content="https://programming-learning-hub.pages.dev/assets/og-image.png" />
+    <link rel="icon" href="/assets/favicon.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="/assets/icon/apple-touch-icon.png" />
+    <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#0f1216" media="(prefers-color-scheme: dark)" />
+    <link rel="stylesheet" href="/assets/css/app.ece6fca0.css" />
+    <script src="/assets/js/theme.7c9479cf.js"></script>
+</head>
+<body class="page--lesson">
+<a class="skip" href="#main">Skip to content</a>
+<header class="site-head">
+  <a class="brand" href="/"><svg class="brand__mark" viewBox="0 0 64 64" width="26" height="26" aria-hidden="true" focusable="false"><rect width="64" height="64" rx="12" fill="currentColor"/><path d="M16 20 L26 32 L16 44" fill="none" stroke="var(--paper)" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/><rect x="32" y="38" width="18" height="6" rx="3" fill="var(--paper)"/><rect x="12" y="52" width="40" height="4" rx="2" fill="var(--accent)"/></svg><span class="brand__word">learn<span>hub</span></span></a>
+  <nav class="nav" aria-label="Sections"><a class="nav__link" href="/cpp/">C++</a><a class="nav__link" href="/csharp/">C#</a><a class="nav__link" href="/css/">CSS</a><a class="nav__link is-current" href="/devops/" aria-current="page">DevOps</a><a class="nav__link" href="/go/">Go</a><a class="nav__link" href="/html/">HTML</a><a class="nav__link" href="/java/">Java</a><a class="nav__link" href="/javascript/">JavaScript</a><a class="nav__link" href="/k6/">K6</a><a class="nav__link" href="/lld/">LLD</a><a class="nav__link" href="/nextjs/">Next.js</a><a class="nav__link" href="/numpy/">NumPy</a><a class="nav__link" href="/python/">Python</a><a class="nav__link" href="/react/">React</a><a class="nav__link" href="/rust/">Rust</a><a class="nav__link" href="/sql/">SQL</a><a class="nav__link" href="/typescript/">TypeScript</a></nav>
+  <button class="theme-toggle" type="button" data-theme-toggle aria-label="Switch theme">◐</button>
+</header>
+<div class="shell">
+<aside class="side" aria-label="In this track"><a class="side__track" href="/devops/">Learn DevOps, in order</a><p class="side__count" data-progress-for="devops">74 lessons</p><div class="side__bar"><i data-progress-bar="devops"></i></div><h3 class="side__block">A · Linux and networking</h3><ul class="side__list"><li><a href="/devops/files-and-permissions/" data-lesson="/devops/files-and-permissions/">Linux files and permissions — commands with examples</a></li><li><a href="/devops/processes-and-signals/" data-lesson="/devops/processes-and-signals/">Linux processes and signals — commands with examples</a></li><li><a href="/devops/ssh-and-keys/" data-lesson="/devops/ssh-and-keys/">SSH and keys — commands with examples</a></li><li><a href="/devops/bash-scripting-basics/" data-lesson="/devops/bash-scripting-basics/">Bash scripting basics — commands with examples</a></li><li><a href="/devops/cron-and-systemd/" data-lesson="/devops/cron-and-systemd/">Cron and systemd — commands with examples</a></li><li><a href="/devops/reading-logs/" data-lesson="/devops/reading-logs/">Reading logs on Linux — commands with examples</a></li><li><a href="/devops/ports-dns-and-curl/" data-lesson="/devops/ports-dns-and-curl/">Ports, DNS and curl — commands with examples</a></li><li><a href="/devops/environment-variables-and-secrets/" data-lesson="/devops/environment-variables-and-secrets/">Environment variables and secrets — commands with examples</a></li></ul><h3 class="side__block">B · Git</h3><ul class="side__list"><li><a href="/devops/commits-and-branches/" data-lesson="/devops/commits-and-branches/">Git commits and branches — commands with examples</a></li><li><a href="/devops/merge-vs-rebase/" data-lesson="/devops/merge-vs-rebase/">Git merge vs rebase — commands with examples</a></li><li><a href="/devops/resolving-conflicts/" data-lesson="/devops/resolving-conflicts/">Resolving Git merge conflicts — commands with examples</a></li><li><a href="/devops/reset-revert-restore/" data-lesson="/devops/reset-revert-restore/">Git reset vs revert vs restore — undo with examples</a></li><li><a href="/devops/pull-request-flow/" data-lesson="/devops/pull-request-flow/">The pull request flow — Git commands with examples</a></li><li><a href="/devops/tags-and-releases/" data-lesson="/devops/tags-and-releases/">Git tags and releases — commands with examples</a></li></ul><h3 class="side__block">C · Docker</h3><ul class="side__list"><li><a href="/devops/image-vs-container/" data-lesson="/devops/image-vs-container/">Docker image vs container — commands with examples</a></li><li><a href="/devops/writing-a-dockerfile/" data-lesson="/devops/writing-a-dockerfile/">Writing a Dockerfile — instructions with examples</a></li><li><a href="/devops/layers-and-build-cache/" data-lesson="/devops/layers-and-build-cache/">Docker layers and the build cache — with examples</a></li><li><a href="/devops/volumes-and-persistence/" data-lesson="/devops/volumes-and-persistence/">Docker volumes and persistence — commands with examples</a></li><li><a href="/devops/networks-and-port-mapping/" data-lesson="/devops/networks-and-port-mapping/">Docker networks and port mapping — commands with examples</a></li><li><a href="/devops/docker-compose/" data-lesson="/devops/docker-compose/">Docker Compose — commands and file reference with examples</a></li><li><a href="/devops/multi-stage-builds/" data-lesson="/devops/multi-stage-builds/">Docker multi-stage builds — with examples</a></li><li><a href="/devops/shrinking-an-image/" data-lesson="/devops/shrinking-an-image/">Shrinking a Docker image — techniques with examples</a></li><li><a href="/devops/containers-vs-virtual-machines/" data-lesson="/devops/containers-vs-virtual-machines/">Containers vs virtual machines — the real difference</a></li></ul><h3 class="side__block">D · CI/CD</h3><ul class="side__list"><li><a href="/devops/what-ci-actually-is/" data-lesson="/devops/what-ci-actually-is/">What continuous integration actually is</a></li><li><a href="/devops/first-github-actions-workflow/" data-lesson="/devops/first-github-actions-workflow/">A first GitHub Actions workflow — with examples</a></li><li><a href="/devops/build-test-deploy/" data-lesson="/devops/build-test-deploy/">Build, test and deploy — chaining jobs with examples</a></li><li><a href="/devops/secrets-in-ci/" data-lesson="/devops/secrets-in-ci/">Secrets in CI — commands and examples</a></li><li><a href="/devops/caching-dependencies-in-ci/" data-lesson="/devops/caching-dependencies-in-ci/">Caching dependencies in CI — with examples</a></li><li><a href="/devops/matrix-builds/" data-lesson="/devops/matrix-builds/">Matrix builds in GitHub Actions — with examples</a></li><li><a href="/devops/green-pipeline-nothing-ran/" data-lesson="/devops/green-pipeline-nothing-ran/">Why a green pipeline can mean nothing ran</a></li></ul><h3 class="side__block">E · Kubernetes</h3><ul class="side__list"><li><a href="/devops/why-kubernetes-and-when-not-to/" data-lesson="/devops/why-kubernetes-and-when-not-to/">Why Kubernetes, and when not to use it</a></li><li><a href="/devops/pods/" data-lesson="/devops/pods/">Kubernetes pods — manifest and commands with examples</a></li><li><a href="/devops/deployments-and-replicas/" data-lesson="/devops/deployments-and-replicas/">Kubernetes deployments and replicas — with examples</a></li><li><a href="/devops/services/" data-lesson="/devops/services/">Kubernetes services — manifest and commands with examples</a></li><li><a href="/devops/ingress/" data-lesson="/devops/ingress/">Kubernetes ingress — manifest and commands with examples</a></li><li><a href="/devops/configmaps-and-secrets/" data-lesson="/devops/configmaps-and-secrets/">Kubernetes ConfigMaps and Secrets — with examples</a></li><li><a href="/devops/liveness-and-readiness-probes/" data-lesson="/devops/liveness-and-readiness-probes/">Kubernetes liveness and readiness probes — with examples</a></li><li><a href="/devops/autoscaling/" data-lesson="/devops/autoscaling/">Kubernetes autoscaling — HPA manifest and commands</a></li><li><a href="/devops/init-containers-and-sidecars/" data-lesson="/devops/init-containers-and-sidecars/">Kubernetes init containers and sidecars — with examples</a></li><li><a href="/devops/taints-tolerations-and-node-selection/" data-lesson="/devops/taints-tolerations-and-node-selection/">Kubernetes taints, tolerations and node selection</a></li><li><a href="/devops/persistent-volumes-and-claims/" data-lesson="/devops/persistent-volumes-and-claims/">Kubernetes persistent volumes and claims — with examples</a></li><li><a href="/devops/jobs-and-cronjobs/" data-lesson="/devops/jobs-and-cronjobs/">Kubernetes Jobs and CronJobs — manifest and commands</a></li><li><a href="/devops/statefulsets-and-daemonsets/" data-lesson="/devops/statefulsets-and-daemonsets/">Kubernetes StatefulSets and DaemonSets — with examples</a></li><li><a href="/devops/namespaces-quotas-and-rbac/" data-lesson="/devops/namespaces-quotas-and-rbac/">Kubernetes namespaces, quotas and RBAC — with examples</a></li></ul><h3 class="side__block">F · Helm</h3><ul class="side__list"><li><a href="/devops/what-helm-is/" data-lesson="/devops/what-helm-is/">What Helm is — charts, releases and commands</a></li><li><a href="/devops/chart-structure-and-values/" data-lesson="/devops/chart-structure-and-values/">Helm chart structure and values — with examples</a></li><li><a href="/devops/writing-helm-templates/" data-lesson="/devops/writing-helm-templates/">Writing Helm templates — functions and examples</a></li><li><a href="/devops/helm-named-templates/" data-lesson="/devops/helm-named-templates/">Helm named templates and helpers — with examples</a></li><li><a href="/devops/helm-control-flow/" data-lesson="/devops/helm-control-flow/">Helm control flow — if, range and with, with examples</a></li><li><a href="/devops/helm-upgrades-and-rollbacks/" data-lesson="/devops/helm-upgrades-and-rollbacks/">Helm upgrades and rollbacks — commands with examples</a></li><li><a href="/devops/helm-dependencies-and-subcharts/" data-lesson="/devops/helm-dependencies-and-subcharts/">Helm dependencies and subcharts — with examples</a></li><li><a href="/devops/helm-hooks-and-debugging/" data-lesson="/devops/helm-hooks-and-debugging/">Helm hooks and debugging — commands with examples</a></li></ul><h3 class="side__block">G · Terraform</h3><ul class="side__list"><li><a href="/devops/why-infrastructure-as-code/" data-lesson="/devops/why-infrastructure-as-code/">Why infrastructure as code</a></li><li><a href="/devops/terraform-basics/" data-lesson="/devops/terraform-basics/">Terraform basics — commands with examples</a></li><li><a href="/devops/terraform-variables-and-outputs/" data-lesson="/devops/terraform-variables-and-outputs/">Terraform variables, outputs and expressions</a></li><li><a href="/devops/terraform-count-for-each-lifecycle/" data-lesson="/devops/terraform-count-for-each-lifecycle/">Terraform count, for_each and lifecycle</a></li><li><a href="/devops/terraform-state-and-locking/" data-lesson="/devops/terraform-state-and-locking/">Terraform state files and locking</a></li><li class="is-current"><a href="/devops/terraform-modules-and-reuse/" data-lesson="/devops/terraform-modules-and-reuse/">Terraform modules and reuse — with examples</a></li></ul><h3 class="side__block">H · Jenkins</h3><ul class="side__list"><li><a href="/devops/what-jenkins-is/" data-lesson="/devops/what-jenkins-is/">What Jenkins is — controller, agents and executors</a></li><li><a href="/devops/your-first-jenkinsfile/" data-lesson="/devops/your-first-jenkinsfile/">Your first Jenkinsfile — declarative pipeline basics</a></li><li><a href="/devops/jenkins-agents-and-labels/" data-lesson="/devops/jenkins-agents-and-labels/">Jenkins agents, labels and workspaces — with examples</a></li><li><a href="/devops/jenkins-stages-parallel-and-when/" data-lesson="/devops/jenkins-stages-parallel-and-when/">Jenkins parallel stages and when conditions</a></li><li><a href="/devops/jenkins-credentials/" data-lesson="/devops/jenkins-credentials/">Credentials in Jenkins — withCredentials and masking</a></li><li><a href="/devops/jenkins-post-and-build-result/" data-lesson="/devops/jenkins-post-and-build-result/">Jenkins post, retry, timeout and build result</a></li><li><a href="/devops/jenkins-triggers-and-cron/" data-lesson="/devops/jenkins-triggers-and-cron/">Jenkins triggers — webhooks, polling and the H in cron</a></li><li><a href="/devops/jenkins-shared-libraries/" data-lesson="/devops/jenkins-shared-libraries/">Jenkins shared libraries — reusing pipeline code</a></li></ul><h3 class="side__block">I · Ansible</h3><ul class="side__list"><li><a href="/devops/what-ansible-is/" data-lesson="/devops/what-ansible-is/">What Ansible is, and how the inventory picks hosts</a></li><li><a href="/devops/your-first-ansible-playbook/" data-lesson="/devops/your-first-ansible-playbook/">Your first Ansible playbook, and what idempotence means</a></li><li><a href="/devops/ansible-modules-you-actually-use/" data-lesson="/devops/ansible-modules-you-actually-use/">The Ansible modules you actually use</a></li><li><a href="/devops/ansible-variables-and-precedence/" data-lesson="/devops/ansible-variables-and-precedence/">Ansible variables and the precedence ladder</a></li><li><a href="/devops/ansible-facts-and-templates/" data-lesson="/devops/ansible-facts-and-templates/">Ansible facts and templates — with examples</a></li><li><a href="/devops/ansible-loops-conditions-handlers/" data-lesson="/devops/ansible-loops-conditions-handlers/">Ansible loops, conditions and handlers</a></li><li><a href="/devops/ansible-roles-and-reuse/" data-lesson="/devops/ansible-roles-and-reuse/">Ansible roles and reuse — structure and variables</a></li><li><a href="/devops/ansible-rolling-updates/" data-lesson="/devops/ansible-rolling-updates/">Ansible rolling updates — serial, forks and failure</a></li></ul></aside>
+<main class="main" id="main"><nav class="crumb" aria-label="Breadcrumb"><a href="/">Home</a><span class="crumb__sep" aria-hidden="true">›</span><a href="/devops/">Learn DevOps, in order</a><span class="crumb__sep" aria-hidden="true">›</span><span aria-current="page">Terraform modules and reuse — with examples</span></nav><h1>Terraform modules and reuse — with examples</h1>
+<p class="meta"><span class="badge badge--ok">✓ code tested</span><span class="badge badge--ver">Terraform 1.15</span><span class="meta__date">Last reviewed <time datetime="2026-12-27">27 December 2026</time></span></p>
+<div class="answer"><h2 class="answer__label" id="short-answer">Short answer</h2><p>A module is a directory of Terraform files you call with inputs and read outputs from. Calling it twice creates two independent sets of resources, addressed module.name.resource. Keep modules small and pass values explicitly, because a module cannot read its caller&#39;s variables.</p></div>
+<div class="prose"><p>A module is a directory of <code>.tf</code> files you call with inputs. It is how you stop
+copying the same twenty lines into three environments.</p>
+<p>Every configuration is already a module — the <strong>root module</strong> — and calling
+another one looks almost the same as declaring a resource.</p>
+<p>On this page you will learn how to:</p>
+<ul>
+<li>write a module and call it twice without the addresses colliding</li>
+<li>read an address as <code>module.&lt;call&gt;.&lt;resource&gt;</code>, and why the call name counts</li>
+<li>pin a module source — a registry version or a Git <code>?ref=</code></li>
+<li>pass values in and read them back out, because nothing is shared implicitly</li>
+<li>recognise the modules that are not worth writing</li>
+</ul>
+<div class="callout callout--syntax">
+<p class="callout__label">Syntax</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">hcl</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-hcl">module &quot;&lt;call name&gt;&quot; {
+  source = &quot;./modules/&lt;folder&gt;&quot;
+  &lt;input&gt; = &lt;value&gt;
+}</code></pre></figure>
+<p>A module is a directory of <code>.tf</code> files. The call name, not the folder name,
+prefixes every address inside it.</p>
+</div>
+<h2 id="the-pieces-at-a-glance">The pieces at a glance</h2>
+<div class="table-wrap"><table><thead>
+<tr>
+<th>Piece</th>
+<th>What it does</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>module &quot;name&quot; { source = ... }</code></td>
+<td>Call a module</td>
+</tr>
+<tr>
+<td><code>source</code></td>
+<td>Where it comes from: a path, a registry, Git, a URL</td>
+</tr>
+<tr>
+<td><code>version</code></td>
+<td>Pin a registry module</td>
+</tr>
+<tr>
+<td><code>variable</code> inside the module</td>
+<td>Its inputs</td>
+</tr>
+<tr>
+<td><code>output</code> inside the module</td>
+<td>What callers can read</td>
+</tr>
+<tr>
+<td><code>module.name.output</code></td>
+<td>Read an output at the call site</td>
+</tr>
+<tr>
+<td><code>terraform init</code></td>
+<td>Fetch or link the module</td>
+</tr>
+<tr>
+<td><code>terraform get -update</code></td>
+<td>Re-fetch modules only</td>
+</tr>
+</tbody>
+</table></div><p>Three conventions worth following when you write one:</p>
+<div class="table-wrap"><table><thead>
+<tr>
+<th>Convention</th>
+<th>Why</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Name the main resource <code>this</code></td>
+<td>Inside a module there is only one of it, and the full address at the call site is already <code>module.api.terraform_data.this</code></td>
+</tr>
+<tr>
+<td>Give every variable a <code>description</code> and a <code>type</code></td>
+<td>A module's variables are its public interface, and <code>terraform-docs</code> generates documentation from exactly those fields</td>
+</tr>
+<tr>
+<td>Default what can be defaulted</td>
+<td>A module with twelve required inputs is a module nobody wants to call</td>
+</tr>
+</tbody>
+</table></div><h2 id="why-it-works-a-module-namespaces-addresses">Why it works — a module namespaces addresses</h2>
+<p>Calling a module twice would collide if the addresses were the same, so Terraform
+prefixes them with the call name. Here is one module, called twice, for real:</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">terraform</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-terraform">mkdir -p modules/service
+cat &gt; modules/service/variables.tf &lt;&lt;&#39;HCL&#39;
+variable &quot;name&quot; {
+  description = &quot;The service name, prefixed with shop-&quot;
+  type        = string
+}
+
+variable &quot;replicas&quot; {
+  type    = number
+  default = 1
+}
+HCL
+cat &gt; modules/service/main.tf &lt;&lt;&#39;HCL&#39;
+resource &quot;terraform_data&quot; &quot;this&quot; {
+  input = {
+    name     = &quot;shop-${var.name}&quot;
+    replicas = var.replicas
+  }
+}
+HCL
+cat &gt; modules/service/outputs.tf &lt;&lt;&#39;HCL&#39;
+output &quot;name&quot; {
+  value = terraform_data.this.output.name
+}
+
+output &quot;replicas&quot; {
+  value = terraform_data.this.output.replicas
+}
+HCL
+cat &gt; main.tf &lt;&lt;&#39;HCL&#39;
+module &quot;api&quot; {
+  source   = &quot;./modules/service&quot;
+  name     = &quot;api&quot;
+  replicas = 3
+}
+
+module &quot;worker&quot; {
+  source = &quot;./modules/service&quot;
+  name   = &quot;worker&quot;
+}
+
+output &quot;names&quot; {
+  value = [module.api.name, module.worker.name]
+}
+
+output &quot;replicas&quot; {
+  value = {
+    api    = module.api.replicas
+    worker = module.worker.replicas
+  }
+}
+HCL
+tree .
+terraform init
+terraform apply -auto-approve
+terraform state list</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>$ mkdir -p modules/service
+$ cat &gt; modules/service/variables.tf &lt;&lt;&#39;HCL&#39;
+variable &quot;name&quot; {
+  description = &quot;The service name, prefixed with shop-&quot;
+  type        = string
+}
+
+variable &quot;replicas&quot; {
+  type    = number
+  default = 1
+}
+HCL
+$ cat &gt; modules/service/main.tf &lt;&lt;&#39;HCL&#39;
+resource &quot;terraform_data&quot; &quot;this&quot; {
+  input = {
+    name     = &quot;shop-${var.name}&quot;
+    replicas = var.replicas
+  }
+}
+HCL
+$ cat &gt; modules/service/outputs.tf &lt;&lt;&#39;HCL&#39;
+output &quot;name&quot; {
+  value = terraform_data.this.output.name
+}
+
+output &quot;replicas&quot; {
+  value = terraform_data.this.output.replicas
+}
+HCL
+$ cat &gt; main.tf &lt;&lt;&#39;HCL&#39;
+module &quot;api&quot; {
+  source   = &quot;./modules/service&quot;
+  name     = &quot;api&quot;
+  replicas = 3
+}
+
+module &quot;worker&quot; {
+  source = &quot;./modules/service&quot;
+  name   = &quot;worker&quot;
+}
+
+output &quot;names&quot; {
+  value = [module.api.name, module.worker.name]
+}
+
+output &quot;replicas&quot; {
+  value = {
+    api    = module.api.replicas
+    worker = module.worker.replicas
+  }
+}
+HCL
+$ tree .
+main.tf
+modules/
+modules/service/
+modules/service/main.tf
+modules/service/outputs.tf
+modules/service/variables.tf
+$ terraform init
+Initializing modules...
+- api in modules/service
+- worker in modules/service
+Initializing provider plugins found in the configuration...
+- terraform.io/builtin/terraform is built in to Terraform
+
+Initializing the backend...
+
+
+
+Terraform has been successfully initialized!
+
+You may now begin working with Terraform. Try running &quot;terraform plan&quot; to see
+any changes that are required for your infrastructure. All Terraform commands
+should now work.
+
+If you ever set or change modules or backend configuration for Terraform,
+rerun this command to reinitialize your working directory. If you forget, other
+commands will detect it and remind you to do so if necessary.
+$ terraform apply -auto-approve
+
+Terraform used the selected providers to generate the following execution
+plan. Resource actions are indicated with the following symbols:
+  + create
+
+Terraform will perform the following actions:
+
+  # module.api.terraform_data.this will be created
+  + resource &quot;terraform_data&quot; &quot;this&quot; {
+      + id     = (known after apply)
+      + input  = {
+          + name     = &quot;shop-api&quot;
+          + replicas = 3
+        }
+      + output = (known after apply)
+    }
+
+  # module.worker.terraform_data.this will be created
+  + resource &quot;terraform_data&quot; &quot;this&quot; {
+      + id     = (known after apply)
+      + input  = {
+          + name     = &quot;shop-worker&quot;
+          + replicas = 1
+        }
+      + output = (known after apply)
+    }
+
+Plan: 2 to add, 0 to change, 0 to destroy.
+
+Changes to Outputs:
+  + names    = [
+      + (known after apply),
+      + (known after apply),
+    ]
+  + replicas = {
+      + api    = (known after apply)
+      + worker = (known after apply)
+    }
+module.api.terraform_data.this: Creating...
+module.api.terraform_data.this: Creation complete after ...s [id=...]
+module.worker.terraform_data.this: Creating...
+module.worker.terraform_data.this: Creation complete after ...s [id=...]
+
+Apply complete! Resources: 2 added, 0 changed, 0 destroyed.
+
+Outputs:
+
+names = [
+  &quot;shop-api&quot;,
+  &quot;shop-worker&quot;,
+]
+replicas = {
+  &quot;api&quot; = 3
+  &quot;worker&quot; = 1
+}
+$ terraform state list
+module.api.terraform_data.this
+module.worker.terraform_data.this</pre></div>
+<aside class="ad ad--mid ad--house" data-ad-placement="mid"><span class="ad__mark">From our tools</span><a class="ad__house" href="https://qr.thetoolcove.com/" rel="noopener"><span class="ad__tile" aria-hidden="true">QR</span><span class="ad__text"><span class="ad__title">QR and barcode generator</span><span class="ad__blurb">Links, Wi-Fi and contact cards. PNG or SVG out.</span></span><span class="ad__cta" aria-hidden="true">Open</span></a></aside>
+
+<p>Three things from that output.</p>
+<div class="table-wrap"><table><thead>
+<tr>
+<th>What you see</th>
+<th>What it tells you</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>- api in modules/service</code> and <code>- worker in modules/service</code></td>
+<td><code>init</code> lists the module calls, resolving both to the same directory. For a local module nothing is downloaded; it is linked</td>
+</tr>
+<tr>
+<td><code>module.api.terraform_data.this</code></td>
+<td>Addresses are prefixed by the <strong>call name</strong>, not the module's folder name. That is why calling the same module twice works</td>
+</tr>
+<tr>
+<td><code>&quot;worker&quot; = 1</code></td>
+<td><code>worker</code> passed no <code>replicas</code>, so the module's own default applied</td>
+</tr>
+</tbody>
+</table></div><p>The module's resource is called <code>this</code> inside the module, and the address at the
+call site is already <code>module.api.terraform_data.this</code>. Naming it anything longer
+would just repeat the module's name.</p>
+<h2 id="where-modules-come-from">Where modules come from</h2>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">hcl</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-hcl">module &quot;local&quot; {
+  source = &quot;./modules/service&quot;
+}
+
+module &quot;registry&quot; {
+  source  = &quot;terraform-aws-modules/vpc/aws&quot;
+  version = &quot;~&gt; 5.0&quot;
+}
+
+module &quot;git&quot; {
+  source = &quot;git::https://github.com/riverside/terraform-modules.git//service?ref=v1.4.0&quot;
+}</code></pre></figure>
+<div class="table-wrap"><table><thead>
+<tr>
+<th>Source</th>
+<th>When to use it</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>./path</code></td>
+<td>A module private to this repository</td>
+</tr>
+<tr>
+<td>Registry</td>
+<td>Public, well-maintained modules — VPC, EKS</td>
+</tr>
+<tr>
+<td><code>git::...//subdir?ref=tag</code></td>
+<td>Your own shared modules</td>
+</tr>
+</tbody>
+</table></div><div class="callout callout--warning">
+<p class="callout__label">Watch out</p>
+<p>Pin the version, always — <code>version = &quot;~&gt; 5.0&quot;</code> for a registry module and
+<code>?ref=v1.4.0</code> for Git. Without a ref, Git gives you the default branch. Your next
+<code>terraform init -upgrade</code> can then change infrastructure because somebody merged
+a pull request in another repository.</p>
+</div>
+<div class="callout callout--note">
+<p class="callout__label">Note</p>
+<p><code>//subdir</code> is the double slash, and it selects a folder inside the repository.
+Mistype it as a single slash and <code>init</code> fails, complaining only that the module
+was not found.</p>
+</div>
+<h2 id="module-composition-not-module-inheritance">Module composition, not module inheritance</h2>
+<p><strong>What it means.</strong> A module cannot see its caller's variables. Everything comes
+through the inputs, and everything goes out through the outputs:</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">text</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-text">   root module
+     var.environment ──┐
+                       │  passed EXPLICITLY
+                       v
+     module &quot;api&quot; { environment = var.environment }
+                       │
+                       v
+                  module&#x27;s var.environment
+                       │
+                       v
+                  resources
+                       │
+                       v
+                  module&#x27;s output &quot;url&quot;
+                       │
+                       v
+     module.api.url  ──┘  read at the call site</code></pre></figure>
+<p>There is no implicit sharing, and no equivalent of Helm's <code>global</code>. If three
+modules all need the environment name, you pass it three times.</p>
+<p>That is verbose, and it means a module's interface is visible where it is
+called. Worth the typing.</p>
+<h2 id="count-and-for-each-on-modules">count and for_each on modules</h2>
+<p><strong>What they do.</strong> The same meta-arguments work on a <code>module</code> block, and the
+addresses gain the key:</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">terraform</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-terraform">mkdir -p modules/service
+cat &gt; modules/service/variables.tf &lt;&lt;&#39;HCL&#39;
+variable &quot;name&quot; {
+  description = &quot;The service name, prefixed with shop-&quot;
+  type        = string
+}
+
+variable &quot;replicas&quot; {
+  type    = number
+  default = 1
+}
+HCL
+cat &gt; modules/service/main.tf &lt;&lt;&#39;HCL&#39;
+resource &quot;terraform_data&quot; &quot;this&quot; {
+  input = {
+    name     = &quot;shop-${var.name}&quot;
+    replicas = var.replicas
+  }
+}
+HCL
+cat &gt; modules/service/outputs.tf &lt;&lt;&#39;HCL&#39;
+output &quot;name&quot; {
+  value = terraform_data.this.output.name
+}
+
+output &quot;replicas&quot; {
+  value = terraform_data.this.output.replicas
+}
+HCL
+cat &gt; main.tf &lt;&lt;&#39;HCL&#39;
+variable &quot;services&quot; {
+  type = map(object({ replicas = number }))
+  default = {
+    api    = { replicas = 3 }
+    worker = { replicas = 1 }
+  }
+}
+
+module &quot;service&quot; {
+  source   = &quot;./modules/service&quot;
+  for_each = var.services
+
+  name     = each.key
+  replicas = each.value.replicas
+}
+
+output &quot;service_names&quot; {
+  value = { for k, m in module.service : k =&gt; m.name }
+}
+HCL
+terraform init
+terraform apply -auto-approve
+terraform state list</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>$ mkdir -p modules/service
+$ cat &gt; modules/service/variables.tf &lt;&lt;&#39;HCL&#39;
+variable &quot;name&quot; {
+  description = &quot;The service name, prefixed with shop-&quot;
+  type        = string
+}
+
+variable &quot;replicas&quot; {
+  type    = number
+  default = 1
+}
+HCL
+$ cat &gt; modules/service/main.tf &lt;&lt;&#39;HCL&#39;
+resource &quot;terraform_data&quot; &quot;this&quot; {
+  input = {
+    name     = &quot;shop-${var.name}&quot;
+    replicas = var.replicas
+  }
+}
+HCL
+$ cat &gt; modules/service/outputs.tf &lt;&lt;&#39;HCL&#39;
+output &quot;name&quot; {
+  value = terraform_data.this.output.name
+}
+
+output &quot;replicas&quot; {
+  value = terraform_data.this.output.replicas
+}
+HCL
+$ cat &gt; main.tf &lt;&lt;&#39;HCL&#39;
+variable &quot;services&quot; {
+  type = map(object({ replicas = number }))
+  default = {
+    api    = { replicas = 3 }
+    worker = { replicas = 1 }
+  }
+}
+
+module &quot;service&quot; {
+  source   = &quot;./modules/service&quot;
+  for_each = var.services
+
+  name     = each.key
+  replicas = each.value.replicas
+}
+
+output &quot;service_names&quot; {
+  value = { for k, m in module.service : k =&gt; m.name }
+}
+HCL
+$ terraform init
+Initializing modules...
+- service in modules/service
+Initializing provider plugins found in the configuration...
+- terraform.io/builtin/terraform is built in to Terraform
+
+Initializing the backend...
+
+
+
+Terraform has been successfully initialized!
+
+You may now begin working with Terraform. Try running &quot;terraform plan&quot; to see
+any changes that are required for your infrastructure. All Terraform commands
+should now work.
+
+If you ever set or change modules or backend configuration for Terraform,
+rerun this command to reinitialize your working directory. If you forget, other
+commands will detect it and remind you to do so if necessary.
+$ terraform apply -auto-approve
+
+Terraform used the selected providers to generate the following execution
+plan. Resource actions are indicated with the following symbols:
+  + create
+
+Terraform will perform the following actions:
+
+  # module.service[&quot;api&quot;].terraform_data.this will be created
+  + resource &quot;terraform_data&quot; &quot;this&quot; {
+      + id     = (known after apply)
+      + input  = {
+          + name     = &quot;shop-api&quot;
+          + replicas = 3
+        }
+      + output = (known after apply)
+    }
+
+  # module.service[&quot;worker&quot;].terraform_data.this will be created
+  + resource &quot;terraform_data&quot; &quot;this&quot; {
+      + id     = (known after apply)
+      + input  = {
+          + name     = &quot;shop-worker&quot;
+          + replicas = 1
+        }
+      + output = (known after apply)
+    }
+
+Plan: 2 to add, 0 to change, 0 to destroy.
+
+Changes to Outputs:
+  + service_names = {
+      + api    = (known after apply)
+      + worker = (known after apply)
+    }
+module.service[&quot;api&quot;].terraform_data.this: Creating...
+module.service[&quot;api&quot;].terraform_data.this: Creation complete after ...s [id=...]
+module.service[&quot;worker&quot;].terraform_data.this: Creating...
+module.service[&quot;worker&quot;].terraform_data.this: Creation complete after ...s [id=...]
+
+Apply complete! Resources: 2 added, 0 changed, 0 destroyed.
+
+Outputs:
+
+service_names = {
+  &quot;api&quot; = &quot;shop-api&quot;
+  &quot;worker&quot; = &quot;shop-worker&quot;
+}
+$ terraform state list
+module.service[&quot;api&quot;].terraform_data.this
+module.service[&quot;worker&quot;].terraform_data.this</pre></div>
+<div class="callout callout--warning">
+<p class="callout__label">Watch out</p>
+<p>The <code>count</code> versus <code>for_each</code> lesson applies identically here, and the
+consequences are larger. A shifted index renumbers every resource inside every
+instance of the module, not just one.</p>
+</div>
+<h2 id="when-a-module-is-the-wrong-answer">When a module is the wrong answer</h2>
+<div class="table-wrap"><table><thead>
+<tr>
+<th>What you wrote</th>
+<th>Why it is not worth it</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>A module that wraps one resource</td>
+<td>If <code>module &quot;bucket&quot;</code> sets one argument on one <code>aws_s3_bucket</code>, it has added indirection and no decision. Write the resource</td>
+</tr>
+<tr>
+<td>A module with thirty inputs</td>
+<td>It has encapsulated nothing — every decision moved to the call site, with a translation step added</td>
+</tr>
+<tr>
+<td>A module per environment</td>
+<td>Environments differ in <em>values</em>, not in structure. Three near-identical modules drift apart within months</td>
+</tr>
+</tbody>
+</table></div><p>The test is whether reading the call tells you less than reading the resources
+would.</p>
+<div class="callout callout--tip">
+<p class="callout__label">Tip</p>
+<p>A good module removes a decision. &quot;Our standard service&quot; encodes the tags, the
+naming convention, the log retention and the monitoring. Calling it means you
+cannot forget any of them.</p>
+</div>
+<h2 id="real-world-scenarios">Real-world scenarios</h2>
+<p><strong>&quot;I need a value from inside a module and cannot reach it.&quot;</strong></p>
+<p>Resources inside a module are not addressable from outside. Add an <code>output</code> to
+the module. If you do not own the module, that is a pull request.</p>
+<p><strong>&quot;<code>terraform init</code> cannot find my Git module.&quot;</strong></p>
+<p>Check the double slash before the subdirectory and the <code>?ref=</code>. A single slash
+and a bad <code>ref</code> both produce messages that never say which part is wrong.</p>
+<p><strong>&quot;We upgraded a registry module and it wants to replace everything.&quot;</strong></p>
+<p>Read the module's changelog for renamed resources. A major version often changes
+addresses, and the fix is <code>moved</code> blocks, which well-maintained modules now ship
+themselves.</p>
+<p><strong>&quot;Two teams edit the same shared module and keep breaking each other.&quot;</strong></p>
+<p>Version it and let callers upgrade deliberately. A shared module with no
+versioning is a shared mutable global.</p>
+<p><strong>&quot;Can a module contain a provider block?&quot;</strong></p>
+<p>It can and it should not. A module with its own <code>provider</code> block cannot be used
+with <code>for_each</code>, and it cannot be used against two accounts. Pass providers in
+from the root with <code>providers = { aws = aws.eu }</code>.</p>
+<h2 id="common-mistakes">Common mistakes</h2>
+<div class="table-wrap"><table><thead>
+<tr>
+<th>Mistake</th>
+<th>What happens</th>
+<th>The fix</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>An unpinned module source</td>
+<td>Git gives you the default branch, so somebody else's merge changes your next plan</td>
+<td><code>version = &quot;~&gt; 5.0&quot;</code> for a registry module, <code>?ref=v1.4.0</code> for Git</td>
+</tr>
+<tr>
+<td>A single slash before the subdirectory</td>
+<td><code>init</code> fails with a message that never says which part is wrong</td>
+<td><code>//subdir</code> — the double slash selects a folder inside a Git source</td>
+</tr>
+<tr>
+<td>Expecting a module to see caller variables</td>
+<td>The module's variable is unset or still at its default</td>
+<td>Pass every input explicitly</td>
+</tr>
+<tr>
+<td>Reaching into a module's resources</td>
+<td>The address is not reachable from outside, by design</td>
+<td>Add an <code>output</code> to the module</td>
+</tr>
+<tr>
+<td>A <code>provider</code> block inside a reusable module</td>
+<td>It cannot be used with <code>for_each</code>, or against two accounts</td>
+<td>Pass providers from the root</td>
+</tr>
+<tr>
+<td>A module per environment</td>
+<td>Three near-identical modules drift apart within months</td>
+<td>One module, one <code>.tfvars</code> per environment</td>
+</tr>
+<tr>
+<td><code>count</code> on a module over a changing list</td>
+<td>Every resource inside every instance renumbers, not just one</td>
+<td><code>for_each</code> keyed by a stable name</td>
+</tr>
+</tbody>
+</table></div><h2 id="practice">Practice</h2>
+<p>A team has <code>modules/vpc</code>, <code>modules/vpc-staging</code> and <code>modules/vpc-production</code>,
+which are 90% identical. What is wrong, and how would you fix it without
+rebuilding the networks?</p>
+<p>The three modules encode <strong>values</strong> as <strong>structure</strong>. Environments differ in CIDR
+ranges, sizes and counts, not in what resources exist.</p>
+<p>So the duplication guarantees the three will drift apart, and a fix applied to
+production will be forgotten in staging. That is already happening if they are
+only 90% identical.</p>
+<p>The fix is one <code>modules/vpc</code> with the differences as variables, called from each
+environment with its own <code>.tfvars</code>.</p>
+<p>The migration is the careful part. Collapsing three modules into one <strong>changes
+every address</strong>: <code>module.vpc-staging.aws_vpc.this</code> becomes
+<code>module.vpc.aws_vpc.this</code>, and a plan that rebuilds your production VPC is not
+one to apply.</p>
+<p><code>moved</code> blocks are the tool. They tell Terraform an address was renamed, so the
+plan reports a move rather than a destroy and create.</p>
+<div class="callout callout--keypoints">
+<p class="callout__label">Key points</p>
+<ul>
+<li>A module is just a directory of <code>.tf</code> files. Nothing marks it as one except being called.</li>
+<li>Addresses are prefixed by the <strong>call name</strong>, which is why one module can be called twice.</li>
+<li>Nothing is shared implicitly. Every input is passed, every output is declared.</li>
+<li>Pin every remote source: <code>version</code> for a registry, <code>?ref=</code> for Git.</li>
+<li><code>for_each</code> on a module puts the key in the address: <code>module.service[&quot;api&quot;].…</code></li>
+<li>A good module removes a decision. One that wraps a single resource adds only indirection.</li>
+</ul>
+</div></div>
+<section class="faq"><h2 id="questions-people-ask">Questions people ask</h2><details class="faq__item"><summary>What is the difference between a module and a resource?</summary><p>A resource is one thing in a provider. A module is a group of resources packaged behind inputs and outputs, so calling it once can create a dozen resources. Every configuration is itself a module, called the root module.</p></details><details class="faq__item"><summary>Can a module read variables from the configuration that calls it?</summary><p>No. Every input must be passed explicitly in the module block. That verbosity is deliberate, because it means a module&#39;s interface is visible at the call site rather than hidden.</p></details><details class="faq__item"><summary>How do I reference something a module created?</summary><p>Through its outputs, as module.name.output_name. Resources inside a module are not addressable from outside, so if you need a value, the module has to declare an output for it.</p></details><details class="faq__item"><summary>Should I pin module versions?</summary><p>Yes, for anything from a registry or Git. Use the version argument for registry modules and a tag or commit for Git sources, otherwise a change upstream reaches your next plan without you choosing it.</p></details><details class="faq__item"><summary>When is a module the wrong answer?</summary><p>When it wraps one resource and adds nothing, or when it has so many inputs that it is harder to read than the resources it hides. A module should remove a decision, not just move it.</p></details></section>
+<aside class="ad ad--end ad--house" data-ad-placement="end"><span class="ad__mark">From our tools</span><a class="ad__house" href="https://runner.thetoolcove.com/" rel="noopener"><span class="ad__tile" aria-hidden="true">RUN</span><span class="ad__text"><span class="ad__title">Endless runner</span><span class="ad__blurb">One button. Ten seconds. Back to work.</span></span><span class="ad__cta" aria-hidden="true">Open</span></a></aside>
+<div class="trust"><p class="trust__who">Written by <strong>Vasanth M</strong> · checked against Terraform 1.15</p><p class="trust__date">Last reviewed <time datetime="2026-12-27">27 December 2026</time></p><a class="trust__report" href="mailto:vasanthm996@gmail.com?subject=Correction%3A%20Terraform%20modules%20and%20reuse%20%E2%80%94%20with%20examples">Report an error on this page</a></div>
+<nav class="pn-row" aria-label="Lesson navigation"><a class="pn pn--prev" href="/devops/terraform-state-and-locking/"><span>← Previous</span><strong>Terraform state files and locking</strong></a><a class="pn pn--next" href="/devops/what-jenkins-is/"><span>Next lesson →</span><strong>What Jenkins is — controller, agents and executors</strong></a></nav></main>
+<aside class="rail"><div class="railbox"><h2 class="railbox__title">On this page</h2><nav class="toc"><a class="toc__link" href="#the-pieces-at-a-glance">The pieces at a glance</a><a class="toc__link" href="#why-it-works-a-module-namespaces-addresses">Why it works — a module namespaces addresses</a><a class="toc__link" href="#where-modules-come-from">Where modules come from</a><a class="toc__link" href="#module-composition-not-module-inheritance">Module composition, not module inheritance</a><a class="toc__link" href="#count-and-for-each-on-modules">count and for_each on modules</a><a class="toc__link" href="#when-a-module-is-the-wrong-answer">When a module is the wrong answer</a><a class="toc__link" href="#real-world-scenarios">Real-world scenarios</a><a class="toc__link" href="#common-mistakes">Common mistakes</a><a class="toc__link" href="#practice">Practice</a></nav></div><aside class="ad ad--rail ad--house" data-ad-placement="rail"><span class="ad__mark">From our tools</span><a class="ad__house" href="https://time.thetoolcove.com/" rel="noopener"><span class="ad__tile" aria-hidden="true">TIME</span><span class="ad__text"><span class="ad__title">Time, date and age tools</span><span class="ad__blurb">Differences, timezones and working days.</span></span><span class="ad__cta" aria-hidden="true">Open</span></a></aside></aside>
+</div>
+<footer class="site-foot">
+  <nav class="foot-links" aria-label="Site information">
+    <a href="/about/">About</a><a href="/contact/">Contact</a>
+    <a href="/privacy/">Privacy</a><a href="/terms/">Terms</a>
+  </nav>
+  <p class="foot-note">© <span data-year>2026</span> Vasanth M · English only, worldwide · every example run before publishing</p>
+</footer>
+<script src="/assets/js/year.046f87a0.js" defer></script>
+<script src="/assets/js/app.a444d18c.js" defer></script>
+<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"Person","@id":"https://programming-learning-hub.pages.dev/#publisher","name":"Vasanth M","url":"https://programming-learning-hub.pages.dev/","description":"Vasanth M writes and reviews every page on Learn Hub."},{"@type":"WebSite","@id":"https://programming-learning-hub.pages.dev/#website","name":"Learn Hub","url":"https://programming-learning-hub.pages.dev/","description":"Programming, SQL, system design, DevOps and interview practice. Every page explains why it works, runs in your browser, and shows when it was last checked.","publisher":{"@id":"https://programming-learning-hub.pages.dev/#publisher"},"inLanguage":"en"},{"@type":"ImageObject","@id":"https://programming-learning-hub.pages.dev/devops/terraform-modules-and-reuse/#primaryimage","url":"https://programming-learning-hub.pages.dev/assets/og-image.png","contentUrl":"https://programming-learning-hub.pages.dev/assets/og-image.png","width":1200,"height":630,"caption":"Terraform modules and reuse — with examples"},{"@type":"WebPage","@id":"https://programming-learning-hub.pages.dev/devops/terraform-modules-and-reuse/#webpage","url":"https://programming-learning-hub.pages.dev/devops/terraform-modules-and-reuse/","name":"Terraform modules and reuse — with examples","description":"A module is a folder of Terraform you call with inputs. How to write one, call it twice, read its outputs, and when a module is the wrong answer.","isPartOf":{"@id":"https://programming-learning-hub.pages.dev/#website"},"primaryImageOfPage":{"@id":"https://programming-learning-hub.pages.dev/devops/terraform-modules-and-reuse/#primaryimage"},"image":{"@id":"https://programming-learning-hub.pages.dev/devops/terraform-modules-and-reuse/#primaryimage"},"inLanguage":"en","dateModified":"2026-12-27","breadcrumb":{"@id":"https://programming-learning-hub.pages.dev/devops/terraform-modules-and-reuse/#breadcrumb"}},{"@type":"BreadcrumbList","@id":"https://programming-learning-hub.pages.dev/devops/terraform-modules-and-reuse/#breadcrumb","itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":"https://programming-learning-hub.pages.dev/"},{"@type":"ListItem","position":2,"name":"Learn DevOps, in order","item":"https://programming-learning-hub.pages.dev/devops/"},{"@type":"ListItem","position":3,"name":"Terraform modules and reuse — with examples","item":"https://programming-learning-hub.pages.dev/devops/terraform-modules-and-reuse/"}]},{"@type":"FAQPage","@id":"https://programming-learning-hub.pages.dev/devops/terraform-modules-and-reuse/#faq","mainEntityOfPage":{"@id":"https://programming-learning-hub.pages.dev/devops/terraform-modules-and-reuse/#webpage"},"inLanguage":"en","mainEntity":[{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/devops/terraform-modules-and-reuse/#faq-1","name":"What is the difference between a module and a resource?","acceptedAnswer":{"@type":"Answer","text":"A resource is one thing in a provider. A module is a group of resources packaged behind inputs and outputs, so calling it once can create a dozen resources. Every configuration is itself a module, called the root module."}},{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/devops/terraform-modules-and-reuse/#faq-2","name":"Can a module read variables from the configuration that calls it?","acceptedAnswer":{"@type":"Answer","text":"No. Every input must be passed explicitly in the module block. That verbosity is deliberate, because it means a module's interface is visible at the call site rather than hidden."}},{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/devops/terraform-modules-and-reuse/#faq-3","name":"How do I reference something a module created?","acceptedAnswer":{"@type":"Answer","text":"Through its outputs, as module.name.output_name. Resources inside a module are not addressable from outside, so if you need a value, the module has to declare an output for it."}},{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/devops/terraform-modules-and-reuse/#faq-4","name":"Should I pin module versions?","acceptedAnswer":{"@type":"Answer","text":"Yes, for anything from a registry or Git. Use the version argument for registry modules and a tag or commit for Git sources, otherwise a change upstream reaches your next plan without you choosing it."}},{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/devops/terraform-modules-and-reuse/#faq-5","name":"When is a module the wrong answer?","acceptedAnswer":{"@type":"Answer","text":"When it wraps one resource and adds nothing, or when it has so many inputs that it is harder to read than the resources it hides. A module should remove a decision, not just move it."}}]}]}</script>
+</body>
+</html>

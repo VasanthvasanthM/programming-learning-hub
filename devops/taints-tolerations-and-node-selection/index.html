@@ -1,0 +1,474 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Kubernetes taints, tolerations and node selection · Learn Hub</title>
+    <meta name="description" content="Taints repel pods from a node, tolerations let specific pods ignore them, and nodeSelector and affinity pull pods toward nodes. With worked examples." />
+    <link rel="canonical" href="https://programming-learning-hub.pages.dev/devops/taints-tolerations-and-node-selection/" />
+    <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1" />
+    <meta property="og:type" content="article" />
+    <meta property="og:title" content="Kubernetes taints, tolerations and node selection" />
+    <meta property="og:description" content="Taints repel pods from a node, tolerations let specific pods ignore them, and nodeSelector and affinity pull pods toward nodes. With worked examples." />
+    <meta property="og:url" content="https://programming-learning-hub.pages.dev/devops/taints-tolerations-and-node-selection/" />
+    <meta property="og:site_name" content="Learn Hub" />
+    <meta property="og:image" content="https://programming-learning-hub.pages.dev/assets/og-image.png" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:image" content="https://programming-learning-hub.pages.dev/assets/og-image.png" />
+    <link rel="icon" href="/assets/favicon.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="/assets/icon/apple-touch-icon.png" />
+    <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#0f1216" media="(prefers-color-scheme: dark)" />
+    <link rel="stylesheet" href="/assets/css/app.ece6fca0.css" />
+    <script src="/assets/js/theme.7c9479cf.js"></script>
+</head>
+<body class="page--lesson">
+<a class="skip" href="#main">Skip to content</a>
+<header class="site-head">
+  <a class="brand" href="/"><svg class="brand__mark" viewBox="0 0 64 64" width="26" height="26" aria-hidden="true" focusable="false"><rect width="64" height="64" rx="12" fill="currentColor"/><path d="M16 20 L26 32 L16 44" fill="none" stroke="var(--paper)" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/><rect x="32" y="38" width="18" height="6" rx="3" fill="var(--paper)"/><rect x="12" y="52" width="40" height="4" rx="2" fill="var(--accent)"/></svg><span class="brand__word">learn<span>hub</span></span></a>
+  <nav class="nav" aria-label="Sections"><a class="nav__link" href="/cpp/">C++</a><a class="nav__link" href="/csharp/">C#</a><a class="nav__link" href="/css/">CSS</a><a class="nav__link is-current" href="/devops/" aria-current="page">DevOps</a><a class="nav__link" href="/go/">Go</a><a class="nav__link" href="/html/">HTML</a><a class="nav__link" href="/java/">Java</a><a class="nav__link" href="/javascript/">JavaScript</a><a class="nav__link" href="/k6/">K6</a><a class="nav__link" href="/lld/">LLD</a><a class="nav__link" href="/nextjs/">Next.js</a><a class="nav__link" href="/numpy/">NumPy</a><a class="nav__link" href="/python/">Python</a><a class="nav__link" href="/react/">React</a><a class="nav__link" href="/rust/">Rust</a><a class="nav__link" href="/sql/">SQL</a><a class="nav__link" href="/typescript/">TypeScript</a></nav>
+  <button class="theme-toggle" type="button" data-theme-toggle aria-label="Switch theme">◐</button>
+</header>
+<div class="shell">
+<aside class="side" aria-label="In this track"><a class="side__track" href="/devops/">Learn DevOps, in order</a><p class="side__count" data-progress-for="devops">74 lessons</p><div class="side__bar"><i data-progress-bar="devops"></i></div><h3 class="side__block">A · Linux and networking</h3><ul class="side__list"><li><a href="/devops/files-and-permissions/" data-lesson="/devops/files-and-permissions/">Linux files and permissions — commands with examples</a></li><li><a href="/devops/processes-and-signals/" data-lesson="/devops/processes-and-signals/">Linux processes and signals — commands with examples</a></li><li><a href="/devops/ssh-and-keys/" data-lesson="/devops/ssh-and-keys/">SSH and keys — commands with examples</a></li><li><a href="/devops/bash-scripting-basics/" data-lesson="/devops/bash-scripting-basics/">Bash scripting basics — commands with examples</a></li><li><a href="/devops/cron-and-systemd/" data-lesson="/devops/cron-and-systemd/">Cron and systemd — commands with examples</a></li><li><a href="/devops/reading-logs/" data-lesson="/devops/reading-logs/">Reading logs on Linux — commands with examples</a></li><li><a href="/devops/ports-dns-and-curl/" data-lesson="/devops/ports-dns-and-curl/">Ports, DNS and curl — commands with examples</a></li><li><a href="/devops/environment-variables-and-secrets/" data-lesson="/devops/environment-variables-and-secrets/">Environment variables and secrets — commands with examples</a></li></ul><h3 class="side__block">B · Git</h3><ul class="side__list"><li><a href="/devops/commits-and-branches/" data-lesson="/devops/commits-and-branches/">Git commits and branches — commands with examples</a></li><li><a href="/devops/merge-vs-rebase/" data-lesson="/devops/merge-vs-rebase/">Git merge vs rebase — commands with examples</a></li><li><a href="/devops/resolving-conflicts/" data-lesson="/devops/resolving-conflicts/">Resolving Git merge conflicts — commands with examples</a></li><li><a href="/devops/reset-revert-restore/" data-lesson="/devops/reset-revert-restore/">Git reset vs revert vs restore — undo with examples</a></li><li><a href="/devops/pull-request-flow/" data-lesson="/devops/pull-request-flow/">The pull request flow — Git commands with examples</a></li><li><a href="/devops/tags-and-releases/" data-lesson="/devops/tags-and-releases/">Git tags and releases — commands with examples</a></li></ul><h3 class="side__block">C · Docker</h3><ul class="side__list"><li><a href="/devops/image-vs-container/" data-lesson="/devops/image-vs-container/">Docker image vs container — commands with examples</a></li><li><a href="/devops/writing-a-dockerfile/" data-lesson="/devops/writing-a-dockerfile/">Writing a Dockerfile — instructions with examples</a></li><li><a href="/devops/layers-and-build-cache/" data-lesson="/devops/layers-and-build-cache/">Docker layers and the build cache — with examples</a></li><li><a href="/devops/volumes-and-persistence/" data-lesson="/devops/volumes-and-persistence/">Docker volumes and persistence — commands with examples</a></li><li><a href="/devops/networks-and-port-mapping/" data-lesson="/devops/networks-and-port-mapping/">Docker networks and port mapping — commands with examples</a></li><li><a href="/devops/docker-compose/" data-lesson="/devops/docker-compose/">Docker Compose — commands and file reference with examples</a></li><li><a href="/devops/multi-stage-builds/" data-lesson="/devops/multi-stage-builds/">Docker multi-stage builds — with examples</a></li><li><a href="/devops/shrinking-an-image/" data-lesson="/devops/shrinking-an-image/">Shrinking a Docker image — techniques with examples</a></li><li><a href="/devops/containers-vs-virtual-machines/" data-lesson="/devops/containers-vs-virtual-machines/">Containers vs virtual machines — the real difference</a></li></ul><h3 class="side__block">D · CI/CD</h3><ul class="side__list"><li><a href="/devops/what-ci-actually-is/" data-lesson="/devops/what-ci-actually-is/">What continuous integration actually is</a></li><li><a href="/devops/first-github-actions-workflow/" data-lesson="/devops/first-github-actions-workflow/">A first GitHub Actions workflow — with examples</a></li><li><a href="/devops/build-test-deploy/" data-lesson="/devops/build-test-deploy/">Build, test and deploy — chaining jobs with examples</a></li><li><a href="/devops/secrets-in-ci/" data-lesson="/devops/secrets-in-ci/">Secrets in CI — commands and examples</a></li><li><a href="/devops/caching-dependencies-in-ci/" data-lesson="/devops/caching-dependencies-in-ci/">Caching dependencies in CI — with examples</a></li><li><a href="/devops/matrix-builds/" data-lesson="/devops/matrix-builds/">Matrix builds in GitHub Actions — with examples</a></li><li><a href="/devops/green-pipeline-nothing-ran/" data-lesson="/devops/green-pipeline-nothing-ran/">Why a green pipeline can mean nothing ran</a></li></ul><h3 class="side__block">E · Kubernetes</h3><ul class="side__list"><li><a href="/devops/why-kubernetes-and-when-not-to/" data-lesson="/devops/why-kubernetes-and-when-not-to/">Why Kubernetes, and when not to use it</a></li><li><a href="/devops/pods/" data-lesson="/devops/pods/">Kubernetes pods — manifest and commands with examples</a></li><li><a href="/devops/deployments-and-replicas/" data-lesson="/devops/deployments-and-replicas/">Kubernetes deployments and replicas — with examples</a></li><li><a href="/devops/services/" data-lesson="/devops/services/">Kubernetes services — manifest and commands with examples</a></li><li><a href="/devops/ingress/" data-lesson="/devops/ingress/">Kubernetes ingress — manifest and commands with examples</a></li><li><a href="/devops/configmaps-and-secrets/" data-lesson="/devops/configmaps-and-secrets/">Kubernetes ConfigMaps and Secrets — with examples</a></li><li><a href="/devops/liveness-and-readiness-probes/" data-lesson="/devops/liveness-and-readiness-probes/">Kubernetes liveness and readiness probes — with examples</a></li><li><a href="/devops/autoscaling/" data-lesson="/devops/autoscaling/">Kubernetes autoscaling — HPA manifest and commands</a></li><li><a href="/devops/init-containers-and-sidecars/" data-lesson="/devops/init-containers-and-sidecars/">Kubernetes init containers and sidecars — with examples</a></li><li class="is-current"><a href="/devops/taints-tolerations-and-node-selection/" data-lesson="/devops/taints-tolerations-and-node-selection/">Kubernetes taints, tolerations and node selection</a></li><li><a href="/devops/persistent-volumes-and-claims/" data-lesson="/devops/persistent-volumes-and-claims/">Kubernetes persistent volumes and claims — with examples</a></li><li><a href="/devops/jobs-and-cronjobs/" data-lesson="/devops/jobs-and-cronjobs/">Kubernetes Jobs and CronJobs — manifest and commands</a></li><li><a href="/devops/statefulsets-and-daemonsets/" data-lesson="/devops/statefulsets-and-daemonsets/">Kubernetes StatefulSets and DaemonSets — with examples</a></li><li><a href="/devops/namespaces-quotas-and-rbac/" data-lesson="/devops/namespaces-quotas-and-rbac/">Kubernetes namespaces, quotas and RBAC — with examples</a></li></ul><h3 class="side__block">F · Helm</h3><ul class="side__list"><li><a href="/devops/what-helm-is/" data-lesson="/devops/what-helm-is/">What Helm is — charts, releases and commands</a></li><li><a href="/devops/chart-structure-and-values/" data-lesson="/devops/chart-structure-and-values/">Helm chart structure and values — with examples</a></li><li><a href="/devops/writing-helm-templates/" data-lesson="/devops/writing-helm-templates/">Writing Helm templates — functions and examples</a></li><li><a href="/devops/helm-named-templates/" data-lesson="/devops/helm-named-templates/">Helm named templates and helpers — with examples</a></li><li><a href="/devops/helm-control-flow/" data-lesson="/devops/helm-control-flow/">Helm control flow — if, range and with, with examples</a></li><li><a href="/devops/helm-upgrades-and-rollbacks/" data-lesson="/devops/helm-upgrades-and-rollbacks/">Helm upgrades and rollbacks — commands with examples</a></li><li><a href="/devops/helm-dependencies-and-subcharts/" data-lesson="/devops/helm-dependencies-and-subcharts/">Helm dependencies and subcharts — with examples</a></li><li><a href="/devops/helm-hooks-and-debugging/" data-lesson="/devops/helm-hooks-and-debugging/">Helm hooks and debugging — commands with examples</a></li></ul><h3 class="side__block">G · Terraform</h3><ul class="side__list"><li><a href="/devops/why-infrastructure-as-code/" data-lesson="/devops/why-infrastructure-as-code/">Why infrastructure as code</a></li><li><a href="/devops/terraform-basics/" data-lesson="/devops/terraform-basics/">Terraform basics — commands with examples</a></li><li><a href="/devops/terraform-variables-and-outputs/" data-lesson="/devops/terraform-variables-and-outputs/">Terraform variables, outputs and expressions</a></li><li><a href="/devops/terraform-count-for-each-lifecycle/" data-lesson="/devops/terraform-count-for-each-lifecycle/">Terraform count, for_each and lifecycle</a></li><li><a href="/devops/terraform-state-and-locking/" data-lesson="/devops/terraform-state-and-locking/">Terraform state files and locking</a></li><li><a href="/devops/terraform-modules-and-reuse/" data-lesson="/devops/terraform-modules-and-reuse/">Terraform modules and reuse — with examples</a></li></ul><h3 class="side__block">H · Jenkins</h3><ul class="side__list"><li><a href="/devops/what-jenkins-is/" data-lesson="/devops/what-jenkins-is/">What Jenkins is — controller, agents and executors</a></li><li><a href="/devops/your-first-jenkinsfile/" data-lesson="/devops/your-first-jenkinsfile/">Your first Jenkinsfile — declarative pipeline basics</a></li><li><a href="/devops/jenkins-agents-and-labels/" data-lesson="/devops/jenkins-agents-and-labels/">Jenkins agents, labels and workspaces — with examples</a></li><li><a href="/devops/jenkins-stages-parallel-and-when/" data-lesson="/devops/jenkins-stages-parallel-and-when/">Jenkins parallel stages and when conditions</a></li><li><a href="/devops/jenkins-credentials/" data-lesson="/devops/jenkins-credentials/">Credentials in Jenkins — withCredentials and masking</a></li><li><a href="/devops/jenkins-post-and-build-result/" data-lesson="/devops/jenkins-post-and-build-result/">Jenkins post, retry, timeout and build result</a></li><li><a href="/devops/jenkins-triggers-and-cron/" data-lesson="/devops/jenkins-triggers-and-cron/">Jenkins triggers — webhooks, polling and the H in cron</a></li><li><a href="/devops/jenkins-shared-libraries/" data-lesson="/devops/jenkins-shared-libraries/">Jenkins shared libraries — reusing pipeline code</a></li></ul><h3 class="side__block">I · Ansible</h3><ul class="side__list"><li><a href="/devops/what-ansible-is/" data-lesson="/devops/what-ansible-is/">What Ansible is, and how the inventory picks hosts</a></li><li><a href="/devops/your-first-ansible-playbook/" data-lesson="/devops/your-first-ansible-playbook/">Your first Ansible playbook, and what idempotence means</a></li><li><a href="/devops/ansible-modules-you-actually-use/" data-lesson="/devops/ansible-modules-you-actually-use/">The Ansible modules you actually use</a></li><li><a href="/devops/ansible-variables-and-precedence/" data-lesson="/devops/ansible-variables-and-precedence/">Ansible variables and the precedence ladder</a></li><li><a href="/devops/ansible-facts-and-templates/" data-lesson="/devops/ansible-facts-and-templates/">Ansible facts and templates — with examples</a></li><li><a href="/devops/ansible-loops-conditions-handlers/" data-lesson="/devops/ansible-loops-conditions-handlers/">Ansible loops, conditions and handlers</a></li><li><a href="/devops/ansible-roles-and-reuse/" data-lesson="/devops/ansible-roles-and-reuse/">Ansible roles and reuse — structure and variables</a></li><li><a href="/devops/ansible-rolling-updates/" data-lesson="/devops/ansible-rolling-updates/">Ansible rolling updates — serial, forks and failure</a></li></ul></aside>
+<main class="main" id="main"><nav class="crumb" aria-label="Breadcrumb"><a href="/">Home</a><span class="crumb__sep" aria-hidden="true">›</span><a href="/devops/">Learn DevOps, in order</a><span class="crumb__sep" aria-hidden="true">›</span><span aria-current="page">Kubernetes taints, tolerations and node selection</span></nav><h1>Kubernetes taints, tolerations and node selection</h1>
+<p class="meta"><span class="meta__date">Last reviewed <time datetime="2026-12-27">27 December 2026</time></span></p>
+<div class="answer"><h2 class="answer__label" id="short-answer">Short answer</h2><p>A taint marks a node as repelling pods, and a toleration on a pod lets it ignore that taint. Taints push away, nodeSelector and affinity pull toward. A toleration only permits scheduling on a tainted node; it never guarantees the pod lands there.</p></div>
+<div class="prose"><p>Two separate mechanisms decide where a pod can run, and they work in opposite
+directions:</p>
+<ul>
+<li><strong>Taints</strong> are on the <strong>node</strong> and <strong>repel</strong> pods. A pod needs a matching
+<strong>toleration</strong> to be allowed there at all.</li>
+<li><strong>nodeSelector</strong> and <strong>affinity</strong> are on the <strong>pod</strong> and <strong>attract</strong> it to
+nodes with particular labels.</li>
+</ul>
+<div class="callout callout--warning">
+<p class="callout__label">Watch out</p>
+<p>The pairing that confuses everyone: a toleration permits, it does not attract. A
+pod that tolerates a taint may still be scheduled anywhere else.</p>
+</div>
+<div class="callout callout--note">
+<p class="callout__label">Note</p>
+<p>Nothing on this page can be run without a Kubernetes cluster, so there is no
+captured output here. The pages that scaffold a resource -- Deployments,
+Services, ConfigMaps, Jobs, Ingress -- use <code>kubectl create --dry-run=client</code>,
+which is client-side and really is captured. <code>kubectl run</code>, <code>kubectl autoscale</code>
+and <code>kubectl create role</code> all contact the API server despite looking local.</p>
+</div>
+<p>On this page you will learn how to:</p>
+<ul>
+<li>keep taints and selectors apart: one repels, the other attracts</li>
+<li>read a taint's three effects, and why <code>NoExecute</code> empties a node</li>
+<li>pair a toleration with a <code>nodeSelector</code>, which is almost always required</li>
+<li>choose between <code>nodeSelector</code> and node affinity</li>
+</ul>
+<div class="callout callout--syntax">
+<p class="callout__label">Syntax</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">bash</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-bash">kubectl taint nodes &lt;node&gt; &lt;key&gt;=&lt;value&gt;:NoSchedule
+kubectl taint nodes &lt;node&gt; &lt;key&gt;=&lt;value&gt;:NoSchedule-</code></pre></figure>
+<p><code>key=value:effect</code>. The trailing <code>-</code> removes the taint.</p>
+</div>
+<h2 id="the-commands-at-a-glance">The commands at a glance</h2>
+<div class="table-wrap"><table><thead>
+<tr>
+<th>Command</th>
+<th>What it does</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>kubectl taint nodes &lt;node&gt; key=value:NoSchedule</code></td>
+<td>Add a taint</td>
+</tr>
+<tr>
+<td><code>kubectl taint nodes &lt;node&gt; key=value:NoSchedule-</code></td>
+<td>Remove it (note the trailing <code>-</code>)</td>
+</tr>
+<tr>
+<td><code>kubectl label nodes &lt;node&gt; disktype=ssd</code></td>
+<td>Label a node</td>
+</tr>
+<tr>
+<td><code>kubectl get nodes --show-labels</code></td>
+<td>See node labels</td>
+</tr>
+<tr>
+<td><code>kubectl describe node &lt;node&gt; | grep Taints</code></td>
+<td>See a node's taints</td>
+</tr>
+<tr>
+<td><code>kubectl get nodes -o custom-columns=NAME:.metadata.name,TAINTS:.spec.taints</code></td>
+<td>All taints at once</td>
+</tr>
+</tbody>
+</table></div><h2 id="taints-repel-pods-from-a-node">Taints — repel pods from a node</h2>
+<p><strong>What they do.</strong> Mark a node so that pods without a matching toleration are not
+placed there.</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">bash</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-bash">$ kubectl taint nodes worker-3 workload=gpu:NoSchedule
+node/worker-3 tainted
+$ kubectl describe node worker-3 | grep <span class="hljs-attr">-A1</span> Taints
+Taints:             workload=gpu:NoSchedule</code></pre></figure>
+<aside class="ad ad--mid ad--house" data-ad-placement="mid"><span class="ad__mark">From our tools</span><a class="ad__house" href="https://pdf.thetoolcove.com/" rel="noopener"><span class="ad__tile" aria-hidden="true">PDF</span><span class="ad__text"><span class="ad__title">Compress and merge PDFs</span><span class="ad__blurb">Runs in your browser. Nothing is uploaded.</span></span><span class="ad__cta" aria-hidden="true">Open</span></a></aside>
+
+<p>A taint is three parts — <code>key=value:effect</code> — and the effect is what matters:</p>
+<div class="table-wrap"><table><thead>
+<tr>
+<th>Effect</th>
+<th>What it does</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>NoSchedule</code></td>
+<td>No new pods without a toleration</td>
+</tr>
+<tr>
+<td><code>PreferNoSchedule</code></td>
+<td>Avoid if possible, but allow if there is nowhere else</td>
+</tr>
+<tr>
+<td><code>NoExecute</code></td>
+<td>No new pods <strong>and evict running ones</strong> that do not tolerate it</td>
+</tr>
+</tbody>
+</table></div><div class="callout callout--warning">
+<p class="callout__label">Watch out</p>
+<p><code>NoExecute</code> is the dangerous one. Applying it to a busy node evicts every pod
+that does not tolerate it, immediately.</p>
+</div>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">bash</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-bash">$ kubectl taint nodes worker-2 maintenance=<span class="hljs-literal">true</span>:NoExecute
+node/worker-2 tainted
+$ kubectl get pods <span class="hljs-attr">-o</span> wide | grep worker-2
+shop-api-7d4b8c9f5d-8mn4w   1/1     Terminating   0   12m   10.244.2.17   worker-2</code></pre></figure>
+<p>That is sometimes exactly what you want — draining a node for maintenance — but it
+is not reversible for the pods already gone.</p>
+<p>Kubernetes sets several taints itself:</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">bash</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-bash">$ kubectl get nodes <span class="hljs-attr">-o</span> custom-columns=NAME:.metadata.name,TAINTS:.spec.taints
+NAME        TAINTS
+control-1   [map[effect:NoSchedule key:node-role.kubernetes.io/control-plane]]
+worker-1    &lt;none&gt;
+worker-2    &lt;none&gt;
+worker-3    [map[effect:NoSchedule key:workload value:gpu]]</code></pre></figure>
+<div class="callout callout--note">
+<p class="callout__label">Note</p>
+<p>The control-plane taint is why your pods never land on a control-plane node, and
+it is deliberate: a workload that starves the API server takes the whole cluster
+with it.</p>
+</div>
+<h2 id="tolerations-let-a-pod-ignore-a-taint">Tolerations — let a pod ignore a taint</h2>
+<p><strong>What they do.</strong> Declare on the pod that a particular taint is acceptable.</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">YAML</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-yaml"><span class="hljs-attr">apiVersion:</span> <span class="hljs-string">apps/v1</span>
+<span class="hljs-attr">kind:</span> <span class="hljs-string">Deployment</span>
+<span class="hljs-attr">metadata:</span>
+  <span class="hljs-attr">name:</span> <span class="hljs-string">shop-ml</span>
+<span class="hljs-attr">spec:</span>
+  <span class="hljs-attr">replicas:</span> <span class="hljs-number">2</span>
+  <span class="hljs-attr">selector:</span>
+    <span class="hljs-attr">matchLabels:</span>
+      <span class="hljs-attr">app:</span> <span class="hljs-string">shop-ml</span>
+  <span class="hljs-attr">template:</span>
+    <span class="hljs-attr">metadata:</span>
+      <span class="hljs-attr">labels:</span>
+        <span class="hljs-attr">app:</span> <span class="hljs-string">shop-ml</span>
+    <span class="hljs-attr">spec:</span>
+      <span class="hljs-attr">tolerations:</span>
+        <span class="hljs-bullet">-</span> <span class="hljs-attr">key:</span> <span class="hljs-string">workload</span>
+          <span class="hljs-attr">operator:</span> <span class="hljs-string">Equal</span>
+          <span class="hljs-attr">value:</span> <span class="hljs-string">gpu</span>
+          <span class="hljs-attr">effect:</span> <span class="hljs-string">NoSchedule</span>
+      <span class="hljs-attr">nodeSelector:</span>
+        <span class="hljs-attr">workload:</span> <span class="hljs-string">gpu</span>
+      <span class="hljs-attr">containers:</span>
+        <span class="hljs-bullet">-</span> <span class="hljs-attr">name:</span> <span class="hljs-string">ml</span>
+          <span class="hljs-attr">image:</span> <span class="hljs-string">shop-ml:1.0</span></code></pre></figure>
+<div class="table-wrap"><table><thead>
+<tr>
+<th>Field</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>key</code></td>
+<td>The taint key to tolerate</td>
+</tr>
+<tr>
+<td><code>operator: Equal</code></td>
+<td>Tolerate this exact key and value</td>
+</tr>
+<tr>
+<td><code>operator: Exists</code></td>
+<td>Tolerate any value of this key</td>
+</tr>
+<tr>
+<td><code>effect</code></td>
+<td>Which effect to tolerate. Omit it to tolerate all three.</td>
+</tr>
+<tr>
+<td><code>tolerationSeconds</code></td>
+<td>For <code>NoExecute</code>: stay this long before being evicted</td>
+</tr>
+</tbody>
+</table></div><p>Notice the manifest has both a toleration and a <code>nodeSelector</code>. That is the
+correct pairing and the point of this page:</p>
+<div class="table-wrap"><table><thead>
+<tr>
+<th>Field</th>
+<th>What it says</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>The toleration</td>
+<td>&quot;I am <strong>allowed</strong> on the GPU node&quot;</td>
+</tr>
+<tr>
+<td>The <code>nodeSelector</code></td>
+<td>&quot;I <strong>must be</strong> on the GPU node&quot;</td>
+</tr>
+</tbody>
+</table></div><div class="callout callout--warning">
+<p class="callout__label">Watch out</p>
+<p>With only the toleration, the scheduler is free to put the pod on any untainted
+node — so your GPU workload ends up on a plain worker with no GPU, and nothing
+reports an error.</p>
+</div>
+<p>A toleration with no key tolerates <strong>everything</strong>, which is how DaemonSets run
+on every node including the control plane:</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">YAML</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-yaml"><span class="hljs-attr">tolerations:</span>
+  <span class="hljs-bullet">-</span> <span class="hljs-attr">operator:</span> <span class="hljs-string">Exists</span></code></pre></figure>
+<h2 id="nodeselector-require-a-label">nodeSelector — require a label</h2>
+<p><strong>What it does.</strong> Restricts a pod to nodes carrying a label.</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">bash</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-bash">$ kubectl label nodes worker-3 disktype=ssd
+node/worker-3 labeled
+$ kubectl get nodes <span class="hljs-attr">-l</span> disktype=ssd
+NAME       STATUS   ROLES    AGE   VERSION
+worker-3   Ready    &lt;none&gt;   22d   v1.31.2</code></pre></figure>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">YAML</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-yaml"><span class="hljs-attr">spec:</span>
+  <span class="hljs-attr">nodeSelector:</span>
+    <span class="hljs-attr">disktype:</span> <span class="hljs-string">ssd</span></code></pre></figure>
+<p>It is a plain equality match on every key given, with no operators and no
+preferences.</p>
+<div class="callout callout--warning">
+<p class="callout__label">Watch out</p>
+<p>If nothing matches, the pod stays <code>Pending</code> forever.</p>
+</div>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">bash</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-bash">$ kubectl describe pod shop-db-0 | <span class="hljs-built_in">tail</span> <span class="hljs-attr">-2</span>
+  Warning  FailedScheduling  30s  default-scheduler  0/3 nodes are available:
+           3 node(s) didn<span class="hljs-string">&#x27;t match Pod&#x27;</span>s node affinity/selector.</code></pre></figure>
+<h2 id="node-affinity-the-expressive-version">Node affinity — the expressive version</h2>
+<p><strong>What it does.</strong> The same idea with operators, and with the option of a
+<em>preference</em> rather than a requirement.</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">YAML</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-yaml"><span class="hljs-attr">spec:</span>
+  <span class="hljs-attr">affinity:</span>
+    <span class="hljs-attr">nodeAffinity:</span>
+      <span class="hljs-attr">requiredDuringSchedulingIgnoredDuringExecution:</span>
+        <span class="hljs-attr">nodeSelectorTerms:</span>
+          <span class="hljs-bullet">-</span> <span class="hljs-attr">matchExpressions:</span>
+              <span class="hljs-bullet">-</span> <span class="hljs-attr">key:</span> <span class="hljs-string">topology.kubernetes.io/zone</span>
+                <span class="hljs-attr">operator:</span> <span class="hljs-string">In</span>
+                <span class="hljs-attr">values:</span> [<span class="hljs-string">&quot;eu-west-1a&quot;</span>, <span class="hljs-string">&quot;eu-west-1b&quot;</span>]
+      <span class="hljs-attr">preferredDuringSchedulingIgnoredDuringExecution:</span>
+        <span class="hljs-bullet">-</span> <span class="hljs-attr">weight:</span> <span class="hljs-number">100</span>
+          <span class="hljs-attr">preference:</span>
+            <span class="hljs-attr">matchExpressions:</span>
+              <span class="hljs-bullet">-</span> <span class="hljs-attr">key:</span> <span class="hljs-string">disktype</span>
+                <span class="hljs-attr">operator:</span> <span class="hljs-string">In</span>
+                <span class="hljs-attr">values:</span> [<span class="hljs-string">&quot;ssd&quot;</span>]</code></pre></figure>
+<div class="table-wrap"><table><thead>
+<tr>
+<th>Part</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>required...</code></td>
+<td>A hard requirement. No match means <code>Pending</code>.</td>
+</tr>
+<tr>
+<td><code>preferred...</code></td>
+<td>A soft preference, with a <code>weight</code> from 1 to 100</td>
+</tr>
+<tr>
+<td><code>operator: In</code> / <code>NotIn</code> / <code>Exists</code> / <code>DoesNotExist</code> / <code>Gt</code> / <code>Lt</code></td>
+<td>The comparison</td>
+</tr>
+</tbody>
+</table></div><p>That example reads: <strong>must</strong> be in one of two zones, and <strong>prefer</strong> an SSD node
+within them. <code>nodeSelector</code> cannot express either the two-value choice or the
+preference.</p>
+<div class="callout callout--note">
+<p class="callout__label">Note</p>
+<p>The long field names are worth decoding once: <code>IgnoredDuringExecution</code> means the
+rule is applied when scheduling and <strong>not</strong> re-checked afterwards. Relabel a node
+and running pods stay where they are.</p>
+</div>
+<h2 id="why-it-works-repel-then-attract">Why it works — repel, then attract</h2>
+<p>Scheduling is two filters applied in sequence. A node is eligible only if the pod
+tolerates every taint on it <strong>and</strong> satisfies every selector the pod demands.
+Running both over a small cluster shows why a toleration alone is not enough:</p>
+<p>There is no cluster behind this page, so the placement below is a worked example
+rather than captured output. A taint repels and a toleration permits, then
+affinity and selectors choose among whatever is left:</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">text</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-text">plain app, no toleration, no selector
+    eligible nodes: worker-1, worker-2
+
+GPU app, toleration only
+    eligible nodes: worker-1, worker-2, worker-3
+    2 of those have no GPU: worker-1, worker-2
+
+GPU app, toleration + nodeSelector
+    eligible nodes: worker-3
+
+GPU app, nodeSelector only
+    eligible nodes: NONE -- stays Pending
+
+DaemonSet, tolerates everything
+    eligible nodes: control-1, worker-1, worker-2, worker-3
+    which is the point -- a node agent must run everywhere
+
+The two rows to compare:
+  toleration only      -&gt; allowed on 3 nodes, only one of which has a GPU
+  nodeSelector only    -&gt; allowed NOWHERE, because the taint still repels it
+  both together        -&gt; exactly the GPU node, which is the intent</code></pre></figure>
+<p>Those three rows are the whole lesson.</p>
+<p><strong>Toleration only</strong> makes the pod eligible for the GPU node <em>and</em> every plain
+worker — so two of its three possible homes have no GPU, and nothing warns you.</p>
+<p><strong>nodeSelector only</strong> gets you <code>Pending</code>, because the selector points at the GPU
+node and the taint still refuses entry. This is the confusing one: the label is
+right, the node exists, and the pod will not schedule.</p>
+<p><strong>Both together</strong> is the intent, and it is why the two mechanisms are nearly
+always written as a pair.</p>
+<div class="callout callout--note">
+<p class="callout__label">Note</p>
+<p>The DaemonSet tolerating everything is eligible for the control plane too, which
+is exactly how node-level agents get to run there.</p>
+</div>
+<h2 id="real-world-scenarios">Real-world scenarios</h2>
+<p><strong>&quot;The pod is <code>Pending</code> and says <code>untolerated taint</code>.&quot;</strong></p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">bash</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-bash">$ kubectl describe pod shop-ml-0 | <span class="hljs-built_in">tail</span> <span class="hljs-attr">-2</span>
+  Warning  FailedScheduling  25s  default-scheduler  0/4 nodes are available:
+           1 node(s) had untolerated taint {node-role.kubernetes.io/control-plane: },
+           3 node(s) didn<span class="hljs-string">&#x27;t match Pod&#x27;</span>s node affinity/selector.</code></pre></figure>
+<p>Read both halves: one node repelled it by taint, three did not match its
+selector. So the selector points somewhere that does not exist — check
+<code>kubectl get nodes --show-labels</code> against the selector.</p>
+<p><strong>&quot;Our GPU pods are running on ordinary nodes.&quot;</strong></p>
+<p>Toleration without <code>nodeSelector</code>. Add the selector; the toleration alone only
+removes the objection.</p>
+<p><strong>&quot;Tainting a node emptied it instantly.&quot;</strong></p>
+<p>That is <code>NoExecute</code>. Use <code>NoSchedule</code> to stop <em>new</em> pods while leaving existing
+ones alone, or <code>kubectl drain</code>, which respects PodDisruptionBudgets and evicts
+gracefully.</p>
+<p><strong>&quot;How do I take a node out of service properly?&quot;</strong></p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">bash</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-bash">$ kubectl cordon worker-2
+node/worker-2 cordoned
+$ kubectl drain worker-2 <span class="hljs-attr">--ignore-daemonsets</span> <span class="hljs-attr">--delete-emptydir-data</span>
+node/worker-2 drained</code></pre></figure>
+<div class="callout callout--tip">
+<p class="callout__label">Tip</p>
+<p><code>cordon</code> marks it unschedulable, <code>drain</code> evicts the pods respecting disruption
+budgets. Afterwards, <code>kubectl uncordon worker-2</code>. This is nearly always better
+than a manual <code>NoExecute</code> taint.</p>
+</div>
+<p><strong>&quot;Pods were evicted and I taint nothing.&quot;</strong></p>
+<p>Kubernetes adds taints automatically on node problems —
+<code>node.kubernetes.io/not-ready</code>, <code>memory-pressure</code>, <code>disk-pressure</code>,
+<code>unreachable</code>. <code>kubectl describe node</code> shows them, and they are a symptom rather
+than a cause: look at why the node is under pressure.</p>
+<p><strong>&quot;I want pods spread across zones, not stacked on one node.&quot;</strong></p>
+<p>That is not affinity but <code>topologySpreadConstraints</code>, which expresses &quot;keep these
+pods evenly distributed across this topology key&quot;. Affinity attracts; spread
+constraints balance.</p>
+<h2 id="common-mistakes">Common mistakes</h2>
+<div class="table-wrap"><table><thead>
+<tr>
+<th>Mistake</th>
+<th>What happens</th>
+<th>The fix</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Toleration without <code>nodeSelector</code></td>
+<td>Permitted everywhere, attracted nowhere — the GPU pod runs on a plain worker and fails at runtime</td>
+<td>Add the matching selector</td>
+</tr>
+<tr>
+<td><code>nodeSelector</code> at a tainted node with no toleration</td>
+<td>Permanently <code>Pending</code>, with the label looking correct</td>
+<td>Add the toleration too</td>
+</tr>
+<tr>
+<td><code>NoExecute</code> to stop new scheduling</td>
+<td>Every pod that does not tolerate it is evicted immediately</td>
+<td><code>NoSchedule</code>, or <code>kubectl drain</code></td>
+</tr>
+<tr>
+<td>Forgetting the trailing <code>-</code> when removing a taint</td>
+<td>You add it again instead of removing it</td>
+<td><code>key=value:NoSchedule-</code></td>
+</tr>
+<tr>
+<td><code>operator: Exists</code> with no key on an ordinary workload</td>
+<td>It becomes eligible for nodes reserved for something else, including the control plane</td>
+<td>Reserve that only for node-level agents</td>
+</tr>
+<tr>
+<td>Expecting a relabelled node to move running pods</td>
+<td><code>IgnoredDuringExecution</code> means scheduling-time only</td>
+<td>Recreate the pods if the placement must change</td>
+</tr>
+<tr>
+<td>Reaching for affinity to spread pods across zones</td>
+<td>Affinity attracts; it does not balance</td>
+<td><code>topologySpreadConstraints</code></td>
+</tr>
+</tbody>
+</table></div><h2 id="practice">Practice</h2>
+<p>A node is labelled <code>workload=gpu</code> and tainted <code>workload=gpu:NoSchedule</code>. Your
+pod has the matching toleration but no <code>nodeSelector</code>, and the cluster has three
+other untainted nodes. Where can the pod run, and what is likely to happen?</p>
+<p>It is eligible for <strong>all four nodes</strong> — the toleration removes the GPU node's
+objection, and nothing stops it from using the other three. With three untainted
+nodes and one tainted one, the scheduler will most often place it somewhere
+without a GPU, and the pod will start successfully and then fail at runtime when
+it looks for a device that is not there.</p>
+<p>The fix is to add <code>nodeSelector: {workload: gpu}</code>, which turns four eligible
+nodes into one.</p>
+<div class="callout callout--tip">
+<p class="callout__label">Tip</p>
+<p>The general rule worth remembering: taints and tolerations control <em>permission</em>,
+labels and selectors control <em>placement</em>. You almost always need both, and the
+failure from having only the toleration is silent.</p>
+</div>
+<div class="callout callout--keypoints">
+<p class="callout__label">Key points</p>
+<ul>
+<li>Taints live on the <strong>node</strong> and repel pods. Selectors and affinity live on the <strong>pod</strong> and attract it.</li>
+<li>A toleration permits; it does not attract. Without a <code>nodeSelector</code> the pod may land anywhere.</li>
+<li>A <code>nodeSelector</code> pointing at a tainted node with no toleration stays <code>Pending</code> forever.</li>
+<li><code>NoSchedule</code> stops new pods; <code>NoExecute</code> also evicts the ones already running.</li>
+<li><code>requiredDuringScheduling</code> is a hard rule, <code>preferredDuringScheduling</code> is a weighted preference — and <code>IgnoredDuringExecution</code> means neither is re-checked later.</li>
+<li>Use <code>cordon</code> and <code>drain</code> to take a node out of service, not a manual <code>NoExecute</code> taint.</li>
+</ul>
+</div></div>
+<section class="faq"><h2 id="questions-people-ask">Questions people ask</h2><details class="faq__item"><summary>What is the difference between a taint and a nodeSelector?</summary><p>A taint is set on the node and repels every pod that does not tolerate it. A nodeSelector is set on the pod and restricts it to nodes with matching labels. One pushes away, the other pulls toward, and they are often used together.</p></details><details class="faq__item"><summary>Does a toleration mean my pod will run on that node?</summary><p>No. A toleration only removes the objection. To make a pod prefer or require a particular node you also need a nodeSelector or node affinity, otherwise the scheduler may place it anywhere.</p></details><details class="faq__item"><summary>What do the three taint effects mean?</summary><p>NoSchedule refuses new pods, PreferNoSchedule avoids them if it can, and NoExecute also evicts pods already running that do not tolerate it. NoExecute is the one that can empty a node.</p></details><details class="faq__item"><summary>Why does nothing schedule on my control plane node?</summary><p>Because it carries a NoSchedule taint by default. That is deliberate, so your workloads cannot starve the API server. Only add a toleration for it on small single-node clusters where you have no choice.</p></details><details class="faq__item"><summary>When should I use affinity instead of nodeSelector?</summary><p>Use nodeSelector for a simple required match on one label. Use node affinity when you need operators such as In or NotIn, or a soft preference rather than a hard requirement, which nodeSelector cannot express.</p></details></section>
+<aside class="ad ad--end ad--house" data-ad-placement="end"><span class="ad__mark">From our tools</span><a class="ad__house" href="https://time.thetoolcove.com/" rel="noopener"><span class="ad__tile" aria-hidden="true">TIME</span><span class="ad__text"><span class="ad__title">Time, date and age tools</span><span class="ad__blurb">Differences, timezones and working days.</span></span><span class="ad__cta" aria-hidden="true">Open</span></a></aside>
+<div class="trust"><p class="trust__who">Written by <strong>Vasanth M</strong></p><p class="trust__date">Last reviewed <time datetime="2026-12-27">27 December 2026</time></p><a class="trust__report" href="mailto:vasanthm996@gmail.com?subject=Correction%3A%20Kubernetes%20taints%2C%20tolerations%20and%20node%20selection">Report an error on this page</a></div>
+<nav class="pn-row" aria-label="Lesson navigation"><a class="pn pn--prev" href="/devops/init-containers-and-sidecars/"><span>← Previous</span><strong>Kubernetes init containers and sidecars — with examples</strong></a><a class="pn pn--next" href="/devops/persistent-volumes-and-claims/"><span>Next lesson →</span><strong>Kubernetes persistent volumes and claims — with examples</strong></a></nav></main>
+<aside class="rail"><div class="railbox"><h2 class="railbox__title">On this page</h2><nav class="toc"><a class="toc__link" href="#the-commands-at-a-glance">The commands at a glance</a><a class="toc__link" href="#taints-repel-pods-from-a-node">Taints — repel pods from a node</a><a class="toc__link" href="#tolerations-let-a-pod-ignore-a-taint">Tolerations — let a pod ignore a taint</a><a class="toc__link" href="#nodeselector-require-a-label">nodeSelector — require a label</a><a class="toc__link" href="#node-affinity-the-expressive-version">Node affinity — the expressive version</a><a class="toc__link" href="#why-it-works-repel-then-attract">Why it works — repel, then attract</a><a class="toc__link" href="#real-world-scenarios">Real-world scenarios</a><a class="toc__link" href="#common-mistakes">Common mistakes</a><a class="toc__link" href="#practice">Practice</a></nav></div><aside class="ad ad--rail ad--house" data-ad-placement="rail"><span class="ad__mark">From our tools</span><a class="ad__house" href="https://text.thetoolcove.com/" rel="noopener"><span class="ad__tile" aria-hidden="true">TXT</span><span class="ad__text"><span class="ad__title">Text and copywriting toolkit</span><span class="ad__blurb">Case, counts, slugs and cleanup in one place.</span></span><span class="ad__cta" aria-hidden="true">Open</span></a></aside></aside>
+</div>
+<footer class="site-foot">
+  <nav class="foot-links" aria-label="Site information">
+    <a href="/about/">About</a><a href="/contact/">Contact</a>
+    <a href="/privacy/">Privacy</a><a href="/terms/">Terms</a>
+  </nav>
+  <p class="foot-note">© <span data-year>2026</span> Vasanth M · English only, worldwide · every example run before publishing</p>
+</footer>
+<script src="/assets/js/year.046f87a0.js" defer></script>
+<script src="/assets/js/app.a444d18c.js" defer></script>
+<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"Person","@id":"https://programming-learning-hub.pages.dev/#publisher","name":"Vasanth M","url":"https://programming-learning-hub.pages.dev/","description":"Vasanth M writes and reviews every page on Learn Hub."},{"@type":"WebSite","@id":"https://programming-learning-hub.pages.dev/#website","name":"Learn Hub","url":"https://programming-learning-hub.pages.dev/","description":"Programming, SQL, system design, DevOps and interview practice. Every page explains why it works, runs in your browser, and shows when it was last checked.","publisher":{"@id":"https://programming-learning-hub.pages.dev/#publisher"},"inLanguage":"en"},{"@type":"ImageObject","@id":"https://programming-learning-hub.pages.dev/devops/taints-tolerations-and-node-selection/#primaryimage","url":"https://programming-learning-hub.pages.dev/assets/og-image.png","contentUrl":"https://programming-learning-hub.pages.dev/assets/og-image.png","width":1200,"height":630,"caption":"Kubernetes taints, tolerations and node selection"},{"@type":"WebPage","@id":"https://programming-learning-hub.pages.dev/devops/taints-tolerations-and-node-selection/#webpage","url":"https://programming-learning-hub.pages.dev/devops/taints-tolerations-and-node-selection/","name":"Kubernetes taints, tolerations and node selection","description":"Taints repel pods from a node, tolerations let specific pods ignore them, and nodeSelector and affinity pull pods toward nodes. With worked examples.","isPartOf":{"@id":"https://programming-learning-hub.pages.dev/#website"},"primaryImageOfPage":{"@id":"https://programming-learning-hub.pages.dev/devops/taints-tolerations-and-node-selection/#primaryimage"},"image":{"@id":"https://programming-learning-hub.pages.dev/devops/taints-tolerations-and-node-selection/#primaryimage"},"inLanguage":"en","dateModified":"2026-12-27","breadcrumb":{"@id":"https://programming-learning-hub.pages.dev/devops/taints-tolerations-and-node-selection/#breadcrumb"}},{"@type":"BreadcrumbList","@id":"https://programming-learning-hub.pages.dev/devops/taints-tolerations-and-node-selection/#breadcrumb","itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":"https://programming-learning-hub.pages.dev/"},{"@type":"ListItem","position":2,"name":"Learn DevOps, in order","item":"https://programming-learning-hub.pages.dev/devops/"},{"@type":"ListItem","position":3,"name":"Kubernetes taints, tolerations and node selection","item":"https://programming-learning-hub.pages.dev/devops/taints-tolerations-and-node-selection/"}]},{"@type":"FAQPage","@id":"https://programming-learning-hub.pages.dev/devops/taints-tolerations-and-node-selection/#faq","mainEntityOfPage":{"@id":"https://programming-learning-hub.pages.dev/devops/taints-tolerations-and-node-selection/#webpage"},"inLanguage":"en","mainEntity":[{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/devops/taints-tolerations-and-node-selection/#faq-1","name":"What is the difference between a taint and a nodeSelector?","acceptedAnswer":{"@type":"Answer","text":"A taint is set on the node and repels every pod that does not tolerate it. A nodeSelector is set on the pod and restricts it to nodes with matching labels. One pushes away, the other pulls toward, and they are often used together."}},{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/devops/taints-tolerations-and-node-selection/#faq-2","name":"Does a toleration mean my pod will run on that node?","acceptedAnswer":{"@type":"Answer","text":"No. A toleration only removes the objection. To make a pod prefer or require a particular node you also need a nodeSelector or node affinity, otherwise the scheduler may place it anywhere."}},{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/devops/taints-tolerations-and-node-selection/#faq-3","name":"What do the three taint effects mean?","acceptedAnswer":{"@type":"Answer","text":"NoSchedule refuses new pods, PreferNoSchedule avoids them if it can, and NoExecute also evicts pods already running that do not tolerate it. NoExecute is the one that can empty a node."}},{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/devops/taints-tolerations-and-node-selection/#faq-4","name":"Why does nothing schedule on my control plane node?","acceptedAnswer":{"@type":"Answer","text":"Because it carries a NoSchedule taint by default. That is deliberate, so your workloads cannot starve the API server. Only add a toleration for it on small single-node clusters where you have no choice."}},{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/devops/taints-tolerations-and-node-selection/#faq-5","name":"When should I use affinity instead of nodeSelector?","acceptedAnswer":{"@type":"Answer","text":"Use nodeSelector for a simple required match on one label. Use node affinity when you need operators such as In or NotIn, or a soft preference rather than a hard requirement, which nodeSelector cannot express."}}]}]}</script>
+</body>
+</html>

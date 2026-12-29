@@ -1,0 +1,511 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Primary keys · Learn Hub</title>
+    <meta name="description" content="What identity means, surrogate versus natural keys, composite keys, why a primary key is not just a unique index, and how auto-increment really behaves." />
+    <link rel="canonical" href="https://programming-learning-hub.pages.dev/sql/primary-key/" />
+    <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1" />
+    <meta property="og:type" content="article" />
+    <meta property="og:title" content="Primary keys" />
+    <meta property="og:description" content="What identity means, surrogate versus natural keys, composite keys, why a primary key is not just a unique index, and how auto-increment really behaves." />
+    <meta property="og:url" content="https://programming-learning-hub.pages.dev/sql/primary-key/" />
+    <meta property="og:site_name" content="Learn Hub" />
+    <meta property="og:image" content="https://programming-learning-hub.pages.dev/assets/og-image.png" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:image" content="https://programming-learning-hub.pages.dev/assets/og-image.png" />
+    <link rel="icon" href="/assets/favicon.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="/assets/icon/apple-touch-icon.png" />
+    <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#0f1216" media="(prefers-color-scheme: dark)" />
+    <link rel="stylesheet" href="/assets/css/app.ece6fca0.css" />
+    <script src="/assets/js/theme.7c9479cf.js"></script>
+</head>
+<body class="page--lesson">
+<a class="skip" href="#main">Skip to content</a>
+<header class="site-head">
+  <a class="brand" href="/"><svg class="brand__mark" viewBox="0 0 64 64" width="26" height="26" aria-hidden="true" focusable="false"><rect width="64" height="64" rx="12" fill="currentColor"/><path d="M16 20 L26 32 L16 44" fill="none" stroke="var(--paper)" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/><rect x="32" y="38" width="18" height="6" rx="3" fill="var(--paper)"/><rect x="12" y="52" width="40" height="4" rx="2" fill="var(--accent)"/></svg><span class="brand__word">learn<span>hub</span></span></a>
+  <nav class="nav" aria-label="Sections"><a class="nav__link" href="/cpp/">C++</a><a class="nav__link" href="/csharp/">C#</a><a class="nav__link" href="/css/">CSS</a><a class="nav__link" href="/devops/">DevOps</a><a class="nav__link" href="/go/">Go</a><a class="nav__link" href="/html/">HTML</a><a class="nav__link" href="/java/">Java</a><a class="nav__link" href="/javascript/">JavaScript</a><a class="nav__link" href="/k6/">K6</a><a class="nav__link" href="/lld/">LLD</a><a class="nav__link" href="/nextjs/">Next.js</a><a class="nav__link" href="/numpy/">NumPy</a><a class="nav__link" href="/python/">Python</a><a class="nav__link" href="/react/">React</a><a class="nav__link" href="/rust/">Rust</a><a class="nav__link is-current" href="/sql/" aria-current="page">SQL</a><a class="nav__link" href="/typescript/">TypeScript</a></nav>
+  <button class="theme-toggle" type="button" data-theme-toggle aria-label="Switch theme">◐</button>
+</header>
+<div class="shell">
+<aside class="side" aria-label="In this track"><a class="side__track" href="/sql/">Learn SQL, in order</a><p class="side__count" data-progress-for="sql">82 lessons</p><div class="side__bar"><i data-progress-bar="sql"></i></div><h3 class="side__block">A · Getting started</h3><ul class="side__list"><li><a href="/sql/what-a-table-is/" data-lesson="/sql/what-a-table-is/">What a table really is</a></li><li><a href="/sql/select/" data-lesson="/sql/select/">SELECT — choosing columns</a></li><li><a href="/sql/where/" data-lesson="/sql/where/">WHERE — choosing rows</a></li><li><a href="/sql/order-by/" data-lesson="/sql/order-by/">ORDER BY — putting rows in order</a></li><li><a href="/sql/limit/" data-lesson="/sql/limit/">LIMIT and OFFSET — taking a few rows</a></li><li><a href="/sql/distinct/" data-lesson="/sql/distinct/">DISTINCT — removing duplicate rows</a></li><li><a href="/sql/aliases/" data-lesson="/sql/aliases/">Aliases — naming columns and tables</a></li></ul><h3 class="side__block">B · Filtering</h3><ul class="side__list"><li><a href="/sql/comparison-operators/" data-lesson="/sql/comparison-operators/">Comparison operators</a></li><li><a href="/sql/in-operator/" data-lesson="/sql/in-operator/">IN and NOT IN</a></li><li><a href="/sql/between/" data-lesson="/sql/between/">BETWEEN — matching a range</a></li><li><a href="/sql/like-and-wildcards/" data-lesson="/sql/like-and-wildcards/">LIKE and wildcards</a></li><li><a href="/sql/null-and-is-null/" data-lesson="/sql/null-and-is-null/">NULL and IS NULL</a></li><li><a href="/sql/case-when/" data-lesson="/sql/case-when/">CASE WHEN — conditions inside a query</a></li></ul><h3 class="side__block">C · Aggregation</h3><ul class="side__list"><li><a href="/sql/aggregate-functions/" data-lesson="/sql/aggregate-functions/">COUNT, SUM, AVG, MIN and MAX</a></li><li><a href="/sql/group-by/" data-lesson="/sql/group-by/">GROUP BY — one row per group</a></li><li><a href="/sql/having/" data-lesson="/sql/having/">HAVING — filtering groups</a></li><li><a href="/sql/where-vs-having/" data-lesson="/sql/where-vs-having/">WHERE vs HAVING</a></li><li><a href="/sql/conditional-counts/" data-lesson="/sql/conditional-counts/">Counting with a condition</a></li></ul><h3 class="side__block">D · Joins</h3><ul class="side__list"><li><a href="/sql/what-a-join-is/" data-lesson="/sql/what-a-join-is/">What a join really is</a></li><li><a href="/sql/inner-join/" data-lesson="/sql/inner-join/">INNER JOIN</a></li><li><a href="/sql/left-join/" data-lesson="/sql/left-join/">LEFT JOIN</a></li><li><a href="/sql/right-and-full-outer-join/" data-lesson="/sql/right-and-full-outer-join/">RIGHT JOIN and FULL OUTER JOIN</a></li><li><a href="/sql/cross-join/" data-lesson="/sql/cross-join/">CROSS JOIN</a></li><li><a href="/sql/self-join/" data-lesson="/sql/self-join/">Self join — joining a table to itself</a></li><li><a href="/sql/joining-three-tables/" data-lesson="/sql/joining-three-tables/">Joining three or more tables</a></li><li><a href="/sql/join-vs-subquery/" data-lesson="/sql/join-vs-subquery/">Join vs subquery</a></li></ul><h3 class="side__block">E · Subqueries and CTEs</h3><ul class="side__list"><li><a href="/sql/scalar-subquery/" data-lesson="/sql/scalar-subquery/">Scalar subqueries</a></li><li><a href="/sql/subquery-in-where/" data-lesson="/sql/subquery-in-where/">Subqueries in WHERE</a></li><li><a href="/sql/correlated-subquery/" data-lesson="/sql/correlated-subquery/">Correlated subqueries</a></li><li><a href="/sql/exists-vs-in/" data-lesson="/sql/exists-vs-in/">EXISTS vs IN</a></li><li><a href="/sql/common-table-expressions/" data-lesson="/sql/common-table-expressions/">Common table expressions (WITH)</a></li><li><a href="/sql/recursive-cte/" data-lesson="/sql/recursive-cte/">Recursive CTEs</a></li></ul><h3 class="side__block">F · Window functions</h3><ul class="side__list"><li><a href="/sql/what-a-window-is/" data-lesson="/sql/what-a-window-is/">What a window function is</a></li><li><a href="/sql/row-number/" data-lesson="/sql/row-number/">ROW_NUMBER</a></li><li><a href="/sql/rank-vs-dense-rank/" data-lesson="/sql/rank-vs-dense-rank/">RANK vs DENSE_RANK</a></li><li><a href="/sql/partition-by/" data-lesson="/sql/partition-by/">PARTITION BY</a></li><li><a href="/sql/lag-and-lead/" data-lesson="/sql/lag-and-lead/">LAG and LEAD</a></li><li><a href="/sql/running-total/" data-lesson="/sql/running-total/">Running totals and the frame clause</a></li><li><a href="/sql/window-vs-group-by/" data-lesson="/sql/window-vs-group-by/">Window functions vs GROUP BY</a></li></ul><h3 class="side__block">G · Changing data</h3><ul class="side__list"><li><a href="/sql/insert/" data-lesson="/sql/insert/">INSERT — adding rows</a></li><li><a href="/sql/update/" data-lesson="/sql/update/">UPDATE — changing rows</a></li><li><a href="/sql/delete/" data-lesson="/sql/delete/">DELETE — removing rows</a></li><li><a href="/sql/upsert/" data-lesson="/sql/upsert/">UPSERT — insert or update</a></li><li><a href="/sql/transactions/" data-lesson="/sql/transactions/">Transactions — BEGIN, COMMIT, ROLLBACK</a></li><li><a href="/sql/acid/" data-lesson="/sql/acid/">ACID — what the guarantees actually mean</a></li></ul><h3 class="side__block">H · Schema and keys</h3><ul class="side__list"><li><a href="/sql/create-table/" data-lesson="/sql/create-table/">CREATE TABLE</a></li><li><a href="/sql/data-types/" data-lesson="/sql/data-types/">Data types — picking the right column</a></li><li class="is-current"><a href="/sql/primary-key/" data-lesson="/sql/primary-key/">Primary keys</a></li><li><a href="/sql/foreign-key/" data-lesson="/sql/foreign-key/">Foreign keys</a></li><li><a href="/sql/unique-and-not-null/" data-lesson="/sql/unique-and-not-null/">UNIQUE and NOT NULL</a></li><li><a href="/sql/indexes/" data-lesson="/sql/indexes/">Indexes</a></li><li><a href="/sql/normalisation/" data-lesson="/sql/normalisation/">Normalisation</a></li><li><a href="/sql/denormalisation/" data-lesson="/sql/denormalisation/">Denormalisation</a></li></ul><h3 class="side__block">I · Performance</h3><ul class="side__list"><li><a href="/sql/reading-explain/" data-lesson="/sql/reading-explain/">Reading EXPLAIN</a></li><li><a href="/sql/when-an-index-is-ignored/" data-lesson="/sql/when-an-index-is-ignored/">When an index is ignored</a></li><li><a href="/sql/n-plus-one/" data-lesson="/sql/n-plus-one/">The N+1 query problem</a></li><li><a href="/sql/select-star/" data-lesson="/sql/select-star/">Why SELECT * is a problem</a></li></ul><h3 class="side__block">J · Interview queries</h3><ul class="side__list"><li><a href="/sql/second-highest-salary/" data-lesson="/sql/second-highest-salary/">Second-highest salary</a></li><li><a href="/sql/nth-highest-salary/" data-lesson="/sql/nth-highest-salary/">Nth-highest salary</a></li><li><a href="/sql/find-duplicates/" data-lesson="/sql/find-duplicates/">Find duplicates</a></li><li><a href="/sql/delete-duplicates/" data-lesson="/sql/delete-duplicates/">Deleting duplicates</a></li><li><a href="/sql/employees-earning-more-than-manager/" data-lesson="/sql/employees-earning-more-than-manager/">Employees earning more than their manager</a></li><li><a href="/sql/department-top-earner/" data-lesson="/sql/department-top-earner/">Department top earner</a></li><li><a href="/sql/running-total-per-group/" data-lesson="/sql/running-total-per-group/">Running total per group</a></li><li><a href="/sql/month-over-month-growth/" data-lesson="/sql/month-over-month-growth/">Month-over-month growth</a></li><li><a href="/sql/gaps-and-islands/" data-lesson="/sql/gaps-and-islands/">Gaps and islands</a></li><li><a href="/sql/consecutive-login-days/" data-lesson="/sql/consecutive-login-days/">Consecutive-day streaks</a></li><li><a href="/sql/pivot-rows-to-columns/" data-lesson="/sql/pivot-rows-to-columns/">Pivoting rows into columns</a></li><li><a href="/sql/median-without-median/" data-lesson="/sql/median-without-median/">Median without a median function</a></li><li><a href="/sql/first-and-last-event/" data-lesson="/sql/first-and-last-event/">First and last event per group</a></li><li><a href="/sql/customers-with-no-orders/" data-lesson="/sql/customers-with-no-orders/">Customers with no orders</a></li><li><a href="/sql/self-join-pairs/" data-lesson="/sql/self-join-pairs/">Pairing rows with a self join</a></li><li><a href="/sql/percentage-of-total/" data-lesson="/sql/percentage-of-total/">Percentage of total</a></li><li><a href="/sql/rank-with-ties/" data-lesson="/sql/rank-with-ties/">Ranking with ties</a></li><li><a href="/sql/date-range-overlap/" data-lesson="/sql/date-range-overlap/">Finding overlapping date ranges</a></li><li><a href="/sql/cumulative-distinct-count/" data-lesson="/sql/cumulative-distinct-count/">Cumulative distinct count</a></li><li><a href="/sql/top-n-per-category/" data-lesson="/sql/top-n-per-category/">Top N per category</a></li><li><a href="/sql/dedupe-by-latest-timestamp/" data-lesson="/sql/dedupe-by-latest-timestamp/">The latest row per key</a></li><li><a href="/sql/funnel-conversion/" data-lesson="/sql/funnel-conversion/">Funnel conversion rates</a></li><li><a href="/sql/hierarchical-manager-chain/" data-lesson="/sql/hierarchical-manager-chain/">Walking a manager chain</a></li><li><a href="/sql/retention-cohort/" data-lesson="/sql/retention-cohort/">Retention cohorts</a></li><li><a href="/sql/sessionising-events-by-gap/" data-lesson="/sql/sessionising-events-by-gap/">Grouping events into sessions</a></li></ul></aside>
+<main class="main" id="main"><nav class="crumb" aria-label="Breadcrumb"><a href="/">Home</a><span class="crumb__sep" aria-hidden="true">›</span><a href="/sql/">Learn SQL, in order</a><span class="crumb__sep" aria-hidden="true">›</span><span aria-current="page">Primary keys</span></nav><h1>Primary keys</h1>
+<p class="meta"><span class="badge badge--ok">✓ code tested</span><span class="badge badge--ver">SQLite 3</span><span class="meta__date">Last reviewed <time datetime="2026-12-23">23 December 2026</time></span></p>
+<div class="answer"><h2 class="answer__label" id="short-answer">Short answer</h2><p>A primary key is the column or columns that identify a row. It is unique and not null, there is at most one per table, and it is what every foreign key points at.</p></div>
+<div class="prose"><p>A primary key answers one question: <strong>which row is this?</strong> Everything else
+follows from that.</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">SQL</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-sql"><span class="hljs-keyword">CREATE TABLE</span> customers (
+    id    <span class="hljs-type">INTEGER</span> <span class="hljs-keyword">PRIMARY KEY</span>,
+    email TEXT <span class="hljs-keyword">NOT NULL</span> <span class="hljs-keyword">UNIQUE</span>,
+    name  TEXT <span class="hljs-keyword">NOT NULL</span>
+);
+
+<span class="hljs-keyword">INSERT INTO</span> customers (id, email, name) <span class="hljs-keyword">VALUES</span>
+    (<span class="hljs-number">1</span>, <span class="hljs-string">&#x27;ada@example.com&#x27;</span>,   <span class="hljs-string">&#x27;Ada Okoye&#x27;</span>),
+    (<span class="hljs-number">2</span>, <span class="hljs-string">&#x27;bruno@example.com&#x27;</span>, <span class="hljs-string">&#x27;Bruno Sato&#x27;</span>);
+
+<span class="hljs-keyword">SELECT</span> id, email, name <span class="hljs-keyword">FROM</span> customers <span class="hljs-keyword">ORDER</span> <span class="hljs-keyword">BY</span> id;</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>id | email             | name
+---+-------------------+-----------
+1  | ada@example.com   | Ada Okoye
+2  | bruno@example.com | Bruno Sato
+(2 rows)</pre></div>
+<aside class="ad ad--mid ad--house" data-ad-placement="mid"><span class="ad__mark">From our tools</span><a class="ad__house" href="https://rental.thetoolcove.com/" rel="noopener"><span class="ad__tile" aria-hidden="true">ROI</span><span class="ad__text"><span class="ad__title">Rental yield calculator</span><span class="ad__blurb">Gross and net yield, and the break-even rent.</span></span><span class="ad__cta" aria-hidden="true">Open</span></a></aside>
+
+<p>Two guarantees come for free, without being written:</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">SQL</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-sql"><span class="hljs-keyword">CREATE TABLE</span> customers (id <span class="hljs-type">INTEGER</span> <span class="hljs-keyword">PRIMARY KEY</span>, name TEXT <span class="hljs-keyword">NOT NULL</span>);
+
+<span class="hljs-keyword">INSERT INTO</span> customers (id, name) <span class="hljs-keyword">VALUES</span> (<span class="hljs-number">1</span>, <span class="hljs-string">&#x27;Ada&#x27;</span>);
+<span class="hljs-keyword">INSERT INTO</span> customers (id, name) <span class="hljs-keyword">VALUES</span> (<span class="hljs-number">1</span>, <span class="hljs-string">&#x27;Duplicate&#x27;</span>);</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>Error: UNIQUE constraint failed: customers.id</pre></div>
+<p>Unique, as expected. The second guarantee is the one people forget:</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">SQL</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-sql"><span class="hljs-keyword">CREATE TABLE</span> items (sku TEXT <span class="hljs-keyword">PRIMARY KEY</span>, name TEXT <span class="hljs-keyword">NOT NULL</span>) STRICT;
+
+<span class="hljs-keyword">INSERT INTO</span> items (sku, name) <span class="hljs-keyword">VALUES</span> (<span class="hljs-keyword">NULL</span>, <span class="hljs-string">&#x27;No identity&#x27;</span>);</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>Error: NOT NULL constraint failed: items.sku</pre></div>
+<p><code>PRIMARY KEY</code> implies <code>NOT NULL</code>. A row with no identity is not a row the
+table can hold — though SQLite's non-<code>STRICT</code> tables famously allow a null in
+an ordinary <code>PRIMARY KEY</code> column, a long-standing bug kept for compatibility,
+which is another reason to use <code>STRICT</code>.</p>
+<p>A primary key is what makes a row <strong>addressable</strong>. Without one, a duplicate row
+cannot be told apart or deleted individually.</p>
+<div class="table-wrap"><table><thead>
+<tr>
+<th></th>
+<th><code>PRIMARY KEY</code></th>
+<th><code>UNIQUE</code></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Allows nulls</td>
+<td><strong>No</strong></td>
+<td>Yes — any number of them</td>
+</tr>
+<tr>
+<td>One per table</td>
+<td>Yes</td>
+<td>No</td>
+</tr>
+<tr>
+<td>Identifies the row</td>
+<td>Yes</td>
+<td>Not necessarily</td>
+</tr>
+</tbody>
+</table></div><div class="table-wrap"><table><thead>
+<tr>
+<th>Key choice</th>
+<th>Verdict</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>A surrogate integer / sequence</td>
+<td>The safe default</td>
+</tr>
+<tr>
+<td>UUIDv7, or a sequence</td>
+<td>Fine as a clustered key</td>
+</tr>
+<tr>
+<td><strong>Random</strong> UUIDv4 clustered</td>
+<td>Scattered inserts, page splits</td>
+</tr>
+<tr>
+<td>A natural key that can change</td>
+<td>Email, phone, username — <strong>all change</strong></td>
+</tr>
+</tbody>
+</table></div><h2 id="surrogate-keys-versus-natural-keys">Surrogate keys versus natural keys</h2>
+<p>A <strong>natural key</strong> is data that already identifies the thing: an email
+address, an ISBN, a country code. A <strong>surrogate key</strong> is a number with no
+meaning, generated by the database.</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">SQL</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-sql"><span class="hljs-keyword">CREATE TABLE</span> natural_customers (
+    email TEXT <span class="hljs-keyword">PRIMARY KEY</span>,
+    name  TEXT <span class="hljs-keyword">NOT NULL</span>
+);
+
+<span class="hljs-keyword">CREATE TABLE</span> natural_orders (
+    id             <span class="hljs-type">INTEGER</span> <span class="hljs-keyword">PRIMARY KEY</span>,
+    customer_email TEXT <span class="hljs-keyword">NOT NULL</span> <span class="hljs-keyword">REFERENCES</span> natural_customers(email),
+    total_cents    <span class="hljs-type">INTEGER</span> <span class="hljs-keyword">NOT NULL</span>
+);
+
+<span class="hljs-keyword">INSERT INTO</span> natural_customers (email, name) <span class="hljs-keyword">VALUES</span> (<span class="hljs-string">&#x27;ada@example.com&#x27;</span>, <span class="hljs-string">&#x27;Ada Okoye&#x27;</span>);
+<span class="hljs-keyword">INSERT INTO</span> natural_orders (id, customer_email, total_cents) <span class="hljs-keyword">VALUES</span>
+    (<span class="hljs-number">1</span>, <span class="hljs-string">&#x27;ada@example.com&#x27;</span>, <span class="hljs-number">4500</span>),
+    (<span class="hljs-number">2</span>, <span class="hljs-string">&#x27;ada@example.com&#x27;</span>, <span class="hljs-number">1200</span>);
+
+<span class="hljs-keyword">SELECT</span> o.id, o.customer_email, c.name, o.total_cents
+<span class="hljs-keyword">FROM</span> natural_orders <span class="hljs-keyword">AS</span> o
+<span class="hljs-keyword">JOIN</span> natural_customers <span class="hljs-keyword">AS</span> c <span class="hljs-keyword">ON</span> c.email <span class="hljs-operator">=</span> o.customer_email
+<span class="hljs-keyword">ORDER</span> <span class="hljs-keyword">BY</span> o.id;</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>id | customer_email  | name      | total_cents
+---+-----------------+-----------+------------
+1  | ada@example.com | Ada Okoye | 4500
+2  | ada@example.com | Ada Okoye | 1200
+(2 rows)</pre></div>
+<p>Readable, and the join needs no lookup table. Then Ada changes her email
+address:</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">SQL</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-sql"><span class="hljs-keyword">CREATE TABLE</span> natural_customers (email TEXT <span class="hljs-keyword">PRIMARY KEY</span>, name TEXT <span class="hljs-keyword">NOT NULL</span>);
+<span class="hljs-keyword">CREATE TABLE</span> natural_orders (
+    id             <span class="hljs-type">INTEGER</span> <span class="hljs-keyword">PRIMARY KEY</span>,
+    customer_email TEXT <span class="hljs-keyword">NOT NULL</span> <span class="hljs-keyword">REFERENCES</span> natural_customers(email),
+    total_cents    <span class="hljs-type">INTEGER</span> <span class="hljs-keyword">NOT NULL</span>
+);
+
+<span class="hljs-keyword">INSERT INTO</span> natural_customers (email, name) <span class="hljs-keyword">VALUES</span> (<span class="hljs-string">&#x27;ada@example.com&#x27;</span>, <span class="hljs-string">&#x27;Ada Okoye&#x27;</span>);
+<span class="hljs-keyword">INSERT INTO</span> natural_orders (id, customer_email, total_cents) <span class="hljs-keyword">VALUES</span> (<span class="hljs-number">1</span>, <span class="hljs-string">&#x27;ada@example.com&#x27;</span>, <span class="hljs-number">4500</span>);
+
+<span class="hljs-keyword">UPDATE</span> natural_customers <span class="hljs-keyword">SET</span> email <span class="hljs-operator">=</span> <span class="hljs-string">&#x27;ada@newmail.com&#x27;</span> <span class="hljs-keyword">WHERE</span> email <span class="hljs-operator">=</span> <span class="hljs-string">&#x27;ada@example.com&#x27;</span>;</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>Error: FOREIGN KEY constraint failed</pre></div>
+<p>The update is refused, because the orders point at the old value. To rename
+her you must update both tables in the right order, or declare
+<code>ON UPDATE CASCADE</code> and accept that one <code>UPDATE</code> now rewrites every
+referencing row in the database.</p>
+<p>The surrogate version has no such problem:</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">SQL</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-sql"><span class="hljs-keyword">CREATE TABLE</span> customers (
+    id    <span class="hljs-type">INTEGER</span> <span class="hljs-keyword">PRIMARY KEY</span>,
+    email TEXT <span class="hljs-keyword">NOT NULL</span> <span class="hljs-keyword">UNIQUE</span>,
+    name  TEXT <span class="hljs-keyword">NOT NULL</span>
+);
+
+<span class="hljs-keyword">CREATE TABLE</span> orders (
+    id          <span class="hljs-type">INTEGER</span> <span class="hljs-keyword">PRIMARY KEY</span>,
+    customer_id <span class="hljs-type">INTEGER</span> <span class="hljs-keyword">NOT NULL</span> <span class="hljs-keyword">REFERENCES</span> customers(id),
+    total_cents <span class="hljs-type">INTEGER</span> <span class="hljs-keyword">NOT NULL</span>
+);
+
+<span class="hljs-keyword">INSERT INTO</span> customers (id, email, name) <span class="hljs-keyword">VALUES</span> (<span class="hljs-number">1</span>, <span class="hljs-string">&#x27;ada@example.com&#x27;</span>, <span class="hljs-string">&#x27;Ada Okoye&#x27;</span>);
+<span class="hljs-keyword">INSERT INTO</span> orders (id, customer_id, total_cents) <span class="hljs-keyword">VALUES</span> (<span class="hljs-number">1</span>, <span class="hljs-number">1</span>, <span class="hljs-number">4500</span>);
+
+<span class="hljs-keyword">UPDATE</span> customers <span class="hljs-keyword">SET</span> email <span class="hljs-operator">=</span> <span class="hljs-string">&#x27;ada@newmail.com&#x27;</span> <span class="hljs-keyword">WHERE</span> id <span class="hljs-operator">=</span> <span class="hljs-number">1</span>;
+
+<span class="hljs-keyword">SELECT</span> o.id, c.id <span class="hljs-keyword">AS</span> customer_id, c.email, o.total_cents
+<span class="hljs-keyword">FROM</span> orders <span class="hljs-keyword">AS</span> o <span class="hljs-keyword">JOIN</span> customers <span class="hljs-keyword">AS</span> c <span class="hljs-keyword">ON</span> c.id <span class="hljs-operator">=</span> o.customer_id;</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>id | customer_id | email           | total_cents
+---+-------------+-----------------+------------
+1  | 1           | ada@newmail.com | 4500
+(1 row)</pre></div>
+<p>One row changed. The identity (<code>1</code>) did not move, because it was never
+anybody's email address.</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">text</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-text">                    surrogate key          natural key
+identity is         a meaningless number   real-world data
+changes when        never                  the real world changes
+join needs          a lookup               nothing
+index size          small                  often large
+leaks information   no                     yes (sequential ids leak counts)</code></pre></figure>
+<p>The rule that survives contact with production: <strong>use a surrogate primary
+key, and put a <code>UNIQUE</code> constraint on the natural key</strong>. That is exactly what
+the <code>customers</code> table above does — identity is stable, and the email is still
+guaranteed unique.</p>
+<p>Natural keys remain right for genuinely immutable reference data. A table of
+ISO country codes keyed on <code>GB</code> is fine, because <code>GB</code> is not going to become
+something else.</p>
+<h2 id="composite-keys">Composite keys</h2>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">SQL</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-sql"><span class="hljs-keyword">CREATE TABLE</span> enrolments (
+    student_id <span class="hljs-type">INTEGER</span> <span class="hljs-keyword">NOT NULL</span>,
+    course_id  <span class="hljs-type">INTEGER</span> <span class="hljs-keyword">NOT NULL</span>,
+    enrolled_on TEXT <span class="hljs-keyword">NOT NULL</span>,
+    <span class="hljs-keyword">PRIMARY KEY</span> (student_id, course_id)
+);
+
+<span class="hljs-keyword">INSERT INTO</span> enrolments (student_id, course_id, enrolled_on) <span class="hljs-keyword">VALUES</span>
+    (<span class="hljs-number">1</span>, <span class="hljs-number">10</span>, <span class="hljs-string">&#x27;2026-01-10&#x27;</span>),
+    (<span class="hljs-number">1</span>, <span class="hljs-number">11</span>, <span class="hljs-string">&#x27;2026-01-10&#x27;</span>),
+    (<span class="hljs-number">2</span>, <span class="hljs-number">10</span>, <span class="hljs-string">&#x27;2026-02-01&#x27;</span>);
+
+<span class="hljs-keyword">SELECT</span> student_id, course_id, enrolled_on <span class="hljs-keyword">FROM</span> enrolments
+<span class="hljs-keyword">ORDER</span> <span class="hljs-keyword">BY</span> student_id, course_id;</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>student_id | course_id | enrolled_on
+-----------+-----------+------------
+1          | 10        | 2026-01-10
+1          | 11        | 2026-01-10
+2          | 10        | 2026-02-01
+(3 rows)</pre></div>
+<p>The identity of an enrolment <em>is</em> the pair. Note what that buys: the primary
+key is simultaneously the business rule that a student enrols in a course at
+most once, so there is nothing extra to declare and nothing to keep in sync.</p>
+<p>Column order in a composite key matters for the index it creates, though not
+for uniqueness:</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">SQL</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-sql"><span class="hljs-keyword">CREATE TABLE</span> enrolments (
+    student_id <span class="hljs-type">INTEGER</span> <span class="hljs-keyword">NOT NULL</span>,
+    course_id  <span class="hljs-type">INTEGER</span> <span class="hljs-keyword">NOT NULL</span>,
+    <span class="hljs-keyword">PRIMARY KEY</span> (student_id, course_id)
+);
+
+<span class="hljs-keyword">INSERT INTO</span> enrolments <span class="hljs-keyword">VALUES</span> (<span class="hljs-number">1</span>, <span class="hljs-number">10</span>), (<span class="hljs-number">1</span>, <span class="hljs-number">11</span>), (<span class="hljs-number">2</span>, <span class="hljs-number">10</span>), (<span class="hljs-number">2</span>, <span class="hljs-number">11</span>);
+
+EXPLAIN QUERY PLAN <span class="hljs-keyword">SELECT</span> <span class="hljs-operator">*</span> <span class="hljs-keyword">FROM</span> enrolments <span class="hljs-keyword">WHERE</span> student_id <span class="hljs-operator">=</span> <span class="hljs-number">1</span>;</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>id | parent | notused | detail
+---+--------+---------+------------------------------------------------------------------------------------
+2  | 0      | 0       | SEARCH enrolments USING COVERING INDEX sqlite_autoindex_enrolments_1 (student_id=?)
+(1 row)</pre></div>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">SQL</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-sql"><span class="hljs-keyword">CREATE TABLE</span> enrolments (
+    student_id <span class="hljs-type">INTEGER</span> <span class="hljs-keyword">NOT NULL</span>,
+    course_id  <span class="hljs-type">INTEGER</span> <span class="hljs-keyword">NOT NULL</span>,
+    <span class="hljs-keyword">PRIMARY KEY</span> (student_id, course_id)
+);
+
+<span class="hljs-keyword">INSERT INTO</span> enrolments <span class="hljs-keyword">VALUES</span> (<span class="hljs-number">1</span>, <span class="hljs-number">10</span>), (<span class="hljs-number">1</span>, <span class="hljs-number">11</span>), (<span class="hljs-number">2</span>, <span class="hljs-number">10</span>), (<span class="hljs-number">2</span>, <span class="hljs-number">11</span>);
+
+EXPLAIN QUERY PLAN <span class="hljs-keyword">SELECT</span> <span class="hljs-operator">*</span> <span class="hljs-keyword">FROM</span> enrolments <span class="hljs-keyword">WHERE</span> course_id <span class="hljs-operator">=</span> <span class="hljs-number">10</span>;</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>id | parent | notused | detail
+---+--------+---------+----------------
+2  | 0      | 0       | SCAN enrolments
+(1 row)</pre></div>
+<p>Searching on the <strong>first</strong> column of the key uses the index; searching on the
+second scans. That is the leftmost-prefix rule, covered properly on the
+indexes page — it is the reason composite key order is a design decision
+rather than a typing order.</p>
+<h2 id="auto-increment">Auto-increment</h2>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">SQL</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-sql"><span class="hljs-keyword">CREATE TABLE</span> notes (id <span class="hljs-type">INTEGER</span> <span class="hljs-keyword">PRIMARY KEY</span>, body TEXT <span class="hljs-keyword">NOT NULL</span>);
+
+<span class="hljs-keyword">INSERT INTO</span> notes (body) <span class="hljs-keyword">VALUES</span> (<span class="hljs-string">&#x27;first&#x27;</span>), (<span class="hljs-string">&#x27;second&#x27;</span>), (<span class="hljs-string">&#x27;third&#x27;</span>);
+
+<span class="hljs-keyword">SELECT</span> id, body <span class="hljs-keyword">FROM</span> notes <span class="hljs-keyword">ORDER</span> <span class="hljs-keyword">BY</span> id;</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>id | body
+---+-------
+1  | first
+2  | second
+3  | third
+(3 rows)</pre></div>
+<p>In SQLite, <code>INTEGER PRIMARY KEY</code> is an alias for the internal <code>rowid</code>, and
+omitting it assigns one automatically. The others spell it differently:</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">text</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-text">SQLite       INTEGER PRIMARY KEY            (or AUTOINCREMENT, rarely needed)
+PostgreSQL   GENERATED ALWAYS AS IDENTITY   (modern) / SERIAL (legacy)
+MySQL        AUTO_INCREMENT
+SQL Server   IDENTITY(1,1)</code></pre></figure>
+<p>Generated ids have one property worth knowing before it surprises you:</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">SQL</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-sql"><span class="hljs-keyword">CREATE TABLE</span> notes (id <span class="hljs-type">INTEGER</span> <span class="hljs-keyword">PRIMARY KEY</span>, body TEXT <span class="hljs-keyword">NOT NULL</span>);
+
+<span class="hljs-keyword">INSERT INTO</span> notes (body) <span class="hljs-keyword">VALUES</span> (<span class="hljs-string">&#x27;first&#x27;</span>), (<span class="hljs-string">&#x27;second&#x27;</span>), (<span class="hljs-string">&#x27;third&#x27;</span>);
+<span class="hljs-keyword">DELETE</span> <span class="hljs-keyword">FROM</span> notes <span class="hljs-keyword">WHERE</span> id <span class="hljs-operator">=</span> <span class="hljs-number">3</span>;
+<span class="hljs-keyword">INSERT INTO</span> notes (body) <span class="hljs-keyword">VALUES</span> (<span class="hljs-string">&#x27;fourth&#x27;</span>);
+
+<span class="hljs-keyword">SELECT</span> id, body <span class="hljs-keyword">FROM</span> notes <span class="hljs-keyword">ORDER</span> <span class="hljs-keyword">BY</span> id;</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>id | body
+---+-------
+1  | first
+2  | second
+3  | fourth
+(3 rows)</pre></div>
+<p>Plain <code>INTEGER PRIMARY KEY</code> reused <code>3</code> after the row was deleted, because it
+picks one above the current maximum. <code>AUTOINCREMENT</code> prevents reuse by
+remembering the highest id ever issued — which matters if an id has escaped
+into a log, a URL or another system, where reuse means two different things
+share a name.</p>
+<p>In every database, generated ids have gaps. A rolled-back transaction
+consumes its id and does not give it back, because handing it back would
+require serialising every insert. <strong>Never treat an id sequence as a count</strong>
+of anything.</p>
+<h2 id="primary-key-versus-unique-index">Primary key versus unique index</h2>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">SQL</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-sql"><span class="hljs-keyword">CREATE TABLE</span> a (
+    id    <span class="hljs-type">INTEGER</span> <span class="hljs-keyword">PRIMARY KEY</span>,
+    email TEXT <span class="hljs-keyword">UNIQUE</span>
+);
+
+<span class="hljs-keyword">INSERT INTO</span> a (id, email) <span class="hljs-keyword">VALUES</span> (<span class="hljs-number">1</span>, <span class="hljs-keyword">NULL</span>), (<span class="hljs-number">2</span>, <span class="hljs-keyword">NULL</span>), (<span class="hljs-number">3</span>, <span class="hljs-string">&#x27;ada@example.com&#x27;</span>);
+
+<span class="hljs-keyword">SELECT</span> id, email <span class="hljs-keyword">FROM</span> a <span class="hljs-keyword">ORDER</span> <span class="hljs-keyword">BY</span> id;</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>id | email
+---+----------------
+1  | NULL
+2  | NULL
+3  | ada@example.com
+(3 rows)</pre></div>
+<p>Two nulls in a <code>UNIQUE</code> column, both accepted — because <code>NULL = NULL</code> is
+unknown, so two nulls are not &quot;equal&quot; and do not conflict. A primary key
+could never do that.</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">text</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-text">                        PRIMARY KEY     UNIQUE
+nullable                no              yes (and nulls do not conflict)
+how many per table      at most one     as many as you like
+default FK target       yes             no, must be named
+clusters the table      often           no</code></pre></figure>
+<p>&quot;Clusters the table&quot; is the one with performance consequences. In SQLite the
+<code>INTEGER PRIMARY KEY</code> <strong>is</strong> the row's storage location, in MySQL InnoDB the
+primary key determines physical row order, and in SQL Server the default
+clustered index is the primary key. PostgreSQL is the exception and stores
+rows in no particular order.</p>
+<p>Where the key clusters, a random key such as a UUIDv4 scatters inserts across
+the whole table instead of appending at the end — which is the real cost of
+random ids, and why UUIDv7 puts a timestamp in the high bits.</p>
+<h2 id="why-it-works">Why it works</h2>
+<p>A relational table is a set, and a set has no positions. There is no &quot;third
+row&quot;, no pointer, no address you can hold on to — so the only way to refer to
+a row is by a <strong>value</strong> that distinguishes it from every other row. That is
+what a key is, and it is why a table without one is hard to work with: you
+can insert into it, and you cannot reliably update or delete one specific
+row.</p>
+<p>Uniqueness and not-null are therefore not restrictions bolted on to the
+primary key; they are what being an identifier <em>means</em>. A duplicate value
+identifies two rows, which identifies neither. A null means &quot;no value&quot;, and
+no value cannot pick out a row.</p>
+<p>The surrogate-versus-natural argument is really an argument about what
+changes. A key is copied into every table that references it, so changing a
+key means changing every copy — the cost of a key change scales with how
+widely it is used, which is precisely the opposite of what you want from an
+identifier. A surrogate key is immune because it has no relationship to the
+world, and nothing in the world can require it to change.</p>
+<p>And the clustering behaviour follows from how rows are stored. Where the key
+determines physical placement, inserting in key order appends to the end of
+the file and touches one page; inserting at random touches a different page
+every time and splits them. The key is doing two jobs at once in those
+engines — identity and layout — which is why its shape shows up in insert
+throughput.</p>
+<h2 id="common-mistakes">Common mistakes</h2>
+<div class="table-wrap"><table><thead>
+<tr>
+<th>Mistake</th>
+<th>What it costs</th>
+<th>The fix</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>A natural key that can change</td>
+<td>Email addresses, usernames and company names all change</td>
+<td>A surrogate key, with a <code>UNIQUE</code> on the natural one</td>
+</tr>
+<tr>
+<td>No primary key at all</td>
+<td>Duplicates become possible <strong>and unfixable</strong>; replication tools refuse the table</td>
+<td>Always declare one</td>
+</tr>
+<tr>
+<td>Treating ids as a count</td>
+<td>Gaps are normal — rollbacks consume ids</td>
+<td><code>COUNT(*)</code> for counts</td>
+</tr>
+<tr>
+<td>Assuming <code>UNIQUE</code> is as strong as <code>PRIMARY KEY</code></td>
+<td>Nulls slip through</td>
+<td><code>PRIMARY KEY</code>, or <code>UNIQUE</code> + <code>NOT NULL</code></td>
+</tr>
+<tr>
+<td>Random UUIDs as a clustered key</td>
+<td>Scattered inserts and page splits</td>
+<td>UUIDv7, or a sequence</td>
+</tr>
+<tr>
+<td>Reusing ids after deletion</td>
+<td>Dangerous once the id has been published</td>
+<td>Never reuse</td>
+</tr>
+</tbody>
+</table></div><h2 id="practice">Practice</h2>
+<details><summary>Model "users can star repositories" and let every identity survive a rename.</summary>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">SQL</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-sql"><span class="hljs-keyword">CREATE TABLE</span> users (
+    id       <span class="hljs-type">INTEGER</span> <span class="hljs-keyword">PRIMARY KEY</span>,
+    username TEXT <span class="hljs-keyword">NOT NULL</span> <span class="hljs-keyword">UNIQUE</span>,
+    email    TEXT <span class="hljs-keyword">NOT NULL</span> <span class="hljs-keyword">UNIQUE</span>
+) STRICT;
+
+<span class="hljs-keyword">CREATE TABLE</span> repositories (
+    id       <span class="hljs-type">INTEGER</span> <span class="hljs-keyword">PRIMARY KEY</span>,
+    owner_id <span class="hljs-type">INTEGER</span> <span class="hljs-keyword">NOT NULL</span> <span class="hljs-keyword">REFERENCES</span> users(id) <span class="hljs-keyword">ON</span> <span class="hljs-keyword">DELETE</span> CASCADE,
+    name     TEXT <span class="hljs-keyword">NOT NULL</span>,
+    <span class="hljs-keyword">UNIQUE</span> (owner_id, name)
+) STRICT;
+
+<span class="hljs-keyword">CREATE TABLE</span> stars (
+    user_id       <span class="hljs-type">INTEGER</span> <span class="hljs-keyword">NOT NULL</span> <span class="hljs-keyword">REFERENCES</span> users(id)        <span class="hljs-keyword">ON</span> <span class="hljs-keyword">DELETE</span> CASCADE,
+    repository_id <span class="hljs-type">INTEGER</span> <span class="hljs-keyword">NOT NULL</span> <span class="hljs-keyword">REFERENCES</span> repositories(id) <span class="hljs-keyword">ON</span> <span class="hljs-keyword">DELETE</span> CASCADE,
+    starred_on    TEXT    <span class="hljs-keyword">NOT NULL</span>,
+    <span class="hljs-keyword">PRIMARY KEY</span> (user_id, repository_id)
+) STRICT;
+
+<span class="hljs-keyword">INSERT INTO</span> users (id, username, email) <span class="hljs-keyword">VALUES</span>
+    (<span class="hljs-number">1</span>, <span class="hljs-string">&#x27;ada&#x27;</span>,   <span class="hljs-string">&#x27;ada@example.com&#x27;</span>),
+    (<span class="hljs-number">2</span>, <span class="hljs-string">&#x27;bruno&#x27;</span>, <span class="hljs-string">&#x27;bruno@example.com&#x27;</span>);
+
+<span class="hljs-keyword">INSERT INTO</span> repositories (id, owner_id, name) <span class="hljs-keyword">VALUES</span>
+    (<span class="hljs-number">1</span>, <span class="hljs-number">1</span>, <span class="hljs-string">&#x27;sql-notes&#x27;</span>),
+    (<span class="hljs-number">2</span>, <span class="hljs-number">2</span>, <span class="hljs-string">&#x27;css-notes&#x27;</span>);
+
+<span class="hljs-keyword">INSERT INTO</span> stars (user_id, repository_id, starred_on) <span class="hljs-keyword">VALUES</span>
+    (<span class="hljs-number">1</span>, <span class="hljs-number">2</span>, <span class="hljs-string">&#x27;2026-05-01&#x27;</span>),
+    (<span class="hljs-number">2</span>, <span class="hljs-number">1</span>, <span class="hljs-string">&#x27;2026-05-02&#x27;</span>);
+
+<span class="hljs-comment">-- Both renames, neither of which touches stars.</span>
+<span class="hljs-keyword">UPDATE</span> users <span class="hljs-keyword">SET</span> username <span class="hljs-operator">=</span> <span class="hljs-string">&#x27;ada-okoye&#x27;</span> <span class="hljs-keyword">WHERE</span> id <span class="hljs-operator">=</span> <span class="hljs-number">1</span>;
+<span class="hljs-keyword">UPDATE</span> repositories <span class="hljs-keyword">SET</span> name <span class="hljs-operator">=</span> <span class="hljs-string">&#x27;sql-notes-v2&#x27;</span> <span class="hljs-keyword">WHERE</span> id <span class="hljs-operator">=</span> <span class="hljs-number">1</span>;
+
+<span class="hljs-keyword">SELECT</span> u.username <span class="hljs-keyword">AS</span> starred_by, r.name <span class="hljs-keyword">AS</span> repository, s.starred_on
+<span class="hljs-keyword">FROM</span> stars <span class="hljs-keyword">AS</span> s
+<span class="hljs-keyword">JOIN</span> users        <span class="hljs-keyword">AS</span> u <span class="hljs-keyword">ON</span> u.id <span class="hljs-operator">=</span> s.user_id
+<span class="hljs-keyword">JOIN</span> repositories <span class="hljs-keyword">AS</span> r <span class="hljs-keyword">ON</span> r.id <span class="hljs-operator">=</span> s.repository_id
+<span class="hljs-keyword">ORDER</span> <span class="hljs-keyword">BY</span> s.starred_on;</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>starred_by | repository   | starred_on
+-----------+--------------+-----------
+ada-okoye  | css-notes    | 2026-05-01
+bruno      | sql-notes-v2 | 2026-05-02
+(2 rows)</pre></div>
+<p>Both names changed and <code>stars</code> was not touched, because it references ids.
+Had <code>stars</code> referenced <code>(username, repo_name)</code>, those two renames would have
+been four writes and a transaction.</p>
+<p>Three key decisions in that schema, each doing a specific job:</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">text</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-text">users.id              surrogate     so a username can change
+users.username UNIQUE  natural key  so it is still guaranteed unique
+repositories UNIQUE
+  (owner_id, name)     natural key  two users may both have &quot;sql-notes&quot;;
+                                    one user may not have it twice
+stars PRIMARY KEY
+  (user_id, repo_id)   composite    identity and &quot;star once&quot; are one rule</code></pre></figure>
+<p>And the rule it enforces for free:</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">SQL</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-sql"><span class="hljs-keyword">CREATE TABLE</span> users (id <span class="hljs-type">INTEGER</span> <span class="hljs-keyword">PRIMARY KEY</span>, username TEXT <span class="hljs-keyword">NOT NULL</span> <span class="hljs-keyword">UNIQUE</span>) STRICT;
+<span class="hljs-keyword">CREATE TABLE</span> repositories (id <span class="hljs-type">INTEGER</span> <span class="hljs-keyword">PRIMARY KEY</span>, name TEXT <span class="hljs-keyword">NOT NULL</span>) STRICT;
+<span class="hljs-keyword">CREATE TABLE</span> stars (
+    user_id       <span class="hljs-type">INTEGER</span> <span class="hljs-keyword">NOT NULL</span> <span class="hljs-keyword">REFERENCES</span> users(id),
+    repository_id <span class="hljs-type">INTEGER</span> <span class="hljs-keyword">NOT NULL</span> <span class="hljs-keyword">REFERENCES</span> repositories(id),
+    starred_on    TEXT    <span class="hljs-keyword">NOT NULL</span>,
+    <span class="hljs-keyword">PRIMARY KEY</span> (user_id, repository_id)
+) STRICT;
+
+<span class="hljs-keyword">INSERT INTO</span> users (id, username) <span class="hljs-keyword">VALUES</span> (<span class="hljs-number">1</span>, <span class="hljs-string">&#x27;ada&#x27;</span>);
+<span class="hljs-keyword">INSERT INTO</span> repositories (id, name) <span class="hljs-keyword">VALUES</span> (<span class="hljs-number">1</span>, <span class="hljs-string">&#x27;sql-notes&#x27;</span>);
+
+<span class="hljs-keyword">INSERT INTO</span> stars (user_id, repository_id, starred_on) <span class="hljs-keyword">VALUES</span> (<span class="hljs-number">1</span>, <span class="hljs-number">1</span>, <span class="hljs-string">&#x27;2026-05-01&#x27;</span>);
+<span class="hljs-keyword">INSERT INTO</span> stars (user_id, repository_id, starred_on) <span class="hljs-keyword">VALUES</span> (<span class="hljs-number">1</span>, <span class="hljs-number">1</span>, <span class="hljs-string">&#x27;2026-06-01&#x27;</span>);
+
+<span class="hljs-keyword">SELECT</span> <span class="hljs-built_in">COUNT</span>(<span class="hljs-operator">*</span>) <span class="hljs-keyword">AS</span> stars <span class="hljs-keyword">FROM</span> stars;</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>Error: UNIQUE constraint failed: stars.user_id, stars.repository_id
+
+stars
+-----
+1
+(1 row)</pre></div>
+<p>Starring twice is not an error the application has to prevent. It is a state
+the database cannot represent.</p>
+</details>
+<div class="callout callout--keypoints">
+<p class="callout__label">Key points</p>
+<ul>
+<li>A primary key is <code>UNIQUE</code> <strong>and</strong> <code>NOT NULL</code>, and there is one per table.</li>
+<li>Without one, identical rows cannot be distinguished or deleted individually.</li>
+<li>Prefer a surrogate key; put a <code>UNIQUE</code> constraint on the natural one as well.</li>
+<li>Id gaps are normal and carry no meaning — never read them as a count.</li>
+<li>A published id should never be reused.</li>
+</ul>
+</div></div>
+<section class="faq"><h2 id="questions-people-ask">Questions people ask</h2><details class="faq__item"><summary>Should I use a natural key or a surrogate key?</summary><p>A surrogate key by default. Natural keys look elegant until the real-world value changes, and then every row referencing it has to change too.</p></details><details class="faq__item"><summary>What is the difference between a primary key and a unique index?</summary><p>A primary key is unique and implicitly NOT NULL, there is at most one per table, and it is the default target of foreign keys. A unique index can be nullable and you can have many.</p></details><details class="faq__item"><summary>Can a primary key span several columns?</summary><p>Yes. A composite key is the normal shape for a join table, where the pair of foreign keys is both the identity and the rule that the pair appears once.</p></details><details class="faq__item"><summary>Should I use a UUID as a primary key?</summary><p>It is useful when ids must be generated without talking to the database. The cost is size and, for random UUIDs, poor index locality — UUIDv7 exists to fix the second problem.</p></details></section>
+<aside class="ad ad--end ad--house" data-ad-placement="end"><span class="ad__mark">From our tools</span><a class="ad__house" href="https://pdf.thetoolcove.com/" rel="noopener"><span class="ad__tile" aria-hidden="true">PDF</span><span class="ad__text"><span class="ad__title">Compress and merge PDFs</span><span class="ad__blurb">Runs in your browser. Nothing is uploaded.</span></span><span class="ad__cta" aria-hidden="true">Open</span></a></aside>
+<div class="trust"><p class="trust__who">Written by <strong>Vasanth M</strong> · checked against SQLite 3</p><p class="trust__date">Last reviewed <time datetime="2026-12-23">23 December 2026</time></p><a class="trust__report" href="mailto:vasanthm996@gmail.com?subject=Correction%3A%20Primary%20keys">Report an error on this page</a></div>
+<nav class="pn-row" aria-label="Lesson navigation"><a class="pn pn--prev" href="/sql/data-types/"><span>← Previous</span><strong>Data types — picking the right column</strong></a><a class="pn pn--next" href="/sql/foreign-key/"><span>Next lesson →</span><strong>Foreign keys</strong></a></nav></main>
+<aside class="rail"><div class="railbox"><h2 class="railbox__title">On this page</h2><nav class="toc"><a class="toc__link" href="#surrogate-keys-versus-natural-keys">Surrogate keys versus natural keys</a><a class="toc__link" href="#composite-keys">Composite keys</a><a class="toc__link" href="#auto-increment">Auto-increment</a><a class="toc__link" href="#primary-key-versus-unique-index">Primary key versus unique index</a><a class="toc__link" href="#why-it-works">Why it works</a><a class="toc__link" href="#common-mistakes">Common mistakes</a><a class="toc__link" href="#practice">Practice</a></nav></div><aside class="ad ad--rail ad--house" data-ad-placement="rail"><span class="ad__mark">From our tools</span><a class="ad__house" href="https://guess.thetoolcove.com/" rel="noopener"><span class="ad__tile" aria-hidden="true">PRICE</span><span class="ad__text"><span class="ad__title">Price Guessr</span><span class="ad__blurb">Guess the price. Harder than it sounds.</span></span><span class="ad__cta" aria-hidden="true">Open</span></a></aside></aside>
+</div>
+<footer class="site-foot">
+  <nav class="foot-links" aria-label="Site information">
+    <a href="/about/">About</a><a href="/contact/">Contact</a>
+    <a href="/privacy/">Privacy</a><a href="/terms/">Terms</a>
+  </nav>
+  <p class="foot-note">© <span data-year>2026</span> Vasanth M · English only, worldwide · every example run before publishing</p>
+</footer>
+<script src="/assets/js/year.046f87a0.js" defer></script>
+<script src="/assets/js/app.a444d18c.js" defer></script>
+<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"Person","@id":"https://programming-learning-hub.pages.dev/#publisher","name":"Vasanth M","url":"https://programming-learning-hub.pages.dev/","description":"Vasanth M writes and reviews every page on Learn Hub."},{"@type":"WebSite","@id":"https://programming-learning-hub.pages.dev/#website","name":"Learn Hub","url":"https://programming-learning-hub.pages.dev/","description":"Programming, SQL, system design, DevOps and interview practice. Every page explains why it works, runs in your browser, and shows when it was last checked.","publisher":{"@id":"https://programming-learning-hub.pages.dev/#publisher"},"inLanguage":"en"},{"@type":"ImageObject","@id":"https://programming-learning-hub.pages.dev/sql/primary-key/#primaryimage","url":"https://programming-learning-hub.pages.dev/assets/og-image.png","contentUrl":"https://programming-learning-hub.pages.dev/assets/og-image.png","width":1200,"height":630,"caption":"Primary keys"},{"@type":"WebPage","@id":"https://programming-learning-hub.pages.dev/sql/primary-key/#webpage","url":"https://programming-learning-hub.pages.dev/sql/primary-key/","name":"Primary keys","description":"What identity means, surrogate versus natural keys, composite keys, why a primary key is not just a unique index, and how auto-increment really behaves.","isPartOf":{"@id":"https://programming-learning-hub.pages.dev/#website"},"primaryImageOfPage":{"@id":"https://programming-learning-hub.pages.dev/sql/primary-key/#primaryimage"},"image":{"@id":"https://programming-learning-hub.pages.dev/sql/primary-key/#primaryimage"},"inLanguage":"en","dateModified":"2026-12-23","breadcrumb":{"@id":"https://programming-learning-hub.pages.dev/sql/primary-key/#breadcrumb"}},{"@type":"BreadcrumbList","@id":"https://programming-learning-hub.pages.dev/sql/primary-key/#breadcrumb","itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":"https://programming-learning-hub.pages.dev/"},{"@type":"ListItem","position":2,"name":"Learn SQL, in order","item":"https://programming-learning-hub.pages.dev/sql/"},{"@type":"ListItem","position":3,"name":"Primary keys","item":"https://programming-learning-hub.pages.dev/sql/primary-key/"}]},{"@type":"FAQPage","@id":"https://programming-learning-hub.pages.dev/sql/primary-key/#faq","mainEntityOfPage":{"@id":"https://programming-learning-hub.pages.dev/sql/primary-key/#webpage"},"inLanguage":"en","mainEntity":[{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/sql/primary-key/#faq-1","name":"Should I use a natural key or a surrogate key?","acceptedAnswer":{"@type":"Answer","text":"A surrogate key by default. Natural keys look elegant until the real-world value changes, and then every row referencing it has to change too."}},{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/sql/primary-key/#faq-2","name":"What is the difference between a primary key and a unique index?","acceptedAnswer":{"@type":"Answer","text":"A primary key is unique and implicitly NOT NULL, there is at most one per table, and it is the default target of foreign keys. A unique index can be nullable and you can have many."}},{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/sql/primary-key/#faq-3","name":"Can a primary key span several columns?","acceptedAnswer":{"@type":"Answer","text":"Yes. A composite key is the normal shape for a join table, where the pair of foreign keys is both the identity and the rule that the pair appears once."}},{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/sql/primary-key/#faq-4","name":"Should I use a UUID as a primary key?","acceptedAnswer":{"@type":"Answer","text":"It is useful when ids must be generated without talking to the database. The cost is size and, for random UUIDs, poor index locality — UUIDv7 exists to fix the second problem."}}]}]}</script>
+</body>
+</html>

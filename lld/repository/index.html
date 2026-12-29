@@ -1,0 +1,445 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Repository: a collection that hides a database · Learn Hub</title>
+    <meta name="description" content="The interface should read like a collection of domain objects, not like SQL. Why a generic find_by method undoes the pattern, and where the aggregate boundary goes." />
+    <link rel="canonical" href="https://programming-learning-hub.pages.dev/lld/repository/" />
+    <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1" />
+    <meta property="og:type" content="article" />
+    <meta property="og:title" content="Repository: a collection that hides a database" />
+    <meta property="og:description" content="The interface should read like a collection of domain objects, not like SQL. Why a generic find_by method undoes the pattern, and where the aggregate boundary goes." />
+    <meta property="og:url" content="https://programming-learning-hub.pages.dev/lld/repository/" />
+    <meta property="og:site_name" content="Learn Hub" />
+    <meta property="og:image" content="https://programming-learning-hub.pages.dev/assets/og-image.png" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:image" content="https://programming-learning-hub.pages.dev/assets/og-image.png" />
+    <link rel="icon" href="/assets/favicon.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="/assets/icon/apple-touch-icon.png" />
+    <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#0f1216" media="(prefers-color-scheme: dark)" />
+    <link rel="stylesheet" href="/assets/css/app.ece6fca0.css" />
+    <script src="/assets/js/theme.7c9479cf.js"></script>
+</head>
+<body class="page--lesson">
+<a class="skip" href="#main">Skip to content</a>
+<header class="site-head">
+  <a class="brand" href="/"><svg class="brand__mark" viewBox="0 0 64 64" width="26" height="26" aria-hidden="true" focusable="false"><rect width="64" height="64" rx="12" fill="currentColor"/><path d="M16 20 L26 32 L16 44" fill="none" stroke="var(--paper)" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/><rect x="32" y="38" width="18" height="6" rx="3" fill="var(--paper)"/><rect x="12" y="52" width="40" height="4" rx="2" fill="var(--accent)"/></svg><span class="brand__word">learn<span>hub</span></span></a>
+  <nav class="nav" aria-label="Sections"><a class="nav__link" href="/cpp/">C++</a><a class="nav__link" href="/csharp/">C#</a><a class="nav__link" href="/css/">CSS</a><a class="nav__link" href="/devops/">DevOps</a><a class="nav__link" href="/go/">Go</a><a class="nav__link" href="/html/">HTML</a><a class="nav__link" href="/java/">Java</a><a class="nav__link" href="/javascript/">JavaScript</a><a class="nav__link" href="/k6/">K6</a><a class="nav__link is-current" href="/lld/" aria-current="page">LLD</a><a class="nav__link" href="/nextjs/">Next.js</a><a class="nav__link" href="/numpy/">NumPy</a><a class="nav__link" href="/python/">Python</a><a class="nav__link" href="/react/">React</a><a class="nav__link" href="/rust/">Rust</a><a class="nav__link" href="/sql/">SQL</a><a class="nav__link" href="/typescript/">TypeScript</a></nav>
+  <button class="theme-toggle" type="button" data-theme-toggle aria-label="Switch theme">◐</button>
+</header>
+<div class="shell">
+<aside class="side" aria-label="In this track"><a class="side__track" href="/lld/">Low-level design, in order</a><p class="side__count" data-progress-for="lld">43 lessons</p><div class="side__bar"><i data-progress-bar="lld"></i></div><h3 class="side__block">Principles</h3><ul class="side__list"><li><a href="/lld/single-responsibility/" data-lesson="/lld/single-responsibility/">Single responsibility: one reason to change</a></li><li><a href="/lld/open-closed/" data-lesson="/lld/open-closed/">Open for extension, closed for modification</a></li><li><a href="/lld/liskov-substitution/" data-lesson="/lld/liskov-substitution/">Liskov substitution: when a subclass lies</a></li><li><a href="/lld/interface-segregation/" data-lesson="/lld/interface-segregation/">Interface segregation: methods a client cannot use</a></li><li><a href="/lld/dependency-inversion/" data-lesson="/lld/dependency-inversion/">Dependency inversion: who owns the interface</a></li><li><a href="/lld/dry-kiss-yagni/" data-lesson="/lld/dry-kiss-yagni/">DRY, KISS and YAGNI, and when each one is wrong</a></li><li><a href="/lld/composition-over-inheritance/" data-lesson="/lld/composition-over-inheritance/">Composition over inheritance, and when to still inherit</a></li><li><a href="/lld/coupling-and-cohesion/" data-lesson="/lld/coupling-and-cohesion/">Coupling and cohesion, measured not felt</a></li><li><a href="/lld/reading-a-class-diagram/" data-lesson="/lld/reading-a-class-diagram/">Reading a class diagram, and drawing one fast</a></li><li><a href="/lld/sequence-diagrams/" data-lesson="/lld/sequence-diagrams/">Sequence diagrams: proving the objects can talk</a></li></ul><h3 class="side__block">Patterns</h3><ul class="side__list"><li><a href="/lld/strategy/" data-lesson="/lld/strategy/">Strategy: swapping an algorithm at run time</a></li><li><a href="/lld/factory-method/" data-lesson="/lld/factory-method/">Factory method: letting a subclass choose the class</a></li><li><a href="/lld/abstract-factory/" data-lesson="/lld/abstract-factory/">Abstract factory: families that must match</a></li><li><a href="/lld/builder/" data-lesson="/lld/builder/">Builder: assembling something with many parts</a></li><li><a href="/lld/singleton/" data-lesson="/lld/singleton/">Singleton, and why interviewers dislike it</a></li><li><a href="/lld/observer/" data-lesson="/lld/observer/">Observer: telling others without knowing who</a></li><li><a href="/lld/decorator/" data-lesson="/lld/decorator/">Decorator: adding behaviour by wrapping</a></li><li><a href="/lld/adapter/" data-lesson="/lld/adapter/">Adapter: making a foreign interface fit</a></li><li><a href="/lld/facade/" data-lesson="/lld/facade/">Facade: one door into a complicated subsystem</a></li><li><a href="/lld/command/" data-lesson="/lld/command/">Command: a request you can store, queue and undo</a></li><li><a href="/lld/state/" data-lesson="/lld/state/">State: when behaviour depends on the state</a></li><li><a href="/lld/template-method/" data-lesson="/lld/template-method/">Template method: an algorithm with holes in it</a></li><li><a href="/lld/chain-of-responsibility/" data-lesson="/lld/chain-of-responsibility/">Chain of responsibility: pass it on until handled</a></li><li><a href="/lld/proxy/" data-lesson="/lld/proxy/">Proxy: standing in for the real object</a></li><li class="is-current"><a href="/lld/repository/" data-lesson="/lld/repository/">Repository: a collection that hides a database</a></li><li><a href="/lld/dependency-injection/" data-lesson="/lld/dependency-injection/">Dependency injection: three ways to pass a collaborator</a></li><li><a href="/lld/null-object/" data-lesson="/lld/null-object/">Null object: a do-nothing that removes the checks</a></li><li><a href="/lld/iterator/" data-lesson="/lld/iterator/">Iterator: walking a collection without exposing it</a></li></ul><h3 class="side__block">Design problems</h3><ul class="side__list"><li><a href="/lld/parking-lot/" data-lesson="/lld/parking-lot/">Design a parking lot</a></li><li><a href="/lld/elevator-bank/" data-lesson="/lld/elevator-bank/">Design an elevator bank</a></li><li><a href="/lld/atm/" data-lesson="/lld/atm/">Design an ATM</a></li><li><a href="/lld/vending-machine/" data-lesson="/lld/vending-machine/">Design a vending machine</a></li><li><a href="/lld/library/" data-lesson="/lld/library/">Design a library system</a></li><li><a href="/lld/movie-ticket-booking/" data-lesson="/lld/movie-ticket-booking/">Design movie ticket booking</a></li><li><a href="/lld/expense-splitting/" data-lesson="/lld/expense-splitting/">Design an expense splitting app</a></li><li><a href="/lld/tic-tac-toe/" data-lesson="/lld/tic-tac-toe/">Design tic-tac-toe</a></li><li><a href="/lld/chess/" data-lesson="/lld/chess/">Design chess</a></li><li><a href="/lld/snakes-and-ladders/" data-lesson="/lld/snakes-and-ladders/">Design snakes and ladders</a></li><li><a href="/lld/food-ordering/" data-lesson="/lld/food-ordering/">Design a food ordering system</a></li><li><a href="/lld/car-rental/" data-lesson="/lld/car-rental/">Design a car rental system</a></li><li><a href="/lld/hotel-booking/" data-lesson="/lld/hotel-booking/">Design a hotel booking system</a></li><li><a href="/lld/lru-cache/" data-lesson="/lld/lru-cache/">Design an LRU cache</a></li><li><a href="/lld/key-value-store/" data-lesson="/lld/key-value-store/">Design an in-memory key-value store</a></li></ul></aside>
+<main class="main" id="main"><nav class="crumb" aria-label="Breadcrumb"><a href="/">Home</a><span class="crumb__sep" aria-hidden="true">›</span><a href="/lld/">Low-level design, in order</a><span class="crumb__sep" aria-hidden="true">›</span><span aria-current="page">Repository: a collection that hides a database</span></nav><h1>Repository: a collection that hides a database</h1>
+<p class="meta"><span class="badge badge--ok">✓ code tested</span><span class="badge badge--ver">Python 3.13</span><span class="meta__date">Last reviewed <time datetime="2026-12-20">20 December 2026</time></span></p>
+<div class="answer"><h2 class="answer__label" id="short-answer">Short answer</h2><p>A repository offers a collection-like interface over stored domain objects, so policy code reads and writes objects instead of rows. Its method names must come from the domain, because a generic query method leaks the storage language back through the interface and takes the benefit away.</p></div>
+<div class="prose"><p>A repository offers a collection-like interface over stored domain objects, so
+policy code reads and writes <strong>objects</strong> instead of rows.</p>
+<p>On this page you will learn:</p>
+<ul>
+<li>why the method names must come from the domain, not from the storage layer</li>
+<li>why a generic <code>find_by</code> undoes the entire pattern</li>
+<li>where the aggregate boundary goes, and the symptom of getting it wrong in either direction</li>
+<li>why a repository does not give you transactions</li>
+</ul>
+<div class="callout callout--syntax">
+<p class="callout__label">Syntax</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">Python</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-python"><span class="hljs-keyword">class</span> <span class="hljs-title class_">OrderRepository</span>(<span class="hljs-title class_ inherited__">Protocol</span>):
+    <span class="hljs-keyword">def</span> <span class="hljs-title function_">add</span>(<span class="hljs-params">self, order: Order</span>) -&gt; <span class="hljs-literal">None</span>: ...
+    <span class="hljs-keyword">def</span> <span class="hljs-title function_">get</span>(<span class="hljs-params">self, order_id: <span class="hljs-built_in">str</span></span>) -&gt; Order | <span class="hljs-literal">None</span>: ...
+    <span class="hljs-keyword">def</span> <span class="hljs-title function_">unpaid_over</span>(<span class="hljs-params">self, cents: <span class="hljs-built_in">int</span></span>) -&gt; <span class="hljs-built_in">list</span>[Order]: ...   <span class="hljs-comment"># a DOMAIN question</span></code></pre></figure>
+<p>One method per question the application actually asks. That feels like a lot of
+methods, and it is exactly the right number.</p>
+</div>
+<div class="table-wrap"><table><thead>
+<tr>
+<th>Participant</th>
+<th>Here</th>
+<th>Its job</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Repository interface</td>
+<td><code>OrderRepository</code></td>
+<td>Declared by the policy, in the policy's vocabulary</td>
+</tr>
+<tr>
+<td>Implementations</td>
+<td><code>InMemoryOrders</code>, <code>SqlOrders</code></td>
+<td>One real, one a complete working substitute — not a mock</td>
+</tr>
+<tr>
+<td>Policy</td>
+<td><code>chase_debtors</code></td>
+<td>Pure logic over the interface, testable in a millisecond</td>
+</tr>
+</tbody>
+</table></div><div class="table-wrap"><table><thead>
+<tr>
+<th>Problem it solves</th>
+<th>When to use it</th>
+<th>When not to</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Query logic spread across callers, so there is no single place to make a question fast and no way to test a rule without a database</td>
+<td>There are domain questions worth naming, and the policy must be testable without infrastructure</td>
+<td>It would be one thin method per table with no rules above it — then it is a data access object, so call it one</td>
+</tr>
+</tbody>
+</table></div><div class="callout callout--warning">
+<p class="callout__label">Watch out</p>
+<p>A repository with a generic <code>find_by(criteria)</code> or <code>query()</code> method is a database
+connection with extra steps. The caller then phrases its question in the storage
+layer's vocabulary, so nothing is hidden — and because <code>find_by({})</code> plus a
+filter is as easy to write as a precise query, N+1 becomes the default.</p>
+</div>
+<h2 id="one-policy-two-implementations">One policy, two implementations</h2>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">Python</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-python"><span class="hljs-keyword">from</span> dataclasses <span class="hljs-keyword">import</span> dataclass
+<span class="hljs-keyword">from</span> typing <span class="hljs-keyword">import</span> Protocol
+
+
+<span class="hljs-meta">@dataclass(<span class="hljs-params">frozen=<span class="hljs-literal">True</span></span>)</span>
+<span class="hljs-keyword">class</span> <span class="hljs-title class_">Order</span>:
+    <span class="hljs-built_in">id</span>: <span class="hljs-built_in">str</span>
+    customer: <span class="hljs-built_in">str</span>
+    total_cents: <span class="hljs-built_in">int</span>
+    status: <span class="hljs-built_in">str</span>
+
+
+<span class="hljs-keyword">class</span> <span class="hljs-title class_">OrderRepository</span>(<span class="hljs-title class_ inherited__">Protocol</span>):
+    <span class="hljs-string">&quot;&quot;&quot;Reads like a collection. Every name comes from the domain.&quot;&quot;&quot;</span>
+
+    <span class="hljs-keyword">def</span> <span class="hljs-title function_">add</span>(<span class="hljs-params">self, order: Order</span>) -&gt; <span class="hljs-literal">None</span>: ...
+    <span class="hljs-keyword">def</span> <span class="hljs-title function_">get</span>(<span class="hljs-params">self, order_id: <span class="hljs-built_in">str</span></span>) -&gt; Order | <span class="hljs-literal">None</span>: ...
+    <span class="hljs-keyword">def</span> <span class="hljs-title function_">unpaid_over</span>(<span class="hljs-params">self, cents: <span class="hljs-built_in">int</span></span>) -&gt; <span class="hljs-built_in">list</span>[Order]: ...
+
+
+<span class="hljs-keyword">def</span> <span class="hljs-title function_">_unpaid_over</span>(<span class="hljs-params">rows: <span class="hljs-built_in">dict</span>[<span class="hljs-built_in">str</span>, Order], cents: <span class="hljs-built_in">int</span></span>) -&gt; <span class="hljs-built_in">list</span>[Order]:
+    matching = (
+        order
+        <span class="hljs-keyword">for</span> order <span class="hljs-keyword">in</span> rows.<span class="hljs-title function_ invoke__">values</span>()
+        <span class="hljs-keyword">if</span> order.<span class="hljs-property">status</span> == <span class="hljs-string">&quot;unpaid&quot;</span> <span class="hljs-keyword">and</span> order.<span class="hljs-property">total_cents</span> &gt; cents
+    )
+    <span class="hljs-keyword">return</span> <span class="hljs-built_in">sorted</span>(matching, key=<span class="hljs-keyword">lambda</span> order: order.<span class="hljs-property">id</span>)
+
+
+<span class="hljs-keyword">class</span> <span class="hljs-title class_">InMemoryOrders</span>:
+    <span class="hljs-keyword">def</span> <span class="hljs-title function_">__init__</span>(<span class="hljs-params">self</span>) -&gt; <span class="hljs-literal">None</span>:
+        <span class="hljs-variable language_">self</span>.<span class="hljs-property">_rows</span>: <span class="hljs-built_in">dict</span>[<span class="hljs-built_in">str</span>, Order] = {}
+
+    <span class="hljs-keyword">def</span> <span class="hljs-title function_">add</span>(<span class="hljs-params">self, order: Order</span>) -&gt; <span class="hljs-literal">None</span>:
+        <span class="hljs-variable language_">self</span>.<span class="hljs-property">_row</span>s[order.<span class="hljs-property">id</span>] = order
+
+    <span class="hljs-keyword">def</span> <span class="hljs-title function_">get</span>(<span class="hljs-params">self, order_id: <span class="hljs-built_in">str</span></span>) -&gt; Order | <span class="hljs-literal">None</span>:
+        <span class="hljs-keyword">return</span> <span class="hljs-variable language_">self</span>.<span class="hljs-property">_rows</span>.<span class="hljs-title function_ invoke__">get</span>(order_id)
+
+    <span class="hljs-keyword">def</span> <span class="hljs-title function_">unpaid_over</span>(<span class="hljs-params">self, cents: <span class="hljs-built_in">int</span></span>) -&gt; <span class="hljs-built_in">list</span>[Order]:
+        <span class="hljs-keyword">return</span> _unpaid_over(<span class="hljs-variable language_">self</span>.<span class="hljs-property">_rows</span>, cents)
+
+
+<span class="hljs-keyword">class</span> <span class="hljs-title class_">SqlOrders</span>:
+    <span class="hljs-string">&quot;&quot;&quot;Same interface. Records the statements it would send.&quot;&quot;&quot;</span>
+
+    <span class="hljs-keyword">def</span> <span class="hljs-title function_">__init__</span>(<span class="hljs-params">self</span>) -&gt; <span class="hljs-literal">None</span>:
+        <span class="hljs-variable language_">self</span>.<span class="hljs-property">_rows</span>: <span class="hljs-built_in">dict</span>[<span class="hljs-built_in">str</span>, Order] = {}
+        <span class="hljs-variable language_">self</span>.<span class="hljs-property">statements</span>: <span class="hljs-built_in">list</span>[<span class="hljs-built_in">str</span>] = []
+
+    <span class="hljs-keyword">def</span> <span class="hljs-title function_">add</span>(<span class="hljs-params">self, order: Order</span>) -&gt; <span class="hljs-literal">None</span>:
+        <span class="hljs-variable language_">self</span>.<span class="hljs-property">statements</span>.<span class="hljs-title function_ invoke__">append</span>(<span class="hljs-string">&quot;INSERT INTO orders VALUES (?, ?, ?, ?)&quot;</span>)
+        <span class="hljs-variable language_">self</span>.<span class="hljs-property">_row</span>s[order.<span class="hljs-property">id</span>] = order
+
+    <span class="hljs-keyword">def</span> <span class="hljs-title function_">get</span>(<span class="hljs-params">self, order_id: <span class="hljs-built_in">str</span></span>) -&gt; Order | <span class="hljs-literal">None</span>:
+        <span class="hljs-variable language_">self</span>.<span class="hljs-property">statements</span>.<span class="hljs-title function_ invoke__">append</span>(<span class="hljs-string">&quot;SELECT * FROM orders WHERE id = ?&quot;</span>)
+        <span class="hljs-keyword">return</span> <span class="hljs-variable language_">self</span>.<span class="hljs-property">_rows</span>.<span class="hljs-title function_ invoke__">get</span>(order_id)
+
+    <span class="hljs-keyword">def</span> <span class="hljs-title function_">unpaid_over</span>(<span class="hljs-params">self, cents: <span class="hljs-built_in">int</span></span>) -&gt; <span class="hljs-built_in">list</span>[Order]:
+        <span class="hljs-variable language_">self</span>.<span class="hljs-property">statements</span>.<span class="hljs-title function_ invoke__">append</span>(
+            <span class="hljs-string">&quot;SELECT * FROM orders WHERE status = &#x27;unpaid&#x27; AND total_cents &gt; ? ORDER BY id&quot;</span>
+        )
+        <span class="hljs-keyword">return</span> _unpaid_over(<span class="hljs-variable language_">self</span>.<span class="hljs-property">_rows</span>, cents)
+
+
+<span class="hljs-keyword">def</span> <span class="hljs-title function_">chase_debtors</span>(<span class="hljs-params">orders: OrderRepository, threshold_cents: <span class="hljs-built_in">int</span></span>) -&gt; <span class="hljs-built_in">list</span>[<span class="hljs-built_in">str</span>]:
+    <span class="hljs-string">&quot;&quot;&quot;Policy. It asks one question and never mentions storage.&quot;&quot;&quot;</span>
+    <span class="hljs-keyword">return</span> [
+        <span class="hljs-string">f&quot;<span class="hljs-subst">{order.customer}</span> owes <span class="hljs-subst">{order.total_cents}</span>&quot;</span>
+        <span class="hljs-keyword">for</span> order <span class="hljs-keyword">in</span> orders.<span class="hljs-title function_ invoke__">unpaid_over</span>(threshold_cents)
+    ]
+
+
+SAMPLE = [
+    Order(<span class="hljs-string">&quot;A-1&quot;</span>, <span class="hljs-string">&quot;ada&quot;</span>, <span class="hljs-number">2500</span>, <span class="hljs-string">&quot;unpaid&quot;</span>),
+    Order(<span class="hljs-string">&quot;A-2&quot;</span>, <span class="hljs-string">&quot;lin&quot;</span>, <span class="hljs-number">900</span>, <span class="hljs-string">&quot;unpaid&quot;</span>),
+    Order(<span class="hljs-string">&quot;A-3&quot;</span>, <span class="hljs-string">&quot;kofi&quot;</span>, <span class="hljs-number">4000</span>, <span class="hljs-string">&quot;paid&quot;</span>),
+    Order(<span class="hljs-string">&quot;A-4&quot;</span>, <span class="hljs-string">&quot;mei&quot;</span>, <span class="hljs-number">7000</span>, <span class="hljs-string">&quot;unpaid&quot;</span>),
+]
+
+<span class="hljs-keyword">for</span> repository <span class="hljs-keyword">in</span> (InMemoryOrders(), SqlOrders()):
+    <span class="hljs-keyword">for</span> order <span class="hljs-keyword">in</span> SAMPLE:
+        repository.<span class="hljs-title function_ invoke__">add</span>(order)
+    <span class="hljs-built_in">print</span>(<span class="hljs-built_in">type</span>(repository).<span class="hljs-property">__name__</span>, chase_debtors(repository, <span class="hljs-number">1000</span>))
+
+sql = SqlOrders()
+<span class="hljs-keyword">for</span> order <span class="hljs-keyword">in</span> SAMPLE:
+    sql.<span class="hljs-title function_ invoke__">add</span>(order)
+chase_debtors(sql, <span class="hljs-number">1000</span>)
+<span class="hljs-built_in">print</span>(<span class="hljs-string">&quot;statements sent:&quot;</span>, <span class="hljs-built_in">len</span>(sql.<span class="hljs-property">statements</span>))
+<span class="hljs-built_in">print</span>(<span class="hljs-string">&quot;the read:&quot;</span>, sql.<span class="hljs-property">statement</span>s[-<span class="hljs-number">1</span>])</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>InMemoryOrders [&#39;ada owes 2500&#39;, &#39;mei owes 7000&#39;]
+SqlOrders [&#39;ada owes 2500&#39;, &#39;mei owes 7000&#39;]
+statements sent: 5
+the read: SELECT * FROM orders WHERE status = &#39;unpaid&#39; AND total_cents &gt; ? ORDER BY id</pre></div>
+<aside class="ad ad--mid ad--house" data-ad-placement="mid"><span class="ad__mark">From our tools</span><a class="ad__house" href="https://walink.thetoolcove.com/" rel="noopener"><span class="ad__tile" aria-hidden="true">CHAT</span><span class="ad__text"><span class="ad__title">WhatsApp link builder</span><span class="ad__blurb">A click-to-chat link with the message ready.</span></span><span class="ad__cta" aria-hidden="true">Open</span></a></aside>
+
+<p>Identical answers from both, and the reason to care is the first line: that result
+was produced with no database. The same test that proves the debt-chasing rule
+runs in a millisecond.</p>
+<h2 id="why-it-works-the-question-is-asked-once-in-the-domain-s-words">Why it works — the question is asked once, in the domain's words</h2>
+<p>The method is called <code>unpaid_over</code>, not <code>find_by</code>. That choice is the whole
+pattern, and three things follow from it.</p>
+<p><strong>The question is answered where the data is.</strong> <code>unpaid_over</code> becomes one
+<code>WHERE</code> clause. The alternative — <code>all()</code> followed by filtering in Python —
+transfers every order in the system to answer a question about four of them, and
+the code looks perfectly reasonable.</p>
+<p><strong>There is one place to make it fast.</strong> When &quot;unpaid over a threshold&quot; gets slow,
+the fix is an index, and the one query that needs it is named in one method. With
+filtering spread across callers there is no single query to optimise.</p>
+<p><strong>The policy becomes testable without infrastructure.</strong> <code>chase_debtors</code> is pure
+logic over an interface, so <code>InMemoryOrders</code> is a complete substitute — not a
+mock with expectations, a real working implementation.</p>
+<p>Now the trap, because it is the most common way this pattern is implemented and
+then wasted:</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">text</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-text">  class OrderRepository(Protocol):
+      def find_by(self, criteria: dict) -&gt; list[Order]: ...
+      def query(self) -&gt; QueryBuilder: ...</code></pre></figure>
+<p>Both look flexible and both undo the point. The caller now has to phrase its
+question in the storage layer's vocabulary, so the storage layer is no longer
+hidden — swap in a document database and every caller changes. And because
+<code>find_by({})</code> followed by a Python filter is just as easy to write as a precise
+query, N+1 becomes the default. <strong>A repository with a generic query method is a
+database connection with extra steps.</strong></p>
+<p>The right instinct is uncomfortable at first: a repository grows one method per
+question the application actually asks. That feels like a lot of methods, and it
+is exactly the right number — each one is a question someone needs answered, and
+the list of them is a useful description of what the application does.</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">text</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-text">       policy (chase_debtors)
+               |
+               | asks a DOMAIN question
+               v
+     +--------------------------+
+     |   OrderRepository        |   add / get / unpaid_over
+     +--------------------------+
+          ^                 ^
+          |                 |
+  +----------------+  +--------------+
+  | InMemoryOrders |  |  SqlOrders   |   same questions,
+  +----------------+  +--------------+   different machinery
+       (tests)            (production)</code></pre></figure>
+<h2 id="where-the-boundary-goes">Where the boundary goes</h2>
+<p>One repository per <strong>aggregate</strong>, which is the object that owns a consistency
+rule — not one per table.</p>
+<p>An order and its lines are saved together, validated together, and are never
+individually meaningful: &quot;the total must equal the sum of the lines&quot; is a rule
+spanning both. So there is an <code>OrderRepository</code> whose <code>get</code> returns a whole order
+with its lines, and there is no <code>OrderLineRepository</code> at all. A customer, by
+contrast, has its own identity and lifecycle, so it gets its own repository and
+orders refer to it by id.</p>
+<p>Getting this wrong in either direction has a recognisable symptom. Too many
+repositories and the rules end up in service classes stitching pieces together,
+because no object owns them. Too few and one repository loads half the database
+to answer anything.</p>
+<div class="table-wrap"><table><thead>
+<tr>
+<th>Getting the boundary wrong</th>
+<th>Symptom</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Too many repositories — one per table</td>
+<td>The rules end up in service classes stitching pieces together, because no object owns them</td>
+</tr>
+<tr>
+<td>Too few</td>
+<td>One repository loads half the database to answer anything</td>
+</tr>
+<tr>
+<td>Right: one per aggregate</td>
+<td><code>OrderRepository.get</code> returns a whole order with its lines, and there is no <code>OrderLineRepository</code> at all</td>
+</tr>
+</tbody>
+</table></div><h2 id="the-same-pattern-in-java">The same pattern in Java</h2>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">Java</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-java"><span class="hljs-keyword">import</span> java.util.ArrayList;
+<span class="hljs-keyword">import</span> java.util.Comparator;
+<span class="hljs-keyword">import</span> java.util.LinkedHashMap;
+<span class="hljs-keyword">import</span> java.util.List;
+<span class="hljs-keyword">import</span> java.util.Map;
+<span class="hljs-keyword">import</span> java.util.Optional;
+
+<span class="hljs-keyword">public</span> <span class="hljs-keyword">class</span> <span class="hljs-title class_">OrderRepositories</span> {
+
+    <span class="hljs-keyword">record</span> <span class="hljs-title class_">Order</span><span class="hljs-params">(String id, String customer, <span class="hljs-type">int</span> totalCents, String status)</span> {}
+
+    <span class="hljs-keyword">interface</span> <span class="hljs-title class_">OrderRepository</span> {
+        <span class="hljs-type">void</span> <span class="hljs-title function_">add</span><span class="hljs-params">(Order order)</span>;
+        <span class="hljs-type">Optional</span>&lt;Order&gt; <span class="hljs-title function_">get</span><span class="hljs-params">(String id)</span>;
+        <span class="hljs-type">List</span>&lt;Order&gt; <span class="hljs-title function_">unpaidOver</span><span class="hljs-params">(<span class="hljs-type">int</span> cents)</span>;
+    }
+
+    <span class="hljs-keyword">static</span> <span class="hljs-type">List</span>&lt;Order&gt; <span class="hljs-title function_">filterUnpaid</span><span class="hljs-params">(Map&lt;String, Order&gt; rows, <span class="hljs-type">int</span> cents)</span> {
+        <span class="hljs-keyword">return</span> rows.values().stream()
+            .filter(order -&gt; order.status().equals(<span class="hljs-string">&quot;unpaid&quot;</span>) &amp;&amp; order.totalCents() &gt; cents)
+            .sorted(Comparator.comparing(Order::id))
+            .toList();
+    }
+
+    <span class="hljs-keyword">static</span> <span class="hljs-keyword">final</span> <span class="hljs-keyword">class</span> <span class="hljs-title class_">InMemoryOrders</span> <span class="hljs-keyword">implements</span> <span class="hljs-title class_">OrderRepository</span> {
+        <span class="hljs-keyword">private</span> <span class="hljs-keyword">final</span> <span class="hljs-type">Map</span>&lt;String, Order&gt; <span class="hljs-variable">rows</span> <span class="hljs-operator">=</span> <span class="hljs-keyword">new</span> <span class="hljs-title class_">LinkedHashMap</span>&lt;&gt;();
+
+        <span class="hljs-keyword">public</span> <span class="hljs-type">void</span> <span class="hljs-title function_">add</span><span class="hljs-params">(Order order)</span> { rows.put(order.id(), order); }
+        <span class="hljs-keyword">public</span> <span class="hljs-type">Optional</span>&lt;Order&gt; <span class="hljs-title function_">get</span><span class="hljs-params">(String id)</span> { <span class="hljs-keyword">return</span> Optional.ofNullable(rows.get(id)); }
+        <span class="hljs-keyword">public</span> <span class="hljs-type">List</span>&lt;Order&gt; <span class="hljs-title function_">unpaidOver</span><span class="hljs-params">(<span class="hljs-type">int</span> cents)</span> { <span class="hljs-keyword">return</span> filterUnpaid(rows, cents); }
+    }
+
+    <span class="hljs-keyword">static</span> <span class="hljs-keyword">final</span> <span class="hljs-keyword">class</span> <span class="hljs-title class_">SqlOrders</span> <span class="hljs-keyword">implements</span> <span class="hljs-title class_">OrderRepository</span> {
+        <span class="hljs-keyword">private</span> <span class="hljs-keyword">final</span> <span class="hljs-type">Map</span>&lt;String, Order&gt; <span class="hljs-variable">rows</span> <span class="hljs-operator">=</span> <span class="hljs-keyword">new</span> <span class="hljs-title class_">LinkedHashMap</span>&lt;&gt;();
+        <span class="hljs-keyword">final</span> <span class="hljs-type">List</span>&lt;String&gt; <span class="hljs-variable">statements</span> <span class="hljs-operator">=</span> <span class="hljs-keyword">new</span> <span class="hljs-title class_">ArrayList</span>&lt;&gt;();
+
+        <span class="hljs-keyword">public</span> <span class="hljs-type">void</span> <span class="hljs-title function_">add</span><span class="hljs-params">(Order order)</span> {
+            statements.add(<span class="hljs-string">&quot;INSERT INTO orders VALUES (?, ?, ?, ?)&quot;</span>);
+            rows.put(order.id(), order);
+        }
+
+        <span class="hljs-keyword">public</span> <span class="hljs-type">Optional</span>&lt;Order&gt; <span class="hljs-title function_">get</span><span class="hljs-params">(String id)</span> {
+            statements.add(<span class="hljs-string">&quot;SELECT * FROM orders WHERE id = ?&quot;</span>);
+            <span class="hljs-keyword">return</span> Optional.ofNullable(rows.get(id));
+        }
+
+        <span class="hljs-keyword">public</span> <span class="hljs-type">List</span>&lt;Order&gt; <span class="hljs-title function_">unpaidOver</span><span class="hljs-params">(<span class="hljs-type">int</span> cents)</span> {
+            statements.add(
+                <span class="hljs-string">&quot;SELECT * FROM orders WHERE status = &#x27;unpaid&#x27; AND total_cents &gt; ? ORDER BY id&quot;</span>);
+            <span class="hljs-keyword">return</span> filterUnpaid(rows, cents);
+        }
+    }
+
+    <span class="hljs-keyword">static</span> <span class="hljs-type">List</span>&lt;String&gt; <span class="hljs-title function_">chaseDebtors</span><span class="hljs-params">(OrderRepository orders, <span class="hljs-type">int</span> thresholdCents)</span> {
+        <span class="hljs-keyword">return</span> orders.unpaidOver(thresholdCents).stream()
+            .map(order -&gt; order.customer() + <span class="hljs-string">&quot; owes &quot;</span> + order.totalCents())
+            .toList();
+    }
+
+    <span class="hljs-keyword">static</span> <span class="hljs-keyword">final</span> <span class="hljs-type">List</span>&lt;Order&gt; <span class="hljs-variable">SAMPLE</span> <span class="hljs-operator">=</span> List.of(
+        <span class="hljs-keyword">new</span> <span class="hljs-title class_">Order</span>(<span class="hljs-string">&quot;A-1&quot;</span>, <span class="hljs-string">&quot;ada&quot;</span>, <span class="hljs-number">2500</span>, <span class="hljs-string">&quot;unpaid&quot;</span>),
+        <span class="hljs-keyword">new</span> <span class="hljs-title class_">Order</span>(<span class="hljs-string">&quot;A-2&quot;</span>, <span class="hljs-string">&quot;lin&quot;</span>, <span class="hljs-number">900</span>, <span class="hljs-string">&quot;unpaid&quot;</span>),
+        <span class="hljs-keyword">new</span> <span class="hljs-title class_">Order</span>(<span class="hljs-string">&quot;A-3&quot;</span>, <span class="hljs-string">&quot;kofi&quot;</span>, <span class="hljs-number">4000</span>, <span class="hljs-string">&quot;paid&quot;</span>),
+        <span class="hljs-keyword">new</span> <span class="hljs-title class_">Order</span>(<span class="hljs-string">&quot;A-4&quot;</span>, <span class="hljs-string">&quot;mei&quot;</span>, <span class="hljs-number">7000</span>, <span class="hljs-string">&quot;unpaid&quot;</span>));
+
+    <span class="hljs-keyword">public</span> <span class="hljs-keyword">static</span> <span class="hljs-type">void</span> <span class="hljs-title function_">main</span><span class="hljs-params">(String[] args)</span> {
+        <span class="hljs-keyword">for</span> (OrderRepository repository : List.of(<span class="hljs-keyword">new</span> <span class="hljs-title class_">InMemoryOrders</span>(), <span class="hljs-keyword">new</span> <span class="hljs-title class_">SqlOrders</span>())) {
+            SAMPLE.forEach(repository::add);
+            System.out.println(repository.getClass().getSimpleName()
+                + <span class="hljs-string">&quot; &quot;</span> + chaseDebtors(repository, <span class="hljs-number">1000</span>));
+        }
+
+        <span class="hljs-type">SqlOrders</span> <span class="hljs-variable">sql</span> <span class="hljs-operator">=</span> <span class="hljs-keyword">new</span> <span class="hljs-title class_">SqlOrders</span>();
+        SAMPLE.forEach(sql::add);
+        chaseDebtors(sql, <span class="hljs-number">1000</span>);
+        System.out.println(<span class="hljs-string">&quot;statements sent: &quot;</span> + sql.statements.size());
+        System.out.println(<span class="hljs-string">&quot;the read: &quot;</span> + sql.statements.get(sql.statements.size() - <span class="hljs-number">1</span>));
+    }
+}</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>InMemoryOrders [ada owes 2500, mei owes 7000]
+SqlOrders [ada owes 2500, mei owes 7000]
+statements sent: 5
+the read: SELECT * FROM orders WHERE status = &#39;unpaid&#39; AND total_cents &gt; ? ORDER BY id</pre></div>
+<p><code>Optional&lt;Order&gt;</code> rather than a nullable return is worth adopting: it forces the
+caller to say what happens when the order is absent, which is the case that
+otherwise reaches production as a <code>NullPointerException</code>.</p>
+<p>Java's ecosystem makes one mistake very easy here. Spring Data generates a
+repository from an interface, and it is tempting to extend <code>JpaRepository</code>, which
+arrives with <code>findAll</code>, <code>delete</code>, <code>flush</code> and a query-by-example method. That is
+the generic repository, inherited. Declare your own narrow interface with the
+questions you actually ask, and let the generated one be an implementation
+detail behind it.</p>
+<h2 id="common-mistakes">Common mistakes</h2>
+<div class="table-wrap"><table><thead>
+<tr>
+<th>Mistake</th>
+<th>What happens</th>
+<th>The fix</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Returning rows or ORM entities</td>
+<td>Callers receive something with a <code>save()</code> on it, so they call it, and the repository is no longer the only writer</td>
+<td>Return domain objects the caller cannot persist</td>
+</tr>
+<tr>
+<td>A method per table instead of per aggregate</td>
+<td>Loading an order and then separately loading its lines leaves &quot;the total equals the sum of the lines&quot; with nowhere to live</td>
+<td>One repository per aggregate — per consistency boundary</td>
+</tr>
+<tr>
+<td>Query logic in the caller</td>
+<td><code>orders.all()</code> and then a filter: a full table scan waiting for the table to grow</td>
+<td>Name the question as a method and answer it where the data is</td>
+</tr>
+<tr>
+<td>Sort and page parameters on every method</td>
+<td>That is a query builder again, wearing the repository's name</td>
+<td>Pass paging only where paging is genuinely a domain concern</td>
+</tr>
+<tr>
+<td>Expecting it to give you transactions</td>
+<td>Two repositories, two saves, and a crash between them leaves inconsistent data</td>
+<td>A unit of work sits above both, owns the transaction, and the repositories enlist in it</td>
+</tr>
+</tbody>
+</table></div><h2 id="practice">Practice</h2>
+<p>A report needs the ten customers with the highest unpaid totals, across a
+million orders. Does that go on the repository?</p>
+<h3 id="answer">Answer</h3>
+<p>Yes — as a named method such as <code>top_debtors(limit)</code>, returning a small result
+type rather than <code>Order</code> objects. Two reasons an interviewer is looking for.
+First, the work must happen in the database: a <code>GROUP BY</code> with an <code>ORDER BY</code> and
+a <code>LIMIT</code> returns ten rows, while any version that loads orders to aggregate them
+in application code moves a million rows to compute ten. Second, the result is
+not an order and should not pretend to be — it is a customer and a sum, so give
+it its own small read type. This is the point where many designs introduce a
+separate read path alongside the repository, because reporting questions and
+domain questions genuinely have different shapes, and saying that out loud is a
+strong finish to the answer.</p>
+<div class="callout callout--keypoints">
+<p class="callout__label">Key points</p>
+<ul>
+<li>The interface should read like a collection of domain objects, never like SQL.</li>
+<li>Name the question — <code>unpaid_over</code>, not <code>find_by</code> — so it is answered where the data is and there is one place to make it fast.</li>
+<li>A generic query method hands the storage vocabulary back to the caller and makes N+1 the path of least resistance.</li>
+<li>One repository per aggregate, not per table: the order and its lines are loaded and saved together.</li>
+<li>The in-memory implementation is a complete working substitute, which is what makes the policy testable in a millisecond.</li>
+<li>Transactions are not the repository's job — a unit of work above it owns them.</li>
+</ul>
+</div></div>
+<section class="faq"><h2 id="questions-people-ask">Questions people ask</h2><details class="faq__item"><summary>Why is a generic find_by method a problem?</summary><p>Because the caller then has to express its question in the storage layer&#39;s language, so the repository stops hiding anything. It also makes the N+1 query pattern the path of least resistance, since filtering in the caller looks the same as filtering in the database.</p></details><details class="faq__item"><summary>How many repositories should I have?</summary><p>One per aggregate — the object that owns a consistency boundary — not one per table. An order and its lines are saved and loaded together, so there is an order repository and no line repository.</p></details><details class="faq__item"><summary>Is this not just a data access object?</summary><p>A DAO mirrors a table and speaks in rows. A repository mirrors a collection of domain objects and speaks in objects. The distinction shows up in the method names: insert and selectById against save and the domain question you actually asked.</p></details><details class="faq__item"><summary>What about transactions?</summary><p>A repository does not solve them. Two repositories saving in one transaction need something above both of them — a unit of work that owns the transaction and that the repositories enlist in. Saying so is a good answer when an interviewer probes.</p></details></section>
+<aside class="ad ad--end ad--house" data-ad-placement="end"><span class="ad__mark">From our tools</span><a class="ad__house" href="https://media.thetoolcove.com/" rel="noopener"><span class="ad__tile" aria-hidden="true">AV</span><span class="ad__text"><span class="ad__title">Audio and video studio</span><span class="ad__blurb">Trim, convert and compress without an upload.</span></span><span class="ad__cta" aria-hidden="true">Open</span></a></aside>
+<div class="trust"><p class="trust__who">Written by <strong>Vasanth M</strong> · checked against Python 3.13</p><p class="trust__date">Last reviewed <time datetime="2026-12-20">20 December 2026</time></p><a class="trust__report" href="mailto:vasanthm996@gmail.com?subject=Correction%3A%20Repository%3A%20a%20collection%20that%20hides%20a%20database">Report an error on this page</a></div>
+<nav class="pn-row" aria-label="Lesson navigation"><a class="pn pn--prev" href="/lld/proxy/"><span>← Previous</span><strong>Proxy: standing in for the real object</strong></a><a class="pn pn--next" href="/lld/dependency-injection/"><span>Next lesson →</span><strong>Dependency injection: three ways to pass a collaborator</strong></a></nav></main>
+<aside class="rail"><div class="railbox"><h2 class="railbox__title">On this page</h2><nav class="toc"><a class="toc__link" href="#one-policy-two-implementations">One policy, two implementations</a><a class="toc__link" href="#why-it-works-the-question-is-asked-once-in-the-domain-s-words">Why it works — the question is asked once, in the domain&#39;s words</a><a class="toc__link" href="#where-the-boundary-goes">Where the boundary goes</a><a class="toc__link" href="#the-same-pattern-in-java">The same pattern in Java</a><a class="toc__link" href="#common-mistakes">Common mistakes</a><a class="toc__link" href="#practice">Practice</a></nav></div><aside class="ad ad--rail ad--house" data-ad-placement="rail"><span class="ad__mark">From our tools</span><a class="ad__house" href="https://time.thetoolcove.com/" rel="noopener"><span class="ad__tile" aria-hidden="true">TIME</span><span class="ad__text"><span class="ad__title">Time, date and age tools</span><span class="ad__blurb">Differences, timezones and working days.</span></span><span class="ad__cta" aria-hidden="true">Open</span></a></aside></aside>
+</div>
+<footer class="site-foot">
+  <nav class="foot-links" aria-label="Site information">
+    <a href="/about/">About</a><a href="/contact/">Contact</a>
+    <a href="/privacy/">Privacy</a><a href="/terms/">Terms</a>
+  </nav>
+  <p class="foot-note">© <span data-year>2026</span> Vasanth M · English only, worldwide · every example run before publishing</p>
+</footer>
+<script src="/assets/js/year.046f87a0.js" defer></script>
+<script src="/assets/js/app.a444d18c.js" defer></script>
+<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"Person","@id":"https://programming-learning-hub.pages.dev/#publisher","name":"Vasanth M","url":"https://programming-learning-hub.pages.dev/","description":"Vasanth M writes and reviews every page on Learn Hub."},{"@type":"WebSite","@id":"https://programming-learning-hub.pages.dev/#website","name":"Learn Hub","url":"https://programming-learning-hub.pages.dev/","description":"Programming, SQL, system design, DevOps and interview practice. Every page explains why it works, runs in your browser, and shows when it was last checked.","publisher":{"@id":"https://programming-learning-hub.pages.dev/#publisher"},"inLanguage":"en"},{"@type":"ImageObject","@id":"https://programming-learning-hub.pages.dev/lld/repository/#primaryimage","url":"https://programming-learning-hub.pages.dev/assets/og-image.png","contentUrl":"https://programming-learning-hub.pages.dev/assets/og-image.png","width":1200,"height":630,"caption":"Repository: a collection that hides a database"},{"@type":"WebPage","@id":"https://programming-learning-hub.pages.dev/lld/repository/#webpage","url":"https://programming-learning-hub.pages.dev/lld/repository/","name":"Repository: a collection that hides a database","description":"The interface should read like a collection of domain objects, not like SQL. Why a generic find_by method undoes the pattern, and where the aggregate boundary goes.","isPartOf":{"@id":"https://programming-learning-hub.pages.dev/#website"},"primaryImageOfPage":{"@id":"https://programming-learning-hub.pages.dev/lld/repository/#primaryimage"},"image":{"@id":"https://programming-learning-hub.pages.dev/lld/repository/#primaryimage"},"inLanguage":"en","dateModified":"2026-12-20","breadcrumb":{"@id":"https://programming-learning-hub.pages.dev/lld/repository/#breadcrumb"}},{"@type":"BreadcrumbList","@id":"https://programming-learning-hub.pages.dev/lld/repository/#breadcrumb","itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":"https://programming-learning-hub.pages.dev/"},{"@type":"ListItem","position":2,"name":"Low-level design, in order","item":"https://programming-learning-hub.pages.dev/lld/"},{"@type":"ListItem","position":3,"name":"Repository: a collection that hides a database","item":"https://programming-learning-hub.pages.dev/lld/repository/"}]},{"@type":"FAQPage","@id":"https://programming-learning-hub.pages.dev/lld/repository/#faq","mainEntityOfPage":{"@id":"https://programming-learning-hub.pages.dev/lld/repository/#webpage"},"inLanguage":"en","mainEntity":[{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/lld/repository/#faq-1","name":"Why is a generic find_by method a problem?","acceptedAnswer":{"@type":"Answer","text":"Because the caller then has to express its question in the storage layer's language, so the repository stops hiding anything. It also makes the N+1 query pattern the path of least resistance, since filtering in the caller looks the same as filtering in the database."}},{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/lld/repository/#faq-2","name":"How many repositories should I have?","acceptedAnswer":{"@type":"Answer","text":"One per aggregate — the object that owns a consistency boundary — not one per table. An order and its lines are saved and loaded together, so there is an order repository and no line repository."}},{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/lld/repository/#faq-3","name":"Is this not just a data access object?","acceptedAnswer":{"@type":"Answer","text":"A DAO mirrors a table and speaks in rows. A repository mirrors a collection of domain objects and speaks in objects. The distinction shows up in the method names: insert and selectById against save and the domain question you actually asked."}},{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/lld/repository/#faq-4","name":"What about transactions?","acceptedAnswer":{"@type":"Answer","text":"A repository does not solve them. Two repositories saving in one transaction need something above both of them — a unit of work that owns the transaction and that the repositories enlist in. Saying so is a good answer when an interviewer probes."}}]}]}</script>
+</body>
+</html>

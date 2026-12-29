@@ -1,0 +1,335 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>EXISTS vs IN · Learn Hub</title>
+    <meta name="description" content="Two ways to test membership, the null asymmetry that makes one of them dangerous, what the plans look like, and a rule that fits in one line." />
+    <link rel="canonical" href="https://programming-learning-hub.pages.dev/sql/exists-vs-in/" />
+    <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1" />
+    <meta property="og:type" content="article" />
+    <meta property="og:title" content="EXISTS vs IN" />
+    <meta property="og:description" content="Two ways to test membership, the null asymmetry that makes one of them dangerous, what the plans look like, and a rule that fits in one line." />
+    <meta property="og:url" content="https://programming-learning-hub.pages.dev/sql/exists-vs-in/" />
+    <meta property="og:site_name" content="Learn Hub" />
+    <meta property="og:image" content="https://programming-learning-hub.pages.dev/assets/og-image.png" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:image" content="https://programming-learning-hub.pages.dev/assets/og-image.png" />
+    <link rel="icon" href="/assets/favicon.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="/assets/icon/apple-touch-icon.png" />
+    <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#0f1216" media="(prefers-color-scheme: dark)" />
+    <link rel="stylesheet" href="/assets/css/app.ece6fca0.css" />
+    <script src="/assets/js/theme.7c9479cf.js"></script>
+</head>
+<body class="page--lesson">
+<a class="skip" href="#main">Skip to content</a>
+<header class="site-head">
+  <a class="brand" href="/"><svg class="brand__mark" viewBox="0 0 64 64" width="26" height="26" aria-hidden="true" focusable="false"><rect width="64" height="64" rx="12" fill="currentColor"/><path d="M16 20 L26 32 L16 44" fill="none" stroke="var(--paper)" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/><rect x="32" y="38" width="18" height="6" rx="3" fill="var(--paper)"/><rect x="12" y="52" width="40" height="4" rx="2" fill="var(--accent)"/></svg><span class="brand__word">learn<span>hub</span></span></a>
+  <nav class="nav" aria-label="Sections"><a class="nav__link" href="/cpp/">C++</a><a class="nav__link" href="/csharp/">C#</a><a class="nav__link" href="/css/">CSS</a><a class="nav__link" href="/devops/">DevOps</a><a class="nav__link" href="/go/">Go</a><a class="nav__link" href="/html/">HTML</a><a class="nav__link" href="/java/">Java</a><a class="nav__link" href="/javascript/">JavaScript</a><a class="nav__link" href="/k6/">K6</a><a class="nav__link" href="/lld/">LLD</a><a class="nav__link" href="/nextjs/">Next.js</a><a class="nav__link" href="/numpy/">NumPy</a><a class="nav__link" href="/python/">Python</a><a class="nav__link" href="/react/">React</a><a class="nav__link" href="/rust/">Rust</a><a class="nav__link is-current" href="/sql/" aria-current="page">SQL</a><a class="nav__link" href="/typescript/">TypeScript</a></nav>
+  <button class="theme-toggle" type="button" data-theme-toggle aria-label="Switch theme">◐</button>
+</header>
+<div class="shell">
+<aside class="side" aria-label="In this track"><a class="side__track" href="/sql/">Learn SQL, in order</a><p class="side__count" data-progress-for="sql">82 lessons</p><div class="side__bar"><i data-progress-bar="sql"></i></div><h3 class="side__block">A · Getting started</h3><ul class="side__list"><li><a href="/sql/what-a-table-is/" data-lesson="/sql/what-a-table-is/">What a table really is</a></li><li><a href="/sql/select/" data-lesson="/sql/select/">SELECT — choosing columns</a></li><li><a href="/sql/where/" data-lesson="/sql/where/">WHERE — choosing rows</a></li><li><a href="/sql/order-by/" data-lesson="/sql/order-by/">ORDER BY — putting rows in order</a></li><li><a href="/sql/limit/" data-lesson="/sql/limit/">LIMIT and OFFSET — taking a few rows</a></li><li><a href="/sql/distinct/" data-lesson="/sql/distinct/">DISTINCT — removing duplicate rows</a></li><li><a href="/sql/aliases/" data-lesson="/sql/aliases/">Aliases — naming columns and tables</a></li></ul><h3 class="side__block">B · Filtering</h3><ul class="side__list"><li><a href="/sql/comparison-operators/" data-lesson="/sql/comparison-operators/">Comparison operators</a></li><li><a href="/sql/in-operator/" data-lesson="/sql/in-operator/">IN and NOT IN</a></li><li><a href="/sql/between/" data-lesson="/sql/between/">BETWEEN — matching a range</a></li><li><a href="/sql/like-and-wildcards/" data-lesson="/sql/like-and-wildcards/">LIKE and wildcards</a></li><li><a href="/sql/null-and-is-null/" data-lesson="/sql/null-and-is-null/">NULL and IS NULL</a></li><li><a href="/sql/case-when/" data-lesson="/sql/case-when/">CASE WHEN — conditions inside a query</a></li></ul><h3 class="side__block">C · Aggregation</h3><ul class="side__list"><li><a href="/sql/aggregate-functions/" data-lesson="/sql/aggregate-functions/">COUNT, SUM, AVG, MIN and MAX</a></li><li><a href="/sql/group-by/" data-lesson="/sql/group-by/">GROUP BY — one row per group</a></li><li><a href="/sql/having/" data-lesson="/sql/having/">HAVING — filtering groups</a></li><li><a href="/sql/where-vs-having/" data-lesson="/sql/where-vs-having/">WHERE vs HAVING</a></li><li><a href="/sql/conditional-counts/" data-lesson="/sql/conditional-counts/">Counting with a condition</a></li></ul><h3 class="side__block">D · Joins</h3><ul class="side__list"><li><a href="/sql/what-a-join-is/" data-lesson="/sql/what-a-join-is/">What a join really is</a></li><li><a href="/sql/inner-join/" data-lesson="/sql/inner-join/">INNER JOIN</a></li><li><a href="/sql/left-join/" data-lesson="/sql/left-join/">LEFT JOIN</a></li><li><a href="/sql/right-and-full-outer-join/" data-lesson="/sql/right-and-full-outer-join/">RIGHT JOIN and FULL OUTER JOIN</a></li><li><a href="/sql/cross-join/" data-lesson="/sql/cross-join/">CROSS JOIN</a></li><li><a href="/sql/self-join/" data-lesson="/sql/self-join/">Self join — joining a table to itself</a></li><li><a href="/sql/joining-three-tables/" data-lesson="/sql/joining-three-tables/">Joining three or more tables</a></li><li><a href="/sql/join-vs-subquery/" data-lesson="/sql/join-vs-subquery/">Join vs subquery</a></li></ul><h3 class="side__block">E · Subqueries and CTEs</h3><ul class="side__list"><li><a href="/sql/scalar-subquery/" data-lesson="/sql/scalar-subquery/">Scalar subqueries</a></li><li><a href="/sql/subquery-in-where/" data-lesson="/sql/subquery-in-where/">Subqueries in WHERE</a></li><li><a href="/sql/correlated-subquery/" data-lesson="/sql/correlated-subquery/">Correlated subqueries</a></li><li class="is-current"><a href="/sql/exists-vs-in/" data-lesson="/sql/exists-vs-in/">EXISTS vs IN</a></li><li><a href="/sql/common-table-expressions/" data-lesson="/sql/common-table-expressions/">Common table expressions (WITH)</a></li><li><a href="/sql/recursive-cte/" data-lesson="/sql/recursive-cte/">Recursive CTEs</a></li></ul><h3 class="side__block">F · Window functions</h3><ul class="side__list"><li><a href="/sql/what-a-window-is/" data-lesson="/sql/what-a-window-is/">What a window function is</a></li><li><a href="/sql/row-number/" data-lesson="/sql/row-number/">ROW_NUMBER</a></li><li><a href="/sql/rank-vs-dense-rank/" data-lesson="/sql/rank-vs-dense-rank/">RANK vs DENSE_RANK</a></li><li><a href="/sql/partition-by/" data-lesson="/sql/partition-by/">PARTITION BY</a></li><li><a href="/sql/lag-and-lead/" data-lesson="/sql/lag-and-lead/">LAG and LEAD</a></li><li><a href="/sql/running-total/" data-lesson="/sql/running-total/">Running totals and the frame clause</a></li><li><a href="/sql/window-vs-group-by/" data-lesson="/sql/window-vs-group-by/">Window functions vs GROUP BY</a></li></ul><h3 class="side__block">G · Changing data</h3><ul class="side__list"><li><a href="/sql/insert/" data-lesson="/sql/insert/">INSERT — adding rows</a></li><li><a href="/sql/update/" data-lesson="/sql/update/">UPDATE — changing rows</a></li><li><a href="/sql/delete/" data-lesson="/sql/delete/">DELETE — removing rows</a></li><li><a href="/sql/upsert/" data-lesson="/sql/upsert/">UPSERT — insert or update</a></li><li><a href="/sql/transactions/" data-lesson="/sql/transactions/">Transactions — BEGIN, COMMIT, ROLLBACK</a></li><li><a href="/sql/acid/" data-lesson="/sql/acid/">ACID — what the guarantees actually mean</a></li></ul><h3 class="side__block">H · Schema and keys</h3><ul class="side__list"><li><a href="/sql/create-table/" data-lesson="/sql/create-table/">CREATE TABLE</a></li><li><a href="/sql/data-types/" data-lesson="/sql/data-types/">Data types — picking the right column</a></li><li><a href="/sql/primary-key/" data-lesson="/sql/primary-key/">Primary keys</a></li><li><a href="/sql/foreign-key/" data-lesson="/sql/foreign-key/">Foreign keys</a></li><li><a href="/sql/unique-and-not-null/" data-lesson="/sql/unique-and-not-null/">UNIQUE and NOT NULL</a></li><li><a href="/sql/indexes/" data-lesson="/sql/indexes/">Indexes</a></li><li><a href="/sql/normalisation/" data-lesson="/sql/normalisation/">Normalisation</a></li><li><a href="/sql/denormalisation/" data-lesson="/sql/denormalisation/">Denormalisation</a></li></ul><h3 class="side__block">I · Performance</h3><ul class="side__list"><li><a href="/sql/reading-explain/" data-lesson="/sql/reading-explain/">Reading EXPLAIN</a></li><li><a href="/sql/when-an-index-is-ignored/" data-lesson="/sql/when-an-index-is-ignored/">When an index is ignored</a></li><li><a href="/sql/n-plus-one/" data-lesson="/sql/n-plus-one/">The N+1 query problem</a></li><li><a href="/sql/select-star/" data-lesson="/sql/select-star/">Why SELECT * is a problem</a></li></ul><h3 class="side__block">J · Interview queries</h3><ul class="side__list"><li><a href="/sql/second-highest-salary/" data-lesson="/sql/second-highest-salary/">Second-highest salary</a></li><li><a href="/sql/nth-highest-salary/" data-lesson="/sql/nth-highest-salary/">Nth-highest salary</a></li><li><a href="/sql/find-duplicates/" data-lesson="/sql/find-duplicates/">Find duplicates</a></li><li><a href="/sql/delete-duplicates/" data-lesson="/sql/delete-duplicates/">Deleting duplicates</a></li><li><a href="/sql/employees-earning-more-than-manager/" data-lesson="/sql/employees-earning-more-than-manager/">Employees earning more than their manager</a></li><li><a href="/sql/department-top-earner/" data-lesson="/sql/department-top-earner/">Department top earner</a></li><li><a href="/sql/running-total-per-group/" data-lesson="/sql/running-total-per-group/">Running total per group</a></li><li><a href="/sql/month-over-month-growth/" data-lesson="/sql/month-over-month-growth/">Month-over-month growth</a></li><li><a href="/sql/gaps-and-islands/" data-lesson="/sql/gaps-and-islands/">Gaps and islands</a></li><li><a href="/sql/consecutive-login-days/" data-lesson="/sql/consecutive-login-days/">Consecutive-day streaks</a></li><li><a href="/sql/pivot-rows-to-columns/" data-lesson="/sql/pivot-rows-to-columns/">Pivoting rows into columns</a></li><li><a href="/sql/median-without-median/" data-lesson="/sql/median-without-median/">Median without a median function</a></li><li><a href="/sql/first-and-last-event/" data-lesson="/sql/first-and-last-event/">First and last event per group</a></li><li><a href="/sql/customers-with-no-orders/" data-lesson="/sql/customers-with-no-orders/">Customers with no orders</a></li><li><a href="/sql/self-join-pairs/" data-lesson="/sql/self-join-pairs/">Pairing rows with a self join</a></li><li><a href="/sql/percentage-of-total/" data-lesson="/sql/percentage-of-total/">Percentage of total</a></li><li><a href="/sql/rank-with-ties/" data-lesson="/sql/rank-with-ties/">Ranking with ties</a></li><li><a href="/sql/date-range-overlap/" data-lesson="/sql/date-range-overlap/">Finding overlapping date ranges</a></li><li><a href="/sql/cumulative-distinct-count/" data-lesson="/sql/cumulative-distinct-count/">Cumulative distinct count</a></li><li><a href="/sql/top-n-per-category/" data-lesson="/sql/top-n-per-category/">Top N per category</a></li><li><a href="/sql/dedupe-by-latest-timestamp/" data-lesson="/sql/dedupe-by-latest-timestamp/">The latest row per key</a></li><li><a href="/sql/funnel-conversion/" data-lesson="/sql/funnel-conversion/">Funnel conversion rates</a></li><li><a href="/sql/hierarchical-manager-chain/" data-lesson="/sql/hierarchical-manager-chain/">Walking a manager chain</a></li><li><a href="/sql/retention-cohort/" data-lesson="/sql/retention-cohort/">Retention cohorts</a></li><li><a href="/sql/sessionising-events-by-gap/" data-lesson="/sql/sessionising-events-by-gap/">Grouping events into sessions</a></li></ul></aside>
+<main class="main" id="main"><nav class="crumb" aria-label="Breadcrumb"><a href="/">Home</a><span class="crumb__sep" aria-hidden="true">›</span><a href="/sql/">Learn SQL, in order</a><span class="crumb__sep" aria-hidden="true">›</span><span aria-current="page">EXISTS vs IN</span></nav><h1>EXISTS vs IN</h1>
+<p class="meta"><span class="badge badge--ok">✓ code tested</span><span class="badge badge--ver">SQLite 3</span><span class="meta__date">Last reviewed <time datetime="2026-12-21">21 December 2026</time></span></p>
+<div class="answer"><h2 class="answer__label" id="short-answer">Short answer</h2><p>For the positive test they are equivalent and plan the same. For the negative test they are not — NOT IN returns nothing when the subquery contains a null, and NOT EXISTS is unaffected. Default to EXISTS.</p></div>
+<div class="prose"><figure class="code"><figcaption class="code__bar"><span class="code__name">SQL</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-sql"><span class="hljs-keyword">SELECT</span> name <span class="hljs-keyword">FROM</span> customers <span class="hljs-keyword">AS</span> c
+<span class="hljs-keyword">WHERE</span> <span class="hljs-keyword">EXISTS</span> (<span class="hljs-keyword">SELECT</span> <span class="hljs-number">1</span> <span class="hljs-keyword">FROM</span> orders <span class="hljs-keyword">AS</span> o <span class="hljs-keyword">WHERE</span> o.customer_id <span class="hljs-operator">=</span> c.id)
+<span class="hljs-keyword">ORDER</span> <span class="hljs-keyword">BY</span> name;</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>name
+-------------
+Ana Silva
+Lin Wei
+Mia Johansson
+Ravi Kumar
+Sam Okafor
+Yuki Tanaka
+(6 rows)</pre></div>
+<aside class="ad ad--mid ad--house" data-ad-placement="mid"><span class="ad__mark">From our tools</span><a class="ad__house" href="https://qr.thetoolcove.com/" rel="noopener"><span class="ad__tile" aria-hidden="true">QR</span><span class="ad__text"><span class="ad__title">QR and barcode generator</span><span class="ad__blurb">Links, Wi-Fi and contact cards. PNG or SVG out.</span></span><span class="ad__cta" aria-hidden="true">Open</span></a></aside>
+
+<figure class="code"><figcaption class="code__bar"><span class="code__name">SQL</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-sql"><span class="hljs-keyword">SELECT</span> name <span class="hljs-keyword">FROM</span> customers
+<span class="hljs-keyword">WHERE</span> id <span class="hljs-keyword">IN</span> (<span class="hljs-keyword">SELECT</span> customer_id <span class="hljs-keyword">FROM</span> orders)
+<span class="hljs-keyword">ORDER</span> <span class="hljs-keyword">BY</span> name;</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>name
+-------------
+Ana Silva
+Lin Wei
+Mia Johansson
+Ravi Kumar
+Sam Okafor
+Yuki Tanaka
+(6 rows)</pre></div>
+<p>Identical. For the <strong>positive</strong> test, pick whichever reads better — and <code>IN</code>
+usually does.</p>
+<div class="table-wrap"><table><thead>
+<tr>
+<th></th>
+<th><code>IN</code></th>
+<th><code>EXISTS</code></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Tests</td>
+<td>Membership in a value list</td>
+<td>Whether a correlated query finds a row</td>
+</tr>
+<tr>
+<td>Columns</td>
+<td>One (unless row values)</td>
+<td><strong>Any number</strong></td>
+</tr>
+<tr>
+<td>Nulls in the positive test</td>
+<td>Harmless</td>
+<td>Harmless</td>
+</tr>
+<tr>
+<td>Nulls in the <strong>negative</strong> test</td>
+<td><code>NOT IN</code> returns <strong>nothing</strong></td>
+<td><code>NOT EXISTS</code> is safe</td>
+</tr>
+<tr>
+<td>Performance</td>
+<td>Both become semijoins — check the plan</td>
+<td>Same</td>
+</tr>
+</tbody>
+</table></div><div class="callout callout--warning">
+<p class="callout__label">Watch out</p>
+<p>The asymmetry is the whole lesson: <code>IN</code> and <code>EXISTS</code> behave alike, but <code>NOT IN</code>
+and <code>NOT EXISTS</code> do not. The null has to be in the <strong>subquery</strong> to trigger it.</p>
+</div>
+<h2 id="the-negative-test-is-not-symmetric">The negative test is not symmetric</h2>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">SQL</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-sql"><span class="hljs-keyword">SELECT</span> name <span class="hljs-keyword">FROM</span> employees <span class="hljs-keyword">AS</span> e
+<span class="hljs-keyword">WHERE</span> <span class="hljs-keyword">NOT</span> <span class="hljs-keyword">EXISTS</span> (<span class="hljs-keyword">SELECT</span> <span class="hljs-number">1</span> <span class="hljs-keyword">FROM</span> employees <span class="hljs-keyword">AS</span> m <span class="hljs-keyword">WHERE</span> m.manager_id <span class="hljs-operator">=</span> e.id)
+<span class="hljs-keyword">ORDER</span> <span class="hljs-keyword">BY</span> name;</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>name
+--------------
+Arjun Nair
+Ines Costa
+Jon Alvarez
+Leo Fischer
+Sara Lindqvist
+Tariq Aziz
+(6 rows)</pre></div>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">SQL</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-sql"><span class="hljs-keyword">SELECT</span> name <span class="hljs-keyword">FROM</span> employees
+<span class="hljs-keyword">WHERE</span> id <span class="hljs-keyword">NOT</span> <span class="hljs-keyword">IN</span> (<span class="hljs-keyword">SELECT</span> manager_id <span class="hljs-keyword">FROM</span> employees)
+<span class="hljs-keyword">ORDER</span> <span class="hljs-keyword">BY</span> name;</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>name
+----
+(0 rows)</pre></div>
+<p>Six against zero, on the same data and the same question.</p>
+<p>One null <code>manager_id</code> is enough. <code>id NOT IN (…)</code> expands to a chain of
+<code>id &lt;&gt; …</code> joined by <code>AND</code>, and <code>id &lt;&gt; NULL</code> is unknown, so the chain can
+never be true. <code>NOT EXISTS</code> asks a yes-or-no question about whether a row
+exists and has no third answer to be poisoned by.</p>
+<p><strong>This is the whole reason to prefer <code>EXISTS</code>.</strong> Not speed — correctness, on
+a failure mode that produces an empty result rather than an error.</p>
+<h2 id="the-null-has-to-be-in-the-subquery">The null has to be in the SUBQUERY</h2>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">SQL</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-sql"><span class="hljs-keyword">SELECT</span> <span class="hljs-built_in">COUNT</span>(<span class="hljs-operator">*</span>) <span class="hljs-keyword">AS</span> customers_without_orders
+<span class="hljs-keyword">FROM</span> customers
+<span class="hljs-keyword">WHERE</span> id <span class="hljs-keyword">NOT</span> <span class="hljs-keyword">IN</span> (<span class="hljs-keyword">SELECT</span> customer_id <span class="hljs-keyword">FROM</span> orders);</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>customers_without_orders
+------------------------
+2
+(1 row)</pre></div>
+<p>That works, because <code>orders.customer_id</code> is declared <code>NOT NULL</code>. <code>NOT IN</code> is
+safe exactly when you can prove the subquery produces no nulls — and that
+proof stops holding the day somebody makes the column nullable, with no
+query change to review.</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">SQL</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-sql"><span class="hljs-keyword">SELECT</span> <span class="hljs-built_in">COUNT</span>(<span class="hljs-operator">*</span>) <span class="hljs-keyword">AS</span> still_correct
+<span class="hljs-keyword">FROM</span> customers <span class="hljs-keyword">AS</span> c
+<span class="hljs-keyword">WHERE</span> <span class="hljs-keyword">NOT</span> <span class="hljs-keyword">EXISTS</span> (<span class="hljs-keyword">SELECT</span> <span class="hljs-number">1</span> <span class="hljs-keyword">FROM</span> orders <span class="hljs-keyword">AS</span> o <span class="hljs-keyword">WHERE</span> o.customer_id <span class="hljs-operator">=</span> c.id);</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>still_correct
+-------------
+2
+(1 row)</pre></div>
+<p><code>NOT EXISTS</code> needs no such proof and cannot be invalidated by a schema
+change.</p>
+<h2 id="fixing-not-in-if-you-must">Fixing NOT IN, if you must</h2>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">SQL</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-sql"><span class="hljs-keyword">SELECT</span> name <span class="hljs-keyword">FROM</span> employees
+<span class="hljs-keyword">WHERE</span> id <span class="hljs-keyword">NOT</span> <span class="hljs-keyword">IN</span> (<span class="hljs-keyword">SELECT</span> manager_id <span class="hljs-keyword">FROM</span> employees <span class="hljs-keyword">WHERE</span> manager_id <span class="hljs-keyword">IS</span> <span class="hljs-keyword">NOT NULL</span>)
+<span class="hljs-keyword">ORDER</span> <span class="hljs-keyword">BY</span> name;</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>name
+--------------
+Arjun Nair
+Ines Costa
+Jon Alvarez
+Leo Fischer
+Sara Lindqvist
+Tariq Aziz
+(6 rows)</pre></div>
+<p>Correct, and it depends on a reader noticing the guard. Every future edit to
+that subquery has to preserve it.</p>
+<h2 id="the-plans">The plans</h2>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">SQL</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-sql">EXPLAIN QUERY PLAN
+<span class="hljs-keyword">SELECT</span> name <span class="hljs-keyword">FROM</span> customers <span class="hljs-keyword">AS</span> c
+<span class="hljs-keyword">WHERE</span> <span class="hljs-keyword">EXISTS</span> (<span class="hljs-keyword">SELECT</span> <span class="hljs-number">1</span> <span class="hljs-keyword">FROM</span> orders <span class="hljs-keyword">AS</span> o <span class="hljs-keyword">WHERE</span> o.customer_id <span class="hljs-operator">=</span> c.id);</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>id | parent | notused | detail
+---+--------+---------+-----------------------------
+2  | 0      | 0       | SCAN c
+5  | 0      | 0       | CORRELATED SCALAR SUBQUERY 1
+9  | 5      | 0       | SCAN o
+(3 rows)</pre></div>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">SQL</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-sql">EXPLAIN QUERY PLAN
+<span class="hljs-keyword">SELECT</span> name <span class="hljs-keyword">FROM</span> customers <span class="hljs-keyword">WHERE</span> id <span class="hljs-keyword">IN</span> (<span class="hljs-keyword">SELECT</span> customer_id <span class="hljs-keyword">FROM</span> orders);</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>id | parent | notused | detail
+---+--------+---------+-----------------------------------------------------
+2  | 0      | 0       | SEARCH customers USING INTEGER PRIMARY KEY (rowid=?)
+6  | 0      | 0       | LIST SUBQUERY 1
+8  | 6      | 0       | SCAN orders
+(3 rows)</pre></div>
+<p>Different strategies for the same question. <code>EXISTS</code> ran as a correlated
+subquery; <code>IN</code> built a list once. Neither is universally better, and both are
+far from &quot;run the subquery per row and compare&quot;.</p>
+<p>On a large subquery the difference can matter in either direction: <code>IN</code> pays
+to materialise the whole list, <code>EXISTS</code> pays per outer row but stops at the
+first match. Measure rather than assume.</p>
+<h2 id="exists-can-test-several-columns">EXISTS can test several columns</h2>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">SQL</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-sql"><span class="hljs-keyword">SELECT</span> o.id, o.status
+<span class="hljs-keyword">FROM</span> orders <span class="hljs-keyword">AS</span> o
+<span class="hljs-keyword">WHERE</span> <span class="hljs-keyword">EXISTS</span> (
+    <span class="hljs-keyword">SELECT</span> <span class="hljs-number">1</span> <span class="hljs-keyword">FROM</span> order_items <span class="hljs-keyword">AS</span> oi
+    <span class="hljs-keyword">WHERE</span> oi.order_id <span class="hljs-operator">=</span> o.id
+      <span class="hljs-keyword">AND</span> oi.quantity <span class="hljs-operator">&gt;=</span> <span class="hljs-number">3</span>
+)
+<span class="hljs-keyword">ORDER</span> <span class="hljs-keyword">BY</span> o.id;</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>id  | status
+----+--------
+107 | shipped
+110 | shipped
+(2 rows)</pre></div>
+<p>The condition lives in the subquery's <code>WHERE</code>, so any number of columns and
+any complexity is available. <code>IN</code> compares one value — or a row value, which
+SQLite, PostgreSQL and MySQL support and SQL Server does not.</p>
+<h2 id="where-in-is-simply-right">Where IN is simply right</h2>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">SQL</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-sql"><span class="hljs-keyword">SELECT</span> id, status <span class="hljs-keyword">FROM</span> orders
+<span class="hljs-keyword">WHERE</span> status <span class="hljs-keyword">IN</span> (<span class="hljs-string">&#x27;pending&#x27;</span>, <span class="hljs-string">&#x27;cancelled&#x27;</span>)
+<span class="hljs-keyword">ORDER</span> <span class="hljs-keyword">BY</span> id;</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>id  | status
+----+----------
+103 | cancelled
+105 | pending
+108 | pending
+111 | cancelled
+(4 rows)</pre></div>
+<p>A literal list has no subquery, no null risk and no correlation. <code>IN</code> is
+shorter and clearer than three <code>OR</code>s or an <code>EXISTS</code>, and this is most of its
+real-world use.</p>
+<h2 id="why-it-works">Why it works</h2>
+<p>Both forms express a <strong>semijoin</strong>: return each left row that has at least one
+partner, without duplicating it and without taking columns from the right.
+That is why the positive forms are interchangeable, and why planners
+implement either as a hash probe, an index lookup or a sorted merge
+depending on cost.</p>
+<p>The asymmetry appears in the negative case because the two are negations of
+<strong>different</strong> things.</p>
+<p><code>NOT EXISTS</code> negates an existence test: <em>there is no matching row</em>. That is a
+two-valued proposition — a row either exists or it does not — so three-valued
+logic never enters.</p>
+<p><code>NOT IN</code> negates a comparison chain: <em>this value differs from every element</em>.
+That is a conjunction of comparisons, and a comparison with null yields
+unknown, and a conjunction containing unknown can never be true. The result
+is not a bug in <code>NOT IN</code>; it is the honest answer to a question that cannot
+be settled — SQL genuinely cannot prove your value is absent from a set
+containing an unknown.</p>
+<p>The practical conclusion is that <code>NOT EXISTS</code> asks the question you actually
+meant, and <code>NOT IN</code> asks a subtly different one that happens to agree
+whenever no nulls are present.</p>
+<h2 id="common-mistakes">Common mistakes</h2>
+<div class="table-wrap"><table><thead>
+<tr>
+<th>Mistake</th>
+<th>What happens</th>
+<th>The fix</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>NOT IN</code> with a nullable subquery</td>
+<td>Empty result, no error</td>
+<td><code>NOT EXISTS</code></td>
+</tr>
+<tr>
+<td>Assuming <code>EXISTS</code> is always faster</td>
+<td>Both become semijoins</td>
+<td>Check the plan</td>
+</tr>
+<tr>
+<td><code>COUNT(*) &gt; 0</code> instead of <code>EXISTS</code></td>
+<td>Counts every match when one would do</td>
+<td><code>EXISTS</code></td>
+</tr>
+<tr>
+<td><code>IN</code> for a multi-column match</td>
+<td>Needs row values, unsupported on SQL Server</td>
+<td><code>EXISTS</code></td>
+</tr>
+<tr>
+<td><code>DISTINCT</code> inside an <code>EXISTS</code> subquery</td>
+<td>Pointless work — the column list is never evaluated</td>
+<td><code>SELECT 1</code></td>
+</tr>
+</tbody>
+</table></div><h2 id="the-rule">The rule</h2>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">text</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-text">literal list you wrote          -&gt;  IN
+positive membership test        -&gt;  IN or EXISTS, whichever reads better
+NEGATIVE membership test        -&gt;  NOT EXISTS, always
+multi-column condition          -&gt;  EXISTS
+need columns from the other table -&gt; a JOIN, not either of these</code></pre></figure>
+<h2 id="practice">Practice</h2>
+<details><summary>Which customers have never ordered anything from the Displays category?</summary>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">SQL</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-sql"><span class="hljs-keyword">SELECT</span> c.name
+<span class="hljs-keyword">FROM</span> customers <span class="hljs-keyword">AS</span> c
+<span class="hljs-keyword">WHERE</span> <span class="hljs-keyword">NOT</span> <span class="hljs-keyword">EXISTS</span> (
+    <span class="hljs-keyword">SELECT</span> <span class="hljs-number">1</span>
+    <span class="hljs-keyword">FROM</span> orders      <span class="hljs-keyword">AS</span> o
+    <span class="hljs-keyword">JOIN</span> order_items <span class="hljs-keyword">AS</span> oi <span class="hljs-keyword">ON</span> oi.order_id <span class="hljs-operator">=</span> o.id
+    <span class="hljs-keyword">JOIN</span> products    <span class="hljs-keyword">AS</span> p  <span class="hljs-keyword">ON</span> p.id <span class="hljs-operator">=</span> oi.product_id
+    <span class="hljs-keyword">WHERE</span> o.customer_id <span class="hljs-operator">=</span> c.id
+      <span class="hljs-keyword">AND</span> p.category <span class="hljs-operator">=</span> <span class="hljs-string">&#x27;Displays&#x27;</span>
+)
+<span class="hljs-keyword">ORDER</span> <span class="hljs-keyword">BY</span> c.name;</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>name
+-------------
+Mia Johansson
+Omar Haddad
+Sam Okafor
+Tom Becker
+Yuki Tanaka
+(5 rows)</pre></div>
+<p>Five customers, including the two with no orders at all — which is correct
+and worth checking, because a reader could reasonably expect them either way.
+<code>NOT EXISTS</code> includes them because no matching row exists for them, which is
+the question as asked.</p>
+</details>
+<div class="callout callout--keypoints">
+<p class="callout__label">Key points</p>
+<ul>
+<li>For the positive test, <code>IN</code> and <code>EXISTS</code> are equivalent — pick what reads better.</li>
+<li>For the negative test they are <strong>not</strong>: use <code>NOT EXISTS</code>, always.</li>
+<li><code>EXISTS</code> can match on several columns; <code>IN</code> needs row values for that.</li>
+<li>The subquery's column list is never evaluated, so <code>SELECT 1</code> is conventional.</li>
+<li>Neither is inherently faster; the plan decides.</li>
+</ul>
+</div></div>
+<section class="faq"><h2 id="questions-people-ask">Questions people ask</h2><details class="faq__item"><summary>Is EXISTS faster than IN?</summary><p>Not reliably. Both are rewritten into semijoins by modern planners. EXISTS can stop at the first match, which matters when a subquery would otherwise build a large list.</p></details><details class="faq__item"><summary>Does SELECT 1 versus SELECT * matter inside EXISTS?</summary><p>No. The column list is never evaluated, so both are identical. SELECT 1 is the convention because it says so.</p></details><details class="faq__item"><summary>When is IN clearly better?</summary><p>With a literal list you wrote yourself — status IN (&#39;shipped&#39;, &#39;pending&#39;) — where there is no subquery and no null to worry about.</p></details><details class="faq__item"><summary>Can EXISTS test more than one column?</summary><p>Yes, with extra conditions in its WHERE. IN needs row values for that, which SQL Server does not support.</p></details></section>
+<aside class="ad ad--end ad--house" data-ad-placement="end"><span class="ad__mark">From our tools</span><a class="ad__house" href="https://pdf.thetoolcove.com/" rel="noopener"><span class="ad__tile" aria-hidden="true">PDF</span><span class="ad__text"><span class="ad__title">Compress and merge PDFs</span><span class="ad__blurb">Runs in your browser. Nothing is uploaded.</span></span><span class="ad__cta" aria-hidden="true">Open</span></a></aside>
+<div class="trust"><p class="trust__who">Written by <strong>Vasanth M</strong> · checked against SQLite 3</p><p class="trust__date">Last reviewed <time datetime="2026-12-21">21 December 2026</time></p><a class="trust__report" href="mailto:vasanthm996@gmail.com?subject=Correction%3A%20EXISTS%20vs%20IN">Report an error on this page</a></div>
+<nav class="pn-row" aria-label="Lesson navigation"><a class="pn pn--prev" href="/sql/correlated-subquery/"><span>← Previous</span><strong>Correlated subqueries</strong></a><a class="pn pn--next" href="/sql/common-table-expressions/"><span>Next lesson →</span><strong>Common table expressions (WITH)</strong></a></nav></main>
+<aside class="rail"><div class="railbox"><h2 class="railbox__title">On this page</h2><nav class="toc"><a class="toc__link" href="#the-negative-test-is-not-symmetric">The negative test is not symmetric</a><a class="toc__link" href="#the-null-has-to-be-in-the-subquery">The null has to be in the SUBQUERY</a><a class="toc__link" href="#fixing-not-in-if-you-must">Fixing NOT IN, if you must</a><a class="toc__link" href="#the-plans">The plans</a><a class="toc__link" href="#exists-can-test-several-columns">EXISTS can test several columns</a><a class="toc__link" href="#where-in-is-simply-right">Where IN is simply right</a><a class="toc__link" href="#why-it-works">Why it works</a><a class="toc__link" href="#common-mistakes">Common mistakes</a><a class="toc__link" href="#the-rule">The rule</a><a class="toc__link" href="#practice">Practice</a></nav></div><aside class="ad ad--rail ad--house" data-ad-placement="rail"><span class="ad__mark">From our tools</span><a class="ad__house" href="https://gst.thetoolcove.com/" rel="noopener"><span class="ad__tile" aria-hidden="true">GST</span><span class="ad__text"><span class="ad__title">GST and sales-tax calculator</span><span class="ad__blurb">Add it, strip it, or work back to the margin.</span></span><span class="ad__cta" aria-hidden="true">Open</span></a></aside></aside>
+</div>
+<footer class="site-foot">
+  <nav class="foot-links" aria-label="Site information">
+    <a href="/about/">About</a><a href="/contact/">Contact</a>
+    <a href="/privacy/">Privacy</a><a href="/terms/">Terms</a>
+  </nav>
+  <p class="foot-note">© <span data-year>2026</span> Vasanth M · English only, worldwide · every example run before publishing</p>
+</footer>
+<script src="/assets/js/year.046f87a0.js" defer></script>
+<script src="/assets/js/app.a444d18c.js" defer></script>
+<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"Person","@id":"https://programming-learning-hub.pages.dev/#publisher","name":"Vasanth M","url":"https://programming-learning-hub.pages.dev/","description":"Vasanth M writes and reviews every page on Learn Hub."},{"@type":"WebSite","@id":"https://programming-learning-hub.pages.dev/#website","name":"Learn Hub","url":"https://programming-learning-hub.pages.dev/","description":"Programming, SQL, system design, DevOps and interview practice. Every page explains why it works, runs in your browser, and shows when it was last checked.","publisher":{"@id":"https://programming-learning-hub.pages.dev/#publisher"},"inLanguage":"en"},{"@type":"ImageObject","@id":"https://programming-learning-hub.pages.dev/sql/exists-vs-in/#primaryimage","url":"https://programming-learning-hub.pages.dev/assets/og-image.png","contentUrl":"https://programming-learning-hub.pages.dev/assets/og-image.png","width":1200,"height":630,"caption":"EXISTS vs IN"},{"@type":"WebPage","@id":"https://programming-learning-hub.pages.dev/sql/exists-vs-in/#webpage","url":"https://programming-learning-hub.pages.dev/sql/exists-vs-in/","name":"EXISTS vs IN","description":"Two ways to test membership, the null asymmetry that makes one of them dangerous, what the plans look like, and a rule that fits in one line.","isPartOf":{"@id":"https://programming-learning-hub.pages.dev/#website"},"primaryImageOfPage":{"@id":"https://programming-learning-hub.pages.dev/sql/exists-vs-in/#primaryimage"},"image":{"@id":"https://programming-learning-hub.pages.dev/sql/exists-vs-in/#primaryimage"},"inLanguage":"en","dateModified":"2026-12-21","breadcrumb":{"@id":"https://programming-learning-hub.pages.dev/sql/exists-vs-in/#breadcrumb"}},{"@type":"BreadcrumbList","@id":"https://programming-learning-hub.pages.dev/sql/exists-vs-in/#breadcrumb","itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":"https://programming-learning-hub.pages.dev/"},{"@type":"ListItem","position":2,"name":"Learn SQL, in order","item":"https://programming-learning-hub.pages.dev/sql/"},{"@type":"ListItem","position":3,"name":"EXISTS vs IN","item":"https://programming-learning-hub.pages.dev/sql/exists-vs-in/"}]},{"@type":"FAQPage","@id":"https://programming-learning-hub.pages.dev/sql/exists-vs-in/#faq","mainEntityOfPage":{"@id":"https://programming-learning-hub.pages.dev/sql/exists-vs-in/#webpage"},"inLanguage":"en","mainEntity":[{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/sql/exists-vs-in/#faq-1","name":"Is EXISTS faster than IN?","acceptedAnswer":{"@type":"Answer","text":"Not reliably. Both are rewritten into semijoins by modern planners. EXISTS can stop at the first match, which matters when a subquery would otherwise build a large list."}},{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/sql/exists-vs-in/#faq-2","name":"Does SELECT 1 versus SELECT * matter inside EXISTS?","acceptedAnswer":{"@type":"Answer","text":"No. The column list is never evaluated, so both are identical. SELECT 1 is the convention because it says so."}},{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/sql/exists-vs-in/#faq-3","name":"When is IN clearly better?","acceptedAnswer":{"@type":"Answer","text":"With a literal list you wrote yourself — status IN ('shipped', 'pending') — where there is no subquery and no null to worry about."}},{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/sql/exists-vs-in/#faq-4","name":"Can EXISTS test more than one column?","acceptedAnswer":{"@type":"Answer","text":"Yes, with extra conditions in its WHERE. IN needs row values for that, which SQL Server does not support."}}]}]}</script>
+</body>
+</html>

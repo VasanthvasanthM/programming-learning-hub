@@ -1,0 +1,620 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Design an in-memory key-value store · Learn Hub</title>
+    <meta name="description" content="Expiry computed on read rather than swept by a job, why an active sweeper is still needed, and how an append-only log makes an in-memory store survive a restart." />
+    <link rel="canonical" href="https://programming-learning-hub.pages.dev/lld/key-value-store/" />
+    <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1" />
+    <meta property="og:type" content="article" />
+    <meta property="og:title" content="Design an in-memory key-value store" />
+    <meta property="og:description" content="Expiry computed on read rather than swept by a job, why an active sweeper is still needed, and how an append-only log makes an in-memory store survive a restart." />
+    <meta property="og:url" content="https://programming-learning-hub.pages.dev/lld/key-value-store/" />
+    <meta property="og:site_name" content="Learn Hub" />
+    <meta property="og:image" content="https://programming-learning-hub.pages.dev/assets/og-image.png" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:image" content="https://programming-learning-hub.pages.dev/assets/og-image.png" />
+    <link rel="icon" href="/assets/favicon.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="/assets/icon/apple-touch-icon.png" />
+    <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#0f1216" media="(prefers-color-scheme: dark)" />
+    <link rel="stylesheet" href="/assets/css/app.ece6fca0.css" />
+    <script src="/assets/js/theme.7c9479cf.js"></script>
+</head>
+<body class="page--lesson">
+<a class="skip" href="#main">Skip to content</a>
+<header class="site-head">
+  <a class="brand" href="/"><svg class="brand__mark" viewBox="0 0 64 64" width="26" height="26" aria-hidden="true" focusable="false"><rect width="64" height="64" rx="12" fill="currentColor"/><path d="M16 20 L26 32 L16 44" fill="none" stroke="var(--paper)" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/><rect x="32" y="38" width="18" height="6" rx="3" fill="var(--paper)"/><rect x="12" y="52" width="40" height="4" rx="2" fill="var(--accent)"/></svg><span class="brand__word">learn<span>hub</span></span></a>
+  <nav class="nav" aria-label="Sections"><a class="nav__link" href="/cpp/">C++</a><a class="nav__link" href="/csharp/">C#</a><a class="nav__link" href="/css/">CSS</a><a class="nav__link" href="/devops/">DevOps</a><a class="nav__link" href="/go/">Go</a><a class="nav__link" href="/html/">HTML</a><a class="nav__link" href="/java/">Java</a><a class="nav__link" href="/javascript/">JavaScript</a><a class="nav__link" href="/k6/">K6</a><a class="nav__link is-current" href="/lld/" aria-current="page">LLD</a><a class="nav__link" href="/nextjs/">Next.js</a><a class="nav__link" href="/numpy/">NumPy</a><a class="nav__link" href="/python/">Python</a><a class="nav__link" href="/react/">React</a><a class="nav__link" href="/rust/">Rust</a><a class="nav__link" href="/sql/">SQL</a><a class="nav__link" href="/typescript/">TypeScript</a></nav>
+  <button class="theme-toggle" type="button" data-theme-toggle aria-label="Switch theme">◐</button>
+</header>
+<div class="shell">
+<aside class="side" aria-label="In this track"><a class="side__track" href="/lld/">Low-level design, in order</a><p class="side__count" data-progress-for="lld">43 lessons</p><div class="side__bar"><i data-progress-bar="lld"></i></div><h3 class="side__block">Principles</h3><ul class="side__list"><li><a href="/lld/single-responsibility/" data-lesson="/lld/single-responsibility/">Single responsibility: one reason to change</a></li><li><a href="/lld/open-closed/" data-lesson="/lld/open-closed/">Open for extension, closed for modification</a></li><li><a href="/lld/liskov-substitution/" data-lesson="/lld/liskov-substitution/">Liskov substitution: when a subclass lies</a></li><li><a href="/lld/interface-segregation/" data-lesson="/lld/interface-segregation/">Interface segregation: methods a client cannot use</a></li><li><a href="/lld/dependency-inversion/" data-lesson="/lld/dependency-inversion/">Dependency inversion: who owns the interface</a></li><li><a href="/lld/dry-kiss-yagni/" data-lesson="/lld/dry-kiss-yagni/">DRY, KISS and YAGNI, and when each one is wrong</a></li><li><a href="/lld/composition-over-inheritance/" data-lesson="/lld/composition-over-inheritance/">Composition over inheritance, and when to still inherit</a></li><li><a href="/lld/coupling-and-cohesion/" data-lesson="/lld/coupling-and-cohesion/">Coupling and cohesion, measured not felt</a></li><li><a href="/lld/reading-a-class-diagram/" data-lesson="/lld/reading-a-class-diagram/">Reading a class diagram, and drawing one fast</a></li><li><a href="/lld/sequence-diagrams/" data-lesson="/lld/sequence-diagrams/">Sequence diagrams: proving the objects can talk</a></li></ul><h3 class="side__block">Patterns</h3><ul class="side__list"><li><a href="/lld/strategy/" data-lesson="/lld/strategy/">Strategy: swapping an algorithm at run time</a></li><li><a href="/lld/factory-method/" data-lesson="/lld/factory-method/">Factory method: letting a subclass choose the class</a></li><li><a href="/lld/abstract-factory/" data-lesson="/lld/abstract-factory/">Abstract factory: families that must match</a></li><li><a href="/lld/builder/" data-lesson="/lld/builder/">Builder: assembling something with many parts</a></li><li><a href="/lld/singleton/" data-lesson="/lld/singleton/">Singleton, and why interviewers dislike it</a></li><li><a href="/lld/observer/" data-lesson="/lld/observer/">Observer: telling others without knowing who</a></li><li><a href="/lld/decorator/" data-lesson="/lld/decorator/">Decorator: adding behaviour by wrapping</a></li><li><a href="/lld/adapter/" data-lesson="/lld/adapter/">Adapter: making a foreign interface fit</a></li><li><a href="/lld/facade/" data-lesson="/lld/facade/">Facade: one door into a complicated subsystem</a></li><li><a href="/lld/command/" data-lesson="/lld/command/">Command: a request you can store, queue and undo</a></li><li><a href="/lld/state/" data-lesson="/lld/state/">State: when behaviour depends on the state</a></li><li><a href="/lld/template-method/" data-lesson="/lld/template-method/">Template method: an algorithm with holes in it</a></li><li><a href="/lld/chain-of-responsibility/" data-lesson="/lld/chain-of-responsibility/">Chain of responsibility: pass it on until handled</a></li><li><a href="/lld/proxy/" data-lesson="/lld/proxy/">Proxy: standing in for the real object</a></li><li><a href="/lld/repository/" data-lesson="/lld/repository/">Repository: a collection that hides a database</a></li><li><a href="/lld/dependency-injection/" data-lesson="/lld/dependency-injection/">Dependency injection: three ways to pass a collaborator</a></li><li><a href="/lld/null-object/" data-lesson="/lld/null-object/">Null object: a do-nothing that removes the checks</a></li><li><a href="/lld/iterator/" data-lesson="/lld/iterator/">Iterator: walking a collection without exposing it</a></li></ul><h3 class="side__block">Design problems</h3><ul class="side__list"><li><a href="/lld/parking-lot/" data-lesson="/lld/parking-lot/">Design a parking lot</a></li><li><a href="/lld/elevator-bank/" data-lesson="/lld/elevator-bank/">Design an elevator bank</a></li><li><a href="/lld/atm/" data-lesson="/lld/atm/">Design an ATM</a></li><li><a href="/lld/vending-machine/" data-lesson="/lld/vending-machine/">Design a vending machine</a></li><li><a href="/lld/library/" data-lesson="/lld/library/">Design a library system</a></li><li><a href="/lld/movie-ticket-booking/" data-lesson="/lld/movie-ticket-booking/">Design movie ticket booking</a></li><li><a href="/lld/expense-splitting/" data-lesson="/lld/expense-splitting/">Design an expense splitting app</a></li><li><a href="/lld/tic-tac-toe/" data-lesson="/lld/tic-tac-toe/">Design tic-tac-toe</a></li><li><a href="/lld/chess/" data-lesson="/lld/chess/">Design chess</a></li><li><a href="/lld/snakes-and-ladders/" data-lesson="/lld/snakes-and-ladders/">Design snakes and ladders</a></li><li><a href="/lld/food-ordering/" data-lesson="/lld/food-ordering/">Design a food ordering system</a></li><li><a href="/lld/car-rental/" data-lesson="/lld/car-rental/">Design a car rental system</a></li><li><a href="/lld/hotel-booking/" data-lesson="/lld/hotel-booking/">Design a hotel booking system</a></li><li><a href="/lld/lru-cache/" data-lesson="/lld/lru-cache/">Design an LRU cache</a></li><li class="is-current"><a href="/lld/key-value-store/" data-lesson="/lld/key-value-store/">Design an in-memory key-value store</a></li></ul></aside>
+<main class="main" id="main"><nav class="crumb" aria-label="Breadcrumb"><a href="/">Home</a><span class="crumb__sep" aria-hidden="true">›</span><a href="/lld/">Low-level design, in order</a><span class="crumb__sep" aria-hidden="true">›</span><span aria-current="page">Design an in-memory key-value store</span></nav><h1>Design an in-memory key-value store</h1>
+<p class="meta"><span class="badge badge--ok">✓ code tested</span><span class="badge badge--ver">Python 3.13</span><span class="meta__date">Last reviewed <time datetime="2026-12-20">20 December 2026</time></span></p>
+<div class="answer"><h2 class="answer__label" id="short-answer">Short answer</h2><p>A key past its deadline must read as absent whether or not any cleanup has run, so expiry is a comparison on read. A sweeper is still needed, but only to reclaim memory for keys nobody reads — never for correctness. Durability comes from an append-only log that is periodically rewritten from current state.</p></div>
+<div class="prose"><p>A key past its deadline must read as absent whether or not any cleanup has run.
+So expiry is a comparison on read, and the sweeper exists only to reclaim
+memory.</p>
+<p>On this page you will learn:</p>
+<ul>
+<li>why expiry is arithmetic rather than an event, and why a timer per key does not scale</li>
+<li>why a sweeper is still needed, and why it is never part of correctness</li>
+<li>why <code>get</code> is a write here too, for a different reason than in the LRU cache</li>
+<li>what an append-only log buys, and why compaction must never happen in place</li>
+</ul>
+<div class="callout callout--syntax">
+<p class="callout__label">Syntax</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">Python</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-python"><span class="hljs-keyword">def</span> <span class="hljs-title function_">get</span>(<span class="hljs-params">self, key: <span class="hljs-built_in">str</span></span>) -&gt; <span class="hljs-built_in">str</span> | <span class="hljs-literal">None</span>:
+    entry = <span class="hljs-variable language_">self</span>.<span class="hljs-property">_data</span>.<span class="hljs-title function_ invoke__">get</span>(key)
+    <span class="hljs-keyword">if</span> entry <span class="hljs-keyword">is</span> <span class="hljs-literal">None</span>:
+        <span class="hljs-keyword">return</span> <span class="hljs-literal">None</span>
+    <span class="hljs-keyword">if</span> entry.<span class="hljs-property">deadline</span> <span class="hljs-keyword">is</span> <span class="hljs-keyword">not</span> <span class="hljs-literal">None</span> <span class="hljs-keyword">and</span> entry.<span class="hljs-property">deadline</span> &lt;= <span class="hljs-variable language_">self</span>.<span class="hljs-property">_clock</span>.<span class="hljs-title function_ invoke__">now</span>():
+        <span class="hljs-keyword">del</span> <span class="hljs-variable language_">self</span>.<span class="hljs-property">_dat</span>a[key]          <span class="hljs-comment"># lazy expiry: the read does the work</span>
+        <span class="hljs-keyword">return</span> <span class="hljs-literal">None</span>
+    <span class="hljs-keyword">return</span> entry.<span class="hljs-property">value</span></code></pre></figure>
+<p>One subtraction on read. It costs nothing when the key is never read again, and
+it cannot be wrong because a job did not run.</p>
+</div>
+<div class="table-wrap"><table><thead>
+<tr>
+<th>Mechanism</th>
+<th>What it is for</th>
+<th>Is correctness allowed to depend on it?</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Lazy expiry on read</td>
+<td>Making an expired key read as absent</td>
+<td><strong>Yes</strong> — this is the invariant</td>
+</tr>
+<tr>
+<td>The sweeper</td>
+<td>Reclaiming memory for keys nobody reads again</td>
+<td>No. It is an optimisation</td>
+</tr>
+<tr>
+<td>The append-only log</td>
+<td>Surviving a restart</td>
+<td>Yes, for durability</td>
+</tr>
+<tr>
+<td>Compaction</td>
+<td>Stopping the log growing without bound</td>
+<td>No — and it must never block writes</td>
+</tr>
+</tbody>
+</table></div><div class="table-wrap"><table><thead>
+<tr>
+<th>What is actually graded</th>
+<th>The answer</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Where expiry lives</td>
+<td>On the read path, as a deadline comparison — never in a job alone</td>
+</tr>
+<tr>
+<td>Why not a timer per key</td>
+<td>A million keys means a million timers</td>
+</tr>
+<tr>
+<td>How a restart is survived</td>
+<td>Append every write to a log and replay it on start-up</td>
+</tr>
+<tr>
+<td>What goes into the snapshot</td>
+<td>Absolute deadlines, never relative TTLs</td>
+</tr>
+</tbody>
+</table></div><h2 id="clarify-first">Clarify first</h2>
+<div class="table-wrap"><table><thead>
+<tr>
+<th>Ask</th>
+<th>Why it matters</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Is there a size limit, or only expiry?</td>
+<td>Two different mechanisms: expiry is a deadline per key, a memory limit needs an eviction policy. Candidates often build one and get asked about the other</td>
+</tr>
+<tr>
+<td>Must it survive a restart?</td>
+<td>Decides whether the log exists at all</td>
+</tr>
+<tr>
+<td>Are values opaque bytes or typed structures?</td>
+<td>Opaque keeps it simple; typed means a command per type and a much larger surface</td>
+</tr>
+<tr>
+<td>Single node?</td>
+<td>Say yes, and name the distributed version as the extension</td>
+</tr>
+<tr>
+<td>What should a read of an expired key return?</td>
+<td>Absent, not stale — and that is the invariant the whole design protects</td>
+</tr>
+</tbody>
+</table></div><h2 id="entities-and-relationships">Entities and relationships</h2>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">text</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-text">  +---------------------------+        +------------------------+
+  |      KeyValueStore        |o-- 1   |     &lt;&lt;Protocol&gt;&gt;       |
+  +---------------------------+-------&gt;|        Clock           |
+  | data: {key -&gt; Entry}      |        | now() -&gt; float         |
+  | log: [command]            |        +------------------------+
+  | set(key, value, ttl)      |             ^            ^
+  | get(key)                  |      SystemClock      FakeClock
+  | delete(key)               |
+  | ttl(key)                  |        +------------------------+
+  | sweep()    &lt;- memory only |        |        Entry           |
+  | compact()  &lt;- log only    |*-- 0..*+------------------------+
+  +---------------------------+-------&gt;| value                  |
+                                       | expires_at: float|None |
+                                       +------------------------+</code></pre></figure>
+<aside class="ad ad--mid ad--house" data-ad-placement="mid"><span class="ad__mark">From our tools</span><a class="ad__house" href="https://emi.thetoolcove.com/" rel="noopener"><span class="ad__tile" aria-hidden="true">EMI</span><span class="ad__text"><span class="ad__title">Loan and EMI planner</span><span class="ad__blurb">See what an extra payment actually saves.</span></span><span class="ad__cta" aria-hidden="true">Open</span></a></aside>
+
+<p><code>Clock</code> being an injected Protocol is not ceremony. Everything on this page
+depends on time passing, and a store that reads the system clock internally
+cannot be tested for expiry without actually waiting — which is why the example
+below can prove the behaviour at all.</p>
+<p>Note which methods are marked. <code>sweep</code> affects memory only and <code>compact</code> affects
+the log only; neither can change what <code>get</code> returns. If either could, the design
+would be wrong.</p>
+<h2 id="why-it-works-expiry-is-arithmetic-not-an-event">Why it works — expiry is arithmetic, not an event</h2>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">Python</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-python"><span class="hljs-keyword">from</span> dataclasses <span class="hljs-keyword">import</span> dataclass
+
+
+<span class="hljs-meta">@dataclass</span>
+<span class="hljs-keyword">class</span> <span class="hljs-title class_">FakeClock</span>:
+    now: <span class="hljs-built_in">float</span> = <span class="hljs-number">0.0</span>
+
+    <span class="hljs-keyword">def</span> <span class="hljs-title function_">__call__</span>(<span class="hljs-params">self</span>) -&gt; <span class="hljs-built_in">float</span>:
+        <span class="hljs-keyword">return</span> <span class="hljs-variable language_">self</span>.<span class="hljs-property">now</span>
+
+    <span class="hljs-keyword">def</span> <span class="hljs-title function_">advance</span>(<span class="hljs-params">self, seconds: <span class="hljs-built_in">float</span></span>) -&gt; <span class="hljs-literal">None</span>:
+        <span class="hljs-variable language_">self</span>.<span class="hljs-property">now</span> += seconds
+
+
+<span class="hljs-meta">@dataclass</span>
+<span class="hljs-keyword">class</span> <span class="hljs-title class_">Entry</span>:
+    value: <span class="hljs-built_in">str</span>
+    expires_at: <span class="hljs-built_in">float</span> | <span class="hljs-literal">None</span>
+
+
+<span class="hljs-keyword">class</span> <span class="hljs-title class_">KeyValueStore</span>:
+    <span class="hljs-keyword">def</span> <span class="hljs-title function_">__init__</span>(<span class="hljs-params">self, clock</span>) -&gt; <span class="hljs-literal">None</span>:
+        <span class="hljs-variable language_">self</span>.<span class="hljs-property">_data</span>: <span class="hljs-built_in">dict</span>[<span class="hljs-built_in">str</span>, Entry] = {}
+        <span class="hljs-variable language_">self</span>.<span class="hljs-property">_log</span>: <span class="hljs-built_in">list</span>[<span class="hljs-built_in">str</span>] = []
+        <span class="hljs-variable language_">self</span>.<span class="hljs-property">_clock</span> = clock
+
+    <span class="hljs-comment"># --- writes ------------------------------------------------------</span>
+    <span class="hljs-keyword">def</span> <span class="hljs-title function_">set</span>(<span class="hljs-params">self, key: <span class="hljs-built_in">str</span>, value: <span class="hljs-built_in">str</span>, ttl: <span class="hljs-built_in">float</span> | <span class="hljs-literal">None</span> = <span class="hljs-literal">None</span></span>) -&gt; <span class="hljs-literal">None</span>:
+        expires_at = <span class="hljs-literal">None</span> <span class="hljs-keyword">if</span> ttl <span class="hljs-keyword">is</span> <span class="hljs-literal">None</span> <span class="hljs-keyword">else</span> <span class="hljs-variable language_">self</span>.<span class="hljs-title function_ invoke__">_clock</span>() + ttl
+        <span class="hljs-variable language_">self</span>.<span class="hljs-property">_dat</span>a[key] = Entry(value, expires_at)
+        <span class="hljs-variable language_">self</span>.<span class="hljs-property">_log</span>.<span class="hljs-title function_ invoke__">append</span>(
+            <span class="hljs-string">f&quot;SET <span class="hljs-subst">{key}</span> <span class="hljs-subst">{value}</span>&quot;</span> <span class="hljs-keyword">if</span> ttl <span class="hljs-keyword">is</span> <span class="hljs-literal">None</span> <span class="hljs-keyword">else</span> <span class="hljs-string">f&quot;SET <span class="hljs-subst">{key}</span> <span class="hljs-subst">{value}</span> EX <span class="hljs-subst">{ttl:g}</span>&quot;</span>
+        )
+
+    <span class="hljs-keyword">def</span> <span class="hljs-title function_">delete</span>(<span class="hljs-params">self, key: <span class="hljs-built_in">str</span></span>) -&gt; <span class="hljs-built_in">bool</span>:
+        existed = <span class="hljs-variable language_">self</span>.<span class="hljs-title function_ invoke__">_live</span>(key) <span class="hljs-keyword">is</span> <span class="hljs-keyword">not</span> <span class="hljs-literal">None</span>
+        <span class="hljs-variable language_">self</span>.<span class="hljs-property">_data</span>.<span class="hljs-title function_ invoke__">pop</span>(key, <span class="hljs-literal">None</span>)
+        <span class="hljs-keyword">if</span> existed:
+            <span class="hljs-variable language_">self</span>.<span class="hljs-property">_log</span>.<span class="hljs-title function_ invoke__">append</span>(<span class="hljs-string">f&quot;DEL <span class="hljs-subst">{key}</span>&quot;</span>)
+        <span class="hljs-keyword">return</span> existed
+
+    <span class="hljs-comment"># --- reads -------------------------------------------------------</span>
+    <span class="hljs-keyword">def</span> <span class="hljs-title function_">_live</span>(<span class="hljs-params">self, key: <span class="hljs-built_in">str</span></span>) -&gt; Entry | <span class="hljs-literal">None</span>:
+        <span class="hljs-string">&quot;&quot;&quot;A key past its deadline is absent, whether or not anything swept.&quot;&quot;&quot;</span>
+        entry = <span class="hljs-variable language_">self</span>.<span class="hljs-property">_data</span>.<span class="hljs-title function_ invoke__">get</span>(key)
+        <span class="hljs-keyword">if</span> entry <span class="hljs-keyword">is</span> <span class="hljs-literal">None</span>:
+            <span class="hljs-keyword">return</span> <span class="hljs-literal">None</span>
+        <span class="hljs-keyword">if</span> entry.<span class="hljs-property">expires_at</span> <span class="hljs-keyword">is</span> <span class="hljs-keyword">not</span> <span class="hljs-literal">None</span> <span class="hljs-keyword">and</span> entry.<span class="hljs-property">expires_at</span> &lt;= <span class="hljs-variable language_">self</span>.<span class="hljs-title function_ invoke__">_clock</span>():
+            <span class="hljs-keyword">del</span> <span class="hljs-variable language_">self</span>.<span class="hljs-property">_dat</span>a[key]
+            <span class="hljs-keyword">return</span> <span class="hljs-literal">None</span>
+        <span class="hljs-keyword">return</span> entry
+
+    <span class="hljs-keyword">def</span> <span class="hljs-title function_">get</span>(<span class="hljs-params">self, key: <span class="hljs-built_in">str</span></span>) -&gt; <span class="hljs-built_in">str</span> | <span class="hljs-literal">None</span>:
+        entry = <span class="hljs-variable language_">self</span>.<span class="hljs-title function_ invoke__">_live</span>(key)
+        <span class="hljs-keyword">return</span> <span class="hljs-literal">None</span> <span class="hljs-keyword">if</span> entry <span class="hljs-keyword">is</span> <span class="hljs-literal">None</span> <span class="hljs-keyword">else</span> entry.<span class="hljs-property">value</span>
+
+    <span class="hljs-keyword">def</span> <span class="hljs-title function_">ttl</span>(<span class="hljs-params">self, key: <span class="hljs-built_in">str</span></span>) -&gt; <span class="hljs-built_in">float</span> | <span class="hljs-literal">None</span>:
+        entry = <span class="hljs-variable language_">self</span>.<span class="hljs-title function_ invoke__">_live</span>(key)
+        <span class="hljs-keyword">if</span> entry <span class="hljs-keyword">is</span> <span class="hljs-literal">None</span> <span class="hljs-keyword">or</span> entry.<span class="hljs-property">expires_at</span> <span class="hljs-keyword">is</span> <span class="hljs-literal">None</span>:
+            <span class="hljs-keyword">return</span> <span class="hljs-literal">None</span>
+        <span class="hljs-keyword">return</span> entry.<span class="hljs-property">expires_at</span> - <span class="hljs-variable language_">self</span>.<span class="hljs-title function_ invoke__">_clock</span>()
+
+    <span class="hljs-keyword">def</span> <span class="hljs-title function_">keys_in_memory</span>(<span class="hljs-params">self</span>) -&gt; <span class="hljs-built_in">list</span>[<span class="hljs-built_in">str</span>]:
+        <span class="hljs-string">&quot;&quot;&quot;Includes expired-but-not-yet-reclaimed keys, on purpose.&quot;&quot;&quot;</span>
+        <span class="hljs-keyword">return</span> <span class="hljs-built_in">sorted</span>(<span class="hljs-variable language_">self</span>.<span class="hljs-property">_data</span>)
+
+    <span class="hljs-keyword">def</span> <span class="hljs-title function_">log</span>(<span class="hljs-params">self</span>) -&gt; <span class="hljs-built_in">list</span>[<span class="hljs-built_in">str</span>]:
+        <span class="hljs-keyword">return</span> <span class="hljs-built_in">list</span>(<span class="hljs-variable language_">self</span>.<span class="hljs-property">_log</span>)
+
+    <span class="hljs-comment"># --- maintenance: neither of these can change what get() returns ---</span>
+    <span class="hljs-keyword">def</span> <span class="hljs-title function_">sweep</span>(<span class="hljs-params">self</span>) -&gt; <span class="hljs-built_in">list</span>[<span class="hljs-built_in">str</span>]:
+        <span class="hljs-string">&quot;&quot;&quot;Active expiry. Reclaims memory for keys nobody reads.&quot;&quot;&quot;</span>
+        now = <span class="hljs-variable language_">self</span>.<span class="hljs-title function_ invoke__">_clock</span>()
+        dead = [
+            key <span class="hljs-keyword">for</span> key, entry <span class="hljs-keyword">in</span> <span class="hljs-variable language_">self</span>.<span class="hljs-property">_data</span>.<span class="hljs-title function_ invoke__">items</span>()
+            <span class="hljs-keyword">if</span> entry.<span class="hljs-property">expires_at</span> <span class="hljs-keyword">is</span> <span class="hljs-keyword">not</span> <span class="hljs-literal">None</span> <span class="hljs-keyword">and</span> entry.<span class="hljs-property">expires_at</span> &lt;= now
+        ]
+        <span class="hljs-keyword">for</span> key <span class="hljs-keyword">in</span> dead:
+            <span class="hljs-keyword">del</span> <span class="hljs-variable language_">self</span>.<span class="hljs-property">_dat</span>a[key]
+        <span class="hljs-keyword">return</span> <span class="hljs-built_in">sorted</span>(dead)
+
+    <span class="hljs-keyword">def</span> <span class="hljs-title function_">compact</span>(<span class="hljs-params">self</span>) -&gt; <span class="hljs-built_in">list</span>[<span class="hljs-built_in">str</span>]:
+        <span class="hljs-string">&quot;&quot;&quot;Rewrite the log from current state: no overwrites, no deletes.&quot;&quot;&quot;</span>
+        <span class="hljs-variable language_">self</span>.<span class="hljs-property">_log</span> = [
+            <span class="hljs-string">f&quot;SET <span class="hljs-subst">{key}</span> <span class="hljs-subst">{entry.value}</span>&quot;</span> <span class="hljs-keyword">if</span> entry.<span class="hljs-property">expires_at</span> <span class="hljs-keyword">is</span> <span class="hljs-literal">None</span>
+            <span class="hljs-keyword">else</span> <span class="hljs-string">f&quot;SET <span class="hljs-subst">{key}</span> <span class="hljs-subst">{entry.value}</span> EXAT <span class="hljs-subst">{entry.expires_at:g}</span>&quot;</span>
+            <span class="hljs-keyword">for</span> key, entry <span class="hljs-keyword">in</span> <span class="hljs-built_in">sorted</span>(<span class="hljs-variable language_">self</span>.<span class="hljs-property">_data</span>.<span class="hljs-title function_ invoke__">items</span>())
+        ]
+        <span class="hljs-keyword">return</span> <span class="hljs-built_in">list</span>(<span class="hljs-variable language_">self</span>.<span class="hljs-property">_log</span>)
+
+
+clock = FakeClock()
+store = KeyValueStore(clock)
+
+store.<span class="hljs-title function_ invoke__">set</span>(<span class="hljs-string">&quot;session:1&quot;</span>, <span class="hljs-string">&quot;ama&quot;</span>, ttl=<span class="hljs-number">30</span>)
+store.<span class="hljs-title function_ invoke__">set</span>(<span class="hljs-string">&quot;config:theme&quot;</span>, <span class="hljs-string">&quot;dark&quot;</span>)
+store.<span class="hljs-title function_ invoke__">set</span>(<span class="hljs-string">&quot;session:2&quot;</span>, <span class="hljs-string">&quot;bo&quot;</span>, ttl=<span class="hljs-number">90</span>)
+
+<span class="hljs-built_in">print</span>(<span class="hljs-string">&quot;get session:1 -&gt;&quot;</span>, store.<span class="hljs-title function_ invoke__">get</span>(<span class="hljs-string">&quot;session:1&quot;</span>))
+<span class="hljs-built_in">print</span>(<span class="hljs-string">&quot;ttl session:1 -&gt;&quot;</span>, store.<span class="hljs-title function_ invoke__">ttl</span>(<span class="hljs-string">&quot;session:1&quot;</span>))
+<span class="hljs-built_in">print</span>(<span class="hljs-string">&quot;ttl config:theme -&gt;&quot;</span>, store.<span class="hljs-title function_ invoke__">ttl</span>(<span class="hljs-string">&quot;config:theme&quot;</span>))
+
+clock.<span class="hljs-title function_ invoke__">advance</span>(<span class="hljs-number">60</span>)
+<span class="hljs-built_in">print</span>(<span class="hljs-string">&quot;after 60s, session:1 -&gt;&quot;</span>, store.<span class="hljs-title function_ invoke__">get</span>(<span class="hljs-string">&quot;session:1&quot;</span>))
+<span class="hljs-built_in">print</span>(<span class="hljs-string">&quot;after 60s, session:2 -&gt;&quot;</span>, store.<span class="hljs-title function_ invoke__">get</span>(<span class="hljs-string">&quot;session:2&quot;</span>))
+<span class="hljs-built_in">print</span>(<span class="hljs-string">&quot;after 60s, config:theme -&gt;&quot;</span>, store.<span class="hljs-title function_ invoke__">get</span>(<span class="hljs-string">&quot;config:theme&quot;</span>))
+
+store.<span class="hljs-title function_ invoke__">set</span>(<span class="hljs-string">&quot;session:3&quot;</span>, <span class="hljs-string">&quot;cem&quot;</span>, ttl=<span class="hljs-number">5</span>)
+clock.<span class="hljs-title function_ invoke__">advance</span>(<span class="hljs-number">10</span>)
+<span class="hljs-built_in">print</span>(<span class="hljs-string">&quot;still in memory:&quot;</span>, store.<span class="hljs-title function_ invoke__">keys_in_memory</span>())
+<span class="hljs-built_in">print</span>(<span class="hljs-string">&quot;swept:&quot;</span>, store.<span class="hljs-title function_ invoke__">sweep</span>())
+<span class="hljs-built_in">print</span>(<span class="hljs-string">&quot;after sweep:&quot;</span>, store.<span class="hljs-title function_ invoke__">keys_in_memory</span>())
+
+<span class="hljs-built_in">print</span>(<span class="hljs-string">&quot;delete config:theme -&gt;&quot;</span>, store.<span class="hljs-title function_ invoke__">delete</span>(<span class="hljs-string">&quot;config:theme&quot;</span>))
+<span class="hljs-built_in">print</span>(<span class="hljs-string">&quot;delete missing -&gt;&quot;</span>, store.<span class="hljs-title function_ invoke__">delete</span>(<span class="hljs-string">&quot;nope&quot;</span>))
+<span class="hljs-built_in">print</span>(<span class="hljs-string">&quot;log:&quot;</span>, store.<span class="hljs-title function_ invoke__">log</span>())
+<span class="hljs-built_in">print</span>(<span class="hljs-string">&quot;compacted:&quot;</span>, store.<span class="hljs-title function_ invoke__">compact</span>())</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>get session:1 -&gt; ama
+ttl session:1 -&gt; 30.0
+ttl config:theme -&gt; None
+after 60s, session:1 -&gt; None
+after 60s, session:2 -&gt; bo
+after 60s, config:theme -&gt; dark
+still in memory: [&#39;config:theme&#39;, &#39;session:2&#39;, &#39;session:3&#39;]
+swept: [&#39;session:3&#39;]
+after sweep: [&#39;config:theme&#39;, &#39;session:2&#39;]
+delete config:theme -&gt; True
+delete missing -&gt; False
+log: [&#39;SET session:1 ama EX 30&#39;, &#39;SET config:theme dark&#39;, &#39;SET session:2 bo EX 90&#39;, &#39;SET session:3 cem EX 5&#39;, &#39;DEL config:theme&#39;]
+compacted: [&#39;SET session:2 bo EXAT 90&#39;]</pre></div>
+<p>Four things in that output are the design.</p>
+<p><strong><code>session:1</code> read as absent after 60 seconds with nothing having swept.</strong> No
+timer fired, no job ran, no thread existed. The key had a deadline of 30 and the
+clock said 60, and that comparison is the entire expiry mechanism. This is the
+same rule as the cinema seat hold, and it is the one that makes correctness
+independent of operations.</p>
+<p><strong><code>still in memory</code> shows <code>session:3</code> after it had expired.</strong> Expired and
+reclaimed are different states. <code>session:3</code> was logically gone — a <code>get</code> would
+have returned <code>None</code> — and was still occupying memory because nobody had asked
+for it. That is exactly the gap <code>sweep</code> exists to close, and seeing both states
+in one run is what makes the distinction concrete.</p>
+<p><strong><code>sweep</code> returned only <code>session:3</code>.</strong> It did not touch <code>session:2</code>, whose
+deadline is 90 and whose clock reads 70, nor <code>config:theme</code>, which has no
+deadline. A sweeper that cannot distinguish those is a sweeper that deletes live
+data.</p>
+<p><strong><code>compact</code> turned five log lines into one.</strong> The log is the durability mechanism:
+replaying <code>SET</code>, <code>SET</code>, <code>SET</code>, <code>SET</code>, <code>DEL</code> reproduces the state exactly, which is
+why it can be appended to cheaply on every write. But it grows for ever, and four
+of those five commands are now irrelevant — <code>session:1</code> expired, <code>session:3</code> was
+swept, <code>config:theme</code> was deleted. Rewriting from current state is smaller,
+replays faster, and produces the same store.</p>
+<p>Notice the form the compacted line takes: <code>EXAT 90</code>, an absolute deadline, not
+<code>EX 90</code>, a relative one. Writing a relative TTL into a snapshot would reset every
+key's clock on restart, so a key with two seconds left would come back with
+ninety. That is the subtle bug in this problem, and it only appears after a
+restart — which is to say, in production.</p>
+<h2 id="key-method-signatures">Key method signatures</h2>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">text</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-text">  KeyValueStore.set(key: str, value: str, ttl: float | None) -&gt; None
+  KeyValueStore.get(key: str) -&gt; str | None        # expires lazily
+  KeyValueStore.ttl(key: str) -&gt; float | None      # None = no deadline
+  KeyValueStore.delete(key: str) -&gt; bool           # whether it existed
+  KeyValueStore.sweep() -&gt; list[str]               # memory only
+  KeyValueStore.compact() -&gt; list[str]             # log only
+  Clock.now() -&gt; float</code></pre></figure>
+<p><code>ttl</code> returning <code>None</code> for both &quot;no such key&quot; and &quot;no deadline&quot; is a deliberate
+simplification worth flagging in an interview; a real API separates them, because
+a client needs to tell &quot;gone&quot; from &quot;permanent&quot;.</p>
+<p><code>delete</code> returning a boolean rather than nothing is what makes it idempotent and
+observable: the second delete reports <code>False</code> and appends nothing to the log,
+which is why replaying the log twice is safe.</p>
+<h2 id="concurrency-concerns">Concurrency concerns</h2>
+<div class="table-wrap"><table><thead>
+<tr>
+<th>The concern</th>
+<th>The answer</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>What lock</td>
+<td>A single lock, or a single thread, is the right starting point. Redis is famously single-threaded for its command loop, because each command is microseconds of work on in-memory data — the lock would cost more than the operation</td>
+</tr>
+<tr>
+<td>Is <code>get</code> a read?</td>
+<td>No. Lazy expiry means the read path deletes keys, so it mutates the map — the LRU cache's trap arriving for a different reason, with the same consequence: a reader-writer lock is wrong</td>
+</tr>
+<tr>
+<td>The sweeper</td>
+<td>Must be incremental. Scanning every key blocks the store for the length of the scan; sample a small random batch, delete the expired ones, and repeat more often if the sample was mostly expired</td>
+</tr>
+<tr>
+<td>Writing the log</td>
+<td>The slow part of a write — appending to a file is orders of magnitude slower than the map update. Flushing every command is durable and slow; once a second is fast and loses up to a second. That is the operator's trade, not the library's</td>
+</tr>
+<tr>
+<td>Compaction</td>
+<td>Rewrite into a new file while still appending to the old one, then swap. Doing it in place is how a store loses everything at the one moment it is most vulnerable</td>
+</tr>
+</tbody>
+</table></div><h2 id="the-same-design-in-java">The same design in Java</h2>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">Java</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-java"><span class="hljs-keyword">import</span> java.util.ArrayList;
+<span class="hljs-keyword">import</span> java.util.LinkedHashMap;
+<span class="hljs-keyword">import</span> java.util.List;
+<span class="hljs-keyword">import</span> java.util.Map;
+<span class="hljs-keyword">import</span> java.util.TreeMap;
+
+<span class="hljs-keyword">public</span> <span class="hljs-keyword">class</span> <span class="hljs-title class_">KeyValueStoreDemo</span> {
+
+    <span class="hljs-keyword">interface</span> <span class="hljs-title class_">Clock</span> {
+        <span class="hljs-type">double</span> <span class="hljs-title function_">now</span><span class="hljs-params">()</span>;
+    }
+
+    <span class="hljs-keyword">static</span> <span class="hljs-keyword">final</span> <span class="hljs-keyword">class</span> <span class="hljs-title class_">FakeClock</span> <span class="hljs-keyword">implements</span> <span class="hljs-title class_">Clock</span> {
+        <span class="hljs-keyword">private</span> <span class="hljs-type">double</span> <span class="hljs-variable">now</span> <span class="hljs-operator">=</span> <span class="hljs-number">0.0</span>;
+        <span class="hljs-keyword">public</span> <span class="hljs-type">double</span> <span class="hljs-title function_">now</span><span class="hljs-params">()</span> { <span class="hljs-keyword">return</span> now; }
+        <span class="hljs-type">void</span> <span class="hljs-title function_">advance</span><span class="hljs-params">(<span class="hljs-type">double</span> seconds)</span> { now += seconds; }
+    }
+
+    <span class="hljs-keyword">static</span> <span class="hljs-keyword">final</span> <span class="hljs-keyword">class</span> <span class="hljs-title class_">Entry</span> {
+        <span class="hljs-keyword">final</span> String value;
+        <span class="hljs-keyword">final</span> Double expiresAt;          <span class="hljs-comment">// null means no deadline</span>
+
+        Entry(String value, Double expiresAt) {
+            <span class="hljs-built_in">this</span>.value = value;
+            <span class="hljs-built_in">this</span>.expiresAt = expiresAt;
+        }
+    }
+
+    <span class="hljs-comment">/** Matches Python&#x27;s %g: 30.0 prints as 30, so both pages agree. */</span>
+    <span class="hljs-keyword">static</span> <span class="hljs-type">String</span> <span class="hljs-title function_">num</span><span class="hljs-params">(<span class="hljs-type">double</span> value)</span> {
+        <span class="hljs-keyword">return</span> value == Math.rint(value) ? String.valueOf((<span class="hljs-type">long</span>) value)
+                                         : String.valueOf(value);
+    }
+
+    <span class="hljs-keyword">static</span> <span class="hljs-keyword">final</span> <span class="hljs-keyword">class</span> <span class="hljs-title class_">KeyValueStore</span> {
+        <span class="hljs-keyword">private</span> <span class="hljs-keyword">final</span> <span class="hljs-type">Map</span>&lt;String, Entry&gt; <span class="hljs-variable">data</span> <span class="hljs-operator">=</span> <span class="hljs-keyword">new</span> <span class="hljs-title class_">LinkedHashMap</span>&lt;&gt;();
+        <span class="hljs-keyword">private</span> <span class="hljs-keyword">final</span> <span class="hljs-type">List</span>&lt;String&gt; <span class="hljs-variable">log</span> <span class="hljs-operator">=</span> <span class="hljs-keyword">new</span> <span class="hljs-title class_">ArrayList</span>&lt;&gt;();
+        <span class="hljs-keyword">private</span> <span class="hljs-keyword">final</span> Clock clock;
+
+        KeyValueStore(Clock clock) { <span class="hljs-built_in">this</span>.clock = clock; }
+
+        <span class="hljs-type">void</span> <span class="hljs-title function_">set</span><span class="hljs-params">(String key, String value, Double ttl)</span> {
+            <span class="hljs-type">Double</span> <span class="hljs-variable">expiresAt</span> <span class="hljs-operator">=</span> ttl == <span class="hljs-literal">null</span> ? <span class="hljs-literal">null</span> : clock.now() + ttl;
+            data.put(key, <span class="hljs-keyword">new</span> <span class="hljs-title class_">Entry</span>(value, expiresAt));
+            log.add(ttl == <span class="hljs-literal">null</span> ? <span class="hljs-string">&quot;SET &quot;</span> + key + <span class="hljs-string">&quot; &quot;</span> + value
+                                : <span class="hljs-string">&quot;SET &quot;</span> + key + <span class="hljs-string">&quot; &quot;</span> + value + <span class="hljs-string">&quot; EX &quot;</span> + num(ttl));
+        }
+
+        <span class="hljs-type">boolean</span> <span class="hljs-title function_">delete</span><span class="hljs-params">(String key)</span> {
+            <span class="hljs-type">boolean</span> <span class="hljs-variable">existed</span> <span class="hljs-operator">=</span> live(key) != <span class="hljs-literal">null</span>;
+            data.remove(key);
+            <span class="hljs-keyword">if</span> (existed) { log.add(<span class="hljs-string">&quot;DEL &quot;</span> + key); }
+            <span class="hljs-keyword">return</span> existed;
+        }
+
+        <span class="hljs-comment">/** A key past its deadline is absent, whether or not anything swept. */</span>
+        <span class="hljs-keyword">private</span> <span class="hljs-type">Entry</span> <span class="hljs-title function_">live</span><span class="hljs-params">(String key)</span> {
+            <span class="hljs-type">Entry</span> <span class="hljs-variable">entry</span> <span class="hljs-operator">=</span> data.get(key);
+            <span class="hljs-keyword">if</span> (entry == <span class="hljs-literal">null</span>) { <span class="hljs-keyword">return</span> <span class="hljs-literal">null</span>; }
+            <span class="hljs-keyword">if</span> (entry.expiresAt != <span class="hljs-literal">null</span> &amp;&amp; entry.expiresAt &lt;= clock.now()) {
+                data.remove(key);
+                <span class="hljs-keyword">return</span> <span class="hljs-literal">null</span>;
+            }
+            <span class="hljs-keyword">return</span> entry;
+        }
+
+        <span class="hljs-type">String</span> <span class="hljs-title function_">get</span><span class="hljs-params">(String key)</span> {
+            <span class="hljs-type">Entry</span> <span class="hljs-variable">entry</span> <span class="hljs-operator">=</span> live(key);
+            <span class="hljs-keyword">return</span> entry == <span class="hljs-literal">null</span> ? <span class="hljs-literal">null</span> : entry.value;
+        }
+
+        <span class="hljs-type">Double</span> <span class="hljs-title function_">ttl</span><span class="hljs-params">(String key)</span> {
+            <span class="hljs-type">Entry</span> <span class="hljs-variable">entry</span> <span class="hljs-operator">=</span> live(key);
+            <span class="hljs-keyword">if</span> (entry == <span class="hljs-literal">null</span> || entry.expiresAt == <span class="hljs-literal">null</span>) { <span class="hljs-keyword">return</span> <span class="hljs-literal">null</span>; }
+            <span class="hljs-keyword">return</span> entry.expiresAt - clock.now();
+        }
+
+        <span class="hljs-type">List</span>&lt;String&gt; <span class="hljs-title function_">keysInMemory</span><span class="hljs-params">()</span> { <span class="hljs-keyword">return</span> <span class="hljs-keyword">new</span> <span class="hljs-title class_">ArrayList</span>&lt;&gt;(<span class="hljs-keyword">new</span> <span class="hljs-title class_">TreeMap</span>&lt;&gt;(data).keySet()); }
+
+        <span class="hljs-type">List</span>&lt;String&gt; <span class="hljs-title function_">log</span><span class="hljs-params">()</span> { <span class="hljs-keyword">return</span> <span class="hljs-keyword">new</span> <span class="hljs-title class_">ArrayList</span>&lt;&gt;(log); }
+
+        <span class="hljs-comment">/** Active expiry. Reclaims memory for keys nobody reads. */</span>
+        <span class="hljs-type">List</span>&lt;String&gt; <span class="hljs-title function_">sweep</span><span class="hljs-params">()</span> {
+            <span class="hljs-type">double</span> <span class="hljs-variable">now</span> <span class="hljs-operator">=</span> clock.now();
+            <span class="hljs-type">List</span>&lt;String&gt; <span class="hljs-variable">dead</span> <span class="hljs-operator">=</span> <span class="hljs-keyword">new</span> <span class="hljs-title class_">ArrayList</span>&lt;&gt;();
+            <span class="hljs-keyword">for</span> (Map.Entry&lt;String, Entry&gt; row : data.entrySet()) {
+                <span class="hljs-type">Entry</span> <span class="hljs-variable">entry</span> <span class="hljs-operator">=</span> row.getValue();
+                <span class="hljs-keyword">if</span> (entry.expiresAt != <span class="hljs-literal">null</span> &amp;&amp; entry.expiresAt &lt;= now) {
+                    dead.add(row.getKey());
+                }
+            }
+            dead.forEach(data::remove);
+            dead.sort(String::compareTo);
+            <span class="hljs-keyword">return</span> dead;
+        }
+
+        <span class="hljs-comment">/** Rewrite the log from current state: no overwrites, no deletes. */</span>
+        <span class="hljs-type">List</span>&lt;String&gt; <span class="hljs-title function_">compact</span><span class="hljs-params">()</span> {
+            log.clear();
+            <span class="hljs-keyword">for</span> (Map.Entry&lt;String, Entry&gt; row : <span class="hljs-keyword">new</span> <span class="hljs-title class_">TreeMap</span>&lt;&gt;(data).entrySet()) {
+                <span class="hljs-type">Entry</span> <span class="hljs-variable">entry</span> <span class="hljs-operator">=</span> row.getValue();
+                log.add(entry.expiresAt == <span class="hljs-literal">null</span>
+                    ? <span class="hljs-string">&quot;SET &quot;</span> + row.getKey() + <span class="hljs-string">&quot; &quot;</span> + entry.value
+                    : <span class="hljs-string">&quot;SET &quot;</span> + row.getKey() + <span class="hljs-string">&quot; &quot;</span> + entry.value
+                      + <span class="hljs-string">&quot; EXAT &quot;</span> + num(entry.expiresAt));
+            }
+            <span class="hljs-keyword">return</span> <span class="hljs-keyword">new</span> <span class="hljs-title class_">ArrayList</span>&lt;&gt;(log);
+        }
+    }
+
+    <span class="hljs-keyword">public</span> <span class="hljs-keyword">static</span> <span class="hljs-type">void</span> <span class="hljs-title function_">main</span><span class="hljs-params">(String[] args)</span> {
+        <span class="hljs-type">FakeClock</span> <span class="hljs-variable">clock</span> <span class="hljs-operator">=</span> <span class="hljs-keyword">new</span> <span class="hljs-title class_">FakeClock</span>();
+        <span class="hljs-type">KeyValueStore</span> <span class="hljs-variable">store</span> <span class="hljs-operator">=</span> <span class="hljs-keyword">new</span> <span class="hljs-title class_">KeyValueStore</span>(clock);
+
+        store.set(<span class="hljs-string">&quot;session:1&quot;</span>, <span class="hljs-string">&quot;ama&quot;</span>, <span class="hljs-number">30.0</span>);
+        store.set(<span class="hljs-string">&quot;config:theme&quot;</span>, <span class="hljs-string">&quot;dark&quot;</span>, <span class="hljs-literal">null</span>);
+        store.set(<span class="hljs-string">&quot;session:2&quot;</span>, <span class="hljs-string">&quot;bo&quot;</span>, <span class="hljs-number">90.0</span>);
+
+        System.out.println(<span class="hljs-string">&quot;get session:1 -&gt; &quot;</span> + store.get(<span class="hljs-string">&quot;session:1&quot;</span>));
+        System.out.println(<span class="hljs-string">&quot;ttl session:1 -&gt; &quot;</span> + store.ttl(<span class="hljs-string">&quot;session:1&quot;</span>));
+        System.out.println(<span class="hljs-string">&quot;ttl config:theme -&gt; &quot;</span> + store.ttl(<span class="hljs-string">&quot;config:theme&quot;</span>));
+
+        clock.advance(<span class="hljs-number">60</span>);
+        System.out.println(<span class="hljs-string">&quot;after 60s, session:1 -&gt; &quot;</span> + store.get(<span class="hljs-string">&quot;session:1&quot;</span>));
+        System.out.println(<span class="hljs-string">&quot;after 60s, session:2 -&gt; &quot;</span> + store.get(<span class="hljs-string">&quot;session:2&quot;</span>));
+        System.out.println(<span class="hljs-string">&quot;after 60s, config:theme -&gt; &quot;</span> + store.get(<span class="hljs-string">&quot;config:theme&quot;</span>));
+
+        store.set(<span class="hljs-string">&quot;session:3&quot;</span>, <span class="hljs-string">&quot;cem&quot;</span>, <span class="hljs-number">5.0</span>);
+        clock.advance(<span class="hljs-number">10</span>);
+        System.out.println(<span class="hljs-string">&quot;still in memory: &quot;</span> + store.keysInMemory());
+        System.out.println(<span class="hljs-string">&quot;swept: &quot;</span> + store.sweep());
+        System.out.println(<span class="hljs-string">&quot;after sweep: &quot;</span> + store.keysInMemory());
+
+        System.out.println(<span class="hljs-string">&quot;delete config:theme -&gt; &quot;</span> + store.delete(<span class="hljs-string">&quot;config:theme&quot;</span>));
+        System.out.println(<span class="hljs-string">&quot;delete missing -&gt; &quot;</span> + store.delete(<span class="hljs-string">&quot;nope&quot;</span>));
+        System.out.println(<span class="hljs-string">&quot;log: &quot;</span> + store.log());
+        System.out.println(<span class="hljs-string">&quot;compacted: &quot;</span> + store.compact());
+    }
+}</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>get session:1 -&gt; ama
+ttl session:1 -&gt; 30.0
+ttl config:theme -&gt; null
+after 60s, session:1 -&gt; null
+after 60s, session:2 -&gt; bo
+after 60s, config:theme -&gt; dark
+still in memory: [config:theme, session:2, session:3]
+swept: [session:3]
+after sweep: [config:theme, session:2]
+delete config:theme -&gt; true
+delete missing -&gt; false
+log: [SET session:1 ama EX 30, SET config:theme dark, SET session:2 bo EX 90, SET session:3 cem EX 5, DEL config:theme]
+compacted: [SET session:2 bo EXAT 90]</pre></div>
+<p>Same behaviour throughout, including the absolute <code>EXAT</code> in the compacted log.</p>
+<p>One Java detail worth copying: <code>Double</code> rather than <code>double</code> for <code>expiresAt</code>, so
+that &quot;no deadline&quot; is <code>null</code> rather than a sentinel like <code>-1</code> or
+<code>Double.MAX_VALUE</code>. Sentinels in a numeric field are how a key ends up expiring in
+the year 292 million, and the boxed type makes the absence explicit and
+type-checked. The cost is that <code>entry.expiresAt &lt;= clock.now()</code> unboxes, so the
+null check genuinely has to come first — which the code does, and which is the
+kind of ordering a <code>NullPointerException</code> teaches you once.</p>
+<h2 id="common-mistakes">Common mistakes</h2>
+<div class="table-wrap"><table><thead>
+<tr>
+<th>Mistake</th>
+<th>What happens</th>
+<th>The fix</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Expiry only in a background job</td>
+<td>Correctness depends on a cron entry, and a stopped sweeper serves stale data indefinitely</td>
+<td>Compare the deadline on read; the sweeper is for memory only</td>
+</tr>
+<tr>
+<td>A timer per key</td>
+<td>A million keys means a million timers</td>
+<td>One subtraction, on read</td>
+</tr>
+<tr>
+<td>Reading the system clock inside the store</td>
+<td>Expiry becomes untestable without sleeping, so it stays untested</td>
+<td>Inject a <code>Clock</code></td>
+</tr>
+<tr>
+<td>Writing relative TTLs into the snapshot</td>
+<td>Every key's clock resets on restart — and the bug appears only after a restart, which is the worst time to find it</td>
+<td>Store absolute deadlines</td>
+</tr>
+<tr>
+<td>A reader-writer lock</td>
+<td><code>get</code> deletes expired keys, so it is a write</td>
+<td>One lock, or move expiry off the read path</td>
+</tr>
+<tr>
+<td>Compacting in place</td>
+<td>A crash mid-rewrite loses the data the rewrite existed to protect</td>
+<td>Write a new file, then swap</td>
+</tr>
+<tr>
+<td>Treating a delete of a missing key as an error</td>
+<td>Replaying the log twice breaks</td>
+<td><code>delete</code> returns whether it existed, appends nothing when it did not, and is therefore idempotent</td>
+</tr>
+</tbody>
+</table></div><h2 id="the-extension-question">The extension question</h2>
+<p><strong>&quot;Now run it across twenty machines.&quot;</strong></p>
+<p>Key lookup becomes a routing decision, and the first half of the answer is how
+keys map to nodes. Plain modulo of the hash by the node count moves nearly every
+key when a node is added or removed, so the answer is <strong>consistent hashing</strong> —
+nodes and keys both placed on a ring, each key owned by the next node clockwise,
+so adding a node moves only the keys in one arc. Virtual nodes smooth the
+distribution, because a handful of random points on a ring is not an even split.</p>
+<p>The second half is what the extension really tests: <strong>expiry and replication
+interact badly.</strong> If each replica expires keys by its own clock, two replicas
+disagree about whether a key exists, and the disagreement is invisible until a
+client reads the wrong one. The standard fix is that only the primary expires a
+key, and it propagates an explicit delete to the replicas — so expiry becomes a
+write that replicates, rather than a local calculation. The lazy read-path check
+stays as a safety net on the replicas, but it must not be the mechanism, because
+clocks drift.</p>
+<p>Worth closing with the honest trade: the single-node design on this page is
+correct and simple precisely because one clock and one map agree with each other
+by definition. Every distributed version gives that up, and the question is only
+what you get in return.</p>
+<div class="callout callout--keypoints">
+<p class="callout__label">Key points</p>
+<ul>
+<li>Expiry is arithmetic on read, so an expired key is absent whether or not any job has run.</li>
+<li>The sweeper reclaims memory for keys nobody reads again. It is an optimisation, never part of correctness.</li>
+<li>A timer per key does not survive a few million keys; a deadline comparison costs one subtraction.</li>
+<li><code>get</code> deletes expired keys, so it is a write — the same reader-writer-lock trap as the LRU cache, for a different reason.</li>
+<li>Durability is an append-only log replayed on start-up, with the flush interval left to the operator.</li>
+<li>Store absolute deadlines, never relative TTLs, or every key's clock resets on restart.</li>
+</ul>
+</div></div>
+<section class="faq"><h2 id="questions-people-ask">Questions people ask</h2><details class="faq__item"><summary>Why expire lazily on read instead of with a timer per key?</summary><p>A timer per key costs a timer per key, and millions of keys means millions of timers. Comparing a deadline on read is one subtraction, costs nothing when the key is never read again, and cannot be wrong because a job did not run.</p></details><details class="faq__item"><summary>If reads expire keys, why sweep at all?</summary><p>Memory. A key nobody ever reads again is logically gone but still occupying space, so a sampling sweeper reclaims it. The sweeper is an optimisation, not part of correctness — that distinction is the point.</p></details><details class="faq__item"><summary>How does an in-memory store survive a restart?</summary><p>Append every write to a log, and replay it on start-up. The log grows without bound, so it is periodically rewritten from the current state, which is smaller because it contains no overwritten or deleted keys.</p></details><details class="faq__item"><summary>What is the usual extension question?</summary><p>Making the store distributed, which turns key lookup into consistent hashing and raises replication. Or eviction under a memory limit, which is the LRU problem arriving on top of expiry.</p></details></section>
+<aside class="ad ad--end ad--house" data-ad-placement="end"><span class="ad__mark">From our tools</span><a class="ad__house" href="https://social.thetoolcove.com/" rel="noopener"><span class="ad__tile" aria-hidden="true">CROP</span><span class="ad__text"><span class="ad__title">Aspect ratio and crop sizes</span><span class="ad__blurb">Every platform, current sizes, one table.</span></span><span class="ad__cta" aria-hidden="true">Open</span></a></aside>
+<div class="trust"><p class="trust__who">Written by <strong>Vasanth M</strong> · checked against Python 3.13</p><p class="trust__date">Last reviewed <time datetime="2026-12-20">20 December 2026</time></p><a class="trust__report" href="mailto:vasanthm996@gmail.com?subject=Correction%3A%20Design%20an%20in-memory%20key-value%20store">Report an error on this page</a></div>
+<nav class="pn-row" aria-label="Lesson navigation"><a class="pn pn--prev" href="/lld/lru-cache/"><span>← Previous</span><strong>Design an LRU cache</strong></a></nav></main>
+<aside class="rail"><div class="railbox"><h2 class="railbox__title">On this page</h2><nav class="toc"><a class="toc__link" href="#clarify-first">Clarify first</a><a class="toc__link" href="#entities-and-relationships">Entities and relationships</a><a class="toc__link" href="#why-it-works-expiry-is-arithmetic-not-an-event">Why it works — expiry is arithmetic, not an event</a><a class="toc__link" href="#key-method-signatures">Key method signatures</a><a class="toc__link" href="#concurrency-concerns">Concurrency concerns</a><a class="toc__link" href="#the-same-design-in-java">The same design in Java</a><a class="toc__link" href="#common-mistakes">Common mistakes</a><a class="toc__link" href="#the-extension-question">The extension question</a></nav></div><aside class="ad ad--rail ad--house" data-ad-placement="rail"><span class="ad__mark">From our tools</span><a class="ad__house" href="https://legal.thetoolcove.com/" rel="noopener"><span class="ad__tile" aria-hidden="true">DOC</span><span class="ad__text"><span class="ad__title">Privacy policy generator</span><span class="ad__blurb">Answer the questions, get the page.</span></span><span class="ad__cta" aria-hidden="true">Open</span></a></aside></aside>
+</div>
+<footer class="site-foot">
+  <nav class="foot-links" aria-label="Site information">
+    <a href="/about/">About</a><a href="/contact/">Contact</a>
+    <a href="/privacy/">Privacy</a><a href="/terms/">Terms</a>
+  </nav>
+  <p class="foot-note">© <span data-year>2026</span> Vasanth M · English only, worldwide · every example run before publishing</p>
+</footer>
+<script src="/assets/js/year.046f87a0.js" defer></script>
+<script src="/assets/js/app.a444d18c.js" defer></script>
+<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"Person","@id":"https://programming-learning-hub.pages.dev/#publisher","name":"Vasanth M","url":"https://programming-learning-hub.pages.dev/","description":"Vasanth M writes and reviews every page on Learn Hub."},{"@type":"WebSite","@id":"https://programming-learning-hub.pages.dev/#website","name":"Learn Hub","url":"https://programming-learning-hub.pages.dev/","description":"Programming, SQL, system design, DevOps and interview practice. Every page explains why it works, runs in your browser, and shows when it was last checked.","publisher":{"@id":"https://programming-learning-hub.pages.dev/#publisher"},"inLanguage":"en"},{"@type":"ImageObject","@id":"https://programming-learning-hub.pages.dev/lld/key-value-store/#primaryimage","url":"https://programming-learning-hub.pages.dev/assets/og-image.png","contentUrl":"https://programming-learning-hub.pages.dev/assets/og-image.png","width":1200,"height":630,"caption":"Design an in-memory key-value store"},{"@type":"WebPage","@id":"https://programming-learning-hub.pages.dev/lld/key-value-store/#webpage","url":"https://programming-learning-hub.pages.dev/lld/key-value-store/","name":"Design an in-memory key-value store","description":"Expiry computed on read rather than swept by a job, why an active sweeper is still needed, and how an append-only log makes an in-memory store survive a restart.","isPartOf":{"@id":"https://programming-learning-hub.pages.dev/#website"},"primaryImageOfPage":{"@id":"https://programming-learning-hub.pages.dev/lld/key-value-store/#primaryimage"},"image":{"@id":"https://programming-learning-hub.pages.dev/lld/key-value-store/#primaryimage"},"inLanguage":"en","dateModified":"2026-12-20","breadcrumb":{"@id":"https://programming-learning-hub.pages.dev/lld/key-value-store/#breadcrumb"}},{"@type":"BreadcrumbList","@id":"https://programming-learning-hub.pages.dev/lld/key-value-store/#breadcrumb","itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":"https://programming-learning-hub.pages.dev/"},{"@type":"ListItem","position":2,"name":"Low-level design, in order","item":"https://programming-learning-hub.pages.dev/lld/"},{"@type":"ListItem","position":3,"name":"Design an in-memory key-value store","item":"https://programming-learning-hub.pages.dev/lld/key-value-store/"}]},{"@type":"FAQPage","@id":"https://programming-learning-hub.pages.dev/lld/key-value-store/#faq","mainEntityOfPage":{"@id":"https://programming-learning-hub.pages.dev/lld/key-value-store/#webpage"},"inLanguage":"en","mainEntity":[{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/lld/key-value-store/#faq-1","name":"Why expire lazily on read instead of with a timer per key?","acceptedAnswer":{"@type":"Answer","text":"A timer per key costs a timer per key, and millions of keys means millions of timers. Comparing a deadline on read is one subtraction, costs nothing when the key is never read again, and cannot be wrong because a job did not run."}},{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/lld/key-value-store/#faq-2","name":"If reads expire keys, why sweep at all?","acceptedAnswer":{"@type":"Answer","text":"Memory. A key nobody ever reads again is logically gone but still occupying space, so a sampling sweeper reclaims it. The sweeper is an optimisation, not part of correctness — that distinction is the point."}},{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/lld/key-value-store/#faq-3","name":"How does an in-memory store survive a restart?","acceptedAnswer":{"@type":"Answer","text":"Append every write to a log, and replay it on start-up. The log grows without bound, so it is periodically rewritten from the current state, which is smaller because it contains no overwritten or deleted keys."}},{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/lld/key-value-store/#faq-4","name":"What is the usual extension question?","acceptedAnswer":{"@type":"Answer","text":"Making the store distributed, which turns key lookup into consistent hashing and raises replication. Or eviction under a memory limit, which is the LRU problem arriving on top of expiry."}}]}]}</script>
+</body>
+</html>

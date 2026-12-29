@@ -1,0 +1,366 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Utility types · Learn Hub</title>
+    <meta name="description" content="Partial, Pick, Omit, Record and the rest. What each one does, when to reach for it, and the two that quietly stop checking anything at all." />
+    <link rel="canonical" href="https://programming-learning-hub.pages.dev/typescript/utility-types/" />
+    <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1" />
+    <meta property="og:type" content="article" />
+    <meta property="og:title" content="Utility types" />
+    <meta property="og:description" content="Partial, Pick, Omit, Record and the rest. What each one does, when to reach for it, and the two that quietly stop checking anything at all." />
+    <meta property="og:url" content="https://programming-learning-hub.pages.dev/typescript/utility-types/" />
+    <meta property="og:site_name" content="Learn Hub" />
+    <meta property="og:image" content="https://programming-learning-hub.pages.dev/assets/og-image.png" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:image" content="https://programming-learning-hub.pages.dev/assets/og-image.png" />
+    <link rel="icon" href="/assets/favicon.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="/assets/icon/apple-touch-icon.png" />
+    <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#0f1216" media="(prefers-color-scheme: dark)" />
+    <link rel="stylesheet" href="/assets/css/app.ece6fca0.css" />
+    <script src="/assets/js/theme.7c9479cf.js"></script>
+</head>
+<body class="page--lesson">
+<a class="skip" href="#main">Skip to content</a>
+<header class="site-head">
+  <a class="brand" href="/"><svg class="brand__mark" viewBox="0 0 64 64" width="26" height="26" aria-hidden="true" focusable="false"><rect width="64" height="64" rx="12" fill="currentColor"/><path d="M16 20 L26 32 L16 44" fill="none" stroke="var(--paper)" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/><rect x="32" y="38" width="18" height="6" rx="3" fill="var(--paper)"/><rect x="12" y="52" width="40" height="4" rx="2" fill="var(--accent)"/></svg><span class="brand__word">learn<span>hub</span></span></a>
+  <nav class="nav" aria-label="Sections"><a class="nav__link" href="/cpp/">C++</a><a class="nav__link" href="/csharp/">C#</a><a class="nav__link" href="/css/">CSS</a><a class="nav__link" href="/devops/">DevOps</a><a class="nav__link" href="/go/">Go</a><a class="nav__link" href="/html/">HTML</a><a class="nav__link" href="/java/">Java</a><a class="nav__link" href="/javascript/">JavaScript</a><a class="nav__link" href="/k6/">K6</a><a class="nav__link" href="/lld/">LLD</a><a class="nav__link" href="/nextjs/">Next.js</a><a class="nav__link" href="/numpy/">NumPy</a><a class="nav__link" href="/python/">Python</a><a class="nav__link" href="/react/">React</a><a class="nav__link" href="/rust/">Rust</a><a class="nav__link" href="/sql/">SQL</a><a class="nav__link is-current" href="/typescript/" aria-current="page">TypeScript</a></nav>
+  <button class="theme-toggle" type="button" data-theme-toggle aria-label="Switch theme">◐</button>
+</header>
+<div class="shell">
+<aside class="side" aria-label="In this track"><a class="side__track" href="/typescript/">Learn TypeScript</a><p class="side__count" data-progress-for="typescript">12 lessons</p><div class="side__bar"><i data-progress-bar="typescript"></i></div><h3 class="side__block">A · Why types</h3><ul class="side__list"><li><a href="/typescript/what-typescript-is/" data-lesson="/typescript/what-typescript-is/">What TypeScript is, and what it is not</a></li><li><a href="/typescript/tsc-vs-node/" data-lesson="/typescript/tsc-vs-node/">tsc vs Node — why running it proves nothing</a></li><li><a href="/typescript/structural-typing/" data-lesson="/typescript/structural-typing/">Structural typing — why shape is the only thing that counts</a></li><li><a href="/typescript/tsconfig-that-matters/" data-lesson="/typescript/tsconfig-that-matters/">The tsconfig options that actually matter</a></li></ul><h3 class="side__block">B · The type system</h3><ul class="side__list"><li><a href="/typescript/literal-types/" data-lesson="/typescript/literal-types/">Primitives and literal types</a></li><li><a href="/typescript/unions-and-narrowing/" data-lesson="/typescript/unions-and-narrowing/">Unions and narrowing</a></li><li><a href="/typescript/interface-vs-type/" data-lesson="/typescript/interface-vs-type/">interface vs type — the differences that matter</a></li><li><a href="/typescript/unknown-any-never/" data-lesson="/typescript/unknown-any-never/">unknown vs any vs never</a></li></ul><h3 class="side__block">C · Generics</h3><ul class="side__list"><li><a href="/typescript/generics-and-constraints/" data-lesson="/typescript/generics-and-constraints/">Generics and constraints</a></li><li><a href="/typescript/generic-inference/" data-lesson="/typescript/generic-inference/">How TypeScript infers a generic</a></li><li class="is-current"><a href="/typescript/utility-types/" data-lesson="/typescript/utility-types/">Utility types</a></li></ul><h3 class="side__block">D · The boundary</h3><ul class="side__list"><li><a href="/typescript/parsing-at-the-boundary/" data-lesson="/typescript/parsing-at-the-boundary/">Parsing at the boundary</a></li></ul></aside>
+<main class="main" id="main"><nav class="crumb" aria-label="Breadcrumb"><a href="/">Home</a><span class="crumb__sep" aria-hidden="true">›</span><a href="/typescript/">Learn TypeScript</a><span class="crumb__sep" aria-hidden="true">›</span><span aria-current="page">Utility types</span></nav><h1>Utility types</h1>
+<p class="meta"><span class="badge badge--ok">✓ code tested</span><span class="badge badge--ver">TypeScript 7.1.2</span><span class="meta__date">Last reviewed <time datetime="2026-12-25">25 December 2026</time></span></p>
+<div class="answer"><h2 class="answer__label" id="short-answer">Short answer</h2><p>Utility types build a new type from one you already have. `Partial` makes every property optional, `Pick` and `Omit` select properties, `Record` builds a map. Use them instead of writing a second type by hand, because a hand-written copy goes stale.</p></div>
+<div class="prose"><p>A utility type takes a type you already have and builds a new one from it.</p>
+<p>You could write the new type by hand. The problem is that a hand-written copy
+goes stale the moment someone edits the original.</p>
+<p>Each one returns a <strong>new</strong> type. The original is untouched.</p>
+<h2 id="the-common-five">The common five</h2>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">tour.ts</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-ts"><span class="hljs-keyword">interface</span> <span class="hljs-title class_">User</span> {
+  <span class="hljs-attr">id</span>: <span class="hljs-built_in">number</span>;
+  <span class="hljs-attr">name</span>: <span class="hljs-built_in">string</span>;
+  <span class="hljs-attr">email</span>: <span class="hljs-built_in">string</span>;
+}
+
+<span class="hljs-comment">// Every property optional.</span>
+<span class="hljs-keyword">const</span> <span class="hljs-attr">patch</span>: <span class="hljs-title class_">Partial</span>&lt;<span class="hljs-title class_">User</span>&gt; = { <span class="hljs-attr">name</span>: <span class="hljs-string">&#x27;Ada&#x27;</span> };
+
+<span class="hljs-comment">// Only the properties named.</span>
+<span class="hljs-keyword">const</span> <span class="hljs-attr">summary</span>: <span class="hljs-title class_">Pick</span>&lt;<span class="hljs-title class_">User</span>, <span class="hljs-string">&#x27;id&#x27;</span> | <span class="hljs-string">&#x27;name&#x27;</span>&gt; = { <span class="hljs-attr">id</span>: <span class="hljs-number">1</span>, <span class="hljs-attr">name</span>: <span class="hljs-string">&#x27;Ada&#x27;</span> };
+
+<span class="hljs-comment">// Everything except the properties named.</span>
+<span class="hljs-keyword">const</span> <span class="hljs-attr">withoutId</span>: <span class="hljs-title class_">Omit</span>&lt;<span class="hljs-title class_">User</span>, <span class="hljs-string">&#x27;id&#x27;</span>&gt; = { <span class="hljs-attr">name</span>: <span class="hljs-string">&#x27;Ada&#x27;</span>, <span class="hljs-attr">email</span>: <span class="hljs-string">&#x27;a@example.com&#x27;</span> };
+
+<span class="hljs-comment">// Nothing can be reassigned.</span>
+<span class="hljs-keyword">const</span> <span class="hljs-attr">frozen</span>: <span class="hljs-title class_">Readonly</span>&lt;<span class="hljs-title class_">User</span>&gt; = { <span class="hljs-attr">id</span>: <span class="hljs-number">1</span>, <span class="hljs-attr">name</span>: <span class="hljs-string">&#x27;Ada&#x27;</span>, <span class="hljs-attr">email</span>: <span class="hljs-string">&#x27;a@example.com&#x27;</span> };
+
+<span class="hljs-comment">// Keys and values, built from scratch.</span>
+<span class="hljs-keyword">const</span> <span class="hljs-attr">counts</span>: <span class="hljs-title class_">Record</span>&lt;<span class="hljs-built_in">string</span>, <span class="hljs-built_in">number</span>&gt; = { <span class="hljs-attr">widgets</span>: <span class="hljs-number">2</span>, <span class="hljs-attr">gadgets</span>: <span class="hljs-number">0</span> };
+
+<span class="hljs-variable language_">console</span>.<span class="hljs-title function_">log</span>(<span class="hljs-title class_">JSON</span>.<span class="hljs-title function_">stringify</span>({ patch, summary, withoutId, frozen, counts }));</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>{&quot;patch&quot;:{&quot;name&quot;:&quot;Ada&quot;},&quot;summary&quot;:{&quot;id&quot;:1,&quot;name&quot;:&quot;Ada&quot;},&quot;withoutId&quot;:{&quot;name&quot;:&quot;Ada&quot;,&quot;email&quot;:&quot;a@example.com&quot;},&quot;frozen&quot;:{&quot;id&quot;:1,&quot;name&quot;:&quot;Ada&quot;,&quot;email&quot;:&quot;a@example.com&quot;},&quot;counts&quot;:{&quot;widgets&quot;:2,&quot;gadgets&quot;:0}}</pre></div>
+<aside class="ad ad--mid ad--house" data-ad-placement="mid"><span class="ad__mark">From our tools</span><a class="ad__house" href="https://higherlower.thetoolcove.com/" rel="noopener"><span class="ad__tile" aria-hidden="true">HI/LO</span><span class="ad__text"><span class="ad__title">Higher or Lower</span><span class="ad__blurb">Two numbers. Pick the bigger one. Lose anyway.</span></span><span class="ad__cta" aria-hidden="true">Open</span></a></aside>
+
+<div class="table-wrap"><table><thead>
+<tr>
+<th>Utility</th>
+<th>Starts from</th>
+<th>Gives you</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>Partial&lt;User&gt;</code></td>
+<td><code>User</code></td>
+<td>Every property optional</td>
+</tr>
+<tr>
+<td><code>Required&lt;User&gt;</code></td>
+<td><code>User</code></td>
+<td>Every property required</td>
+</tr>
+<tr>
+<td><code>Readonly&lt;User&gt;</code></td>
+<td><code>User</code></td>
+<td>Every property readonly</td>
+</tr>
+<tr>
+<td><code>Pick&lt;User, 'id'&gt;</code></td>
+<td><code>User</code></td>
+<td>Just <code>id</code></td>
+</tr>
+<tr>
+<td><code>Omit&lt;User, 'id'&gt;</code></td>
+<td><code>User</code></td>
+<td><code>name</code> and <code>email</code></td>
+</tr>
+<tr>
+<td><code>Record&lt;string, number&gt;</code></td>
+<td>nothing</td>
+<td>Any string key, number values</td>
+</tr>
+</tbody>
+</table></div><h2 id="why-this-beats-copying">Why this beats copying</h2>
+<p>Add a property to the original and watch what happens.</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">drift.ts</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-ts-errors"><span class="hljs-comment">// file: drift.ts</span>
+<span class="hljs-keyword">interface</span> <span class="hljs-title class_">User</span> {
+  <span class="hljs-attr">id</span>: <span class="hljs-built_in">number</span>;
+  <span class="hljs-attr">name</span>: <span class="hljs-built_in">string</span>;
+  <span class="hljs-comment">// Added last week.</span>
+  <span class="hljs-attr">role</span>: <span class="hljs-string">&#x27;admin&#x27;</span> | <span class="hljs-string">&#x27;viewer&#x27;</span>;
+}
+
+<span class="hljs-comment">// Hand-written copy, written before `role` existed. Still compiles, still</span>
+<span class="hljs-comment">// missing a property, and nothing points at it.</span>
+<span class="hljs-keyword">interface</span> <span class="hljs-title class_">UserInputByHand</span> {
+  <span class="hljs-attr">name</span>: <span class="hljs-built_in">string</span>;
+}
+
+<span class="hljs-comment">// Derived. It picked up `role` on its own, so this object is now incomplete.</span>
+<span class="hljs-keyword">type</span> <span class="hljs-title class_">UserInput</span> = <span class="hljs-title class_">Omit</span>&lt;<span class="hljs-title class_">User</span>, <span class="hljs-string">&#x27;id&#x27;</span>&gt;;
+
+<span class="hljs-keyword">const</span> <span class="hljs-attr">byHand</span>: <span class="hljs-title class_">UserInputByHand</span> = { <span class="hljs-attr">name</span>: <span class="hljs-string">&#x27;Ada&#x27;</span> };
+<span class="hljs-keyword">const</span> <span class="hljs-attr">derived</span>: <span class="hljs-title class_">UserInput</span> = { <span class="hljs-attr">name</span>: <span class="hljs-string">&#x27;Ada&#x27;</span> };</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>drift.ts(19,7): error TS2741: Property &#39;role&#39; is missing in type &#39;{ name: string; }&#39; but required in type &#39;UserInput&#39;.</pre></div>
+<p>One diagnostic, and it is on the derived type. That is the whole argument: the
+derived type noticed, and the hand-written one did not.</p>
+<h2 id="omit-does-not-check-its-keys">Omit does not check its keys</h2>
+<p>This one surprises people, and it costs real time.</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">omit-typo.ts</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-ts"><span class="hljs-keyword">interface</span> <span class="hljs-title class_">User</span> {
+  <span class="hljs-attr">id</span>: <span class="hljs-built_in">number</span>;
+  <span class="hljs-attr">name</span>: <span class="hljs-built_in">string</span>;
+  <span class="hljs-attr">email</span>: <span class="hljs-built_in">string</span>;
+}
+
+<span class="hljs-comment">// `emial` is not a property of User. No error.</span>
+<span class="hljs-keyword">type</span> <span class="hljs-title class_">Contact</span> = <span class="hljs-title class_">Omit</span>&lt;<span class="hljs-title class_">User</span>, <span class="hljs-string">&#x27;emial&#x27;</span>&gt;;
+
+<span class="hljs-comment">// So `email` is still here, and the type is not what the name claims.</span>
+<span class="hljs-keyword">const</span> <span class="hljs-attr">contact</span>: <span class="hljs-title class_">Contact</span> = { <span class="hljs-attr">id</span>: <span class="hljs-number">1</span>, <span class="hljs-attr">name</span>: <span class="hljs-string">&#x27;Ada&#x27;</span>, <span class="hljs-attr">email</span>: <span class="hljs-string">&#x27;a@example.com&#x27;</span> };
+
+<span class="hljs-variable language_">console</span>.<span class="hljs-title function_">log</span>(<span class="hljs-title class_">JSON</span>.<span class="hljs-title function_">stringify</span>(contact));
+<span class="hljs-variable language_">console</span>.<span class="hljs-title function_">log</span>(<span class="hljs-string">&#x27;keys:&#x27;</span>, <span class="hljs-title class_">Object</span>.<span class="hljs-title function_">keys</span>(contact).<span class="hljs-title function_">join</span>(<span class="hljs-string">&#x27;, &#x27;</span>));</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>{&quot;id&quot;:1,&quot;name&quot;:&quot;Ada&quot;,&quot;email&quot;:&quot;a@example.com&quot;}
+keys: id, name, email</pre></div>
+<p>The typo compiled. <code>Contact</code> kept all three properties, including the one it
+was meant to remove.</p>
+<p><code>Pick</code> behaves the other way round:</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">pick-typo.ts</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-ts-errors"><span class="hljs-comment">// file: pick-typo.ts</span>
+<span class="hljs-keyword">interface</span> <span class="hljs-title class_">User</span> {
+  <span class="hljs-attr">id</span>: <span class="hljs-built_in">number</span>;
+  <span class="hljs-attr">name</span>: <span class="hljs-built_in">string</span>;
+  <span class="hljs-attr">email</span>: <span class="hljs-built_in">string</span>;
+}
+
+<span class="hljs-comment">// The same typo, in Pick.</span>
+<span class="hljs-keyword">type</span> <span class="hljs-title class_">Contact</span> = <span class="hljs-title class_">Pick</span>&lt;<span class="hljs-title class_">User</span>, <span class="hljs-string">&#x27;emial&#x27;</span>&gt;;</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>pick-typo.ts(9,27): error TS2344: Type &#39;&quot;emial&quot;&#39; does not satisfy the constraint &#39;keyof User&#39;.</pre></div>
+<p><code>Pick</code> is constrained to <code>keyof T</code>, so a bad key is rejected. <code>Omit</code> takes any
+string at all, by design. That lets it work on types whose keys are not known
+in advance.</p>
+<div class="callout callout--warning">
+<p class="callout__label">Watch out</p>
+<p>A misspelled key in <code>Omit</code> is silent. If you rely on <code>Omit</code> to remove
+something sensitive — a password hash, an internal id — spell it right, because
+nothing will tell you.</p>
+</div>
+<h2 id="partial-and-where-it-goes-wrong">Partial, and where it goes wrong</h2>
+<p><code>Partial</code> is right for an update payload: the caller sends only what changed.</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">update.ts</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-ts"><span class="hljs-keyword">interface</span> <span class="hljs-title class_">User</span> {
+  <span class="hljs-attr">id</span>: <span class="hljs-built_in">number</span>;
+  <span class="hljs-attr">name</span>: <span class="hljs-built_in">string</span>;
+  <span class="hljs-attr">email</span>: <span class="hljs-built_in">string</span>;
+}
+
+<span class="hljs-keyword">function</span> <span class="hljs-title function_">applyUpdate</span>(<span class="hljs-params"><span class="hljs-attr">user</span>: <span class="hljs-title class_">User</span>, <span class="hljs-attr">patch</span>: <span class="hljs-title class_">Partial</span>&lt;<span class="hljs-title class_">User</span>&gt;</span>): <span class="hljs-title class_">User</span> {
+  <span class="hljs-keyword">return</span> { ...user, ...patch };
+}
+
+<span class="hljs-keyword">const</span> <span class="hljs-attr">ada</span>: <span class="hljs-title class_">User</span> = { <span class="hljs-attr">id</span>: <span class="hljs-number">1</span>, <span class="hljs-attr">name</span>: <span class="hljs-string">&#x27;Ada&#x27;</span>, <span class="hljs-attr">email</span>: <span class="hljs-string">&#x27;ada@example.com&#x27;</span> };
+
+<span class="hljs-variable language_">console</span>.<span class="hljs-title function_">log</span>(<span class="hljs-title class_">JSON</span>.<span class="hljs-title function_">stringify</span>(<span class="hljs-title function_">applyUpdate</span>(ada, { <span class="hljs-attr">name</span>: <span class="hljs-string">&#x27;Ada L&#x27;</span> })));
+<span class="hljs-variable language_">console</span>.<span class="hljs-title function_">log</span>(<span class="hljs-title class_">JSON</span>.<span class="hljs-title function_">stringify</span>(<span class="hljs-title function_">applyUpdate</span>(ada, {})));</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>{&quot;id&quot;:1,&quot;name&quot;:&quot;Ada L&quot;,&quot;email&quot;:&quot;ada@example.com&quot;}
+{&quot;id&quot;:1,&quot;name&quot;:&quot;Ada&quot;,&quot;email&quot;:&quot;ada@example.com&quot;}</pre></div>
+<p>It is wrong as a return type. Every property becomes optional, so the caller
+must check all of them — and usually will not.</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">partial-return.ts</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-ts"><span class="hljs-keyword">interface</span> <span class="hljs-title class_">User</span> {
+  <span class="hljs-attr">id</span>: <span class="hljs-built_in">number</span>;
+  <span class="hljs-attr">name</span>: <span class="hljs-built_in">string</span>;
+  <span class="hljs-attr">email</span>: <span class="hljs-built_in">string</span>;
+}
+
+<span class="hljs-comment">// The signature promises almost nothing.</span>
+<span class="hljs-keyword">function</span> <span class="hljs-title function_">findUser</span>(<span class="hljs-params"><span class="hljs-attr">id</span>: <span class="hljs-built_in">number</span></span>): <span class="hljs-title class_">Partial</span>&lt;<span class="hljs-title class_">User</span>&gt; {
+  <span class="hljs-keyword">return</span> id === <span class="hljs-number">1</span> ? { <span class="hljs-attr">id</span>: <span class="hljs-number">1</span>, <span class="hljs-attr">name</span>: <span class="hljs-string">&#x27;Ada&#x27;</span>, <span class="hljs-attr">email</span>: <span class="hljs-string">&#x27;ada@example.com&#x27;</span> } : {};
+}
+
+<span class="hljs-keyword">const</span> user = <span class="hljs-title function_">findUser</span>(<span class="hljs-number">99</span>);
+
+<span class="hljs-comment">// `name` is `string | undefined`, so this is allowed and prints undefined.</span>
+<span class="hljs-variable language_">console</span>.<span class="hljs-title function_">log</span>(<span class="hljs-string">&#x27;name:&#x27;</span>, user.<span class="hljs-property">name</span>);
+<span class="hljs-variable language_">console</span>.<span class="hljs-title function_">log</span>(<span class="hljs-string">&#x27;upper:&#x27;</span>, <span class="hljs-title class_">String</span>(user.<span class="hljs-property">name</span>).<span class="hljs-title function_">toUpperCase</span>());</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>name: undefined
+upper: UNDEFINED</pre></div>
+<p>Nothing was caught, and <code>undefined</code> reached the output as the string
+<code>&quot;UNDEFINED&quot;</code>. A union says what you mean:</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">union-return.ts</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-ts-errors"><span class="hljs-comment">// file: union-return.ts</span>
+<span class="hljs-keyword">interface</span> <span class="hljs-title class_">User</span> {
+  <span class="hljs-attr">id</span>: <span class="hljs-built_in">number</span>;
+  <span class="hljs-attr">name</span>: <span class="hljs-built_in">string</span>;
+  <span class="hljs-attr">email</span>: <span class="hljs-built_in">string</span>;
+}
+
+<span class="hljs-comment">// Either a whole user, or nothing. No half-users.</span>
+<span class="hljs-keyword">function</span> <span class="hljs-title function_">findUser</span>(<span class="hljs-params"><span class="hljs-attr">id</span>: <span class="hljs-built_in">number</span></span>): <span class="hljs-title class_">User</span> | <span class="hljs-literal">undefined</span> {
+  <span class="hljs-keyword">return</span> id === <span class="hljs-number">1</span> ? { <span class="hljs-attr">id</span>: <span class="hljs-number">1</span>, <span class="hljs-attr">name</span>: <span class="hljs-string">&#x27;Ada&#x27;</span>, <span class="hljs-attr">email</span>: <span class="hljs-string">&#x27;ada@example.com&#x27;</span> } : <span class="hljs-literal">undefined</span>;
+}
+
+<span class="hljs-keyword">const</span> user = <span class="hljs-title function_">findUser</span>(<span class="hljs-number">99</span>);
+<span class="hljs-variable language_">console</span>.<span class="hljs-title function_">log</span>(user.<span class="hljs-property">name</span>);</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>union-return.ts(14,13): error TS18048: &#39;user&#39; is possibly &#39;undefined&#39;.</pre></div>
+<p>Now the checker makes you handle the missing case.</p>
+<div class="callout callout--tip">
+<p class="callout__label">Tip</p>
+<p><code>Partial</code> for input, a union for output. An optional property says &quot;this might
+not be sent&quot;; a union says &quot;there might be nothing at all&quot;, and those are
+different claims.</p>
+</div>
+<h2 id="building-your-own">Building your own</h2>
+<p>They are not magic. <code>Partial</code> is four tokens of mapped type.</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">own.ts</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-ts"><span class="hljs-keyword">interface</span> <span class="hljs-title class_">User</span> {
+  <span class="hljs-attr">id</span>: <span class="hljs-built_in">number</span>;
+  <span class="hljs-attr">name</span>: <span class="hljs-built_in">string</span>;
+}
+
+<span class="hljs-comment">// This is very close to the real definition in TypeScript&#x27;s own lib.</span>
+<span class="hljs-keyword">type</span> <span class="hljs-title class_">MyPartial</span>&lt;T&gt; = { [K <span class="hljs-keyword">in</span> keyof T]?: T[K] };
+
+<span class="hljs-comment">// And one that is not built in: make some keys optional, not all.</span>
+<span class="hljs-keyword">type</span> <span class="hljs-title class_">Loose</span>&lt;T, K <span class="hljs-keyword">extends</span> keyof T&gt; = <span class="hljs-title class_">Omit</span>&lt;T, K&gt; &amp; <span class="hljs-title class_">Partial</span>&lt;<span class="hljs-title class_">Pick</span>&lt;T, K&gt;&gt;;
+
+<span class="hljs-keyword">const</span> <span class="hljs-attr">a</span>: <span class="hljs-title class_">MyPartial</span>&lt;<span class="hljs-title class_">User</span>&gt; = { <span class="hljs-attr">name</span>: <span class="hljs-string">&#x27;Ada&#x27;</span> };
+<span class="hljs-keyword">const</span> <span class="hljs-attr">b</span>: <span class="hljs-title class_">Loose</span>&lt;<span class="hljs-title class_">User</span>, <span class="hljs-string">&#x27;name&#x27;</span>&gt; = { <span class="hljs-attr">id</span>: <span class="hljs-number">1</span> };
+
+<span class="hljs-variable language_">console</span>.<span class="hljs-title function_">log</span>(<span class="hljs-title class_">JSON</span>.<span class="hljs-title function_">stringify</span>({ a, b }));</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>{&quot;a&quot;:{&quot;name&quot;:&quot;Ada&quot;},&quot;b&quot;:{&quot;id&quot;:1}}</pre></div>
+<p><code>Loose&lt;User, 'name'&gt;</code> requires <code>id</code> and makes <code>name</code> optional — something none
+of the built-in utilities does on its own.</p>
+<h2 id="why-it-works">Why it works</h2>
+<p>Every utility type here is built from two features and nothing else.</p>
+<p><code>keyof T</code> gives you a union of a type's property names. For <code>User</code> that is
+<code>'id' | 'name' | 'email'</code>.</p>
+<p>A <strong>mapped type</strong> loops over that union and builds a new object type:
+<code>{ [K in keyof T]: T[K] }</code> is a copy of <code>T</code>. Add <code>?</code> and every property is
+optional, which is <code>Partial</code>. Add <code>readonly</code> and you have <code>Readonly</code>.</p>
+<p>So <code>Pick</code> is a mapped type over a narrower union, and <code>Omit</code> is a mapped type
+over <code>keyof T</code> with some names excluded. That is also why <code>Omit</code> cannot check
+its keys. It is defined with <code>Exclude</code>, which works on any union of strings and
+removes nothing when the name is absent.</p>
+<p>None of this exists at runtime. These are instructions to the checker, and they
+are gone before your code runs.</p>
+<h2 id="common-mistakes">Common mistakes</h2>
+<div class="table-wrap"><table><thead>
+<tr>
+<th>Mistake</th>
+<th>What it costs</th>
+<th>The fix</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Writing the second type by hand</td>
+<td>It drifts as the original changes</td>
+<td>Derive it</td>
+</tr>
+<tr>
+<td>Trusting <code>Omit</code> with a misspelled key</td>
+<td>It compiles and removes nothing</td>
+<td>Constrain the key to <code>keyof T</code></td>
+</tr>
+<tr>
+<td>Returning <code>Partial&lt;T&gt;</code></td>
+<td>The caller must check every property</td>
+<td><code>T | undefined</code>, or a result union</td>
+</tr>
+<tr>
+<td><code>Partial</code> to avoid filling in a test fixture</td>
+<td>The fixture is not a valid value, so the test proves less</td>
+<td>Build the whole value</td>
+</tr>
+<tr>
+<td>Nesting them deeply</td>
+<td><code>Partial&lt;Omit&lt;Pick&lt;T, 'a' | 'b'&gt;, 'a'&gt;&gt;</code> is correct and unreadable</td>
+<td>Name the intermediate type</td>
+</tr>
+</tbody>
+</table></div><h2 id="practice">Practice</h2>
+<details><summary>An API client exposes a user without the password hash. Does this do it?</summary>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">leak.ts</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-ts"><span class="hljs-keyword">interface</span> <span class="hljs-title class_">User</span> {
+  <span class="hljs-attr">id</span>: <span class="hljs-built_in">number</span>;
+  <span class="hljs-attr">name</span>: <span class="hljs-built_in">string</span>;
+  <span class="hljs-attr">passwordHash</span>: <span class="hljs-built_in">string</span>;
+}
+
+<span class="hljs-comment">// The intent: strip the hash before returning.</span>
+<span class="hljs-keyword">type</span> <span class="hljs-title class_">PublicUser</span> = <span class="hljs-title class_">Omit</span>&lt;<span class="hljs-title class_">User</span>, <span class="hljs-string">&#x27;passwordHash &#x27;</span>&gt;;
+
+<span class="hljs-keyword">const</span> <span class="hljs-attr">stored</span>: <span class="hljs-title class_">User</span> = { <span class="hljs-attr">id</span>: <span class="hljs-number">1</span>, <span class="hljs-attr">name</span>: <span class="hljs-string">&#x27;Ada&#x27;</span>, <span class="hljs-attr">passwordHash</span>: <span class="hljs-string">&#x27;abc123&#x27;</span> };
+
+<span class="hljs-keyword">const</span> <span class="hljs-attr">published</span>: <span class="hljs-title class_">PublicUser</span> = stored;
+
+<span class="hljs-variable language_">console</span>.<span class="hljs-title function_">log</span>(<span class="hljs-title class_">JSON</span>.<span class="hljs-title function_">stringify</span>(published));
+<span class="hljs-variable language_">console</span>.<span class="hljs-title function_">log</span>(<span class="hljs-string">&#x27;hash still present:&#x27;</span>, <span class="hljs-string">&#x27;passwordHash&#x27;</span> <span class="hljs-keyword">in</span> published);</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>{&quot;id&quot;:1,&quot;name&quot;:&quot;Ada&quot;,&quot;passwordHash&quot;:&quot;abc123&quot;}
+hash still present: true</pre></div>
+<p>No. There is a trailing space in <code>'passwordHash '</code>, so it matches no property
+and removes nothing. <code>PublicUser</code> is <code>User</code>, the assignment is allowed, and the
+hash is in the output.</p>
+<p><code>Omit</code> accepts any string, so neither the space nor a plain misspelling is an
+error.</p>
+<p>Make the keys checkable instead:</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">checked.ts</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-ts-errors"><span class="hljs-comment">// file: checked.ts</span>
+<span class="hljs-keyword">interface</span> <span class="hljs-title class_">User</span> {
+  <span class="hljs-attr">id</span>: <span class="hljs-built_in">number</span>;
+  <span class="hljs-attr">name</span>: <span class="hljs-built_in">string</span>;
+  <span class="hljs-attr">passwordHash</span>: <span class="hljs-built_in">string</span>;
+}
+
+<span class="hljs-comment">// A tiny helper that constrains the key to a real property.</span>
+<span class="hljs-keyword">type</span> <span class="hljs-title class_">StrictOmit</span>&lt;T, K <span class="hljs-keyword">extends</span> keyof T&gt; = <span class="hljs-title class_">Omit</span>&lt;T, K&gt;;
+
+<span class="hljs-keyword">type</span> <span class="hljs-title class_">Typo</span> = <span class="hljs-title class_">StrictOmit</span>&lt;<span class="hljs-title class_">User</span>, <span class="hljs-string">&#x27;passwordHash &#x27;</span>&gt;;</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>checked.ts(11,30): error TS2344: Type &#39;&quot;passwordHash &quot;&#39; does not satisfy the constraint &#39;keyof User&#39;.</pre></div>
+<p>Now the same typo is a compile error: the key does not satisfy <code>keyof User</code>. A
+one-line helper turns a silent leak into a build failure.</p>
+</details>
+<div class="callout callout--keypoints">
+<p class="callout__label">Key points</p>
+<ul>
+<li>Utility types derive a new type, so it updates when the original does.</li>
+<li><code>Pick</code> checks its keys. <code>Omit</code> does not.</li>
+<li><code>Partial</code> is for input. A union is for output.</li>
+<li>They are all mapped types over <code>keyof</code>, and all erased at runtime.</li>
+</ul>
+</div></div>
+<section class="faq"><h2 id="questions-people-ask">Questions people ask</h2><details class="faq__item"><summary>Why not just write the second type by hand?</summary><p>Because it drifts. Add a property to the original and a hand-written copy silently stays behind, while `Omit&lt;User, &#39;id&#39;&gt;` updates itself.</p></details><details class="faq__item"><summary>What is the difference between Pick and Omit?</summary><p>`Pick` lists what to keep, `Omit` lists what to remove. Pick is checked against the real keys; Omit is not, which is why a typo in Omit does nothing.</p></details><details class="faq__item"><summary>Does Partial make a type safe to build up piece by piece?</summary><p>It makes every property optional, which means an empty object satisfies it. That is useful for an update payload and dangerous as a return type.</p></details><details class="faq__item"><summary>What does Record do?</summary><p>It builds an object type from a key type and a value type. `Record&lt;string, number&gt;` is any string key to a number.</p></details><details class="faq__item"><summary>Which utility types should I avoid?</summary><p>None outright, but watch `Omit` with a misspelled key and `Partial` on a return type. Both compile and both stop checking the thing you wanted checked.</p></details></section>
+<aside class="ad ad--end ad--house" data-ad-placement="end"><span class="ad__mark">From our tools</span><a class="ad__house" href="https://bgremover.thetoolcove.com/" rel="noopener"><span class="ad__tile" aria-hidden="true">CUT</span><span class="ad__text"><span class="ad__title">Remove a background</span><span class="ad__blurb">Runs on your machine, so the photo never leaves.</span></span><span class="ad__cta" aria-hidden="true">Open</span></a></aside>
+<div class="trust"><p class="trust__who">Written by <strong>Vasanth M</strong> · checked against TypeScript 7.1.2</p><p class="trust__date">Last reviewed <time datetime="2026-12-25">25 December 2026</time></p><a class="trust__report" href="mailto:vasanthm996@gmail.com?subject=Correction%3A%20Utility%20types">Report an error on this page</a></div>
+<nav class="pn-row" aria-label="Lesson navigation"><a class="pn pn--prev" href="/typescript/generic-inference/"><span>← Previous</span><strong>How TypeScript infers a generic</strong></a><a class="pn pn--next" href="/typescript/parsing-at-the-boundary/"><span>Next lesson →</span><strong>Parsing at the boundary</strong></a></nav></main>
+<aside class="rail"><div class="railbox"><h2 class="railbox__title">On this page</h2><nav class="toc"><a class="toc__link" href="#the-common-five">The common five</a><a class="toc__link" href="#why-this-beats-copying">Why this beats copying</a><a class="toc__link" href="#omit-does-not-check-its-keys">Omit does not check its keys</a><a class="toc__link" href="#partial-and-where-it-goes-wrong">Partial, and where it goes wrong</a><a class="toc__link" href="#building-your-own">Building your own</a><a class="toc__link" href="#why-it-works">Why it works</a><a class="toc__link" href="#common-mistakes">Common mistakes</a><a class="toc__link" href="#practice">Practice</a></nav></div><aside class="ad ad--rail ad--house" data-ad-placement="rail"><span class="ad__mark">From our tools</span><a class="ad__house" href="https://emi.thetoolcove.com/" rel="noopener"><span class="ad__tile" aria-hidden="true">EMI</span><span class="ad__text"><span class="ad__title">Loan and EMI planner</span><span class="ad__blurb">See what an extra payment actually saves.</span></span><span class="ad__cta" aria-hidden="true">Open</span></a></aside></aside>
+</div>
+<footer class="site-foot">
+  <nav class="foot-links" aria-label="Site information">
+    <a href="/about/">About</a><a href="/contact/">Contact</a>
+    <a href="/privacy/">Privacy</a><a href="/terms/">Terms</a>
+  </nav>
+  <p class="foot-note">© <span data-year>2026</span> Vasanth M · English only, worldwide · every example run before publishing</p>
+</footer>
+<script src="/assets/js/year.046f87a0.js" defer></script>
+<script src="/assets/js/app.a444d18c.js" defer></script>
+<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"Person","@id":"https://programming-learning-hub.pages.dev/#publisher","name":"Vasanth M","url":"https://programming-learning-hub.pages.dev/","description":"Vasanth M writes and reviews every page on Learn Hub."},{"@type":"WebSite","@id":"https://programming-learning-hub.pages.dev/#website","name":"Learn Hub","url":"https://programming-learning-hub.pages.dev/","description":"Programming, SQL, system design, DevOps and interview practice. Every page explains why it works, runs in your browser, and shows when it was last checked.","publisher":{"@id":"https://programming-learning-hub.pages.dev/#publisher"},"inLanguage":"en"},{"@type":"ImageObject","@id":"https://programming-learning-hub.pages.dev/typescript/utility-types/#primaryimage","url":"https://programming-learning-hub.pages.dev/assets/og-image.png","contentUrl":"https://programming-learning-hub.pages.dev/assets/og-image.png","width":1200,"height":630,"caption":"Utility types"},{"@type":"WebPage","@id":"https://programming-learning-hub.pages.dev/typescript/utility-types/#webpage","url":"https://programming-learning-hub.pages.dev/typescript/utility-types/","name":"Utility types","description":"Partial, Pick, Omit, Record and the rest. What each one does, when to reach for it, and the two that quietly stop checking anything at all.","isPartOf":{"@id":"https://programming-learning-hub.pages.dev/#website"},"primaryImageOfPage":{"@id":"https://programming-learning-hub.pages.dev/typescript/utility-types/#primaryimage"},"image":{"@id":"https://programming-learning-hub.pages.dev/typescript/utility-types/#primaryimage"},"inLanguage":"en","dateModified":"2026-12-25","breadcrumb":{"@id":"https://programming-learning-hub.pages.dev/typescript/utility-types/#breadcrumb"}},{"@type":"BreadcrumbList","@id":"https://programming-learning-hub.pages.dev/typescript/utility-types/#breadcrumb","itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":"https://programming-learning-hub.pages.dev/"},{"@type":"ListItem","position":2,"name":"Learn TypeScript","item":"https://programming-learning-hub.pages.dev/typescript/"},{"@type":"ListItem","position":3,"name":"Utility types","item":"https://programming-learning-hub.pages.dev/typescript/utility-types/"}]},{"@type":"FAQPage","@id":"https://programming-learning-hub.pages.dev/typescript/utility-types/#faq","mainEntityOfPage":{"@id":"https://programming-learning-hub.pages.dev/typescript/utility-types/#webpage"},"inLanguage":"en","mainEntity":[{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/typescript/utility-types/#faq-1","name":"Why not just write the second type by hand?","acceptedAnswer":{"@type":"Answer","text":"Because it drifts. Add a property to the original and a hand-written copy silently stays behind, while `Omit<User, 'id'>` updates itself."}},{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/typescript/utility-types/#faq-2","name":"What is the difference between Pick and Omit?","acceptedAnswer":{"@type":"Answer","text":"`Pick` lists what to keep, `Omit` lists what to remove. Pick is checked against the real keys; Omit is not, which is why a typo in Omit does nothing."}},{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/typescript/utility-types/#faq-3","name":"Does Partial make a type safe to build up piece by piece?","acceptedAnswer":{"@type":"Answer","text":"It makes every property optional, which means an empty object satisfies it. That is useful for an update payload and dangerous as a return type."}},{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/typescript/utility-types/#faq-4","name":"What does Record do?","acceptedAnswer":{"@type":"Answer","text":"It builds an object type from a key type and a value type. `Record<string, number>` is any string key to a number."}},{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/typescript/utility-types/#faq-5","name":"Which utility types should I avoid?","acceptedAnswer":{"@type":"Answer","text":"None outright, but watch `Omit` with a misspelled key and `Partial` on a return type. Both compile and both stop checking the thing you wanted checked."}}]}]}</script>
+</body>
+</html>

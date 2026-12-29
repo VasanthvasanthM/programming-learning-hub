@@ -1,0 +1,452 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>CREATE TABLE · Learn Hub</title>
+    <meta name="description" content="Declaring a table, column versus table constraints, IF NOT EXISTS, ALTER TABLE and its limits, and why the schema is the first place to put a rule." />
+    <link rel="canonical" href="https://programming-learning-hub.pages.dev/sql/create-table/" />
+    <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1" />
+    <meta property="og:type" content="article" />
+    <meta property="og:title" content="CREATE TABLE" />
+    <meta property="og:description" content="Declaring a table, column versus table constraints, IF NOT EXISTS, ALTER TABLE and its limits, and why the schema is the first place to put a rule." />
+    <meta property="og:url" content="https://programming-learning-hub.pages.dev/sql/create-table/" />
+    <meta property="og:site_name" content="Learn Hub" />
+    <meta property="og:image" content="https://programming-learning-hub.pages.dev/assets/og-image.png" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:image" content="https://programming-learning-hub.pages.dev/assets/og-image.png" />
+    <link rel="icon" href="/assets/favicon.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="/assets/icon/apple-touch-icon.png" />
+    <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#0f1216" media="(prefers-color-scheme: dark)" />
+    <link rel="stylesheet" href="/assets/css/app.ece6fca0.css" />
+    <script src="/assets/js/theme.7c9479cf.js"></script>
+</head>
+<body class="page--lesson">
+<a class="skip" href="#main">Skip to content</a>
+<header class="site-head">
+  <a class="brand" href="/"><svg class="brand__mark" viewBox="0 0 64 64" width="26" height="26" aria-hidden="true" focusable="false"><rect width="64" height="64" rx="12" fill="currentColor"/><path d="M16 20 L26 32 L16 44" fill="none" stroke="var(--paper)" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/><rect x="32" y="38" width="18" height="6" rx="3" fill="var(--paper)"/><rect x="12" y="52" width="40" height="4" rx="2" fill="var(--accent)"/></svg><span class="brand__word">learn<span>hub</span></span></a>
+  <nav class="nav" aria-label="Sections"><a class="nav__link" href="/cpp/">C++</a><a class="nav__link" href="/csharp/">C#</a><a class="nav__link" href="/css/">CSS</a><a class="nav__link" href="/devops/">DevOps</a><a class="nav__link" href="/go/">Go</a><a class="nav__link" href="/html/">HTML</a><a class="nav__link" href="/java/">Java</a><a class="nav__link" href="/javascript/">JavaScript</a><a class="nav__link" href="/k6/">K6</a><a class="nav__link" href="/lld/">LLD</a><a class="nav__link" href="/nextjs/">Next.js</a><a class="nav__link" href="/numpy/">NumPy</a><a class="nav__link" href="/python/">Python</a><a class="nav__link" href="/react/">React</a><a class="nav__link" href="/rust/">Rust</a><a class="nav__link is-current" href="/sql/" aria-current="page">SQL</a><a class="nav__link" href="/typescript/">TypeScript</a></nav>
+  <button class="theme-toggle" type="button" data-theme-toggle aria-label="Switch theme">◐</button>
+</header>
+<div class="shell">
+<aside class="side" aria-label="In this track"><a class="side__track" href="/sql/">Learn SQL, in order</a><p class="side__count" data-progress-for="sql">82 lessons</p><div class="side__bar"><i data-progress-bar="sql"></i></div><h3 class="side__block">A · Getting started</h3><ul class="side__list"><li><a href="/sql/what-a-table-is/" data-lesson="/sql/what-a-table-is/">What a table really is</a></li><li><a href="/sql/select/" data-lesson="/sql/select/">SELECT — choosing columns</a></li><li><a href="/sql/where/" data-lesson="/sql/where/">WHERE — choosing rows</a></li><li><a href="/sql/order-by/" data-lesson="/sql/order-by/">ORDER BY — putting rows in order</a></li><li><a href="/sql/limit/" data-lesson="/sql/limit/">LIMIT and OFFSET — taking a few rows</a></li><li><a href="/sql/distinct/" data-lesson="/sql/distinct/">DISTINCT — removing duplicate rows</a></li><li><a href="/sql/aliases/" data-lesson="/sql/aliases/">Aliases — naming columns and tables</a></li></ul><h3 class="side__block">B · Filtering</h3><ul class="side__list"><li><a href="/sql/comparison-operators/" data-lesson="/sql/comparison-operators/">Comparison operators</a></li><li><a href="/sql/in-operator/" data-lesson="/sql/in-operator/">IN and NOT IN</a></li><li><a href="/sql/between/" data-lesson="/sql/between/">BETWEEN — matching a range</a></li><li><a href="/sql/like-and-wildcards/" data-lesson="/sql/like-and-wildcards/">LIKE and wildcards</a></li><li><a href="/sql/null-and-is-null/" data-lesson="/sql/null-and-is-null/">NULL and IS NULL</a></li><li><a href="/sql/case-when/" data-lesson="/sql/case-when/">CASE WHEN — conditions inside a query</a></li></ul><h3 class="side__block">C · Aggregation</h3><ul class="side__list"><li><a href="/sql/aggregate-functions/" data-lesson="/sql/aggregate-functions/">COUNT, SUM, AVG, MIN and MAX</a></li><li><a href="/sql/group-by/" data-lesson="/sql/group-by/">GROUP BY — one row per group</a></li><li><a href="/sql/having/" data-lesson="/sql/having/">HAVING — filtering groups</a></li><li><a href="/sql/where-vs-having/" data-lesson="/sql/where-vs-having/">WHERE vs HAVING</a></li><li><a href="/sql/conditional-counts/" data-lesson="/sql/conditional-counts/">Counting with a condition</a></li></ul><h3 class="side__block">D · Joins</h3><ul class="side__list"><li><a href="/sql/what-a-join-is/" data-lesson="/sql/what-a-join-is/">What a join really is</a></li><li><a href="/sql/inner-join/" data-lesson="/sql/inner-join/">INNER JOIN</a></li><li><a href="/sql/left-join/" data-lesson="/sql/left-join/">LEFT JOIN</a></li><li><a href="/sql/right-and-full-outer-join/" data-lesson="/sql/right-and-full-outer-join/">RIGHT JOIN and FULL OUTER JOIN</a></li><li><a href="/sql/cross-join/" data-lesson="/sql/cross-join/">CROSS JOIN</a></li><li><a href="/sql/self-join/" data-lesson="/sql/self-join/">Self join — joining a table to itself</a></li><li><a href="/sql/joining-three-tables/" data-lesson="/sql/joining-three-tables/">Joining three or more tables</a></li><li><a href="/sql/join-vs-subquery/" data-lesson="/sql/join-vs-subquery/">Join vs subquery</a></li></ul><h3 class="side__block">E · Subqueries and CTEs</h3><ul class="side__list"><li><a href="/sql/scalar-subquery/" data-lesson="/sql/scalar-subquery/">Scalar subqueries</a></li><li><a href="/sql/subquery-in-where/" data-lesson="/sql/subquery-in-where/">Subqueries in WHERE</a></li><li><a href="/sql/correlated-subquery/" data-lesson="/sql/correlated-subquery/">Correlated subqueries</a></li><li><a href="/sql/exists-vs-in/" data-lesson="/sql/exists-vs-in/">EXISTS vs IN</a></li><li><a href="/sql/common-table-expressions/" data-lesson="/sql/common-table-expressions/">Common table expressions (WITH)</a></li><li><a href="/sql/recursive-cte/" data-lesson="/sql/recursive-cte/">Recursive CTEs</a></li></ul><h3 class="side__block">F · Window functions</h3><ul class="side__list"><li><a href="/sql/what-a-window-is/" data-lesson="/sql/what-a-window-is/">What a window function is</a></li><li><a href="/sql/row-number/" data-lesson="/sql/row-number/">ROW_NUMBER</a></li><li><a href="/sql/rank-vs-dense-rank/" data-lesson="/sql/rank-vs-dense-rank/">RANK vs DENSE_RANK</a></li><li><a href="/sql/partition-by/" data-lesson="/sql/partition-by/">PARTITION BY</a></li><li><a href="/sql/lag-and-lead/" data-lesson="/sql/lag-and-lead/">LAG and LEAD</a></li><li><a href="/sql/running-total/" data-lesson="/sql/running-total/">Running totals and the frame clause</a></li><li><a href="/sql/window-vs-group-by/" data-lesson="/sql/window-vs-group-by/">Window functions vs GROUP BY</a></li></ul><h3 class="side__block">G · Changing data</h3><ul class="side__list"><li><a href="/sql/insert/" data-lesson="/sql/insert/">INSERT — adding rows</a></li><li><a href="/sql/update/" data-lesson="/sql/update/">UPDATE — changing rows</a></li><li><a href="/sql/delete/" data-lesson="/sql/delete/">DELETE — removing rows</a></li><li><a href="/sql/upsert/" data-lesson="/sql/upsert/">UPSERT — insert or update</a></li><li><a href="/sql/transactions/" data-lesson="/sql/transactions/">Transactions — BEGIN, COMMIT, ROLLBACK</a></li><li><a href="/sql/acid/" data-lesson="/sql/acid/">ACID — what the guarantees actually mean</a></li></ul><h3 class="side__block">H · Schema and keys</h3><ul class="side__list"><li class="is-current"><a href="/sql/create-table/" data-lesson="/sql/create-table/">CREATE TABLE</a></li><li><a href="/sql/data-types/" data-lesson="/sql/data-types/">Data types — picking the right column</a></li><li><a href="/sql/primary-key/" data-lesson="/sql/primary-key/">Primary keys</a></li><li><a href="/sql/foreign-key/" data-lesson="/sql/foreign-key/">Foreign keys</a></li><li><a href="/sql/unique-and-not-null/" data-lesson="/sql/unique-and-not-null/">UNIQUE and NOT NULL</a></li><li><a href="/sql/indexes/" data-lesson="/sql/indexes/">Indexes</a></li><li><a href="/sql/normalisation/" data-lesson="/sql/normalisation/">Normalisation</a></li><li><a href="/sql/denormalisation/" data-lesson="/sql/denormalisation/">Denormalisation</a></li></ul><h3 class="side__block">I · Performance</h3><ul class="side__list"><li><a href="/sql/reading-explain/" data-lesson="/sql/reading-explain/">Reading EXPLAIN</a></li><li><a href="/sql/when-an-index-is-ignored/" data-lesson="/sql/when-an-index-is-ignored/">When an index is ignored</a></li><li><a href="/sql/n-plus-one/" data-lesson="/sql/n-plus-one/">The N+1 query problem</a></li><li><a href="/sql/select-star/" data-lesson="/sql/select-star/">Why SELECT * is a problem</a></li></ul><h3 class="side__block">J · Interview queries</h3><ul class="side__list"><li><a href="/sql/second-highest-salary/" data-lesson="/sql/second-highest-salary/">Second-highest salary</a></li><li><a href="/sql/nth-highest-salary/" data-lesson="/sql/nth-highest-salary/">Nth-highest salary</a></li><li><a href="/sql/find-duplicates/" data-lesson="/sql/find-duplicates/">Find duplicates</a></li><li><a href="/sql/delete-duplicates/" data-lesson="/sql/delete-duplicates/">Deleting duplicates</a></li><li><a href="/sql/employees-earning-more-than-manager/" data-lesson="/sql/employees-earning-more-than-manager/">Employees earning more than their manager</a></li><li><a href="/sql/department-top-earner/" data-lesson="/sql/department-top-earner/">Department top earner</a></li><li><a href="/sql/running-total-per-group/" data-lesson="/sql/running-total-per-group/">Running total per group</a></li><li><a href="/sql/month-over-month-growth/" data-lesson="/sql/month-over-month-growth/">Month-over-month growth</a></li><li><a href="/sql/gaps-and-islands/" data-lesson="/sql/gaps-and-islands/">Gaps and islands</a></li><li><a href="/sql/consecutive-login-days/" data-lesson="/sql/consecutive-login-days/">Consecutive-day streaks</a></li><li><a href="/sql/pivot-rows-to-columns/" data-lesson="/sql/pivot-rows-to-columns/">Pivoting rows into columns</a></li><li><a href="/sql/median-without-median/" data-lesson="/sql/median-without-median/">Median without a median function</a></li><li><a href="/sql/first-and-last-event/" data-lesson="/sql/first-and-last-event/">First and last event per group</a></li><li><a href="/sql/customers-with-no-orders/" data-lesson="/sql/customers-with-no-orders/">Customers with no orders</a></li><li><a href="/sql/self-join-pairs/" data-lesson="/sql/self-join-pairs/">Pairing rows with a self join</a></li><li><a href="/sql/percentage-of-total/" data-lesson="/sql/percentage-of-total/">Percentage of total</a></li><li><a href="/sql/rank-with-ties/" data-lesson="/sql/rank-with-ties/">Ranking with ties</a></li><li><a href="/sql/date-range-overlap/" data-lesson="/sql/date-range-overlap/">Finding overlapping date ranges</a></li><li><a href="/sql/cumulative-distinct-count/" data-lesson="/sql/cumulative-distinct-count/">Cumulative distinct count</a></li><li><a href="/sql/top-n-per-category/" data-lesson="/sql/top-n-per-category/">Top N per category</a></li><li><a href="/sql/dedupe-by-latest-timestamp/" data-lesson="/sql/dedupe-by-latest-timestamp/">The latest row per key</a></li><li><a href="/sql/funnel-conversion/" data-lesson="/sql/funnel-conversion/">Funnel conversion rates</a></li><li><a href="/sql/hierarchical-manager-chain/" data-lesson="/sql/hierarchical-manager-chain/">Walking a manager chain</a></li><li><a href="/sql/retention-cohort/" data-lesson="/sql/retention-cohort/">Retention cohorts</a></li><li><a href="/sql/sessionising-events-by-gap/" data-lesson="/sql/sessionising-events-by-gap/">Grouping events into sessions</a></li></ul></aside>
+<main class="main" id="main"><nav class="crumb" aria-label="Breadcrumb"><a href="/">Home</a><span class="crumb__sep" aria-hidden="true">›</span><a href="/sql/">Learn SQL, in order</a><span class="crumb__sep" aria-hidden="true">›</span><span aria-current="page">CREATE TABLE</span></nav><h1>CREATE TABLE</h1>
+<p class="meta"><span class="badge badge--ok">✓ code tested</span><span class="badge badge--ver">SQLite 3</span><span class="meta__date">Last reviewed <time datetime="2026-12-23">23 December 2026</time></span></p>
+<div class="answer"><h2 class="answer__label" id="short-answer">Short answer</h2><p>CREATE TABLE declares a table&#39;s columns, their types and the constraints that must always hold. Every rule you put in the schema is enforced for every writer, including the ones you have not written yet.</p></div>
+<div class="prose"><p>A table declaration is the one place a rule is enforced for <strong>every</strong> writer:
+your application, the next application, a migration, a colleague with a
+console. Everything else is a convention somebody can forget.</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">SQL</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-sql"><span class="hljs-keyword">CREATE TABLE</span> employees (
+    id         <span class="hljs-type">INTEGER</span> <span class="hljs-keyword">PRIMARY KEY</span>,
+    email      TEXT    <span class="hljs-keyword">NOT NULL</span> <span class="hljs-keyword">UNIQUE</span>,
+    full_name  TEXT    <span class="hljs-keyword">NOT NULL</span>,
+    department TEXT    <span class="hljs-keyword">NOT NULL</span> <span class="hljs-keyword">DEFAULT</span> <span class="hljs-string">&#x27;Unassigned&#x27;</span>,
+    salary     <span class="hljs-type">INTEGER</span> <span class="hljs-keyword">NOT NULL</span> <span class="hljs-keyword">CHECK</span> (salary <span class="hljs-operator">&gt;</span> <span class="hljs-number">0</span>),
+    manager_id <span class="hljs-type">INTEGER</span> <span class="hljs-keyword">REFERENCES</span> employees(id),
+    hired_on   TEXT    <span class="hljs-keyword">NOT NULL</span>
+);
+
+<span class="hljs-keyword">INSERT INTO</span> employees (id, email, full_name, department, salary, hired_on) <span class="hljs-keyword">VALUES</span>
+    (<span class="hljs-number">1</span>, <span class="hljs-string">&#x27;ada@example.com&#x27;</span>,   <span class="hljs-string">&#x27;Ada Okoye&#x27;</span>,  <span class="hljs-string">&#x27;Engineering&#x27;</span>, <span class="hljs-number">140000</span>, <span class="hljs-string">&#x27;2024-02-01&#x27;</span>),
+    (<span class="hljs-number">2</span>, <span class="hljs-string">&#x27;bruno@example.com&#x27;</span>, <span class="hljs-string">&#x27;Bruno Sato&#x27;</span>, <span class="hljs-string">&#x27;Engineering&#x27;</span>, <span class="hljs-number">118000</span>, <span class="hljs-string">&#x27;2025-06-15&#x27;</span>);
+
+<span class="hljs-keyword">SELECT</span> id, email, full_name, department, salary, manager_id <span class="hljs-keyword">FROM</span> employees <span class="hljs-keyword">ORDER</span> <span class="hljs-keyword">BY</span> id;</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>id | email             | full_name  | department  | salary | manager_id
+---+-------------------+------------+-------------+--------+-----------
+1  | ada@example.com   | Ada Okoye  | Engineering | 140000 | NULL
+2  | bruno@example.com | Bruno Sato | Engineering | 118000 | NULL
+(2 rows)</pre></div>
+<aside class="ad ad--mid ad--house" data-ad-placement="mid"><span class="ad__mark">From our tools</span><a class="ad__house" href="https://emi.thetoolcove.com/" rel="noopener"><span class="ad__tile" aria-hidden="true">EMI</span><span class="ad__text"><span class="ad__title">Loan and EMI planner</span><span class="ad__blurb">See what an extra payment actually saves.</span></span><span class="ad__cta" aria-hidden="true">Open</span></a></aside>
+
+<p>Seven columns and six separate promises in them. Worth reading one at a time,
+because each one is doing a job.</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">text</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-text">id         INTEGER PRIMARY KEY     unique, not null, the row&#x27;s identity
+email      TEXT NOT NULL UNIQUE    required, and no two rows share one
+full_name  TEXT NOT NULL           required
+department TEXT NOT NULL DEFAULT   required, but supplied if you omit it
+salary     INTEGER CHECK (&gt; 0)     required, and a value that makes sense
+manager_id INTEGER REFERENCES ...  optional, but must name a real employee
+hired_on   TEXT NOT NULL           required</code></pre></figure>
+<p>Note <code>manager_id</code> references the same table it is in. A self-reference is
+ordinary and is how hierarchies are stored.</p>
+<div class="callout callout--syntax">
+<p class="callout__label">Syntax</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">SQL</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-sql"><span class="hljs-keyword">CREATE TABLE</span> name (
+    id        <span class="hljs-type">INTEGER</span> <span class="hljs-keyword">PRIMARY KEY</span>,
+    col       TEXT    <span class="hljs-keyword">NOT NULL</span>,
+    amount    <span class="hljs-type">INTEGER</span> <span class="hljs-keyword">NOT NULL</span> <span class="hljs-keyword">DEFAULT</span> <span class="hljs-number">0</span> <span class="hljs-keyword">CHECK</span> (amount <span class="hljs-operator">&gt;=</span> <span class="hljs-number">0</span>),
+    parent_id <span class="hljs-type">INTEGER</span> <span class="hljs-keyword">REFERENCES</span> parent(id)
+);</code></pre></figure>
+</div>
+<div class="table-wrap"><table><thead>
+<tr>
+<th>Constraint</th>
+<th>Says</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>PRIMARY KEY</code></td>
+<td>This identifies the row</td>
+</tr>
+<tr>
+<td><code>NOT NULL</code></td>
+<td>A value is always required</td>
+</tr>
+<tr>
+<td><code>DEFAULT</code></td>
+<td>Fills an <strong>omitted</strong> column — not an explicit <code>NULL</code></td>
+</tr>
+<tr>
+<td><code>CHECK</code></td>
+<td>A rule the data must satisfy</td>
+</tr>
+<tr>
+<td><code>REFERENCES</code></td>
+<td>This points at another table's key</td>
+</tr>
+<tr>
+<td><code>UNIQUE</code></td>
+<td>No two rows share this</td>
+</tr>
+</tbody>
+</table></div><h2 id="column-constraints-and-table-constraints">Column constraints and table constraints</h2>
+<p>The same rule can be written in two places. These are identical:</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">SQL</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-sql"><span class="hljs-keyword">CREATE TABLE</span> a (
+    id    <span class="hljs-type">INTEGER</span> <span class="hljs-keyword">PRIMARY KEY</span>,
+    email TEXT <span class="hljs-keyword">NOT NULL</span> <span class="hljs-keyword">UNIQUE</span>
+);
+
+<span class="hljs-keyword">CREATE TABLE</span> b (
+    id    <span class="hljs-type">INTEGER</span>,
+    email TEXT <span class="hljs-keyword">NOT NULL</span>,
+    <span class="hljs-keyword">PRIMARY KEY</span> (id),
+    <span class="hljs-keyword">UNIQUE</span> (email)
+);
+
+<span class="hljs-keyword">SELECT</span> <span class="hljs-string">&#x27;both accepted&#x27;</span> <span class="hljs-keyword">AS</span> <span class="hljs-keyword">result</span>;</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>result
+-------------
+both accepted
+(1 row)</pre></div>
+<p>The difference appears the moment a rule spans more than one column, which a
+column constraint cannot express:</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">SQL</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-sql"><span class="hljs-keyword">CREATE TABLE</span> enrolments (
+    student_id <span class="hljs-type">INTEGER</span> <span class="hljs-keyword">NOT NULL</span>,
+    course_id  <span class="hljs-type">INTEGER</span> <span class="hljs-keyword">NOT NULL</span>,
+    grade      TEXT,
+    <span class="hljs-keyword">PRIMARY KEY</span> (student_id, course_id),
+    <span class="hljs-keyword">CHECK</span> (grade <span class="hljs-keyword">IS</span> <span class="hljs-keyword">NULL</span> <span class="hljs-keyword">OR</span> grade <span class="hljs-keyword">IN</span> (<span class="hljs-string">&#x27;A&#x27;</span>, <span class="hljs-string">&#x27;B&#x27;</span>, <span class="hljs-string">&#x27;C&#x27;</span>, <span class="hljs-string">&#x27;D&#x27;</span>, <span class="hljs-string">&#x27;F&#x27;</span>))
+);
+
+<span class="hljs-keyword">INSERT INTO</span> enrolments (student_id, course_id, grade) <span class="hljs-keyword">VALUES</span>
+    (<span class="hljs-number">1</span>, <span class="hljs-number">10</span>, <span class="hljs-string">&#x27;A&#x27;</span>),
+    (<span class="hljs-number">1</span>, <span class="hljs-number">11</span>, <span class="hljs-keyword">NULL</span>),
+    (<span class="hljs-number">2</span>, <span class="hljs-number">10</span>, <span class="hljs-string">&#x27;B&#x27;</span>);
+
+<span class="hljs-keyword">SELECT</span> student_id, course_id, grade <span class="hljs-keyword">FROM</span> enrolments <span class="hljs-keyword">ORDER</span> <span class="hljs-keyword">BY</span> student_id, course_id;</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>student_id | course_id | grade
+-----------+-----------+------
+1          | 10        | A
+1          | 11        | NULL
+2          | 10        | B
+(3 rows)</pre></div>
+<p><code>PRIMARY KEY (student_id, course_id)</code> says a student enrols in a course at
+most once — a rule about a <strong>pair</strong>, which has no home on either column
+alone.</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">SQL</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-sql"><span class="hljs-keyword">CREATE TABLE</span> enrolments (
+    student_id <span class="hljs-type">INTEGER</span> <span class="hljs-keyword">NOT NULL</span>,
+    course_id  <span class="hljs-type">INTEGER</span> <span class="hljs-keyword">NOT NULL</span>,
+    <span class="hljs-keyword">PRIMARY KEY</span> (student_id, course_id)
+);
+
+<span class="hljs-keyword">INSERT INTO</span> enrolments (student_id, course_id) <span class="hljs-keyword">VALUES</span> (<span class="hljs-number">1</span>, <span class="hljs-number">10</span>);
+<span class="hljs-keyword">INSERT INTO</span> enrolments (student_id, course_id) <span class="hljs-keyword">VALUES</span> (<span class="hljs-number">1</span>, <span class="hljs-number">10</span>);</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>Error: UNIQUE constraint failed: enrolments.student_id, enrolments.course_id</pre></div>
+<p>The duplicate pair was refused. Nothing in the application had to remember
+the rule.</p>
+<h2 id="check-across-columns">CHECK across columns</h2>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">SQL</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-sql"><span class="hljs-keyword">CREATE TABLE</span> bookings (
+    id       <span class="hljs-type">INTEGER</span> <span class="hljs-keyword">PRIMARY KEY</span>,
+    room     TEXT <span class="hljs-keyword">NOT NULL</span>,
+    starts_on TEXT <span class="hljs-keyword">NOT NULL</span>,
+    ends_on   TEXT <span class="hljs-keyword">NOT NULL</span>,
+    <span class="hljs-keyword">CHECK</span> (ends_on <span class="hljs-operator">&gt;</span> starts_on)
+);
+
+<span class="hljs-keyword">INSERT INTO</span> bookings (id, room, starts_on, ends_on)
+<span class="hljs-keyword">VALUES</span> (<span class="hljs-number">1</span>, <span class="hljs-string">&#x27;Oak&#x27;</span>, <span class="hljs-string">&#x27;2026-03-01&#x27;</span>, <span class="hljs-string">&#x27;2026-03-04&#x27;</span>);
+
+<span class="hljs-keyword">INSERT INTO</span> bookings (id, room, starts_on, ends_on)
+<span class="hljs-keyword">VALUES</span> (<span class="hljs-number">2</span>, <span class="hljs-string">&#x27;Oak&#x27;</span>, <span class="hljs-string">&#x27;2026-03-10&#x27;</span>, <span class="hljs-string">&#x27;2026-03-02&#x27;</span>);
+
+<span class="hljs-keyword">SELECT</span> id, room, starts_on, ends_on <span class="hljs-keyword">FROM</span> bookings <span class="hljs-keyword">ORDER</span> <span class="hljs-keyword">BY</span> id;</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>Error: CHECK constraint failed: ends_on &gt; starts_on
+
+id | room | starts_on  | ends_on
+---+------+------------+-----------
+1  | Oak  | 2026-03-01 | 2026-03-04
+(1 row)</pre></div>
+<p>A booking that ends before it starts is now impossible to store. That class
+of bug — the reversed date range — is otherwise caught by whichever report
+notices a negative duration, months later.</p>
+<p><code>CHECK</code> cannot reference another table or use a subquery, so it covers rules
+inside one row. Anything wider needs a foreign key or a trigger.</p>
+<h2 id="not-null-and-default-are-different">NOT NULL and DEFAULT are different</h2>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">SQL</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-sql"><span class="hljs-keyword">CREATE TABLE</span> settings (
+    id       <span class="hljs-type">INTEGER</span> <span class="hljs-keyword">PRIMARY KEY</span>,
+    theme    TEXT <span class="hljs-keyword">NOT NULL</span> <span class="hljs-keyword">DEFAULT</span> <span class="hljs-string">&#x27;light&#x27;</span>,
+    nickname TEXT,
+    locale   TEXT <span class="hljs-keyword">NOT NULL</span>
+);
+
+<span class="hljs-keyword">INSERT INTO</span> settings (id, locale) <span class="hljs-keyword">VALUES</span> (<span class="hljs-number">1</span>, <span class="hljs-string">&#x27;en-GB&#x27;</span>);
+
+<span class="hljs-keyword">SELECT</span> id, theme, nickname, locale <span class="hljs-keyword">FROM</span> settings;</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>id | theme | nickname | locale
+---+-------+----------+-------
+1  | light | NULL     | en-GB
+(1 row)</pre></div>
+<p><code>theme</code> was omitted and got its default. <code>nickname</code> was omitted and is null,
+because a nullable column with no default is null. <code>locale</code> had to be
+supplied.</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">SQL</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-sql"><span class="hljs-keyword">CREATE TABLE</span> settings (
+    id    <span class="hljs-type">INTEGER</span> <span class="hljs-keyword">PRIMARY KEY</span>,
+    theme TEXT <span class="hljs-keyword">NOT NULL</span> <span class="hljs-keyword">DEFAULT</span> <span class="hljs-string">&#x27;light&#x27;</span>
+);
+
+<span class="hljs-keyword">INSERT INTO</span> settings (id, theme) <span class="hljs-keyword">VALUES</span> (<span class="hljs-number">1</span>, <span class="hljs-keyword">NULL</span>);</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>Error: NOT NULL constraint failed: settings.theme</pre></div>
+<p>Explicitly passing <code>NULL</code> is not the same as omitting the column. The default
+only applies when the column is absent from the statement — the most common
+reason a <code>DEFAULT</code> appears not to work.</p>
+<h2 id="if-not-exists">IF NOT EXISTS</h2>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">SQL</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-sql"><span class="hljs-keyword">CREATE TABLE</span> audit (id <span class="hljs-type">INTEGER</span> <span class="hljs-keyword">PRIMARY KEY</span>, note TEXT <span class="hljs-keyword">NOT NULL</span>);
+<span class="hljs-keyword">CREATE TABLE</span> audit (id <span class="hljs-type">INTEGER</span> <span class="hljs-keyword">PRIMARY KEY</span>, note TEXT <span class="hljs-keyword">NOT NULL</span>);</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>Error: table audit already exists</pre></div>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">SQL</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-sql"><span class="hljs-keyword">CREATE TABLE</span> IF <span class="hljs-keyword">NOT</span> <span class="hljs-keyword">EXISTS</span> audit (id <span class="hljs-type">INTEGER</span> <span class="hljs-keyword">PRIMARY KEY</span>, note TEXT <span class="hljs-keyword">NOT NULL</span>);
+<span class="hljs-keyword">CREATE TABLE</span> IF <span class="hljs-keyword">NOT</span> <span class="hljs-keyword">EXISTS</span> audit (id <span class="hljs-type">INTEGER</span> <span class="hljs-keyword">PRIMARY KEY</span>, note TEXT <span class="hljs-keyword">NOT NULL</span>);
+
+<span class="hljs-keyword">INSERT INTO</span> audit (id, note) <span class="hljs-keyword">VALUES</span> (<span class="hljs-number">1</span>, <span class="hljs-string">&#x27;ran twice, created once&#x27;</span>);
+
+<span class="hljs-keyword">SELECT</span> id, note <span class="hljs-keyword">FROM</span> audit;</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>id | note
+---+------------------------
+1  | ran twice, created once
+(1 row)</pre></div>
+<p><code>IF NOT EXISTS</code> makes the script re-runnable. Be aware of what it does not
+do: if the table exists with a <strong>different</strong> shape, it is left alone and no
+error is raised. That makes it right for idempotent setup scripts and wrong
+as a migration tool, because it will happily do nothing when your schema has
+drifted.</p>
+<h2 id="alter-table">ALTER TABLE</h2>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">SQL</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-sql"><span class="hljs-keyword">CREATE TABLE</span> products (
+    id    <span class="hljs-type">INTEGER</span> <span class="hljs-keyword">PRIMARY KEY</span>,
+    name  TEXT <span class="hljs-keyword">NOT NULL</span>,
+    price <span class="hljs-type">REAL</span> <span class="hljs-keyword">NOT NULL</span>
+);
+
+<span class="hljs-keyword">INSERT INTO</span> products (id, name, price) <span class="hljs-keyword">VALUES</span> (<span class="hljs-number">1</span>, <span class="hljs-string">&#x27;Desk lamp&#x27;</span>, <span class="hljs-number">24.5</span>);
+
+<span class="hljs-keyword">ALTER TABLE</span> products <span class="hljs-keyword">ADD</span> <span class="hljs-keyword">COLUMN</span> category TEXT <span class="hljs-keyword">NOT NULL</span> <span class="hljs-keyword">DEFAULT</span> <span class="hljs-string">&#x27;General&#x27;</span>;
+<span class="hljs-keyword">ALTER TABLE</span> products RENAME <span class="hljs-keyword">COLUMN</span> price <span class="hljs-keyword">TO</span> unit_price;
+
+<span class="hljs-keyword">SELECT</span> id, name, unit_price, category <span class="hljs-keyword">FROM</span> products;</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>id | name      | unit_price | category
+---+-----------+------------+---------
+1  | Desk lamp | 24.5       | General
+(1 row)</pre></div>
+<p>Both worked, and note the <code>DEFAULT</code> on the added column: adding a <code>NOT NULL</code>
+column to a table with rows in it requires one, because the existing rows
+need a value.</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">SQL</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-sql"><span class="hljs-keyword">CREATE TABLE</span> products (id <span class="hljs-type">INTEGER</span> <span class="hljs-keyword">PRIMARY KEY</span>, name TEXT <span class="hljs-keyword">NOT NULL</span>);
+
+<span class="hljs-keyword">INSERT INTO</span> products (id, name) <span class="hljs-keyword">VALUES</span> (<span class="hljs-number">1</span>, <span class="hljs-string">&#x27;Desk lamp&#x27;</span>);
+
+<span class="hljs-keyword">ALTER TABLE</span> products <span class="hljs-keyword">ADD</span> <span class="hljs-keyword">COLUMN</span> sku TEXT <span class="hljs-keyword">NOT NULL</span>;</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>Error: Cannot add a NOT NULL column with default value NULL</pre></div>
+<p>Without a default there is nothing to put in the existing row, and the
+statement is refused.</p>
+<p>What <code>ALTER TABLE</code> supports differs more than any other part of SQL:</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">text</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-text">                        SQLite   PostgreSQL   MySQL
+ADD COLUMN                yes       yes        yes
+DROP COLUMN            3.35+        yes        yes
+RENAME COLUMN          3.25+        yes        yes
+RENAME TABLE              yes       yes        yes
+ALTER COLUMN TYPE          no       yes        yes
+ADD CONSTRAINT             no       yes        yes
+DROP CONSTRAINT            no       yes        yes</code></pre></figure>
+<p>SQLite's gaps are the ones to plan around. You cannot add a constraint to an
+existing table, so the documented procedure is to create a new table with the
+constraint, copy the rows across, drop the old one and rename — which is
+exactly what a migration tool does for you.</p>
+<p>That limitation is a decent argument for declaring constraints at creation
+time even when you are not sure you need them yet.</p>
+<h2 id="why-it-works">Why it works</h2>
+<p>A table declaration is not a description of the data. It is a <strong>predicate</strong>:
+a statement about which rows are permitted to exist, which the database
+promises to evaluate on every write forever.</p>
+<p>That framing explains the division of labour people argue about. Application
+validation runs where you can produce a good error message, and it runs only
+where you remembered to call it. A constraint runs in the one place every
+write must pass through — so it cannot be bypassed by a second service, a
+migration, a bulk import, or someone with a console at 3am.</p>
+<p>It also explains why constraints are cheap. The database is already visiting
+the row to write it and already maintaining an index for <code>UNIQUE</code> and
+<code>PRIMARY KEY</code>, so checking is nearly free. A separate validation query costs
+a round trip and is wrong under concurrency anyway, because something can
+change between the check and the write.</p>
+<p>The reason to declare rules early is that data outlives decisions. Add a
+constraint on day one and it is one line. Add it after a year and you first
+have to find and repair every row that violates it — and on a table of any
+size, that discovery is the expensive part.</p>
+<h2 id="common-mistakes">Common mistakes</h2>
+<div class="table-wrap"><table><thead>
+<tr>
+<th>Mistake</th>
+<th>What it costs</th>
+<th>The fix</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Everything nullable</td>
+<td><code>NULL</code> means &quot;not supplied&quot;, &quot;not applicable&quot; and &quot;unknown&quot; at once</td>
+<td><code>NOT NULL</code> wherever a value is always required</td>
+</tr>
+<tr>
+<td>Expecting <code>DEFAULT</code> to replace an explicit <code>NULL</code></td>
+<td>It only fills an omitted column</td>
+<td>Omit the column, or use <code>COALESCE</code></td>
+</tr>
+<tr>
+<td><code>IF NOT EXISTS</code> as a migration</td>
+<td>Silently does nothing when the shape has drifted</td>
+<td>A real migration tool</td>
+</tr>
+<tr>
+<td>No <code>CHECK</code> on an obvious range</td>
+<td>Negative prices become a data problem instead of a schema one</td>
+<td>Add the <code>CHECK</code></td>
+</tr>
+<tr>
+<td>Assuming <code>ALTER TABLE</code> works as in your other database</td>
+<td>It very often cannot</td>
+<td>Check your engine's limits first</td>
+</tr>
+<tr>
+<td><code>TEXT</code> for everything</td>
+<td>Defeats range queries and sorting</td>
+<td>Pick the real type</td>
+</tr>
+</tbody>
+</table></div><h2 id="practice">Practice</h2>
+<details><summary>Design a table for order line items that cannot hold nonsense.</summary>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">SQL</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-sql"><span class="hljs-keyword">CREATE TABLE</span> orders (
+    id     <span class="hljs-type">INTEGER</span> <span class="hljs-keyword">PRIMARY KEY</span>,
+    placed_on TEXT <span class="hljs-keyword">NOT NULL</span>
+);
+
+<span class="hljs-keyword">CREATE TABLE</span> products (
+    id   <span class="hljs-type">INTEGER</span> <span class="hljs-keyword">PRIMARY KEY</span>,
+    name TEXT <span class="hljs-keyword">NOT NULL</span>
+);
+
+<span class="hljs-keyword">CREATE TABLE</span> order_items (
+    order_id   <span class="hljs-type">INTEGER</span> <span class="hljs-keyword">NOT NULL</span> <span class="hljs-keyword">REFERENCES</span> orders(id)   <span class="hljs-keyword">ON</span> <span class="hljs-keyword">DELETE</span> CASCADE,
+    product_id <span class="hljs-type">INTEGER</span> <span class="hljs-keyword">NOT NULL</span> <span class="hljs-keyword">REFERENCES</span> products(id) <span class="hljs-keyword">ON</span> <span class="hljs-keyword">DELETE</span> RESTRICT,
+    quantity   <span class="hljs-type">INTEGER</span> <span class="hljs-keyword">NOT NULL</span> <span class="hljs-keyword">CHECK</span> (quantity <span class="hljs-operator">&gt;</span> <span class="hljs-number">0</span>),
+    unit_price <span class="hljs-type">REAL</span>    <span class="hljs-keyword">NOT NULL</span> <span class="hljs-keyword">CHECK</span> (unit_price <span class="hljs-operator">&gt;=</span> <span class="hljs-number">0</span>),
+    discount   <span class="hljs-type">REAL</span>    <span class="hljs-keyword">NOT NULL</span> <span class="hljs-keyword">DEFAULT</span> <span class="hljs-number">0</span> <span class="hljs-keyword">CHECK</span> (discount <span class="hljs-operator">&gt;=</span> <span class="hljs-number">0</span> <span class="hljs-keyword">AND</span> discount <span class="hljs-operator">&lt;=</span> <span class="hljs-number">1</span>),
+    <span class="hljs-keyword">PRIMARY KEY</span> (order_id, product_id)
+);
+
+<span class="hljs-keyword">INSERT INTO</span> orders   (id, placed_on) <span class="hljs-keyword">VALUES</span> (<span class="hljs-number">1</span>, <span class="hljs-string">&#x27;2026-12-01&#x27;</span>);
+<span class="hljs-keyword">INSERT INTO</span> products (id, name)      <span class="hljs-keyword">VALUES</span> (<span class="hljs-number">1</span>, <span class="hljs-string">&#x27;Desk lamp&#x27;</span>), (<span class="hljs-number">2</span>, <span class="hljs-string">&#x27;Mouse&#x27;</span>);
+
+<span class="hljs-keyword">INSERT INTO</span> order_items (order_id, product_id, quantity, unit_price) <span class="hljs-keyword">VALUES</span>
+    (<span class="hljs-number">1</span>, <span class="hljs-number">1</span>, <span class="hljs-number">2</span>, <span class="hljs-number">24.50</span>),
+    (<span class="hljs-number">1</span>, <span class="hljs-number">2</span>, <span class="hljs-number">1</span>, <span class="hljs-number">18.00</span>);
+
+<span class="hljs-keyword">SELECT</span> order_id, product_id, quantity, unit_price, discount <span class="hljs-keyword">FROM</span> order_items
+<span class="hljs-keyword">ORDER</span> <span class="hljs-keyword">BY</span> product_id;</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>order_id | product_id | quantity | unit_price | discount
+---------+------------+----------+------------+---------
+1        | 1          | 2        | 24.5       | 0.0
+1        | 2          | 1        | 18.0       | 0.0
+(2 rows)</pre></div>
+<p>Now the things it refuses:</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">SQL</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-sql"><span class="hljs-keyword">CREATE TABLE</span> orders   (id <span class="hljs-type">INTEGER</span> <span class="hljs-keyword">PRIMARY KEY</span>);
+<span class="hljs-keyword">CREATE TABLE</span> products (id <span class="hljs-type">INTEGER</span> <span class="hljs-keyword">PRIMARY KEY</span>);
+<span class="hljs-keyword">CREATE TABLE</span> order_items (
+    order_id   <span class="hljs-type">INTEGER</span> <span class="hljs-keyword">NOT NULL</span> <span class="hljs-keyword">REFERENCES</span> orders(id),
+    product_id <span class="hljs-type">INTEGER</span> <span class="hljs-keyword">NOT NULL</span> <span class="hljs-keyword">REFERENCES</span> products(id),
+    quantity   <span class="hljs-type">INTEGER</span> <span class="hljs-keyword">NOT NULL</span> <span class="hljs-keyword">CHECK</span> (quantity <span class="hljs-operator">&gt;</span> <span class="hljs-number">0</span>),
+    unit_price <span class="hljs-type">REAL</span>    <span class="hljs-keyword">NOT NULL</span> <span class="hljs-keyword">CHECK</span> (unit_price <span class="hljs-operator">&gt;=</span> <span class="hljs-number">0</span>),
+    discount   <span class="hljs-type">REAL</span>    <span class="hljs-keyword">NOT NULL</span> <span class="hljs-keyword">DEFAULT</span> <span class="hljs-number">0</span> <span class="hljs-keyword">CHECK</span> (discount <span class="hljs-operator">&gt;=</span> <span class="hljs-number">0</span> <span class="hljs-keyword">AND</span> discount <span class="hljs-operator">&lt;=</span> <span class="hljs-number">1</span>),
+    <span class="hljs-keyword">PRIMARY KEY</span> (order_id, product_id)
+);
+
+<span class="hljs-keyword">INSERT INTO</span> orders   (id) <span class="hljs-keyword">VALUES</span> (<span class="hljs-number">1</span>);
+<span class="hljs-keyword">INSERT INTO</span> products (id) <span class="hljs-keyword">VALUES</span> (<span class="hljs-number">1</span>);
+
+<span class="hljs-keyword">INSERT INTO</span> order_items (order_id, product_id, quantity, unit_price) <span class="hljs-keyword">VALUES</span> (<span class="hljs-number">1</span>, <span class="hljs-number">1</span>, <span class="hljs-number">0</span>, <span class="hljs-number">10</span>);
+
+<span class="hljs-keyword">INSERT INTO</span> order_items (order_id, product_id, quantity, unit_price, discount)
+<span class="hljs-keyword">VALUES</span> (<span class="hljs-number">1</span>, <span class="hljs-number">1</span>, <span class="hljs-number">1</span>, <span class="hljs-number">10</span>, <span class="hljs-number">1.5</span>);
+
+<span class="hljs-keyword">INSERT INTO</span> order_items (order_id, product_id, quantity, unit_price) <span class="hljs-keyword">VALUES</span> (<span class="hljs-number">1</span>, <span class="hljs-number">99</span>, <span class="hljs-number">1</span>, <span class="hljs-number">10</span>);
+
+<span class="hljs-keyword">INSERT INTO</span> order_items (order_id, product_id, quantity, unit_price) <span class="hljs-keyword">VALUES</span> (<span class="hljs-number">1</span>, <span class="hljs-number">1</span>, <span class="hljs-number">1</span>, <span class="hljs-number">10</span>);
+<span class="hljs-keyword">INSERT INTO</span> order_items (order_id, product_id, quantity, unit_price) <span class="hljs-keyword">VALUES</span> (<span class="hljs-number">1</span>, <span class="hljs-number">1</span>, <span class="hljs-number">2</span>, <span class="hljs-number">10</span>);
+
+<span class="hljs-keyword">SELECT</span> <span class="hljs-built_in">COUNT</span>(<span class="hljs-operator">*</span>) <span class="hljs-keyword">AS</span> rows_that_got_in <span class="hljs-keyword">FROM</span> order_items;</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>Error: CHECK constraint failed: quantity &gt; 0
+
+Error: CHECK constraint failed: discount &gt;= 0 AND discount &lt;= 1
+
+Error: FOREIGN KEY constraint failed
+
+Error: UNIQUE constraint failed: order_items.order_id, order_items.product_id
+
+rows_that_got_in
+----------------
+1
+(1 row)</pre></div>
+<p>Five attempts, four rejections, one row. A quantity of zero, a discount above
+100%, a product that does not exist, and the same product twice on one order
+are all unrepresentable — not discouraged, not validated elsewhere, but
+impossible to store.</p>
+<p>The composite primary key is doing double duty: it identifies the row and it
+is the rule that a product appears at most once per order. That is worth
+noticing, because it is the usual shape for a join table.</p>
+</details>
+<div class="callout callout--keypoints">
+<p class="callout__label">Key points</p>
+<ul>
+<li>Constraints are the cheapest documentation and the only enforcement that cannot be bypassed.</li>
+<li><code>NOT NULL</code> wherever a value is always required — nullable-by-default pushes work into every query.</li>
+<li><code>DEFAULT</code> fills an omitted column, not an explicit <code>NULL</code>.</li>
+<li>A <code>CHECK</code> turns a class of data bug into an impossible state.</li>
+<li><code>ALTER TABLE</code> support varies enormously, so get the shape right early.</li>
+</ul>
+</div></div>
+<section class="faq"><h2 id="questions-people-ask">Questions people ask</h2><details class="faq__item"><summary>Should a rule live in the schema or the application?</summary><p>Both, but the schema is the one that cannot be bypassed. Application checks give better error messages; constraints guarantee the data is never wrong.</p></details><details class="faq__item"><summary>What is the difference between a column constraint and a table constraint?</summary><p>Only where it is written. A column constraint names one column implicitly; a table constraint is listed after the columns and can span several of them.</p></details><details class="faq__item"><summary>Can I change a table after creating it?</summary><p>Yes, with ALTER TABLE, though what it supports varies a lot. SQLite can add, rename and drop columns but cannot add a constraint to an existing table.</p></details><details class="faq__item"><summary>Why does my CREATE TABLE fail saying the table exists?</summary><p>Because it does. Use CREATE TABLE IF NOT EXISTS in scripts that may run more than once, or drop the table first in a development database.</p></details></section>
+<aside class="ad ad--end ad--house" data-ad-placement="end"><span class="ad__mark">From our tools</span><a class="ad__house" href="https://time.thetoolcove.com/" rel="noopener"><span class="ad__tile" aria-hidden="true">TIME</span><span class="ad__text"><span class="ad__title">Time, date and age tools</span><span class="ad__blurb">Differences, timezones and working days.</span></span><span class="ad__cta" aria-hidden="true">Open</span></a></aside>
+<div class="trust"><p class="trust__who">Written by <strong>Vasanth M</strong> · checked against SQLite 3</p><p class="trust__date">Last reviewed <time datetime="2026-12-23">23 December 2026</time></p><a class="trust__report" href="mailto:vasanthm996@gmail.com?subject=Correction%3A%20CREATE%20TABLE">Report an error on this page</a></div>
+<nav class="pn-row" aria-label="Lesson navigation"><a class="pn pn--prev" href="/sql/acid/"><span>← Previous</span><strong>ACID — what the guarantees actually mean</strong></a><a class="pn pn--next" href="/sql/data-types/"><span>Next lesson →</span><strong>Data types — picking the right column</strong></a></nav></main>
+<aside class="rail"><div class="railbox"><h2 class="railbox__title">On this page</h2><nav class="toc"><a class="toc__link" href="#column-constraints-and-table-constraints">Column constraints and table constraints</a><a class="toc__link" href="#check-across-columns">CHECK across columns</a><a class="toc__link" href="#not-null-and-default-are-different">NOT NULL and DEFAULT are different</a><a class="toc__link" href="#if-not-exists">IF NOT EXISTS</a><a class="toc__link" href="#alter-table">ALTER TABLE</a><a class="toc__link" href="#why-it-works">Why it works</a><a class="toc__link" href="#common-mistakes">Common mistakes</a><a class="toc__link" href="#practice">Practice</a></nav></div><aside class="ad ad--rail ad--house" data-ad-placement="rail"><span class="ad__mark">From our tools</span><a class="ad__house" href="https://pdf.thetoolcove.com/" rel="noopener"><span class="ad__tile" aria-hidden="true">PDF</span><span class="ad__text"><span class="ad__title">Compress and merge PDFs</span><span class="ad__blurb">Runs in your browser. Nothing is uploaded.</span></span><span class="ad__cta" aria-hidden="true">Open</span></a></aside></aside>
+</div>
+<footer class="site-foot">
+  <nav class="foot-links" aria-label="Site information">
+    <a href="/about/">About</a><a href="/contact/">Contact</a>
+    <a href="/privacy/">Privacy</a><a href="/terms/">Terms</a>
+  </nav>
+  <p class="foot-note">© <span data-year>2026</span> Vasanth M · English only, worldwide · every example run before publishing</p>
+</footer>
+<script src="/assets/js/year.046f87a0.js" defer></script>
+<script src="/assets/js/app.a444d18c.js" defer></script>
+<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"Person","@id":"https://programming-learning-hub.pages.dev/#publisher","name":"Vasanth M","url":"https://programming-learning-hub.pages.dev/","description":"Vasanth M writes and reviews every page on Learn Hub."},{"@type":"WebSite","@id":"https://programming-learning-hub.pages.dev/#website","name":"Learn Hub","url":"https://programming-learning-hub.pages.dev/","description":"Programming, SQL, system design, DevOps and interview practice. Every page explains why it works, runs in your browser, and shows when it was last checked.","publisher":{"@id":"https://programming-learning-hub.pages.dev/#publisher"},"inLanguage":"en"},{"@type":"ImageObject","@id":"https://programming-learning-hub.pages.dev/sql/create-table/#primaryimage","url":"https://programming-learning-hub.pages.dev/assets/og-image.png","contentUrl":"https://programming-learning-hub.pages.dev/assets/og-image.png","width":1200,"height":630,"caption":"CREATE TABLE"},{"@type":"WebPage","@id":"https://programming-learning-hub.pages.dev/sql/create-table/#webpage","url":"https://programming-learning-hub.pages.dev/sql/create-table/","name":"CREATE TABLE","description":"Declaring a table, column versus table constraints, IF NOT EXISTS, ALTER TABLE and its limits, and why the schema is the first place to put a rule.","isPartOf":{"@id":"https://programming-learning-hub.pages.dev/#website"},"primaryImageOfPage":{"@id":"https://programming-learning-hub.pages.dev/sql/create-table/#primaryimage"},"image":{"@id":"https://programming-learning-hub.pages.dev/sql/create-table/#primaryimage"},"inLanguage":"en","dateModified":"2026-12-23","breadcrumb":{"@id":"https://programming-learning-hub.pages.dev/sql/create-table/#breadcrumb"}},{"@type":"BreadcrumbList","@id":"https://programming-learning-hub.pages.dev/sql/create-table/#breadcrumb","itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":"https://programming-learning-hub.pages.dev/"},{"@type":"ListItem","position":2,"name":"Learn SQL, in order","item":"https://programming-learning-hub.pages.dev/sql/"},{"@type":"ListItem","position":3,"name":"CREATE TABLE","item":"https://programming-learning-hub.pages.dev/sql/create-table/"}]},{"@type":"FAQPage","@id":"https://programming-learning-hub.pages.dev/sql/create-table/#faq","mainEntityOfPage":{"@id":"https://programming-learning-hub.pages.dev/sql/create-table/#webpage"},"inLanguage":"en","mainEntity":[{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/sql/create-table/#faq-1","name":"Should a rule live in the schema or the application?","acceptedAnswer":{"@type":"Answer","text":"Both, but the schema is the one that cannot be bypassed. Application checks give better error messages; constraints guarantee the data is never wrong."}},{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/sql/create-table/#faq-2","name":"What is the difference between a column constraint and a table constraint?","acceptedAnswer":{"@type":"Answer","text":"Only where it is written. A column constraint names one column implicitly; a table constraint is listed after the columns and can span several of them."}},{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/sql/create-table/#faq-3","name":"Can I change a table after creating it?","acceptedAnswer":{"@type":"Answer","text":"Yes, with ALTER TABLE, though what it supports varies a lot. SQLite can add, rename and drop columns but cannot add a constraint to an existing table."}},{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/sql/create-table/#faq-4","name":"Why does my CREATE TABLE fail saying the table exists?","acceptedAnswer":{"@type":"Answer","text":"Because it does. Use CREATE TABLE IF NOT EXISTS in scripts that may run more than once, or drop the table first in a development database."}}]}]}</script>
+</body>
+</html>

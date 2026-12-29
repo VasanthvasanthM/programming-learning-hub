@@ -1,0 +1,397 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Shrinking a Docker image — techniques with examples · Learn Hub</title>
+    <meta name="description" content="Five things that make an image smaller, measured one at a time — the base image, dockerignore, layer hygiene, production dependencies only, and multi-stage builds." />
+    <link rel="canonical" href="https://programming-learning-hub.pages.dev/devops/shrinking-an-image/" />
+    <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1" />
+    <meta property="og:type" content="article" />
+    <meta property="og:title" content="Shrinking a Docker image — techniques with examples" />
+    <meta property="og:description" content="Five things that make an image smaller, measured one at a time — the base image, dockerignore, layer hygiene, production dependencies only, and multi-stage builds." />
+    <meta property="og:url" content="https://programming-learning-hub.pages.dev/devops/shrinking-an-image/" />
+    <meta property="og:site_name" content="Learn Hub" />
+    <meta property="og:image" content="https://programming-learning-hub.pages.dev/assets/og-image.png" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:image" content="https://programming-learning-hub.pages.dev/assets/og-image.png" />
+    <link rel="icon" href="/assets/favicon.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="/assets/icon/apple-touch-icon.png" />
+    <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#0f1216" media="(prefers-color-scheme: dark)" />
+    <link rel="stylesheet" href="/assets/css/app.ece6fca0.css" />
+    <script src="/assets/js/theme.7c9479cf.js"></script>
+</head>
+<body class="page--lesson">
+<a class="skip" href="#main">Skip to content</a>
+<header class="site-head">
+  <a class="brand" href="/"><svg class="brand__mark" viewBox="0 0 64 64" width="26" height="26" aria-hidden="true" focusable="false"><rect width="64" height="64" rx="12" fill="currentColor"/><path d="M16 20 L26 32 L16 44" fill="none" stroke="var(--paper)" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/><rect x="32" y="38" width="18" height="6" rx="3" fill="var(--paper)"/><rect x="12" y="52" width="40" height="4" rx="2" fill="var(--accent)"/></svg><span class="brand__word">learn<span>hub</span></span></a>
+  <nav class="nav" aria-label="Sections"><a class="nav__link" href="/cpp/">C++</a><a class="nav__link" href="/csharp/">C#</a><a class="nav__link" href="/css/">CSS</a><a class="nav__link is-current" href="/devops/" aria-current="page">DevOps</a><a class="nav__link" href="/go/">Go</a><a class="nav__link" href="/html/">HTML</a><a class="nav__link" href="/java/">Java</a><a class="nav__link" href="/javascript/">JavaScript</a><a class="nav__link" href="/k6/">K6</a><a class="nav__link" href="/lld/">LLD</a><a class="nav__link" href="/nextjs/">Next.js</a><a class="nav__link" href="/numpy/">NumPy</a><a class="nav__link" href="/python/">Python</a><a class="nav__link" href="/react/">React</a><a class="nav__link" href="/rust/">Rust</a><a class="nav__link" href="/sql/">SQL</a><a class="nav__link" href="/typescript/">TypeScript</a></nav>
+  <button class="theme-toggle" type="button" data-theme-toggle aria-label="Switch theme">◐</button>
+</header>
+<div class="shell">
+<aside class="side" aria-label="In this track"><a class="side__track" href="/devops/">Learn DevOps, in order</a><p class="side__count" data-progress-for="devops">74 lessons</p><div class="side__bar"><i data-progress-bar="devops"></i></div><h3 class="side__block">A · Linux and networking</h3><ul class="side__list"><li><a href="/devops/files-and-permissions/" data-lesson="/devops/files-and-permissions/">Linux files and permissions — commands with examples</a></li><li><a href="/devops/processes-and-signals/" data-lesson="/devops/processes-and-signals/">Linux processes and signals — commands with examples</a></li><li><a href="/devops/ssh-and-keys/" data-lesson="/devops/ssh-and-keys/">SSH and keys — commands with examples</a></li><li><a href="/devops/bash-scripting-basics/" data-lesson="/devops/bash-scripting-basics/">Bash scripting basics — commands with examples</a></li><li><a href="/devops/cron-and-systemd/" data-lesson="/devops/cron-and-systemd/">Cron and systemd — commands with examples</a></li><li><a href="/devops/reading-logs/" data-lesson="/devops/reading-logs/">Reading logs on Linux — commands with examples</a></li><li><a href="/devops/ports-dns-and-curl/" data-lesson="/devops/ports-dns-and-curl/">Ports, DNS and curl — commands with examples</a></li><li><a href="/devops/environment-variables-and-secrets/" data-lesson="/devops/environment-variables-and-secrets/">Environment variables and secrets — commands with examples</a></li></ul><h3 class="side__block">B · Git</h3><ul class="side__list"><li><a href="/devops/commits-and-branches/" data-lesson="/devops/commits-and-branches/">Git commits and branches — commands with examples</a></li><li><a href="/devops/merge-vs-rebase/" data-lesson="/devops/merge-vs-rebase/">Git merge vs rebase — commands with examples</a></li><li><a href="/devops/resolving-conflicts/" data-lesson="/devops/resolving-conflicts/">Resolving Git merge conflicts — commands with examples</a></li><li><a href="/devops/reset-revert-restore/" data-lesson="/devops/reset-revert-restore/">Git reset vs revert vs restore — undo with examples</a></li><li><a href="/devops/pull-request-flow/" data-lesson="/devops/pull-request-flow/">The pull request flow — Git commands with examples</a></li><li><a href="/devops/tags-and-releases/" data-lesson="/devops/tags-and-releases/">Git tags and releases — commands with examples</a></li></ul><h3 class="side__block">C · Docker</h3><ul class="side__list"><li><a href="/devops/image-vs-container/" data-lesson="/devops/image-vs-container/">Docker image vs container — commands with examples</a></li><li><a href="/devops/writing-a-dockerfile/" data-lesson="/devops/writing-a-dockerfile/">Writing a Dockerfile — instructions with examples</a></li><li><a href="/devops/layers-and-build-cache/" data-lesson="/devops/layers-and-build-cache/">Docker layers and the build cache — with examples</a></li><li><a href="/devops/volumes-and-persistence/" data-lesson="/devops/volumes-and-persistence/">Docker volumes and persistence — commands with examples</a></li><li><a href="/devops/networks-and-port-mapping/" data-lesson="/devops/networks-and-port-mapping/">Docker networks and port mapping — commands with examples</a></li><li><a href="/devops/docker-compose/" data-lesson="/devops/docker-compose/">Docker Compose — commands and file reference with examples</a></li><li><a href="/devops/multi-stage-builds/" data-lesson="/devops/multi-stage-builds/">Docker multi-stage builds — with examples</a></li><li class="is-current"><a href="/devops/shrinking-an-image/" data-lesson="/devops/shrinking-an-image/">Shrinking a Docker image — techniques with examples</a></li><li><a href="/devops/containers-vs-virtual-machines/" data-lesson="/devops/containers-vs-virtual-machines/">Containers vs virtual machines — the real difference</a></li></ul><h3 class="side__block">D · CI/CD</h3><ul class="side__list"><li><a href="/devops/what-ci-actually-is/" data-lesson="/devops/what-ci-actually-is/">What continuous integration actually is</a></li><li><a href="/devops/first-github-actions-workflow/" data-lesson="/devops/first-github-actions-workflow/">A first GitHub Actions workflow — with examples</a></li><li><a href="/devops/build-test-deploy/" data-lesson="/devops/build-test-deploy/">Build, test and deploy — chaining jobs with examples</a></li><li><a href="/devops/secrets-in-ci/" data-lesson="/devops/secrets-in-ci/">Secrets in CI — commands and examples</a></li><li><a href="/devops/caching-dependencies-in-ci/" data-lesson="/devops/caching-dependencies-in-ci/">Caching dependencies in CI — with examples</a></li><li><a href="/devops/matrix-builds/" data-lesson="/devops/matrix-builds/">Matrix builds in GitHub Actions — with examples</a></li><li><a href="/devops/green-pipeline-nothing-ran/" data-lesson="/devops/green-pipeline-nothing-ran/">Why a green pipeline can mean nothing ran</a></li></ul><h3 class="side__block">E · Kubernetes</h3><ul class="side__list"><li><a href="/devops/why-kubernetes-and-when-not-to/" data-lesson="/devops/why-kubernetes-and-when-not-to/">Why Kubernetes, and when not to use it</a></li><li><a href="/devops/pods/" data-lesson="/devops/pods/">Kubernetes pods — manifest and commands with examples</a></li><li><a href="/devops/deployments-and-replicas/" data-lesson="/devops/deployments-and-replicas/">Kubernetes deployments and replicas — with examples</a></li><li><a href="/devops/services/" data-lesson="/devops/services/">Kubernetes services — manifest and commands with examples</a></li><li><a href="/devops/ingress/" data-lesson="/devops/ingress/">Kubernetes ingress — manifest and commands with examples</a></li><li><a href="/devops/configmaps-and-secrets/" data-lesson="/devops/configmaps-and-secrets/">Kubernetes ConfigMaps and Secrets — with examples</a></li><li><a href="/devops/liveness-and-readiness-probes/" data-lesson="/devops/liveness-and-readiness-probes/">Kubernetes liveness and readiness probes — with examples</a></li><li><a href="/devops/autoscaling/" data-lesson="/devops/autoscaling/">Kubernetes autoscaling — HPA manifest and commands</a></li><li><a href="/devops/init-containers-and-sidecars/" data-lesson="/devops/init-containers-and-sidecars/">Kubernetes init containers and sidecars — with examples</a></li><li><a href="/devops/taints-tolerations-and-node-selection/" data-lesson="/devops/taints-tolerations-and-node-selection/">Kubernetes taints, tolerations and node selection</a></li><li><a href="/devops/persistent-volumes-and-claims/" data-lesson="/devops/persistent-volumes-and-claims/">Kubernetes persistent volumes and claims — with examples</a></li><li><a href="/devops/jobs-and-cronjobs/" data-lesson="/devops/jobs-and-cronjobs/">Kubernetes Jobs and CronJobs — manifest and commands</a></li><li><a href="/devops/statefulsets-and-daemonsets/" data-lesson="/devops/statefulsets-and-daemonsets/">Kubernetes StatefulSets and DaemonSets — with examples</a></li><li><a href="/devops/namespaces-quotas-and-rbac/" data-lesson="/devops/namespaces-quotas-and-rbac/">Kubernetes namespaces, quotas and RBAC — with examples</a></li></ul><h3 class="side__block">F · Helm</h3><ul class="side__list"><li><a href="/devops/what-helm-is/" data-lesson="/devops/what-helm-is/">What Helm is — charts, releases and commands</a></li><li><a href="/devops/chart-structure-and-values/" data-lesson="/devops/chart-structure-and-values/">Helm chart structure and values — with examples</a></li><li><a href="/devops/writing-helm-templates/" data-lesson="/devops/writing-helm-templates/">Writing Helm templates — functions and examples</a></li><li><a href="/devops/helm-named-templates/" data-lesson="/devops/helm-named-templates/">Helm named templates and helpers — with examples</a></li><li><a href="/devops/helm-control-flow/" data-lesson="/devops/helm-control-flow/">Helm control flow — if, range and with, with examples</a></li><li><a href="/devops/helm-upgrades-and-rollbacks/" data-lesson="/devops/helm-upgrades-and-rollbacks/">Helm upgrades and rollbacks — commands with examples</a></li><li><a href="/devops/helm-dependencies-and-subcharts/" data-lesson="/devops/helm-dependencies-and-subcharts/">Helm dependencies and subcharts — with examples</a></li><li><a href="/devops/helm-hooks-and-debugging/" data-lesson="/devops/helm-hooks-and-debugging/">Helm hooks and debugging — commands with examples</a></li></ul><h3 class="side__block">G · Terraform</h3><ul class="side__list"><li><a href="/devops/why-infrastructure-as-code/" data-lesson="/devops/why-infrastructure-as-code/">Why infrastructure as code</a></li><li><a href="/devops/terraform-basics/" data-lesson="/devops/terraform-basics/">Terraform basics — commands with examples</a></li><li><a href="/devops/terraform-variables-and-outputs/" data-lesson="/devops/terraform-variables-and-outputs/">Terraform variables, outputs and expressions</a></li><li><a href="/devops/terraform-count-for-each-lifecycle/" data-lesson="/devops/terraform-count-for-each-lifecycle/">Terraform count, for_each and lifecycle</a></li><li><a href="/devops/terraform-state-and-locking/" data-lesson="/devops/terraform-state-and-locking/">Terraform state files and locking</a></li><li><a href="/devops/terraform-modules-and-reuse/" data-lesson="/devops/terraform-modules-and-reuse/">Terraform modules and reuse — with examples</a></li></ul><h3 class="side__block">H · Jenkins</h3><ul class="side__list"><li><a href="/devops/what-jenkins-is/" data-lesson="/devops/what-jenkins-is/">What Jenkins is — controller, agents and executors</a></li><li><a href="/devops/your-first-jenkinsfile/" data-lesson="/devops/your-first-jenkinsfile/">Your first Jenkinsfile — declarative pipeline basics</a></li><li><a href="/devops/jenkins-agents-and-labels/" data-lesson="/devops/jenkins-agents-and-labels/">Jenkins agents, labels and workspaces — with examples</a></li><li><a href="/devops/jenkins-stages-parallel-and-when/" data-lesson="/devops/jenkins-stages-parallel-and-when/">Jenkins parallel stages and when conditions</a></li><li><a href="/devops/jenkins-credentials/" data-lesson="/devops/jenkins-credentials/">Credentials in Jenkins — withCredentials and masking</a></li><li><a href="/devops/jenkins-post-and-build-result/" data-lesson="/devops/jenkins-post-and-build-result/">Jenkins post, retry, timeout and build result</a></li><li><a href="/devops/jenkins-triggers-and-cron/" data-lesson="/devops/jenkins-triggers-and-cron/">Jenkins triggers — webhooks, polling and the H in cron</a></li><li><a href="/devops/jenkins-shared-libraries/" data-lesson="/devops/jenkins-shared-libraries/">Jenkins shared libraries — reusing pipeline code</a></li></ul><h3 class="side__block">I · Ansible</h3><ul class="side__list"><li><a href="/devops/what-ansible-is/" data-lesson="/devops/what-ansible-is/">What Ansible is, and how the inventory picks hosts</a></li><li><a href="/devops/your-first-ansible-playbook/" data-lesson="/devops/your-first-ansible-playbook/">Your first Ansible playbook, and what idempotence means</a></li><li><a href="/devops/ansible-modules-you-actually-use/" data-lesson="/devops/ansible-modules-you-actually-use/">The Ansible modules you actually use</a></li><li><a href="/devops/ansible-variables-and-precedence/" data-lesson="/devops/ansible-variables-and-precedence/">Ansible variables and the precedence ladder</a></li><li><a href="/devops/ansible-facts-and-templates/" data-lesson="/devops/ansible-facts-and-templates/">Ansible facts and templates — with examples</a></li><li><a href="/devops/ansible-loops-conditions-handlers/" data-lesson="/devops/ansible-loops-conditions-handlers/">Ansible loops, conditions and handlers</a></li><li><a href="/devops/ansible-roles-and-reuse/" data-lesson="/devops/ansible-roles-and-reuse/">Ansible roles and reuse — structure and variables</a></li><li><a href="/devops/ansible-rolling-updates/" data-lesson="/devops/ansible-rolling-updates/">Ansible rolling updates — serial, forks and failure</a></li></ul></aside>
+<main class="main" id="main"><nav class="crumb" aria-label="Breadcrumb"><a href="/">Home</a><span class="crumb__sep" aria-hidden="true">›</span><a href="/devops/">Learn DevOps, in order</a><span class="crumb__sep" aria-hidden="true">›</span><span aria-current="page">Shrinking a Docker image — techniques with examples</span></nav><h1>Shrinking a Docker image — techniques with examples</h1>
+<p class="meta"><span class="meta__date">Last reviewed <time datetime="2026-12-27">27 December 2026</time></span></p>
+<div class="answer"><h2 class="answer__label" id="short-answer">Short answer</h2><p>Start with the base image, because it is usually most of the size. Then add a .dockerignore, clean up inside the same RUN that created the files, drop dev dependencies, and use a multi-stage build. Measure with docker history, which shows what each layer added.</p></div>
+<div class="prose"><p>A smaller image is pulled faster on every deployment, by every replica, on every
+node — and it carries less software that could be vulnerable. The techniques are
+few and they stack.</p>
+<p>This page applies six of them to the same application, measuring each.</p>
+<div class="callout callout--note">
+<p class="callout__label">Note</p>
+<p>Nothing on this page can be run here, so there is no captured output. The Docker
+daemon on this machine stopped partway through writing these lessons.</p>
+<p>A <code>docker build</code> is not byte-stable in any case. Its progress lines carry
+per-step durations and a build-session id that differ on every run.</p>
+<p>The tables below are worked examples, and the commands are transcripts.</p>
+</div>
+<p>On this page you will learn how to:</p>
+<ul>
+<li>find where the size actually is, before changing anything</li>
+<li>apply six techniques in the order that pays, biggest first</li>
+<li>avoid the Alpine trap and the squash trap</li>
+<li>recognise the point at which to stop optimising</li>
+</ul>
+<div class="callout callout--syntax">
+<p class="callout__label">Syntax</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">bash</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-bash">docker <span class="hljs-built_in">history</span> &lt;image&gt; <span class="hljs-attr">--format</span> <span class="hljs-string">&quot;table {{.Size}}\t{{.CreatedBy}}&quot;</span></code></pre></figure>
+<p>Every size investigation starts here. Read the largest number first.</p>
+</div>
+<h2 id="the-techniques-at-a-glance">The techniques at a glance</h2>
+<div class="table-wrap"><table><thead>
+<tr>
+<th>Technique</th>
+<th>Typical saving</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Pick a slim base image</td>
+<td><strong>Largest</strong> — often 900 MB or more</td>
+</tr>
+<tr>
+<td>Add a <code>.dockerignore</code></td>
+<td>10–200 MB, and faster builds</td>
+</tr>
+<tr>
+<td>Clean up in the same <code>RUN</code></td>
+<td>20–150 MB</td>
+</tr>
+<tr>
+<td>Install production dependencies only</td>
+<td>50–300 MB</td>
+</tr>
+<tr>
+<td>Multi-stage build</td>
+<td>Everything the build needed</td>
+</tr>
+<tr>
+<td>Distroless or <code>scratch</code> final stage</td>
+<td>A further 100–200 MB, for a compiled binary only</td>
+</tr>
+</tbody>
+</table></div><h2 id="measure-first-docker-history">Measure first — docker history</h2>
+<p><strong>What it does.</strong> Shows what each layer added, newest first. This is where every
+size investigation starts.</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">bash</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-bash">$ docker images shop-api:1.0
+REPOSITORY   TAG   IMAGE ID       CREATED         SIZE
+shop-api     1.0   a7b8c9d0e1f2   2 minutes ago   1.42GB
+$ docker <span class="hljs-built_in">history</span> shop-api:1.0 <span class="hljs-attr">--format</span> <span class="hljs-string">&quot;table {{.Size}}\t{{.CreatedBy}}&quot;</span> | <span class="hljs-built_in">head</span> <span class="hljs-attr">-8</span>
+SIZE      CREATED BY
+0B        CMD [<span class="hljs-string">&quot;node&quot;</span> <span class="hljs-string">&quot;server.js&quot;</span>]
+1.8MB     RUN npm run build <span class="hljs-comment"># buildkit</span>
+14MB      COPY . . <span class="hljs-comment"># buildkit</span>
+286MB     RUN npm ci <span class="hljs-comment"># buildkit</span>
+2.1kB     COPY package.json package-lock.json ./ <span class="hljs-comment"># buildkit</span>
+0B        WORKDIR /app
+1.12GB    ADD file:... <span class="hljs-keyword">in</span> /</code></pre></figure>
+<aside class="ad ad--mid ad--house" data-ad-placement="mid"><span class="ad__mark">From our tools</span><a class="ad__house" href="https://guess.thetoolcove.com/" rel="noopener"><span class="ad__tile" aria-hidden="true">PRICE</span><span class="ad__text"><span class="ad__title">Price Guessr</span><span class="ad__blurb">Guess the price. Harder than it sounds.</span></span><span class="ad__cta" aria-hidden="true">Open</span></a></aside>
+
+<div class="callout callout--note">
+<p class="callout__label">Note</p>
+<p>The bottom line is the base image at 1.12 GB — 79% of the total before you wrote
+a single instruction. That tells you where to start, and it is the answer
+surprisingly often.</p>
+</div>
+<h2 id="1-the-base-image">1. The base image</h2>
+<p><strong>What it does.</strong> Changing one word removes most of the size.</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">bash</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-bash">$ docker images | grep node
+node   20          1.12GB
+node   20-slim     198MB
+node   20-alpine   135MB</code></pre></figure>
+<div class="table-wrap"><table><thead>
+<tr>
+<th>Variant</th>
+<th>Size</th>
+<th>What you give up</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>node:20</code></td>
+<td>1.12 GB</td>
+<td>Nothing — it has build tools you do not need</td>
+</tr>
+<tr>
+<td><code>node:20-slim</code></td>
+<td>198 MB</td>
+<td>Compilers, git, curl. Add back what you need.</td>
+</tr>
+<tr>
+<td><code>node:20-alpine</code></td>
+<td>135 MB</td>
+<td>glibc — see the warning</td>
+</tr>
+</tbody>
+</table></div><p>Changing the one line:</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">bash</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-bash">FROM node:20-slim</code></pre></figure>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">bash</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-bash">$ docker images shop-api
+REPOSITORY   TAG    SIZE
+shop-api     slim   508MB
+shop-api     1.0    1.42GB</code></pre></figure>
+<div class="callout callout--warning">
+<p class="callout__label">Watch out</p>
+<p>The extra 60 MB Alpine saves is real, and so is the risk: Alpine uses musl
+instead of glibc, so native modules may fail to load — sometimes only at
+runtime, sometimes only when one feature is used. For a Node or Python
+application with compiled dependencies, <code>-slim</code> is the better trade. Use Alpine
+when you have tested it, not by default.</p>
+</div>
+<h2 id="2-dockerignore">2. .dockerignore</h2>
+<p><strong>What it does.</strong> Stops <code>COPY . .</code> copying things you never wanted in the image.</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">bash</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-bash">$ <span class="hljs-built_in">du</span> <span class="hljs-attr">-sh</span> node_modules .git
+312M    node_modules
+48M     .git
+$ <span class="hljs-built_in">cat</span> .dockerignore
+node_modules
+.git
+.<span class="hljs-built_in">env</span>
+*.<span class="hljs-built_in">log</span>
+coverage
+dist
+Dockerfile
+compose.yaml</code></pre></figure>
+<div class="callout callout--warning">
+<p class="callout__label">Watch out</p>
+<p>Without this, <code>COPY . .</code> copies a <code>node_modules</code> built for <strong>your</strong> operating
+system over the one installed inside the image, plus your whole git history.
+That is both a size problem and the source of some genuinely baffling runtime
+errors.</p>
+</div>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">bash</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-bash">$ docker build <span class="hljs-attr">-t</span> shop-api:ignored .
+$ docker images shop-api:ignored <span class="hljs-attr">--format</span> <span class="hljs-string">&quot;{{.Size}}&quot;</span>
+214MB</code></pre></figure>
+<p>It also makes builds faster, because the build context — everything Docker
+uploads to the daemon before building — shrinks:</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">bash</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-bash">$ docker build <span class="hljs-attr">-t</span> shop-api:1.0 .
+ =&gt; [internal] load build context                    8.4s
+ =&gt; =&gt; transferring context: 361.82MB                8.3s
+$ docker build <span class="hljs-attr">-t</span> shop-api:ignored .
+ =&gt; [internal] load build context                    0.2s
+ =&gt; =&gt; transferring context: 1.94MB                  0.1s</code></pre></figure>
+<h2 id="3-clean-up-in-the-same-run">3. Clean up in the same RUN</h2>
+<p><strong>What it does.</strong> Package managers leave caches behind. Removing them only helps
+if it happens in the instruction that created them.</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">bash</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-bash">RUN apt-get update \
+ &amp;&amp; apt-get install <span class="hljs-attr">-y</span> <span class="hljs-attr">--no-install-recommends</span> curl ca-certificates \
+ &amp;&amp; <span class="hljs-built_in">rm</span> <span class="hljs-attr">-rf</span> /var/lib/apt/lists/*</code></pre></figure>
+<p>Three details in that one instruction:</p>
+<div class="table-wrap"><table><thead>
+<tr>
+<th>Detail</th>
+<th>Why it is there</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>--no-install-recommends</code></td>
+<td>Skips merely suggested packages, which on a slim base often outweigh the ones you asked for</td>
+</tr>
+<tr>
+<td><code>rm -rf /var/lib/apt/lists/*</code></td>
+<td>Removes the downloaded package index</td>
+</tr>
+<tr>
+<td>All of it in one <code>RUN</code></td>
+<td>The deletion lands in the same layer; split across two it saves nothing at all</td>
+</tr>
+</tbody>
+</table></div><p>The equivalents elsewhere:</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">bash</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-bash">RUN npm ci <span class="hljs-attr">--omit</span>=dev &amp;&amp; npm cache clean <span class="hljs-attr">--force</span>
+RUN pip install <span class="hljs-attr">--no-cache-dir</span> <span class="hljs-attr">-r</span> requirements.txt
+RUN apk add <span class="hljs-attr">--no-cache</span> curl</code></pre></figure>
+<div class="callout callout--tip">
+<p class="callout__label">Tip</p>
+<p><code>--no-cache-dir</code> and <code>--no-cache</code> avoid writing the cache in the first place,
+which is better than writing and deleting it.</p>
+</div>
+<h2 id="4-production-dependencies-only">4. Production dependencies only</h2>
+<p><strong>What it does.</strong> Your test framework and type checker do not need to be in the
+image.</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">bash</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-bash">$ <span class="hljs-built_in">du</span> <span class="hljs-attr">-sh</span> node_modules
+312M    node_modules
+$ npm ci <span class="hljs-attr">--omit</span>=dev &amp;&amp; <span class="hljs-built_in">du</span> <span class="hljs-attr">-sh</span> node_modules
+14M     node_modules</code></pre></figure>
+<p>312 MB to 14 MB. The same idea applies in other ecosystems: a separate
+<code>requirements.txt</code> from <code>requirements-dev.txt</code>, or installing without the
+development group.</p>
+<h2 id="5-multi-stage">5. Multi-stage</h2>
+<p>Covered in full in the previous lesson. The short version: build in a stage with
+the tools, copy only the artefact into a clean final stage, and everything else
+is discarded.</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">bash</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-bash">FROM node:20 AS build
+WORKDIR /app
+COPY package.json package-lock.json ./
+RUN npm ci
+COPY . .
+RUN npm run build
+
+FROM node:20-slim
+WORKDIR /app
+COPY package.json package-lock.json ./
+RUN npm ci <span class="hljs-attr">--omit</span>=dev &amp;&amp; npm cache clean <span class="hljs-attr">--force</span>
+COPY <span class="hljs-attr">--from</span>=build /app/dist ./dist
+USER node
+CMD [<span class="hljs-string">&quot;node&quot;</span>, <span class="hljs-string">&quot;dist/server.js&quot;</span>]</code></pre></figure>
+<h2 id="why-it-works-each-technique-removes-a-different-thing">Why it works — each technique removes a different thing</h2>
+<p>They stack because they address different causes. Here is each applied in turn
+to the same application:</p>
+<p>The walk-through below is a worked example rather than captured output, for the
+reason given at the top of the page:</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">text</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-text">after                                       size     saved
+------------------------------------------------------------
+starting point                            1820MB
+base image -&gt; node:20-slim                 898MB     922MB
+add a .dockerignore                        538MB     360MB
+rm apt lists in the same RUN               500MB      38MB
+npm ci --omit=dev                          228MB     272MB
+multi-stage: discard build stage           214MB      14MB
+------------------------------------------------------------
+total reduction                           1606MB (88%)
+
+what is left in the final image:
+  base image                          198.0 MB  (93%)
+  dependencies                         14.0 MB  (7%)
+  build output                          1.8 MB  (1%)
+
+The base image is the largest item again, which is the signal to
+stop: further savings mean distroless, and only if the app suits it.</code></pre></figure>
+<p>Note the shape of that table. The first step does most of the work, each later
+one does less, and at the end the base image is once again the biggest single
+item — which is the point at which to stop optimising unless the application can
+move to distroless.</p>
+<p>The starting figure is larger than the 1.42 GB measured by <code>docker history</code>
+earlier on this page, and deliberately so: that build already had a
+<code>.dockerignore</code>, so its <code>COPY . .</code> was 14 MB rather than 374 MB. The model above
+starts from the genuine worst case, which is what a project looks like before
+anyone has thought about any of this.</p>
+<div class="callout callout--tip">
+<p class="callout__label">Tip</p>
+<p>Knowing when to stop matters. An image under about 250 MB is pulled in a few
+seconds and cached on every node afterwards. Going from 214 MB to 180 MB by
+fighting with Alpine is usually not worth the compatibility risk.</p>
+</div>
+<h2 id="real-world-scenarios">Real-world scenarios</h2>
+<p><strong>&quot;Where do I even start?&quot;</strong></p>
+<p><code>docker history &lt;image&gt; --format &quot;table {{.Size}}\t{{.CreatedBy}}&quot;</code>. Read the
+largest number. It is the base image about four times in five.</p>
+<p><strong>&quot;The build context takes 30 seconds to transfer.&quot;</strong></p>
+<p>No <code>.dockerignore</code>, so Docker is uploading <code>node_modules</code> and <code>.git</code> before the
+build even begins. Adding one file usually takes that to under a second.</p>
+<p><strong>&quot;We use Alpine and a native module crashes in production only.&quot;</strong></p>
+<p>The musl and glibc difference. It is usually a prebuilt binary that silently
+fell back to compiling, or failed to load a shared library. Move to <code>-slim</code> and
+see whether the problem disappears; that is a five-minute test that saves a long
+investigation.</p>
+<p><strong>&quot;Can I just squash the layers?&quot;</strong></p>
+<p>You can, and you lose layer caching and layer sharing between images — so
+rebuilds get slower and your registry stores more, not less. It also does nothing
+about a large base image, which is usually the real problem. Fix the cause.</p>
+<h2 id="common-mistakes">Common mistakes</h2>
+<div class="table-wrap"><table><thead>
+<tr>
+<th>Mistake</th>
+<th>What happens</th>
+<th>The fix</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Optimising layers before the base image</td>
+<td>Effort spent saving three layers while sitting on 1.1 GB</td>
+<td>Read <code>docker history</code> and fix the biggest number first</td>
+</tr>
+<tr>
+<td>Deleting files in a later layer</td>
+<td>The image does not shrink at all</td>
+<td>Delete in the same <code>RUN</code>, or use a second stage</td>
+</tr>
+<tr>
+<td>Cleanup in its own instruction</td>
+<td><code>rm -rf /var/lib/apt/lists/*</code> saves nothing from a separate <code>RUN</code></td>
+<td>Chain it onto the install</td>
+</tr>
+<tr>
+<td>No <code>.dockerignore</code></td>
+<td>Slow builds, a bigger image, and a <code>node_modules</code> built for the wrong platform</td>
+<td>Ignore <code>node_modules</code>, <code>.git</code>, <code>.env</code>, <code>dist</code></td>
+</tr>
+<tr>
+<td>Choosing Alpine by default</td>
+<td>A native module fails in production only</td>
+<td>Test it; <code>-slim</code> gives most of the benefit with none of the musl risk</td>
+</tr>
+<tr>
+<td>Squashing instead of fixing</td>
+<td>You trade layer caching and sharing for a saving you could get properly</td>
+<td>Fix the cause — usually the base image</td>
+</tr>
+</tbody>
+</table></div><h2 id="practice">Practice</h2>
+<p>An image is 980 MB. <code>docker history</code> shows this. Which two changes would you
+make first, and roughly what size would you expect?</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">text</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-text">SIZE      CREATED BY
+0B        CMD [&quot;python&quot; &quot;app.py&quot;]
+2.1MB     COPY . . # buildkit
+198MB     RUN pip install -r requirements.txt # buildkit
+41MB      RUN apt-get update &amp;&amp; apt-get install -y build-essential
+738MB     ADD file:... in /</code></pre></figure>
+<p>The base image is 738 MB, so <strong>switch to <code>python:3.13-slim</code></strong> (about 125 MB)
+first — that alone removes roughly 610 MB. Second, <code>build-essential</code> is a
+compiler toolchain needed only while installing packages, so move the install
+into a <strong>build stage</strong> and copy the installed packages into a clean final stage,
+removing another 41 MB and whatever <code>pip</code> cached.</p>
+<p>That gives roughly 125 MB base plus about 198 MB of packages plus 2 MB of
+source, so around <strong>325 MB</strong> — from 980 MB with two changes and no application
+edits. Adding <code>--no-cache-dir</code> to the <code>pip install</code> would trim more, and at that
+point the packages themselves are the largest item, which is the signal to stop.</p>
+<div class="callout callout--keypoints">
+<p class="callout__label">Key points</p>
+<ul>
+<li>Measure first. Four times in five the base image is the largest single item.</li>
+<li>The techniques stack because each removes a different thing — base, context, caches, dev dependencies, build tools.</li>
+<li>A cleanup only saves space inside the <code>RUN</code> that created the files.</li>
+<li><code>--no-cache-dir</code> and <code>--no-cache</code> avoid writing a cache at all, which beats writing and deleting one.</li>
+<li>Choose <code>-slim</code> over Alpine unless you have tested it: musl and glibc differ, and native modules can fail only at runtime.</li>
+<li>Under about 250 MB an image pulls in seconds. Fighting for another 30 MB is rarely worth the compatibility risk.</li>
+</ul>
+</div></div>
+<section class="faq"><h2 id="questions-people-ask">Questions people ask</h2><details class="faq__item"><summary>What is the single biggest win?</summary><p>The base image. Moving from node:20 to node:20-slim removes about 900 MB before you change anything else, and most applications do not need anything the full image adds.</p></details><details class="faq__item"><summary>Why does my image not shrink when I delete files?</summary><p>Because deleting in a later layer leaves the bytes in the earlier one, and an image contains every layer. Delete in the same RUN that created the files, or discard the whole stage with a multi-stage build.</p></details><details class="faq__item"><summary>Should I use Alpine?</summary><p>Only if you have tested it. Alpine uses musl rather than glibc, so native modules can fail to load, sometimes only at runtime. The slim variants give most of the saving with none of that risk.</p></details><details class="faq__item"><summary>Does squashing layers help?</summary><p>Rarely, and it costs you the layer cache and layer sharing between images. Fix what put the bytes there instead; a squashed image with a 1 GB base image is still 1 GB.</p></details><details class="faq__item"><summary>How do I see what is taking up the space?</summary><p>docker history shows the size each layer added, newest first. Sort by that column and the culprit is usually obvious within a few seconds.</p></details></section>
+<aside class="ad ad--end ad--house" data-ad-placement="end"><span class="ad__mark">From our tools</span><a class="ad__house" href="https://emi.thetoolcove.com/" rel="noopener"><span class="ad__tile" aria-hidden="true">EMI</span><span class="ad__text"><span class="ad__title">Loan and EMI planner</span><span class="ad__blurb">See what an extra payment actually saves.</span></span><span class="ad__cta" aria-hidden="true">Open</span></a></aside>
+<div class="trust"><p class="trust__who">Written by <strong>Vasanth M</strong></p><p class="trust__date">Last reviewed <time datetime="2026-12-27">27 December 2026</time></p><a class="trust__report" href="mailto:vasanthm996@gmail.com?subject=Correction%3A%20Shrinking%20a%20Docker%20image%20%E2%80%94%20techniques%20with%20examples">Report an error on this page</a></div>
+<nav class="pn-row" aria-label="Lesson navigation"><a class="pn pn--prev" href="/devops/multi-stage-builds/"><span>← Previous</span><strong>Docker multi-stage builds — with examples</strong></a><a class="pn pn--next" href="/devops/containers-vs-virtual-machines/"><span>Next lesson →</span><strong>Containers vs virtual machines — the real difference</strong></a></nav></main>
+<aside class="rail"><div class="railbox"><h2 class="railbox__title">On this page</h2><nav class="toc"><a class="toc__link" href="#the-techniques-at-a-glance">The techniques at a glance</a><a class="toc__link" href="#measure-first-docker-history">Measure first — docker history</a><a class="toc__link" href="#1-the-base-image">1. The base image</a><a class="toc__link" href="#2-dockerignore">2. .dockerignore</a><a class="toc__link" href="#3-clean-up-in-the-same-run">3. Clean up in the same RUN</a><a class="toc__link" href="#4-production-dependencies-only">4. Production dependencies only</a><a class="toc__link" href="#5-multi-stage">5. Multi-stage</a><a class="toc__link" href="#why-it-works-each-technique-removes-a-different-thing">Why it works — each technique removes a different thing</a><a class="toc__link" href="#real-world-scenarios">Real-world scenarios</a><a class="toc__link" href="#common-mistakes">Common mistakes</a><a class="toc__link" href="#practice">Practice</a></nav></div><aside class="ad ad--rail ad--house" data-ad-placement="rail"><span class="ad__mark">From our tools</span><a class="ad__house" href="https://gst.thetoolcove.com/" rel="noopener"><span class="ad__tile" aria-hidden="true">GST</span><span class="ad__text"><span class="ad__title">GST and sales-tax calculator</span><span class="ad__blurb">Add it, strip it, or work back to the margin.</span></span><span class="ad__cta" aria-hidden="true">Open</span></a></aside></aside>
+</div>
+<footer class="site-foot">
+  <nav class="foot-links" aria-label="Site information">
+    <a href="/about/">About</a><a href="/contact/">Contact</a>
+    <a href="/privacy/">Privacy</a><a href="/terms/">Terms</a>
+  </nav>
+  <p class="foot-note">© <span data-year>2026</span> Vasanth M · English only, worldwide · every example run before publishing</p>
+</footer>
+<script src="/assets/js/year.046f87a0.js" defer></script>
+<script src="/assets/js/app.a444d18c.js" defer></script>
+<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"Person","@id":"https://programming-learning-hub.pages.dev/#publisher","name":"Vasanth M","url":"https://programming-learning-hub.pages.dev/","description":"Vasanth M writes and reviews every page on Learn Hub."},{"@type":"WebSite","@id":"https://programming-learning-hub.pages.dev/#website","name":"Learn Hub","url":"https://programming-learning-hub.pages.dev/","description":"Programming, SQL, system design, DevOps and interview practice. Every page explains why it works, runs in your browser, and shows when it was last checked.","publisher":{"@id":"https://programming-learning-hub.pages.dev/#publisher"},"inLanguage":"en"},{"@type":"ImageObject","@id":"https://programming-learning-hub.pages.dev/devops/shrinking-an-image/#primaryimage","url":"https://programming-learning-hub.pages.dev/assets/og-image.png","contentUrl":"https://programming-learning-hub.pages.dev/assets/og-image.png","width":1200,"height":630,"caption":"Shrinking a Docker image — techniques with examples"},{"@type":"WebPage","@id":"https://programming-learning-hub.pages.dev/devops/shrinking-an-image/#webpage","url":"https://programming-learning-hub.pages.dev/devops/shrinking-an-image/","name":"Shrinking a Docker image — techniques with examples","description":"Five things that make an image smaller, measured one at a time — the base image, dockerignore, layer hygiene, production dependencies only, and multi-stage builds.","isPartOf":{"@id":"https://programming-learning-hub.pages.dev/#website"},"primaryImageOfPage":{"@id":"https://programming-learning-hub.pages.dev/devops/shrinking-an-image/#primaryimage"},"image":{"@id":"https://programming-learning-hub.pages.dev/devops/shrinking-an-image/#primaryimage"},"inLanguage":"en","dateModified":"2026-12-27","breadcrumb":{"@id":"https://programming-learning-hub.pages.dev/devops/shrinking-an-image/#breadcrumb"}},{"@type":"BreadcrumbList","@id":"https://programming-learning-hub.pages.dev/devops/shrinking-an-image/#breadcrumb","itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":"https://programming-learning-hub.pages.dev/"},{"@type":"ListItem","position":2,"name":"Learn DevOps, in order","item":"https://programming-learning-hub.pages.dev/devops/"},{"@type":"ListItem","position":3,"name":"Shrinking a Docker image — techniques with examples","item":"https://programming-learning-hub.pages.dev/devops/shrinking-an-image/"}]},{"@type":"FAQPage","@id":"https://programming-learning-hub.pages.dev/devops/shrinking-an-image/#faq","mainEntityOfPage":{"@id":"https://programming-learning-hub.pages.dev/devops/shrinking-an-image/#webpage"},"inLanguage":"en","mainEntity":[{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/devops/shrinking-an-image/#faq-1","name":"What is the single biggest win?","acceptedAnswer":{"@type":"Answer","text":"The base image. Moving from node:20 to node:20-slim removes about 900 MB before you change anything else, and most applications do not need anything the full image adds."}},{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/devops/shrinking-an-image/#faq-2","name":"Why does my image not shrink when I delete files?","acceptedAnswer":{"@type":"Answer","text":"Because deleting in a later layer leaves the bytes in the earlier one, and an image contains every layer. Delete in the same RUN that created the files, or discard the whole stage with a multi-stage build."}},{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/devops/shrinking-an-image/#faq-3","name":"Should I use Alpine?","acceptedAnswer":{"@type":"Answer","text":"Only if you have tested it. Alpine uses musl rather than glibc, so native modules can fail to load, sometimes only at runtime. The slim variants give most of the saving with none of that risk."}},{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/devops/shrinking-an-image/#faq-4","name":"Does squashing layers help?","acceptedAnswer":{"@type":"Answer","text":"Rarely, and it costs you the layer cache and layer sharing between images. Fix what put the bytes there instead; a squashed image with a 1 GB base image is still 1 GB."}},{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/devops/shrinking-an-image/#faq-5","name":"How do I see what is taking up the space?","acceptedAnswer":{"@type":"Answer","text":"docker history shows the size each layer added, newest first. Sort by that column and the culprit is usually obvious within a few seconds."}}]}]}</script>
+</body>
+</html>

@@ -1,0 +1,647 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>The pull request flow — Git commands with examples · Learn Hub</title>
+    <meta name="description" content="clone, remote, push, fetch and pull explained with real examples, plus the branch-review-merge routine that nearly every software team runs on." />
+    <link rel="canonical" href="https://programming-learning-hub.pages.dev/devops/pull-request-flow/" />
+    <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1" />
+    <meta property="og:type" content="article" />
+    <meta property="og:title" content="The pull request flow — Git commands with examples" />
+    <meta property="og:description" content="clone, remote, push, fetch and pull explained with real examples, plus the branch-review-merge routine that nearly every software team runs on." />
+    <meta property="og:url" content="https://programming-learning-hub.pages.dev/devops/pull-request-flow/" />
+    <meta property="og:site_name" content="Learn Hub" />
+    <meta property="og:image" content="https://programming-learning-hub.pages.dev/assets/og-image.png" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:image" content="https://programming-learning-hub.pages.dev/assets/og-image.png" />
+    <link rel="icon" href="/assets/favicon.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="/assets/icon/apple-touch-icon.png" />
+    <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#0f1216" media="(prefers-color-scheme: dark)" />
+    <link rel="stylesheet" href="/assets/css/app.ece6fca0.css" />
+    <script src="/assets/js/theme.7c9479cf.js"></script>
+</head>
+<body class="page--lesson">
+<a class="skip" href="#main">Skip to content</a>
+<header class="site-head">
+  <a class="brand" href="/"><svg class="brand__mark" viewBox="0 0 64 64" width="26" height="26" aria-hidden="true" focusable="false"><rect width="64" height="64" rx="12" fill="currentColor"/><path d="M16 20 L26 32 L16 44" fill="none" stroke="var(--paper)" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/><rect x="32" y="38" width="18" height="6" rx="3" fill="var(--paper)"/><rect x="12" y="52" width="40" height="4" rx="2" fill="var(--accent)"/></svg><span class="brand__word">learn<span>hub</span></span></a>
+  <nav class="nav" aria-label="Sections"><a class="nav__link" href="/cpp/">C++</a><a class="nav__link" href="/csharp/">C#</a><a class="nav__link" href="/css/">CSS</a><a class="nav__link is-current" href="/devops/" aria-current="page">DevOps</a><a class="nav__link" href="/go/">Go</a><a class="nav__link" href="/html/">HTML</a><a class="nav__link" href="/java/">Java</a><a class="nav__link" href="/javascript/">JavaScript</a><a class="nav__link" href="/k6/">K6</a><a class="nav__link" href="/lld/">LLD</a><a class="nav__link" href="/nextjs/">Next.js</a><a class="nav__link" href="/numpy/">NumPy</a><a class="nav__link" href="/python/">Python</a><a class="nav__link" href="/react/">React</a><a class="nav__link" href="/rust/">Rust</a><a class="nav__link" href="/sql/">SQL</a><a class="nav__link" href="/typescript/">TypeScript</a></nav>
+  <button class="theme-toggle" type="button" data-theme-toggle aria-label="Switch theme">◐</button>
+</header>
+<div class="shell">
+<aside class="side" aria-label="In this track"><a class="side__track" href="/devops/">Learn DevOps, in order</a><p class="side__count" data-progress-for="devops">74 lessons</p><div class="side__bar"><i data-progress-bar="devops"></i></div><h3 class="side__block">A · Linux and networking</h3><ul class="side__list"><li><a href="/devops/files-and-permissions/" data-lesson="/devops/files-and-permissions/">Linux files and permissions — commands with examples</a></li><li><a href="/devops/processes-and-signals/" data-lesson="/devops/processes-and-signals/">Linux processes and signals — commands with examples</a></li><li><a href="/devops/ssh-and-keys/" data-lesson="/devops/ssh-and-keys/">SSH and keys — commands with examples</a></li><li><a href="/devops/bash-scripting-basics/" data-lesson="/devops/bash-scripting-basics/">Bash scripting basics — commands with examples</a></li><li><a href="/devops/cron-and-systemd/" data-lesson="/devops/cron-and-systemd/">Cron and systemd — commands with examples</a></li><li><a href="/devops/reading-logs/" data-lesson="/devops/reading-logs/">Reading logs on Linux — commands with examples</a></li><li><a href="/devops/ports-dns-and-curl/" data-lesson="/devops/ports-dns-and-curl/">Ports, DNS and curl — commands with examples</a></li><li><a href="/devops/environment-variables-and-secrets/" data-lesson="/devops/environment-variables-and-secrets/">Environment variables and secrets — commands with examples</a></li></ul><h3 class="side__block">B · Git</h3><ul class="side__list"><li><a href="/devops/commits-and-branches/" data-lesson="/devops/commits-and-branches/">Git commits and branches — commands with examples</a></li><li><a href="/devops/merge-vs-rebase/" data-lesson="/devops/merge-vs-rebase/">Git merge vs rebase — commands with examples</a></li><li><a href="/devops/resolving-conflicts/" data-lesson="/devops/resolving-conflicts/">Resolving Git merge conflicts — commands with examples</a></li><li><a href="/devops/reset-revert-restore/" data-lesson="/devops/reset-revert-restore/">Git reset vs revert vs restore — undo with examples</a></li><li class="is-current"><a href="/devops/pull-request-flow/" data-lesson="/devops/pull-request-flow/">The pull request flow — Git commands with examples</a></li><li><a href="/devops/tags-and-releases/" data-lesson="/devops/tags-and-releases/">Git tags and releases — commands with examples</a></li></ul><h3 class="side__block">C · Docker</h3><ul class="side__list"><li><a href="/devops/image-vs-container/" data-lesson="/devops/image-vs-container/">Docker image vs container — commands with examples</a></li><li><a href="/devops/writing-a-dockerfile/" data-lesson="/devops/writing-a-dockerfile/">Writing a Dockerfile — instructions with examples</a></li><li><a href="/devops/layers-and-build-cache/" data-lesson="/devops/layers-and-build-cache/">Docker layers and the build cache — with examples</a></li><li><a href="/devops/volumes-and-persistence/" data-lesson="/devops/volumes-and-persistence/">Docker volumes and persistence — commands with examples</a></li><li><a href="/devops/networks-and-port-mapping/" data-lesson="/devops/networks-and-port-mapping/">Docker networks and port mapping — commands with examples</a></li><li><a href="/devops/docker-compose/" data-lesson="/devops/docker-compose/">Docker Compose — commands and file reference with examples</a></li><li><a href="/devops/multi-stage-builds/" data-lesson="/devops/multi-stage-builds/">Docker multi-stage builds — with examples</a></li><li><a href="/devops/shrinking-an-image/" data-lesson="/devops/shrinking-an-image/">Shrinking a Docker image — techniques with examples</a></li><li><a href="/devops/containers-vs-virtual-machines/" data-lesson="/devops/containers-vs-virtual-machines/">Containers vs virtual machines — the real difference</a></li></ul><h3 class="side__block">D · CI/CD</h3><ul class="side__list"><li><a href="/devops/what-ci-actually-is/" data-lesson="/devops/what-ci-actually-is/">What continuous integration actually is</a></li><li><a href="/devops/first-github-actions-workflow/" data-lesson="/devops/first-github-actions-workflow/">A first GitHub Actions workflow — with examples</a></li><li><a href="/devops/build-test-deploy/" data-lesson="/devops/build-test-deploy/">Build, test and deploy — chaining jobs with examples</a></li><li><a href="/devops/secrets-in-ci/" data-lesson="/devops/secrets-in-ci/">Secrets in CI — commands and examples</a></li><li><a href="/devops/caching-dependencies-in-ci/" data-lesson="/devops/caching-dependencies-in-ci/">Caching dependencies in CI — with examples</a></li><li><a href="/devops/matrix-builds/" data-lesson="/devops/matrix-builds/">Matrix builds in GitHub Actions — with examples</a></li><li><a href="/devops/green-pipeline-nothing-ran/" data-lesson="/devops/green-pipeline-nothing-ran/">Why a green pipeline can mean nothing ran</a></li></ul><h3 class="side__block">E · Kubernetes</h3><ul class="side__list"><li><a href="/devops/why-kubernetes-and-when-not-to/" data-lesson="/devops/why-kubernetes-and-when-not-to/">Why Kubernetes, and when not to use it</a></li><li><a href="/devops/pods/" data-lesson="/devops/pods/">Kubernetes pods — manifest and commands with examples</a></li><li><a href="/devops/deployments-and-replicas/" data-lesson="/devops/deployments-and-replicas/">Kubernetes deployments and replicas — with examples</a></li><li><a href="/devops/services/" data-lesson="/devops/services/">Kubernetes services — manifest and commands with examples</a></li><li><a href="/devops/ingress/" data-lesson="/devops/ingress/">Kubernetes ingress — manifest and commands with examples</a></li><li><a href="/devops/configmaps-and-secrets/" data-lesson="/devops/configmaps-and-secrets/">Kubernetes ConfigMaps and Secrets — with examples</a></li><li><a href="/devops/liveness-and-readiness-probes/" data-lesson="/devops/liveness-and-readiness-probes/">Kubernetes liveness and readiness probes — with examples</a></li><li><a href="/devops/autoscaling/" data-lesson="/devops/autoscaling/">Kubernetes autoscaling — HPA manifest and commands</a></li><li><a href="/devops/init-containers-and-sidecars/" data-lesson="/devops/init-containers-and-sidecars/">Kubernetes init containers and sidecars — with examples</a></li><li><a href="/devops/taints-tolerations-and-node-selection/" data-lesson="/devops/taints-tolerations-and-node-selection/">Kubernetes taints, tolerations and node selection</a></li><li><a href="/devops/persistent-volumes-and-claims/" data-lesson="/devops/persistent-volumes-and-claims/">Kubernetes persistent volumes and claims — with examples</a></li><li><a href="/devops/jobs-and-cronjobs/" data-lesson="/devops/jobs-and-cronjobs/">Kubernetes Jobs and CronJobs — manifest and commands</a></li><li><a href="/devops/statefulsets-and-daemonsets/" data-lesson="/devops/statefulsets-and-daemonsets/">Kubernetes StatefulSets and DaemonSets — with examples</a></li><li><a href="/devops/namespaces-quotas-and-rbac/" data-lesson="/devops/namespaces-quotas-and-rbac/">Kubernetes namespaces, quotas and RBAC — with examples</a></li></ul><h3 class="side__block">F · Helm</h3><ul class="side__list"><li><a href="/devops/what-helm-is/" data-lesson="/devops/what-helm-is/">What Helm is — charts, releases and commands</a></li><li><a href="/devops/chart-structure-and-values/" data-lesson="/devops/chart-structure-and-values/">Helm chart structure and values — with examples</a></li><li><a href="/devops/writing-helm-templates/" data-lesson="/devops/writing-helm-templates/">Writing Helm templates — functions and examples</a></li><li><a href="/devops/helm-named-templates/" data-lesson="/devops/helm-named-templates/">Helm named templates and helpers — with examples</a></li><li><a href="/devops/helm-control-flow/" data-lesson="/devops/helm-control-flow/">Helm control flow — if, range and with, with examples</a></li><li><a href="/devops/helm-upgrades-and-rollbacks/" data-lesson="/devops/helm-upgrades-and-rollbacks/">Helm upgrades and rollbacks — commands with examples</a></li><li><a href="/devops/helm-dependencies-and-subcharts/" data-lesson="/devops/helm-dependencies-and-subcharts/">Helm dependencies and subcharts — with examples</a></li><li><a href="/devops/helm-hooks-and-debugging/" data-lesson="/devops/helm-hooks-and-debugging/">Helm hooks and debugging — commands with examples</a></li></ul><h3 class="side__block">G · Terraform</h3><ul class="side__list"><li><a href="/devops/why-infrastructure-as-code/" data-lesson="/devops/why-infrastructure-as-code/">Why infrastructure as code</a></li><li><a href="/devops/terraform-basics/" data-lesson="/devops/terraform-basics/">Terraform basics — commands with examples</a></li><li><a href="/devops/terraform-variables-and-outputs/" data-lesson="/devops/terraform-variables-and-outputs/">Terraform variables, outputs and expressions</a></li><li><a href="/devops/terraform-count-for-each-lifecycle/" data-lesson="/devops/terraform-count-for-each-lifecycle/">Terraform count, for_each and lifecycle</a></li><li><a href="/devops/terraform-state-and-locking/" data-lesson="/devops/terraform-state-and-locking/">Terraform state files and locking</a></li><li><a href="/devops/terraform-modules-and-reuse/" data-lesson="/devops/terraform-modules-and-reuse/">Terraform modules and reuse — with examples</a></li></ul><h3 class="side__block">H · Jenkins</h3><ul class="side__list"><li><a href="/devops/what-jenkins-is/" data-lesson="/devops/what-jenkins-is/">What Jenkins is — controller, agents and executors</a></li><li><a href="/devops/your-first-jenkinsfile/" data-lesson="/devops/your-first-jenkinsfile/">Your first Jenkinsfile — declarative pipeline basics</a></li><li><a href="/devops/jenkins-agents-and-labels/" data-lesson="/devops/jenkins-agents-and-labels/">Jenkins agents, labels and workspaces — with examples</a></li><li><a href="/devops/jenkins-stages-parallel-and-when/" data-lesson="/devops/jenkins-stages-parallel-and-when/">Jenkins parallel stages and when conditions</a></li><li><a href="/devops/jenkins-credentials/" data-lesson="/devops/jenkins-credentials/">Credentials in Jenkins — withCredentials and masking</a></li><li><a href="/devops/jenkins-post-and-build-result/" data-lesson="/devops/jenkins-post-and-build-result/">Jenkins post, retry, timeout and build result</a></li><li><a href="/devops/jenkins-triggers-and-cron/" data-lesson="/devops/jenkins-triggers-and-cron/">Jenkins triggers — webhooks, polling and the H in cron</a></li><li><a href="/devops/jenkins-shared-libraries/" data-lesson="/devops/jenkins-shared-libraries/">Jenkins shared libraries — reusing pipeline code</a></li></ul><h3 class="side__block">I · Ansible</h3><ul class="side__list"><li><a href="/devops/what-ansible-is/" data-lesson="/devops/what-ansible-is/">What Ansible is, and how the inventory picks hosts</a></li><li><a href="/devops/your-first-ansible-playbook/" data-lesson="/devops/your-first-ansible-playbook/">Your first Ansible playbook, and what idempotence means</a></li><li><a href="/devops/ansible-modules-you-actually-use/" data-lesson="/devops/ansible-modules-you-actually-use/">The Ansible modules you actually use</a></li><li><a href="/devops/ansible-variables-and-precedence/" data-lesson="/devops/ansible-variables-and-precedence/">Ansible variables and the precedence ladder</a></li><li><a href="/devops/ansible-facts-and-templates/" data-lesson="/devops/ansible-facts-and-templates/">Ansible facts and templates — with examples</a></li><li><a href="/devops/ansible-loops-conditions-handlers/" data-lesson="/devops/ansible-loops-conditions-handlers/">Ansible loops, conditions and handlers</a></li><li><a href="/devops/ansible-roles-and-reuse/" data-lesson="/devops/ansible-roles-and-reuse/">Ansible roles and reuse — structure and variables</a></li><li><a href="/devops/ansible-rolling-updates/" data-lesson="/devops/ansible-rolling-updates/">Ansible rolling updates — serial, forks and failure</a></li></ul></aside>
+<main class="main" id="main"><nav class="crumb" aria-label="Breadcrumb"><a href="/">Home</a><span class="crumb__sep" aria-hidden="true">›</span><a href="/devops/">Learn DevOps, in order</a><span class="crumb__sep" aria-hidden="true">›</span><span aria-current="page">The pull request flow — Git commands with examples</span></nav><h1>The pull request flow — Git commands with examples</h1>
+<p class="meta"><span class="badge badge--ok">✓ code tested</span><span class="badge badge--ver">git 2.47</span><span class="meta__date">Last reviewed <time datetime="2026-12-25">25 December 2026</time></span></p>
+<div class="answer"><h2 class="answer__label" id="short-answer">Short answer</h2><p>The routine is: branch off main, commit your work, push the branch, open a pull request, get it reviewed, then merge it and delete the branch. git fetch downloads new commits without touching your files, git pull downloads and combines them, and git push sends yours.</p></div>
+<div class="prose"><p>Almost every software team works the same way. Nobody commits straight to
+<code>main</code>. You branch, you push, someone reviews it, and then it gets merged. The
+request to merge is called a <strong>pull request</strong> on GitHub and a <strong>merge request</strong>
+on GitLab. They are the same thing.</p>
+<p>Every session below was really run. In them <code>origin</code> is a folder next to the
+project, not a web address. The examples therefore need no network.</p>
+<p>A remote is just another repository. Everything else behaves as it does against
+a real server. The output names a path where yours names a URL.</p>
+<p>On this page you will learn how to:</p>
+<ul>
+<li>run the nine-step routine every team uses, including the two steps people skip</li>
+<li>link a branch to the server once, so <code>push</code> and <code>pull</code> need no arguments</li>
+<li>read &quot;ahead&quot;, &quot;behind&quot; and &quot;diverged&quot;, and why they can be a day out of date</li>
+<li>open a pull request that gets a real review rather than a rubber stamp</li>
+</ul>
+<div class="callout callout--syntax">
+<p class="callout__label">Syntax</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">bash</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-bash">git switch <span class="hljs-attr">-c</span> &lt;branch&gt;
+git push <span class="hljs-attr">-u</span> origin &lt;branch&gt;     <span class="hljs-comment"># -u links the two, once</span>
+git push                        <span class="hljs-comment"># every time after that</span></code></pre></figure>
+<p><code>-u</code> is needed the first time only. <code>git fetch</code> looks; <code>git pull</code> changes things.</p>
+</div>
+<h2 id="the-commands-at-a-glance">The commands at a glance</h2>
+<div class="table-wrap"><table><thead>
+<tr>
+<th>Command</th>
+<th>What it does</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>git clone &lt;url&gt;</code></td>
+<td>Copy a repository from a server onto your machine</td>
+</tr>
+<tr>
+<td><code>git remote -v</code></td>
+<td>Show the server addresses this repository knows</td>
+</tr>
+<tr>
+<td><code>git remote add origin &lt;url&gt;</code></td>
+<td>Point an existing local repository at a server</td>
+</tr>
+<tr>
+<td><code>git switch -c &lt;branch&gt;</code></td>
+<td>Start a branch for your work</td>
+</tr>
+<tr>
+<td><code>git push -u origin &lt;branch&gt;</code></td>
+<td>Send the branch and link it to the server</td>
+</tr>
+<tr>
+<td><code>git fetch</code></td>
+<td>Download new commits, change nothing of yours</td>
+</tr>
+<tr>
+<td><code>git status</code></td>
+<td>Say how far ahead or behind your branch is</td>
+</tr>
+<tr>
+<td><code>git pull</code></td>
+<td>Fetch, then combine the new commits into your branch</td>
+</tr>
+<tr>
+<td><code>git push</code></td>
+<td>Send your new commits</td>
+</tr>
+<tr>
+<td><code>git branch -vv</code></td>
+<td>Show which server branch each local branch tracks</td>
+</tr>
+<tr>
+<td><code>git branch -d &lt;branch&gt;</code></td>
+<td>Delete the local branch once it is merged</td>
+</tr>
+</tbody>
+</table></div><h2 id="the-routine-start-to-finish">The routine, start to finish</h2>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">text</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-text">  1  git switch main &amp;&amp; git pull        get up to date first
+  2  git switch -c add-contact          branch for this piece of work
+  3  ...edit, git add, git commit...    as many commits as you like
+  4  git push -u origin add-contact     send the branch up
+  5  open a pull request                on the website
+  6  ...review comments, more commits, git push...
+  7  merge the pull request             usually a button on the website
+  8  git switch main &amp;&amp; git pull        bring the merge down
+  9  git branch -d add-contact          tidy up</code></pre></figure>
+<aside class="ad ad--mid ad--house" data-ad-placement="mid"><span class="ad__mark">From our tools</span><a class="ad__house" href="https://runner.thetoolcove.com/" rel="noopener"><span class="ad__tile" aria-hidden="true">RUN</span><span class="ad__text"><span class="ad__title">Endless runner</span><span class="ad__blurb">One button. Ten seconds. Back to work.</span></span><span class="ad__cta" aria-hidden="true">Open</span></a></aside>
+
+<div class="callout callout--warning">
+<p class="callout__label">Watch out</p>
+<p>Steps 1 and 8 are the ones people skip. Skipping them is what produces branches
+built on week-old code.</p>
+</div>
+<h2 id="git-clone-and-git-push-u-get-a-copy-send-a-branch">git clone and git push -u — get a copy, send a branch</h2>
+<p><strong>What it does.</strong> <code>git clone</code> downloads a full copy of the repository. It also
+sets up <code>origin</code>, pointing back at where the copy came from.</p>
+<p><code>git push -u</code> then uploads your branch and links the two together. Later
+<code>git push</code> and <code>git pull</code> need no arguments.</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">git</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-git"># origin.git stands in for the server, with one commit already on it
+git init -q --bare origin.git
+git init -q seed &amp;&amp; cd seed
+printf &#39;&lt;h1&gt;Riverside Books&lt;/h1&gt;\n&#39; &gt; index.html
+git add index.html &amp;&amp; git commit -q -m &quot;Add the home page&quot;
+git remote add origin ../origin.git
+git push -q -u origin main
+cd ..
+rm -r -f seed
+git clone origin.git shop-site
+cd shop-site
+git remote -v
+git branch -a
+git switch -c add-contact
+printf &#39;&lt;h1&gt;Contact us&lt;/h1&gt;\n&#39; &gt; contact.html
+git add contact.html &amp;&amp; git commit -m &quot;Add a contact page&quot;
+git push -u origin add-contact
+git branch -vv</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>$ git init -q --bare origin.git
+$ git init -q seed &amp;&amp; cd seed
+$ printf &#39;&lt;h1&gt;Riverside Books&lt;/h1&gt;\n&#39; &gt; index.html
+$ git add index.html &amp;&amp; git commit -q -m &quot;Add the home page&quot;
+$ git remote add origin ../origin.git
+$ git push -q -u origin main
+$ cd ..
+$ rm -r -f seed
+$ git clone origin.git shop-site
+Cloning into &#39;shop-site&#39;...
+done.
+$ cd shop-site
+$ git remote -v
+origin	/home/ada/origin.git (fetch)
+origin	/home/ada/origin.git (push)
+$ git branch -a
+* main
+  remotes/origin/HEAD -&gt; origin/main
+  remotes/origin/main
+$ git switch -c add-contact
+Switched to a new branch &#39;add-contact&#39;
+$ printf &#39;&lt;h1&gt;Contact us&lt;/h1&gt;\n&#39; &gt; contact.html
+$ git add contact.html &amp;&amp; git commit -m &quot;Add a contact page&quot;
+[add-contact a3d71b4] Add a contact page
+ 1 file changed, 1 insertion(+)
+ create mode 100644 contact.html
+$ git push -u origin add-contact
+branch &#39;add-contact&#39; set up to track &#39;origin/add-contact&#39;.
+To /home/ada/origin.git
+ * [new branch]      add-contact -&gt; add-contact
+$ git branch -vv
+* add-contact a3d71b4 [origin/add-contact] Add a contact page
+  main        d88add6 [origin/main] Add the home page</pre></div>
+<p>The clone created <code>origin</code> for you, and <code>git branch -a</code> shows what came with
+it. <code>remotes/origin/main</code> is Git's <strong>record of where the server was</strong> when you
+last looked. That distinction matters in a moment.</p>
+<p>After <code>-u</code>, <code>git branch -vv</code> shows the link in square brackets. Without it, plain
+<code>git push</code> does not know where to send anything. That causes a very common
+message:</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">bash</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-bash">$ git push
+fatal: The current branch add-contact has no upstream branch.
+To push the current branch and <span class="hljs-built_in">set</span> the remote as upstream, use
+
+    git push <span class="hljs-attr">--set-upstream</span> origin add-contact</code></pre></figure>
+<p>It is telling you to add the <code>-u</code>. You only need it the first time.</p>
+<div class="callout callout--note">
+<p class="callout__label">Note</p>
+<p>A clone is a complete repository, not a checkout. All the history is on your
+machine, which is why <code>git log</code> works with no network at all.</p>
+</div>
+<h2 id="git-fetch-and-git-pull-look-then-combine">git fetch and git pull — look, then combine</h2>
+<p><strong>What it does.</strong> <code>git fetch</code> downloads new commits and updates your
+<code>origin/main</code> pointer. <strong>It does not change your branch or any of your files.</strong>
+<code>git pull</code> is a fetch followed by a merge or a rebase into your current branch.</p>
+<p>Here a colleague pushes an about page to <code>main</code> while you work on your branch:</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">git</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-git"># origin.git stands in for the server; colleague is a second clone of it
+git init -q --bare origin.git
+git init -q seed &amp;&amp; cd seed
+printf &#39;&lt;h1&gt;Riverside Books&lt;/h1&gt;\n&#39; &gt; index.html
+git add index.html &amp;&amp; git commit -q -m &quot;Add the home page&quot;
+git remote add origin ../origin.git
+git push -q -u origin main
+cd ..
+rm -r -f seed
+git clone -q origin.git shop-site
+git clone -q origin.git colleague
+cd shop-site
+git switch -q -c add-contact
+printf &#39;&lt;h1&gt;Contact us&lt;/h1&gt;\n&#39; &gt; contact.html
+git add contact.html &amp;&amp; git commit -q -m &quot;Add a contact page&quot;
+git push -q -u origin add-contact
+cd ../colleague
+printf &#39;&lt;h1&gt;About the shop&lt;/h1&gt;\n&#39; &gt; about.html
+git add about.html &amp;&amp; git commit -q -m &quot;Add an about page&quot;
+git push -q origin main
+cd ../shop-site
+git fetch
+git status
+git log --oneline --all --graph
+git switch main
+git pull
+git log --oneline</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>$ git init -q --bare origin.git
+$ git init -q seed &amp;&amp; cd seed
+$ printf &#39;&lt;h1&gt;Riverside Books&lt;/h1&gt;\n&#39; &gt; index.html
+$ git add index.html &amp;&amp; git commit -q -m &quot;Add the home page&quot;
+$ git remote add origin ../origin.git
+$ git push -q -u origin main
+$ cd ..
+$ rm -r -f seed
+$ git clone -q origin.git shop-site
+$ git clone -q origin.git colleague
+$ cd shop-site
+$ git switch -q -c add-contact
+$ printf &#39;&lt;h1&gt;Contact us&lt;/h1&gt;\n&#39; &gt; contact.html
+$ git add contact.html &amp;&amp; git commit -q -m &quot;Add a contact page&quot;
+$ git push -q -u origin add-contact
+$ cd ../colleague
+$ printf &#39;&lt;h1&gt;About the shop&lt;/h1&gt;\n&#39; &gt; about.html
+$ git add about.html &amp;&amp; git commit -q -m &quot;Add an about page&quot;
+$ git push -q origin main
+$ cd ../shop-site
+$ git fetch
+From /home/ada/origin
+   d88add6..d17f7fc  main       -&gt; origin/main
+$ git status
+On branch add-contact
+Your branch is up to date with &#39;origin/add-contact&#39;.
+
+nothing to commit, working tree clean
+$ git log --oneline --all --graph
+* a3d71b4 Add a contact page
+| * d17f7fc Add an about page
+|/
+* d88add6 Add the home page
+$ git switch main
+Your branch is behind &#39;origin/main&#39; by 1 commit, and can be fast-forwarded.
+  (use &quot;git pull&quot; to update your local branch)
+Switched to branch &#39;main&#39;
+$ git pull
+Updating d88add6..d17f7fc
+Fast-forward
+ about.html | 1 +
+ 1 file changed, 1 insertion(+)
+ create mode 100644 about.html
+$ git log --oneline
+d17f7fc Add an about page
+d88add6 Add the home page</pre></div>
+<p>Read that carefully. <code>git fetch</code> reported a change to <code>origin/main</code>. Then
+<code>git status</code> still said your branch was clean and up to date, because fetching
+changed nothing of yours. The graph shows the fork: their commit on one line,
+yours on the other.</p>
+<p>Git also told you the situation when you switched branches. It knew you were
+&quot;behind by 1 commit&quot; because the earlier fetch had downloaded the facts.</p>
+<p>Set what the second half of a pull should do, once:</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">bash</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-bash">$ git config <span class="hljs-attr">--global</span> pull.rebase <span class="hljs-literal">true</span></code></pre></figure>
+<div class="table-wrap"><table><thead>
+<tr>
+<th>Setting</th>
+<th>What <code>git pull</code> does</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>pull.rebase true</code></td>
+<td>Replays your commits on top, keeping history linear</td>
+</tr>
+<tr>
+<td><code>pull.ff only</code></td>
+<td>Refuses unless it is a fast-forward, so you choose</td>
+</tr>
+<tr>
+<td><code>pull.rebase false</code></td>
+<td>Merges, adding a merge commit each time</td>
+</tr>
+</tbody>
+</table></div><div class="callout callout--tip">
+<p class="callout__label">Tip</p>
+<p>When someone says &quot;pull the latest&quot;, <code>git fetch</code> first is almost always the
+better move. You see what arrived before deciding what to do with it.</p>
+</div>
+<h2 id="reading-ahead-and-behind">Reading &quot;ahead&quot; and &quot;behind&quot;</h2>
+<p><code>git status</code> describes your branch relative to the server branch it tracks.</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">text</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-text">  Your branch is ahead of &#x27;origin/main&#x27; by 2 commits
+      you have 2 commits the server does not       -&gt; git push
+
+  Your branch is behind &#x27;origin/main&#x27; by 1 commit
+      the server has 1 commit you do not           -&gt; git pull
+
+  Your branch and &#x27;origin/main&#x27; have diverged,
+  and have 2 and 1 different commits each
+      both are true                                -&gt; pull, then push</code></pre></figure>
+<h2 id="opening-the-pull-request">Opening the pull request</h2>
+<p>The pull request itself lives on the website, not in Git. You push a branch and
+then ask for it to be merged, usually with a button. GitHub's own <code>gh pr create</code>
+does the same from a terminal, if you install it.</p>
+<p>What makes a pull request easy to review is almost entirely in your hands:</p>
+<div class="table-wrap"><table><thead>
+<tr>
+<th>Habit</th>
+<th>Why it works</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Keep it small</td>
+<td>A 40-line change gets a real review; a 2,000-line change gets &quot;looks good to me&quot;</td>
+</tr>
+<tr>
+<td>One idea per branch</td>
+<td>A typo fixed in passing belongs in a second pull request</td>
+</tr>
+<tr>
+<td>Say what <strong>and why</strong> in the description</td>
+<td>The diff already shows what changed; only you can explain why</td>
+</tr>
+<tr>
+<td>Review your own diff first</td>
+<td>You will find the stray debug line before anyone else does</td>
+</tr>
+</tbody>
+</table></div><h2 id="review-comments-the-merge-and-tidying-up">Review comments, the merge, and tidying up</h2>
+<p>To answer a review comment, commit again and push. The pull request updates
+itself. After the merge, bring it down and delete the branch:</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">git</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-git"># the same two clones, with add-contact already pushed
+git init -q --bare origin.git
+git init -q seed &amp;&amp; cd seed
+printf &#39;&lt;h1&gt;Riverside Books&lt;/h1&gt;\n&#39; &gt; index.html
+git add index.html &amp;&amp; git commit -q -m &quot;Add the home page&quot;
+git remote add origin ../origin.git
+git push -q -u origin main
+cd ..
+rm -r -f seed
+git clone -q origin.git shop-site
+git clone -q origin.git colleague
+cd shop-site
+git switch -q -c add-contact
+printf &#39;&lt;h1&gt;Contact us&lt;/h1&gt;\n&#39; &gt; contact.html
+git add contact.html &amp;&amp; git commit -q -m &quot;Add a contact page&quot;
+git push -q -u origin add-contact
+printf &#39;&lt;p&gt;42 River Street&lt;/p&gt;\n&#39; &gt;&gt; contact.html
+git commit -q -am &quot;Add the shop address&quot;
+git push
+cd ../colleague
+git fetch -q
+git merge --no-edit origin/add-contact
+git push -q origin main
+git push -q origin --delete add-contact
+cd ../shop-site
+git switch main
+git pull
+git branch -d add-contact
+git fetch --prune
+git branch -a</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>$ git init -q --bare origin.git
+$ git init -q seed &amp;&amp; cd seed
+$ printf &#39;&lt;h1&gt;Riverside Books&lt;/h1&gt;\n&#39; &gt; index.html
+$ git add index.html &amp;&amp; git commit -q -m &quot;Add the home page&quot;
+$ git remote add origin ../origin.git
+$ git push -q -u origin main
+$ cd ..
+$ rm -r -f seed
+$ git clone -q origin.git shop-site
+$ git clone -q origin.git colleague
+$ cd shop-site
+$ git switch -q -c add-contact
+$ printf &#39;&lt;h1&gt;Contact us&lt;/h1&gt;\n&#39; &gt; contact.html
+$ git add contact.html &amp;&amp; git commit -q -m &quot;Add a contact page&quot;
+$ git push -q -u origin add-contact
+$ printf &#39;&lt;p&gt;42 River Street&lt;/p&gt;\n&#39; &gt;&gt; contact.html
+$ git commit -q -am &quot;Add the shop address&quot;
+$ git push
+To /home/ada/origin.git
+   a3d71b4..b12da35  add-contact -&gt; add-contact
+$ cd ../colleague
+$ git fetch -q
+$ git merge --no-edit origin/add-contact
+Updating d88add6..b12da35
+Fast-forward
+ contact.html | 2 ++
+ 1 file changed, 2 insertions(+)
+ create mode 100644 contact.html
+$ git push -q origin main
+$ git push -q origin --delete add-contact
+$ cd ../shop-site
+$ git switch main
+Your branch is up to date with &#39;origin/main&#39;.
+Switched to branch &#39;main&#39;
+$ git pull
+From /home/ada/origin
+   d88add6..b12da35  main       -&gt; origin/main
+Updating d88add6..b12da35
+Fast-forward
+ contact.html | 2 ++
+ 1 file changed, 2 insertions(+)
+ create mode 100644 contact.html
+$ git branch -d add-contact
+Deleted branch add-contact (was b12da35).
+$ git fetch --prune
+From /home/ada/origin
+ - [deleted]         (none)     -&gt; origin/add-contact
+$ git branch -a
+* main
+  remotes/origin/HEAD -&gt; origin/main
+  remotes/origin/main</pre></div>
+<p>The second <code>git push</code> took no <code>-u</code> and no branch name, because the tracking link
+already exists.</p>
+<p>The merge here is done from the second clone. That is what the website's merge
+button does on the server.</p>
+<p>Afterwards <code>git branch -d</code> deleted your local branch. Then <code>git fetch --prune</code>
+deleted your copy of the server branch that no longer exists. Without <code>--prune</code>,
+<code>git branch -a</code> keeps listing branches that were merged months ago.</p>
+<div class="callout callout--warning">
+<p class="callout__label">Watch out</p>
+<p>Do not force-push once a reviewer is looking at the branch. Rewriting the commits
+they have already read loses their place and can hide their comments. Rebase
+before review, not during it.</p>
+</div>
+<h2 id="why-it-works-your-repository-has-two-sets-of-branches">Why it works — your repository has two sets of branches</h2>
+<p>A branch name can mean something in <strong>three</strong> places, not two. Understanding that
+removes most of the mystery around fetch, pull and &quot;ahead by 2&quot;.</p>
+<div class="table-wrap"><table><thead>
+<tr>
+<th>Name</th>
+<th>What it is</th>
+<th>Changed by</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>main</code></td>
+<td>Your local branch</td>
+<td>Your commits, merges and resets</td>
+</tr>
+<tr>
+<td><code>origin/main</code></td>
+<td>Your <strong>record</strong> of where the server was</td>
+<td><code>git fetch</code> and <code>git pull</code> only</td>
+</tr>
+<tr>
+<td><code>main</code> on the server</td>
+<td>The actual server branch</td>
+<td>Anyone's push</td>
+</tr>
+</tbody>
+</table></div><p><code>origin/main</code> is a cached note, not a live link. Here is what that means. Watch
+the two <code>git status -sb</code> lines either side of the colleague's push:</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">git</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-git"># origin.git stands in for the server; colleague is a second clone of it
+git init -q --bare origin.git
+git init -q seed &amp;&amp; cd seed
+printf &#39;&lt;h1&gt;Riverside Books&lt;/h1&gt;\n&#39; &gt; index.html
+git add index.html &amp;&amp; git commit -q -m &quot;Add the home page&quot;
+git remote add origin ../origin.git
+git push -q -u origin main
+cd ..
+rm -r -f seed
+git clone -q origin.git shop-site
+git clone -q origin.git colleague
+cd shop-site
+printf &#39;&lt;h1&gt;Contact us&lt;/h1&gt;\n&#39; &gt; contact.html
+git add contact.html &amp;&amp; git commit -q -m &quot;Add a contact page&quot;
+git status -sb
+cd ../colleague
+printf &#39;&lt;h1&gt;About the shop&lt;/h1&gt;\n&#39; &gt; about.html
+git add about.html &amp;&amp; git commit -q -m &quot;Add an about page&quot;
+git push -q origin main
+cd ../shop-site
+git status -sb
+git fetch -q
+git status -sb
+git rev-list --left-right --count main...origin/main</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>$ git init -q --bare origin.git
+$ git init -q seed &amp;&amp; cd seed
+$ printf &#39;&lt;h1&gt;Riverside Books&lt;/h1&gt;\n&#39; &gt; index.html
+$ git add index.html &amp;&amp; git commit -q -m &quot;Add the home page&quot;
+$ git remote add origin ../origin.git
+$ git push -q -u origin main
+$ cd ..
+$ rm -r -f seed
+$ git clone -q origin.git shop-site
+$ git clone -q origin.git colleague
+$ cd shop-site
+$ printf &#39;&lt;h1&gt;Contact us&lt;/h1&gt;\n&#39; &gt; contact.html
+$ git add contact.html &amp;&amp; git commit -q -m &quot;Add a contact page&quot;
+$ git status -sb
+## main...origin/main [ahead 1]
+$ cd ../colleague
+$ printf &#39;&lt;h1&gt;About the shop&lt;/h1&gt;\n&#39; &gt; about.html
+$ git add about.html &amp;&amp; git commit -q -m &quot;Add an about page&quot;
+$ git push -q origin main
+$ cd ../shop-site
+$ git status -sb
+## main...origin/main [ahead 1]
+$ git fetch -q
+$ git status -sb
+## main...origin/main [ahead 1, behind 1]
+$ git rev-list --left-right --count main...origin/main
+1	1</pre></div>
+<p>Those two lines are identical. <strong>The server changed and nothing in your
+repository did.</strong> So Git reported the same thing both times. It was not wrong.
+It was telling you the truth about the last information it had.</p>
+<p>Only after <code>git fetch</code> does the answer become <code>[ahead 1, behind 1]</code>. The
+<code>git rev-list</code> line shows where those numbers come from. Each side has one
+commit the other does not.</p>
+<p>That is the whole reason <code>git fetch</code> exists as a separate command. Being &quot;up to
+date&quot; is a fact about your last fetch, not about the server.</p>
+<h2 id="what-this-looks-like-when-it-breaks">What this looks like when it breaks</h2>
+<p><strong>Someone pushed to your branch while you were working.</strong></p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">bash</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-bash">$ git push
+To /home/ada/origin.git
+ ! [rejected]        add-contact -&gt; add-contact (fetch first)
+error: failed to push some refs to <span class="hljs-string">&#x27;/home/ada/origin.git&#x27;</span>
+hint: Updates were rejected because the remote contains work that you <span class="hljs-keyword">do</span>
+hint: not have locally. This is usually caused by another repository pushing
+hint: to the same ref.</code></pre></figure>
+<p>Here <code>git pull</code> really is the right answer. The server has commits you want.</p>
+<p><strong>You cannot authenticate.</strong></p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">bash</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-bash">$ git push
+git@github.com: Permission denied (publickey).
+fatal: Could not <span class="hljs-built_in">read</span> from remote repository.
+
+Please make sure you have the correct access rights
+and the repository exists.</code></pre></figure>
+<p>This is an SSH key problem, not a Git problem. <code>ssh -T git@github.com</code> tests the
+key on its own, which tells you which half to fix.</p>
+<p><strong>The merge button is greyed out.</strong> The branch is usually out of date, or a check
+is failing. Update it:</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">bash</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-bash">$ git switch add-contact
+$ git fetch
+$ git rebase origin/main
+$ git push <span class="hljs-attr">--force-with-lease</span></code></pre></figure>
+<div class="callout callout--warning">
+<p class="callout__label">Watch out</p>
+<p>Use <code>--force-with-lease</code>, never plain <code>--force</code>. It refuses if someone else
+pushed to the branch since your last fetch.</p>
+</div>
+<h2 id="common-mistakes">Common mistakes</h2>
+<div class="table-wrap"><table><thead>
+<tr>
+<th>Mistake</th>
+<th>What happens</th>
+<th>The fix</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Branching from a stale <code>main</code></td>
+<td>The pull request shows other people's changes and the reviewer cannot tell what is yours</td>
+<td><code>git switch main &amp;&amp; git pull</code> first, every time</td>
+</tr>
+<tr>
+<td>One enormous pull request</td>
+<td>It gets approved without being read, and is hard to revert</td>
+<td>Several small ones, one idea per branch</td>
+</tr>
+<tr>
+<td>Force-pushing during review</td>
+<td>Comments are hidden and the reviewer loses their place</td>
+<td>Rebase <strong>before</strong> review, add commits during it</td>
+</tr>
+<tr>
+<td>Confusing <code>origin/main</code> with <code>main</code></td>
+<td>You trust a cached note as if it were live</td>
+<td>Only <code>fetch</code> and <code>pull</code> update <code>origin/main</code></td>
+</tr>
+<tr>
+<td>Never deleting merged branches</td>
+<td><code>git branch -a</code> lists dozens and nobody knows which are live</td>
+<td><code>git branch -d</code> plus <code>git fetch --prune</code></td>
+</tr>
+<tr>
+<td>Pushing with no <code>-u</code></td>
+<td><code>fatal: The current branch has no upstream branch</code></td>
+<td><code>git push -u origin &lt;branch&gt;</code> once</td>
+</tr>
+</tbody>
+</table></div><h2 id="practice">Practice</h2>
+<p>You are on <code>add-contact</code> and <code>git status</code> says &quot;Your branch is up to date with
+'origin/add-contact'&quot;. A colleague tells you they pushed a fix to that same
+branch ten minutes ago. Who is right?</p>
+<p>Both of you. <code>git status</code> compares your branch with your <em>local copy</em> of
+<code>origin/add-contact</code>. That copy was last updated when you fetched. Their push
+changed the server, not your repository.</p>
+<p>Run <code>git fetch</code> and look again. The status will then say you are behind by one
+commit. This is why <code>git fetch</code> is worth running before any statement about being
+up to date. It costs nothing, changes none of your work, and turns a stale answer
+into a current one.</p>
+<div class="callout callout--keypoints">
+<p class="callout__label">Key points</p>
+<ul>
+<li>Always <code>git switch main &amp;&amp; git pull</code> before branching, and again after the merge.</li>
+<li>A clone is a complete repository, which is why <code>git log</code> works with no network.</li>
+<li><code>origin/main</code> is your <strong>note</strong> about the server, updated only by <code>fetch</code> and <code>pull</code>. Nothing local changes it.</li>
+<li>&quot;Up to date&quot; is a statement about your last fetch, not about the server.</li>
+<li><code>git fetch</code> changes none of your work, so it is always safe to run first.</li>
+<li>Small pull requests get reviewed; large ones get approved. Rebase before review, add commits during it.</li>
+</ul>
+</div></div>
+<section class="faq"><h2 id="questions-people-ask">Questions people ask</h2><details class="faq__item"><summary>What is the difference between git fetch and git pull?</summary><p>Fetch downloads new commits and updates your origin/main pointer, but leaves your own branch and files completely alone. Pull does a fetch and then merges or rebases those commits into your branch. Fetch is always safe to run.</p></details><details class="faq__item"><summary>What does the -u in git push -u origin branch do?</summary><p>It links your local branch to the one on the server, so afterwards plain git push and git pull know where to go without being told. You only need it the first time you push a new branch.</p></details><details class="faq__item"><summary>What is origin?</summary><p>Just a nickname for the server address, created for you by git clone. Nothing about it is special, and a repository can have several remotes with different names, which is how working with a fork is set up.</p></details><details class="faq__item"><summary>Why does my branch say it is ahead by 2 and behind by 1?</summary><p>Because you have two commits the server does not have, and it has one you do not. Your copy of origin/main is only as fresh as your last fetch, so run git fetch before trusting those numbers.</p></details><details class="faq__item"><summary>Should I merge or rebase before opening a pull request?</summary><p>Rebase onto the latest main while the branch is still only yours, so the reviewer reads a tidy branch that applies cleanly. Once a reviewer has pulled your branch, stop rebasing it and merge main into it instead.</p></details></section>
+<aside class="ad ad--end ad--house" data-ad-placement="end"><span class="ad__mark">From our tools</span><a class="ad__house" href="https://bgremover.thetoolcove.com/" rel="noopener"><span class="ad__tile" aria-hidden="true">CUT</span><span class="ad__text"><span class="ad__title">Remove a background</span><span class="ad__blurb">Runs on your machine, so the photo never leaves.</span></span><span class="ad__cta" aria-hidden="true">Open</span></a></aside>
+<div class="trust"><p class="trust__who">Written by <strong>Vasanth M</strong> · checked against git 2.47</p><p class="trust__date">Last reviewed <time datetime="2026-12-25">25 December 2026</time></p><a class="trust__report" href="mailto:vasanthm996@gmail.com?subject=Correction%3A%20The%20pull%20request%20flow%20%E2%80%94%20Git%20commands%20with%20examples">Report an error on this page</a></div>
+<nav class="pn-row" aria-label="Lesson navigation"><a class="pn pn--prev" href="/devops/reset-revert-restore/"><span>← Previous</span><strong>Git reset vs revert vs restore — undo with examples</strong></a><a class="pn pn--next" href="/devops/tags-and-releases/"><span>Next lesson →</span><strong>Git tags and releases — commands with examples</strong></a></nav></main>
+<aside class="rail"><div class="railbox"><h2 class="railbox__title">On this page</h2><nav class="toc"><a class="toc__link" href="#the-commands-at-a-glance">The commands at a glance</a><a class="toc__link" href="#the-routine-start-to-finish">The routine, start to finish</a><a class="toc__link" href="#git-clone-and-git-push-u-get-a-copy-send-a-branch">git clone and git push -u — get a copy, send a branch</a><a class="toc__link" href="#git-fetch-and-git-pull-look-then-combine">git fetch and git pull — look, then combine</a><a class="toc__link" href="#reading-ahead-and-behind">Reading &quot;ahead&quot; and &quot;behind&quot;</a><a class="toc__link" href="#opening-the-pull-request">Opening the pull request</a><a class="toc__link" href="#review-comments-the-merge-and-tidying-up">Review comments, the merge, and tidying up</a><a class="toc__link" href="#why-it-works-your-repository-has-two-sets-of-branches">Why it works — your repository has two sets of branches</a><a class="toc__link" href="#what-this-looks-like-when-it-breaks">What this looks like when it breaks</a><a class="toc__link" href="#common-mistakes">Common mistakes</a><a class="toc__link" href="#practice">Practice</a></nav></div><aside class="ad ad--rail ad--house" data-ad-placement="rail"><span class="ad__mark">From our tools</span><a class="ad__house" href="https://higherlower.thetoolcove.com/" rel="noopener"><span class="ad__tile" aria-hidden="true">HI/LO</span><span class="ad__text"><span class="ad__title">Higher or Lower</span><span class="ad__blurb">Two numbers. Pick the bigger one. Lose anyway.</span></span><span class="ad__cta" aria-hidden="true">Open</span></a></aside></aside>
+</div>
+<footer class="site-foot">
+  <nav class="foot-links" aria-label="Site information">
+    <a href="/about/">About</a><a href="/contact/">Contact</a>
+    <a href="/privacy/">Privacy</a><a href="/terms/">Terms</a>
+  </nav>
+  <p class="foot-note">© <span data-year>2026</span> Vasanth M · English only, worldwide · every example run before publishing</p>
+</footer>
+<script src="/assets/js/year.046f87a0.js" defer></script>
+<script src="/assets/js/app.a444d18c.js" defer></script>
+<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"Person","@id":"https://programming-learning-hub.pages.dev/#publisher","name":"Vasanth M","url":"https://programming-learning-hub.pages.dev/","description":"Vasanth M writes and reviews every page on Learn Hub."},{"@type":"WebSite","@id":"https://programming-learning-hub.pages.dev/#website","name":"Learn Hub","url":"https://programming-learning-hub.pages.dev/","description":"Programming, SQL, system design, DevOps and interview practice. Every page explains why it works, runs in your browser, and shows when it was last checked.","publisher":{"@id":"https://programming-learning-hub.pages.dev/#publisher"},"inLanguage":"en"},{"@type":"ImageObject","@id":"https://programming-learning-hub.pages.dev/devops/pull-request-flow/#primaryimage","url":"https://programming-learning-hub.pages.dev/assets/og-image.png","contentUrl":"https://programming-learning-hub.pages.dev/assets/og-image.png","width":1200,"height":630,"caption":"The pull request flow — Git commands with examples"},{"@type":"WebPage","@id":"https://programming-learning-hub.pages.dev/devops/pull-request-flow/#webpage","url":"https://programming-learning-hub.pages.dev/devops/pull-request-flow/","name":"The pull request flow — Git commands with examples","description":"clone, remote, push, fetch and pull explained with real examples, plus the branch-review-merge routine that nearly every software team runs on.","isPartOf":{"@id":"https://programming-learning-hub.pages.dev/#website"},"primaryImageOfPage":{"@id":"https://programming-learning-hub.pages.dev/devops/pull-request-flow/#primaryimage"},"image":{"@id":"https://programming-learning-hub.pages.dev/devops/pull-request-flow/#primaryimage"},"inLanguage":"en","dateModified":"2026-12-25","breadcrumb":{"@id":"https://programming-learning-hub.pages.dev/devops/pull-request-flow/#breadcrumb"}},{"@type":"BreadcrumbList","@id":"https://programming-learning-hub.pages.dev/devops/pull-request-flow/#breadcrumb","itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":"https://programming-learning-hub.pages.dev/"},{"@type":"ListItem","position":2,"name":"Learn DevOps, in order","item":"https://programming-learning-hub.pages.dev/devops/"},{"@type":"ListItem","position":3,"name":"The pull request flow — Git commands with examples","item":"https://programming-learning-hub.pages.dev/devops/pull-request-flow/"}]},{"@type":"FAQPage","@id":"https://programming-learning-hub.pages.dev/devops/pull-request-flow/#faq","mainEntityOfPage":{"@id":"https://programming-learning-hub.pages.dev/devops/pull-request-flow/#webpage"},"inLanguage":"en","mainEntity":[{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/devops/pull-request-flow/#faq-1","name":"What is the difference between git fetch and git pull?","acceptedAnswer":{"@type":"Answer","text":"Fetch downloads new commits and updates your origin/main pointer, but leaves your own branch and files completely alone. Pull does a fetch and then merges or rebases those commits into your branch. Fetch is always safe to run."}},{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/devops/pull-request-flow/#faq-2","name":"What does the -u in git push -u origin branch do?","acceptedAnswer":{"@type":"Answer","text":"It links your local branch to the one on the server, so afterwards plain git push and git pull know where to go without being told. You only need it the first time you push a new branch."}},{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/devops/pull-request-flow/#faq-3","name":"What is origin?","acceptedAnswer":{"@type":"Answer","text":"Just a nickname for the server address, created for you by git clone. Nothing about it is special, and a repository can have several remotes with different names, which is how working with a fork is set up."}},{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/devops/pull-request-flow/#faq-4","name":"Why does my branch say it is ahead by 2 and behind by 1?","acceptedAnswer":{"@type":"Answer","text":"Because you have two commits the server does not have, and it has one you do not. Your copy of origin/main is only as fresh as your last fetch, so run git fetch before trusting those numbers."}},{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/devops/pull-request-flow/#faq-5","name":"Should I merge or rebase before opening a pull request?","acceptedAnswer":{"@type":"Answer","text":"Rebase onto the latest main while the branch is still only yours, so the reviewer reads a tidy branch that applies cleanly. Once a reviewer has pulled your branch, stop rebasing it and merge main into it instead."}}]}]}</script>
+</body>
+</html>

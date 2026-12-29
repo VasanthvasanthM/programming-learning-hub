@@ -1,0 +1,489 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Kubernetes autoscaling — HPA manifest and commands · Learn Hub</title>
+    <meta name="description" content="How the Horizontal Pod Autoscaler decides a replica count, the formula it uses, why requests must be set, and how to stop it flapping." />
+    <link rel="canonical" href="https://programming-learning-hub.pages.dev/devops/autoscaling/" />
+    <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1" />
+    <meta property="og:type" content="article" />
+    <meta property="og:title" content="Kubernetes autoscaling — HPA manifest and commands" />
+    <meta property="og:description" content="How the Horizontal Pod Autoscaler decides a replica count, the formula it uses, why requests must be set, and how to stop it flapping." />
+    <meta property="og:url" content="https://programming-learning-hub.pages.dev/devops/autoscaling/" />
+    <meta property="og:site_name" content="Learn Hub" />
+    <meta property="og:image" content="https://programming-learning-hub.pages.dev/assets/og-image.png" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:image" content="https://programming-learning-hub.pages.dev/assets/og-image.png" />
+    <link rel="icon" href="/assets/favicon.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="/assets/icon/apple-touch-icon.png" />
+    <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#0f1216" media="(prefers-color-scheme: dark)" />
+    <link rel="stylesheet" href="/assets/css/app.ece6fca0.css" />
+    <script src="/assets/js/theme.7c9479cf.js"></script>
+</head>
+<body class="page--lesson">
+<a class="skip" href="#main">Skip to content</a>
+<header class="site-head">
+  <a class="brand" href="/"><svg class="brand__mark" viewBox="0 0 64 64" width="26" height="26" aria-hidden="true" focusable="false"><rect width="64" height="64" rx="12" fill="currentColor"/><path d="M16 20 L26 32 L16 44" fill="none" stroke="var(--paper)" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/><rect x="32" y="38" width="18" height="6" rx="3" fill="var(--paper)"/><rect x="12" y="52" width="40" height="4" rx="2" fill="var(--accent)"/></svg><span class="brand__word">learn<span>hub</span></span></a>
+  <nav class="nav" aria-label="Sections"><a class="nav__link" href="/cpp/">C++</a><a class="nav__link" href="/csharp/">C#</a><a class="nav__link" href="/css/">CSS</a><a class="nav__link is-current" href="/devops/" aria-current="page">DevOps</a><a class="nav__link" href="/go/">Go</a><a class="nav__link" href="/html/">HTML</a><a class="nav__link" href="/java/">Java</a><a class="nav__link" href="/javascript/">JavaScript</a><a class="nav__link" href="/k6/">K6</a><a class="nav__link" href="/lld/">LLD</a><a class="nav__link" href="/nextjs/">Next.js</a><a class="nav__link" href="/numpy/">NumPy</a><a class="nav__link" href="/python/">Python</a><a class="nav__link" href="/react/">React</a><a class="nav__link" href="/rust/">Rust</a><a class="nav__link" href="/sql/">SQL</a><a class="nav__link" href="/typescript/">TypeScript</a></nav>
+  <button class="theme-toggle" type="button" data-theme-toggle aria-label="Switch theme">◐</button>
+</header>
+<div class="shell">
+<aside class="side" aria-label="In this track"><a class="side__track" href="/devops/">Learn DevOps, in order</a><p class="side__count" data-progress-for="devops">74 lessons</p><div class="side__bar"><i data-progress-bar="devops"></i></div><h3 class="side__block">A · Linux and networking</h3><ul class="side__list"><li><a href="/devops/files-and-permissions/" data-lesson="/devops/files-and-permissions/">Linux files and permissions — commands with examples</a></li><li><a href="/devops/processes-and-signals/" data-lesson="/devops/processes-and-signals/">Linux processes and signals — commands with examples</a></li><li><a href="/devops/ssh-and-keys/" data-lesson="/devops/ssh-and-keys/">SSH and keys — commands with examples</a></li><li><a href="/devops/bash-scripting-basics/" data-lesson="/devops/bash-scripting-basics/">Bash scripting basics — commands with examples</a></li><li><a href="/devops/cron-and-systemd/" data-lesson="/devops/cron-and-systemd/">Cron and systemd — commands with examples</a></li><li><a href="/devops/reading-logs/" data-lesson="/devops/reading-logs/">Reading logs on Linux — commands with examples</a></li><li><a href="/devops/ports-dns-and-curl/" data-lesson="/devops/ports-dns-and-curl/">Ports, DNS and curl — commands with examples</a></li><li><a href="/devops/environment-variables-and-secrets/" data-lesson="/devops/environment-variables-and-secrets/">Environment variables and secrets — commands with examples</a></li></ul><h3 class="side__block">B · Git</h3><ul class="side__list"><li><a href="/devops/commits-and-branches/" data-lesson="/devops/commits-and-branches/">Git commits and branches — commands with examples</a></li><li><a href="/devops/merge-vs-rebase/" data-lesson="/devops/merge-vs-rebase/">Git merge vs rebase — commands with examples</a></li><li><a href="/devops/resolving-conflicts/" data-lesson="/devops/resolving-conflicts/">Resolving Git merge conflicts — commands with examples</a></li><li><a href="/devops/reset-revert-restore/" data-lesson="/devops/reset-revert-restore/">Git reset vs revert vs restore — undo with examples</a></li><li><a href="/devops/pull-request-flow/" data-lesson="/devops/pull-request-flow/">The pull request flow — Git commands with examples</a></li><li><a href="/devops/tags-and-releases/" data-lesson="/devops/tags-and-releases/">Git tags and releases — commands with examples</a></li></ul><h3 class="side__block">C · Docker</h3><ul class="side__list"><li><a href="/devops/image-vs-container/" data-lesson="/devops/image-vs-container/">Docker image vs container — commands with examples</a></li><li><a href="/devops/writing-a-dockerfile/" data-lesson="/devops/writing-a-dockerfile/">Writing a Dockerfile — instructions with examples</a></li><li><a href="/devops/layers-and-build-cache/" data-lesson="/devops/layers-and-build-cache/">Docker layers and the build cache — with examples</a></li><li><a href="/devops/volumes-and-persistence/" data-lesson="/devops/volumes-and-persistence/">Docker volumes and persistence — commands with examples</a></li><li><a href="/devops/networks-and-port-mapping/" data-lesson="/devops/networks-and-port-mapping/">Docker networks and port mapping — commands with examples</a></li><li><a href="/devops/docker-compose/" data-lesson="/devops/docker-compose/">Docker Compose — commands and file reference with examples</a></li><li><a href="/devops/multi-stage-builds/" data-lesson="/devops/multi-stage-builds/">Docker multi-stage builds — with examples</a></li><li><a href="/devops/shrinking-an-image/" data-lesson="/devops/shrinking-an-image/">Shrinking a Docker image — techniques with examples</a></li><li><a href="/devops/containers-vs-virtual-machines/" data-lesson="/devops/containers-vs-virtual-machines/">Containers vs virtual machines — the real difference</a></li></ul><h3 class="side__block">D · CI/CD</h3><ul class="side__list"><li><a href="/devops/what-ci-actually-is/" data-lesson="/devops/what-ci-actually-is/">What continuous integration actually is</a></li><li><a href="/devops/first-github-actions-workflow/" data-lesson="/devops/first-github-actions-workflow/">A first GitHub Actions workflow — with examples</a></li><li><a href="/devops/build-test-deploy/" data-lesson="/devops/build-test-deploy/">Build, test and deploy — chaining jobs with examples</a></li><li><a href="/devops/secrets-in-ci/" data-lesson="/devops/secrets-in-ci/">Secrets in CI — commands and examples</a></li><li><a href="/devops/caching-dependencies-in-ci/" data-lesson="/devops/caching-dependencies-in-ci/">Caching dependencies in CI — with examples</a></li><li><a href="/devops/matrix-builds/" data-lesson="/devops/matrix-builds/">Matrix builds in GitHub Actions — with examples</a></li><li><a href="/devops/green-pipeline-nothing-ran/" data-lesson="/devops/green-pipeline-nothing-ran/">Why a green pipeline can mean nothing ran</a></li></ul><h3 class="side__block">E · Kubernetes</h3><ul class="side__list"><li><a href="/devops/why-kubernetes-and-when-not-to/" data-lesson="/devops/why-kubernetes-and-when-not-to/">Why Kubernetes, and when not to use it</a></li><li><a href="/devops/pods/" data-lesson="/devops/pods/">Kubernetes pods — manifest and commands with examples</a></li><li><a href="/devops/deployments-and-replicas/" data-lesson="/devops/deployments-and-replicas/">Kubernetes deployments and replicas — with examples</a></li><li><a href="/devops/services/" data-lesson="/devops/services/">Kubernetes services — manifest and commands with examples</a></li><li><a href="/devops/ingress/" data-lesson="/devops/ingress/">Kubernetes ingress — manifest and commands with examples</a></li><li><a href="/devops/configmaps-and-secrets/" data-lesson="/devops/configmaps-and-secrets/">Kubernetes ConfigMaps and Secrets — with examples</a></li><li><a href="/devops/liveness-and-readiness-probes/" data-lesson="/devops/liveness-and-readiness-probes/">Kubernetes liveness and readiness probes — with examples</a></li><li class="is-current"><a href="/devops/autoscaling/" data-lesson="/devops/autoscaling/">Kubernetes autoscaling — HPA manifest and commands</a></li><li><a href="/devops/init-containers-and-sidecars/" data-lesson="/devops/init-containers-and-sidecars/">Kubernetes init containers and sidecars — with examples</a></li><li><a href="/devops/taints-tolerations-and-node-selection/" data-lesson="/devops/taints-tolerations-and-node-selection/">Kubernetes taints, tolerations and node selection</a></li><li><a href="/devops/persistent-volumes-and-claims/" data-lesson="/devops/persistent-volumes-and-claims/">Kubernetes persistent volumes and claims — with examples</a></li><li><a href="/devops/jobs-and-cronjobs/" data-lesson="/devops/jobs-and-cronjobs/">Kubernetes Jobs and CronJobs — manifest and commands</a></li><li><a href="/devops/statefulsets-and-daemonsets/" data-lesson="/devops/statefulsets-and-daemonsets/">Kubernetes StatefulSets and DaemonSets — with examples</a></li><li><a href="/devops/namespaces-quotas-and-rbac/" data-lesson="/devops/namespaces-quotas-and-rbac/">Kubernetes namespaces, quotas and RBAC — with examples</a></li></ul><h3 class="side__block">F · Helm</h3><ul class="side__list"><li><a href="/devops/what-helm-is/" data-lesson="/devops/what-helm-is/">What Helm is — charts, releases and commands</a></li><li><a href="/devops/chart-structure-and-values/" data-lesson="/devops/chart-structure-and-values/">Helm chart structure and values — with examples</a></li><li><a href="/devops/writing-helm-templates/" data-lesson="/devops/writing-helm-templates/">Writing Helm templates — functions and examples</a></li><li><a href="/devops/helm-named-templates/" data-lesson="/devops/helm-named-templates/">Helm named templates and helpers — with examples</a></li><li><a href="/devops/helm-control-flow/" data-lesson="/devops/helm-control-flow/">Helm control flow — if, range and with, with examples</a></li><li><a href="/devops/helm-upgrades-and-rollbacks/" data-lesson="/devops/helm-upgrades-and-rollbacks/">Helm upgrades and rollbacks — commands with examples</a></li><li><a href="/devops/helm-dependencies-and-subcharts/" data-lesson="/devops/helm-dependencies-and-subcharts/">Helm dependencies and subcharts — with examples</a></li><li><a href="/devops/helm-hooks-and-debugging/" data-lesson="/devops/helm-hooks-and-debugging/">Helm hooks and debugging — commands with examples</a></li></ul><h3 class="side__block">G · Terraform</h3><ul class="side__list"><li><a href="/devops/why-infrastructure-as-code/" data-lesson="/devops/why-infrastructure-as-code/">Why infrastructure as code</a></li><li><a href="/devops/terraform-basics/" data-lesson="/devops/terraform-basics/">Terraform basics — commands with examples</a></li><li><a href="/devops/terraform-variables-and-outputs/" data-lesson="/devops/terraform-variables-and-outputs/">Terraform variables, outputs and expressions</a></li><li><a href="/devops/terraform-count-for-each-lifecycle/" data-lesson="/devops/terraform-count-for-each-lifecycle/">Terraform count, for_each and lifecycle</a></li><li><a href="/devops/terraform-state-and-locking/" data-lesson="/devops/terraform-state-and-locking/">Terraform state files and locking</a></li><li><a href="/devops/terraform-modules-and-reuse/" data-lesson="/devops/terraform-modules-and-reuse/">Terraform modules and reuse — with examples</a></li></ul><h3 class="side__block">H · Jenkins</h3><ul class="side__list"><li><a href="/devops/what-jenkins-is/" data-lesson="/devops/what-jenkins-is/">What Jenkins is — controller, agents and executors</a></li><li><a href="/devops/your-first-jenkinsfile/" data-lesson="/devops/your-first-jenkinsfile/">Your first Jenkinsfile — declarative pipeline basics</a></li><li><a href="/devops/jenkins-agents-and-labels/" data-lesson="/devops/jenkins-agents-and-labels/">Jenkins agents, labels and workspaces — with examples</a></li><li><a href="/devops/jenkins-stages-parallel-and-when/" data-lesson="/devops/jenkins-stages-parallel-and-when/">Jenkins parallel stages and when conditions</a></li><li><a href="/devops/jenkins-credentials/" data-lesson="/devops/jenkins-credentials/">Credentials in Jenkins — withCredentials and masking</a></li><li><a href="/devops/jenkins-post-and-build-result/" data-lesson="/devops/jenkins-post-and-build-result/">Jenkins post, retry, timeout and build result</a></li><li><a href="/devops/jenkins-triggers-and-cron/" data-lesson="/devops/jenkins-triggers-and-cron/">Jenkins triggers — webhooks, polling and the H in cron</a></li><li><a href="/devops/jenkins-shared-libraries/" data-lesson="/devops/jenkins-shared-libraries/">Jenkins shared libraries — reusing pipeline code</a></li></ul><h3 class="side__block">I · Ansible</h3><ul class="side__list"><li><a href="/devops/what-ansible-is/" data-lesson="/devops/what-ansible-is/">What Ansible is, and how the inventory picks hosts</a></li><li><a href="/devops/your-first-ansible-playbook/" data-lesson="/devops/your-first-ansible-playbook/">Your first Ansible playbook, and what idempotence means</a></li><li><a href="/devops/ansible-modules-you-actually-use/" data-lesson="/devops/ansible-modules-you-actually-use/">The Ansible modules you actually use</a></li><li><a href="/devops/ansible-variables-and-precedence/" data-lesson="/devops/ansible-variables-and-precedence/">Ansible variables and the precedence ladder</a></li><li><a href="/devops/ansible-facts-and-templates/" data-lesson="/devops/ansible-facts-and-templates/">Ansible facts and templates — with examples</a></li><li><a href="/devops/ansible-loops-conditions-handlers/" data-lesson="/devops/ansible-loops-conditions-handlers/">Ansible loops, conditions and handlers</a></li><li><a href="/devops/ansible-roles-and-reuse/" data-lesson="/devops/ansible-roles-and-reuse/">Ansible roles and reuse — structure and variables</a></li><li><a href="/devops/ansible-rolling-updates/" data-lesson="/devops/ansible-rolling-updates/">Ansible rolling updates — serial, forks and failure</a></li></ul></aside>
+<main class="main" id="main"><nav class="crumb" aria-label="Breadcrumb"><a href="/">Home</a><span class="crumb__sep" aria-hidden="true">›</span><a href="/devops/">Learn DevOps, in order</a><span class="crumb__sep" aria-hidden="true">›</span><span aria-current="page">Kubernetes autoscaling — HPA manifest and commands</span></nav><h1>Kubernetes autoscaling — HPA manifest and commands</h1>
+<p class="meta"><span class="meta__date">Last reviewed <time datetime="2026-12-27">27 December 2026</time></span></p>
+<div class="answer"><h2 class="answer__label" id="short-answer">Short answer</h2><p>The Horizontal Pod Autoscaler changes the replica count to keep a metric near a target. It multiplies the current replicas by current usage over target usage and rounds up, within your min and max. CPU targets are a percentage of the request, so an HPA does nothing useful without resource requests set.</p></div>
+<div class="prose"><p>The Horizontal Pod Autoscaler changes <code>replicas</code> on your Deployment to keep a
+metric near a target. &quot;Horizontal&quot; means more pods, not bigger ones.</p>
+<p>It is mostly arithmetic, and knowing the formula explains every surprising thing
+it does.</p>
+<div class="callout callout--note">
+<p class="callout__label">Note</p>
+<p>Nothing on this page can be run without a Kubernetes cluster, so there is no
+captured output here. The pages that scaffold a resource -- Deployments,
+Services, ConfigMaps, Jobs, Ingress -- use <code>kubectl create --dry-run=client</code>,
+which is client-side and really is captured. <code>kubectl run</code>, <code>kubectl autoscale</code>
+and <code>kubectl create role</code> all contact the API server despite looking local.</p>
+</div>
+<p>On this page you will learn how to:</p>
+<ul>
+<li>satisfy the two prerequisites, and diagnose <code>&lt;unknown&gt;/70%</code></li>
+<li>see why the CPU <strong>request</strong> silently sets your scaling point</li>
+<li>apply the one formula that explains every decision the HPA makes</li>
+<li>tune <code>behavior</code>, and recognise flapping before you cause it</li>
+</ul>
+<div class="callout callout--syntax">
+<p class="callout__label">Syntax</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">YAML</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-yaml">  <span class="hljs-attr">minReplicas:</span> <span class="hljs-number">2</span>
+  <span class="hljs-attr">maxReplicas:</span> <span class="hljs-number">10</span>
+  <span class="hljs-attr">metrics:</span>
+    <span class="hljs-bullet">-</span> <span class="hljs-attr">type:</span> <span class="hljs-string">Resource</span>
+      <span class="hljs-attr">resource:</span>
+        <span class="hljs-attr">name:</span> <span class="hljs-string">cpu</span>
+        <span class="hljs-attr">target:</span>
+          <span class="hljs-attr">type:</span> <span class="hljs-string">Utilization</span>
+          <span class="hljs-attr">averageUtilization:</span> <span class="hljs-number">70</span></code></pre></figure>
+<p><code>averageUtilization</code> is a percentage of the <strong>request</strong>, not of a core.</p>
+</div>
+<h2 id="the-commands-at-a-glance">The commands at a glance</h2>
+<div class="table-wrap"><table><thead>
+<tr>
+<th>Command</th>
+<th>What it does</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>kubectl apply -f hpa.yaml</code></td>
+<td>Create or update an autoscaler</td>
+</tr>
+<tr>
+<td><code>kubectl get hpa</code></td>
+<td>Current metric against target, and replica count</td>
+</tr>
+<tr>
+<td><code>kubectl describe hpa &lt;name&gt;</code></td>
+<td>The decisions it has made, with reasons</td>
+</tr>
+<tr>
+<td><code>kubectl top pods</code></td>
+<td>Current CPU and memory per pod</td>
+</tr>
+<tr>
+<td><code>kubectl autoscale deploy/&lt;name&gt; --min=2 --max=10 --cpu-percent=70</code></td>
+<td>Create one quickly</td>
+</tr>
+<tr>
+<td><code>kubectl get hpa &lt;name&gt; -o yaml</code></td>
+<td>The full object, including conditions</td>
+</tr>
+</tbody>
+</table></div><h2 id="it-needs-two-things-before-it-works">It needs two things before it works</h2>
+<p><strong>metrics-server must be installed</strong>, because the HPA reads metrics from the
+metrics API and nothing provides that by default:</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">bash</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-bash">$ kubectl top pods
+error: Metrics API not available
+$ kubectl get deploy metrics-server <span class="hljs-attr">-n</span> kube-system
+Error from server (NotFound): deployments.apps <span class="hljs-string">&quot;metrics-server&quot;</span> not found</code></pre></figure>
+<aside class="ad ad--mid ad--house" data-ad-placement="mid"><span class="ad__mark">From our tools</span><a class="ad__house" href="https://media.thetoolcove.com/" rel="noopener"><span class="ad__tile" aria-hidden="true">AV</span><span class="ad__text"><span class="ad__title">Audio and video studio</span><span class="ad__blurb">Trim, convert and compress without an upload.</span></span><span class="ad__cta" aria-hidden="true">Open</span></a></aside>
+
+<p><strong>And your pods must have CPU requests.</strong> A CPU target is a <em>percentage of the
+request</em>, so with no request there is no denominator:</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">bash</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-bash">$ kubectl get hpa shop-api
+NAME       REFERENCE             TARGETS              MINPODS   MAXPODS   REPLICAS
+shop-api   Deployment/shop-api   &lt;unknown&gt;/70%        2         10        3
+$ kubectl describe hpa shop-api | grep <span class="hljs-attr">-A2</span> Warning
+  Warning  FailedGetResourceMetric  12s  horizontal-pod-autoscaler
+           failed to get cpu utilization: missing request <span class="hljs-keyword">for</span> cpu <span class="hljs-keyword">in</span> container api</code></pre></figure>
+<div class="callout callout--tip">
+<p class="callout__label">Tip</p>
+<p><code>&lt;unknown&gt;</code> is almost always one of those two causes. <code>kubectl top pods</code>
+distinguishes them: an error means no metrics-server, working output means the
+request is missing.</p>
+</div>
+<h2 id="the-manifest">The manifest</h2>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">YAML</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-yaml"><span class="hljs-attr">apiVersion:</span> <span class="hljs-string">autoscaling/v2</span>
+<span class="hljs-attr">kind:</span> <span class="hljs-string">HorizontalPodAutoscaler</span>
+<span class="hljs-attr">metadata:</span>
+  <span class="hljs-attr">name:</span> <span class="hljs-string">shop-api</span>
+<span class="hljs-attr">spec:</span>
+  <span class="hljs-attr">scaleTargetRef:</span>
+    <span class="hljs-attr">apiVersion:</span> <span class="hljs-string">apps/v1</span>
+    <span class="hljs-attr">kind:</span> <span class="hljs-string">Deployment</span>
+    <span class="hljs-attr">name:</span> <span class="hljs-string">shop-api</span>
+  <span class="hljs-attr">minReplicas:</span> <span class="hljs-number">2</span>
+  <span class="hljs-attr">maxReplicas:</span> <span class="hljs-number">10</span>
+  <span class="hljs-attr">metrics:</span>
+    <span class="hljs-bullet">-</span> <span class="hljs-attr">type:</span> <span class="hljs-string">Resource</span>
+      <span class="hljs-attr">resource:</span>
+        <span class="hljs-attr">name:</span> <span class="hljs-string">cpu</span>
+        <span class="hljs-attr">target:</span>
+          <span class="hljs-attr">type:</span> <span class="hljs-string">Utilization</span>
+          <span class="hljs-attr">averageUtilization:</span> <span class="hljs-number">70</span>
+  <span class="hljs-attr">behavior:</span>
+    <span class="hljs-attr">scaleDown:</span>
+      <span class="hljs-attr">stabilizationWindowSeconds:</span> <span class="hljs-number">300</span>
+      <span class="hljs-attr">policies:</span>
+        <span class="hljs-bullet">-</span> <span class="hljs-attr">type:</span> <span class="hljs-string">Percent</span>
+          <span class="hljs-attr">value:</span> <span class="hljs-number">50</span>
+          <span class="hljs-attr">periodSeconds:</span> <span class="hljs-number">60</span>
+    <span class="hljs-attr">scaleUp:</span>
+      <span class="hljs-attr">stabilizationWindowSeconds:</span> <span class="hljs-number">0</span>
+      <span class="hljs-attr">policies:</span>
+        <span class="hljs-bullet">-</span> <span class="hljs-attr">type:</span> <span class="hljs-string">Percent</span>
+          <span class="hljs-attr">value:</span> <span class="hljs-number">100</span>
+          <span class="hljs-attr">periodSeconds:</span> <span class="hljs-number">30</span></code></pre></figure>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">bash</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-bash">$ kubectl apply <span class="hljs-attr">-f</span> hpa.yaml
+horizontalpodautoscaler.autoscaling/shop-api created
+$ kubectl get hpa
+NAME       REFERENCE             TARGETS         MINPODS   MAXPODS   REPLICAS   AGE
+shop-api   Deployment/shop-api   42%/70%         2         10        3          45s</code></pre></figure>
+<div class="table-wrap"><table><thead>
+<tr>
+<th>Field</th>
+<th>What it does</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>scaleTargetRef</code></td>
+<td>Which Deployment to scale</td>
+</tr>
+<tr>
+<td><code>minReplicas</code> / <code>maxReplicas</code></td>
+<td>The bounds it may never leave</td>
+</tr>
+<tr>
+<td><code>metrics</code></td>
+<td>What to measure and the target value</td>
+</tr>
+<tr>
+<td><code>averageUtilization</code></td>
+<td>A <strong>percentage of the CPU request</strong>, averaged over pods</td>
+</tr>
+<tr>
+<td><code>behavior</code></td>
+<td>How fast it may move in each direction</td>
+</tr>
+</tbody>
+</table></div><div class="callout callout--warning">
+<p class="callout__label">Watch out</p>
+<p>Use <code>autoscaling/v2</code>. The older <code>v1</code> supports CPU only and has no <code>behavior</code>
+section.</p>
+</div>
+<h2 id="why-requests-matter-so-much">Why requests matter so much</h2>
+<p><code>averageUtilization: 70</code> does not mean 70% of a core. It means <strong>70% of what you
+requested</strong>.</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">YAML</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-yaml"><span class="hljs-attr">resources:</span>
+  <span class="hljs-attr">requests:</span>
+    <span class="hljs-attr">cpu:</span> <span class="hljs-string">&quot;200m&quot;</span></code></pre></figure>
+<p>With a 200m request, the target is 140m per pod. With a 1000m request and the
+same HPA, the target is 700m — five times as much work before it scales.</p>
+<div class="callout callout--warning">
+<p class="callout__label">Watch out</p>
+<p>The request silently sets the scaling point, so a request copied from another
+service gives you scaling behaviour nobody chose.</p>
+</div>
+<h2 id="reading-what-it-decided">Reading what it decided</h2>
+<p><strong>What it does.</strong> <code>describe</code> shows the recommendation history and why it acted.</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">bash</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-bash">$ kubectl describe hpa shop-api
+Name:          shop-api
+Reference:     Deployment/shop-api
+Metrics:                               ( current / target )
+  resource cpu on pods (as a percentage of request):  88% (176m) / 70%
+Min replicas:  2
+Max replicas:  10
+Deployment pods:  4 current / 5 desired
+Conditions:
+  Type            Status  Reason            Message
+  <span class="hljs-attr">----</span>            <span class="hljs-attr">------</span>  <span class="hljs-attr">------</span>            <span class="hljs-attr">-------</span>
+  AbleToScale     True    SucceededRescale  the HPA controller was able to update the target scale to 5
+  ScalingActive   True    ValidMetricFound  the HPA was able to successfully calculate a replica count
+  ScalingLimited  False   DesiredWithinRange
+Events:
+  Type    Reason             Age   From                       Message
+  <span class="hljs-attr">----</span>    <span class="hljs-attr">------</span>             <span class="hljs-attr">----</span>  <span class="hljs-attr">----</span>                       <span class="hljs-attr">-------</span>
+  Normal  SuccessfulRescale  18s   horizontal-pod-autoscaler  New size: 5; reason: cpu resource utilization above target</code></pre></figure>
+<div class="callout callout--tip">
+<p class="callout__label">Tip</p>
+<p>Note <code>88% (176m) / 70%</code> — both the percentage and the absolute value, which makes
+the request obvious. And <code>ScalingLimited: False</code> tells you it is not pinned at a
+bound.</p>
+</div>
+<p>When it <strong>is</strong> pinned, that is where you look:</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">bash</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-bash">$ kubectl describe hpa shop-api | grep ScalingLimited
+  ScalingLimited  True    TooManyReplicas   the desired replica count is more than the maximum replica count</code></pre></figure>
+<div class="callout callout--note">
+<p class="callout__label">Note</p>
+<p>That is the HPA telling you it wants more pods than <code>maxReplicas</code> allows — the
+signal that the maximum, not the metric, is the binding constraint.</p>
+</div>
+<h2 id="why-it-works-one-formula">Why it works — one formula</h2>
+<p>Everything the HPA does comes from this:</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">text</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-text">   desired = ceil( current × ( currentMetric / targetMetric ) )
+   then clamped to [minReplicas, maxReplicas]
+   and ignored entirely if the ratio is within 10% of 1.0</code></pre></figure>
+<p>That tolerance is why small fluctuations do not cause scaling, and the <code>ceil</code> is
+why it tends to overshoot slightly rather than under-provision. Here it is run
+over a load spike and recovery:</p>
+<p>There is no cluster behind this page, so the run below is a worked example
+rather than captured output. The HPA formula is
+<code>ceil(replicas x currentMetric / targetMetric)</code>, applied every 15 seconds,
+with a 10% tolerance band and a 300s stabilisation window on the way down:</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">text</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-text"> time  replicas   cpu    desired   note
+--------------------------------------------------------------
+   0s         3   42%          2 down
+  15s         3   68%          3   --   within tolerance, no change
+  30s         3   88%          4   up
+  45s         5   95%          7   up
+  60s         7   74%          7   --   within tolerance, no change
+  75s         8   66%          8   --   within tolerance, no change
+  90s         8   30%          4 down
+ 105s         8   18%          3 down
+
+Scaling DOWN is held back by the stabilisation window:
+  recent recommendations: [8, 8, 3, 2, 2]
+  with a 300s window the HPA takes the HIGHEST: 8
+  so it stays at 8 until the high values age out
+
+That asymmetry is deliberate. Adding a pod is cheap and reversible;
+removing one you are about to need causes a second spike.</code></pre></figure>
+<div class="callout callout--note">
+<p class="callout__label">Note</p>
+<p>The <code>desired</code> column is the raw recommendation from the formula. Scale-up acts on
+it immediately; scale-down does not, which the block underneath shows.</p>
+</div>
+<p>Three things that output makes concrete.</p>
+<p><strong>At 15 seconds nothing happens.</strong> 68% against a 70% target is a ratio of 0.97,
+inside the 10% tolerance, so the HPA does not react to noise. The same at 60 and
+75 seconds — three of the eight cycles are no-ops by design.</p>
+<p><strong>It overshoots slightly on the way up</strong>, because <code>ceil</code> rounds up and the ratio
+is computed from the current, already-overloaded pods. That is the safe
+direction to be wrong in.</p>
+<div class="callout callout--warning">
+<p class="callout__label">Watch out</p>
+<p>The recommendation falls long before the replica count does. At 90 seconds the
+formula asks for 4 and at 105 seconds for 3 — but the stabilisation window takes
+the <em>highest</em> recommendation from the last five minutes, which is still 8. So the
+pods stay until those high values age out. People report this as a bug; it is the
+setting working exactly as configured.</p>
+</div>
+<h2 id="behavior-controlling-the-speed">behavior — controlling the speed</h2>
+<p><strong>What it does.</strong> Caps how fast the count may change in each direction.</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">YAML</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-yaml"><span class="hljs-attr">behavior:</span>
+  <span class="hljs-attr">scaleDown:</span>
+    <span class="hljs-attr">stabilizationWindowSeconds:</span> <span class="hljs-number">300</span>    <span class="hljs-comment"># consider the last 5 minutes</span>
+    <span class="hljs-attr">policies:</span>
+      <span class="hljs-bullet">-</span> <span class="hljs-attr">type:</span> <span class="hljs-string">Percent</span>
+        <span class="hljs-attr">value:</span> <span class="hljs-number">50</span>                      <span class="hljs-comment"># at most halve, per minute</span>
+        <span class="hljs-attr">periodSeconds:</span> <span class="hljs-number">60</span>
+  <span class="hljs-attr">scaleUp:</span>
+    <span class="hljs-attr">stabilizationWindowSeconds:</span> <span class="hljs-number">0</span>      <span class="hljs-comment"># react immediately</span>
+    <span class="hljs-attr">policies:</span>
+      <span class="hljs-bullet">-</span> <span class="hljs-attr">type:</span> <span class="hljs-string">Percent</span>
+        <span class="hljs-attr">value:</span> <span class="hljs-number">100</span>                     <span class="hljs-comment"># at most double, per 30s</span>
+        <span class="hljs-attr">periodSeconds:</span> <span class="hljs-number">30</span>
+      <span class="hljs-bullet">-</span> <span class="hljs-attr">type:</span> <span class="hljs-string">Pods</span>
+        <span class="hljs-attr">value:</span> <span class="hljs-number">4</span>                       <span class="hljs-comment"># or add 4 pods, whichever is more</span>
+        <span class="hljs-attr">periodSeconds:</span> <span class="hljs-number">30</span></code></pre></figure>
+<div class="table-wrap"><table><thead>
+<tr>
+<th>Setting</th>
+<th>Effect</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>stabilizationWindowSeconds</code></td>
+<td>How far back to look when choosing a recommendation</td>
+</tr>
+<tr>
+<td><code>policies[].type: Percent</code></td>
+<td>Change by at most this percentage per period</td>
+</tr>
+<tr>
+<td><code>policies[].type: Pods</code></td>
+<td>Change by at most this many pods per period</td>
+</tr>
+</tbody>
+</table></div><div class="callout callout--note">
+<p class="callout__label">Note</p>
+<p>With several policies, scale-up takes the most permissive and scale-down the most
+restrictive — the bias toward safety again.</p>
+</div>
+<div class="callout callout--warning">
+<p class="callout__label">Watch out</p>
+<p>Shorten the scale-down window if your load is genuinely spiky and you are paying
+for idle pods. Do not set it to zero: that is how you get flapping, where the HPA
+removes pods, utilisation rises, it adds them back, and the cycle repeats every
+minute.</p>
+</div>
+<h2 id="scaling-on-memory-and-other-metrics">Scaling on memory and other metrics</h2>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">YAML</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-yaml"><span class="hljs-attr">metrics:</span>
+  <span class="hljs-bullet">-</span> <span class="hljs-attr">type:</span> <span class="hljs-string">Resource</span>
+    <span class="hljs-attr">resource:</span>
+      <span class="hljs-attr">name:</span> <span class="hljs-string">cpu</span>
+      <span class="hljs-attr">target:</span>
+        <span class="hljs-attr">type:</span> <span class="hljs-string">Utilization</span>
+        <span class="hljs-attr">averageUtilization:</span> <span class="hljs-number">70</span>
+  <span class="hljs-bullet">-</span> <span class="hljs-attr">type:</span> <span class="hljs-string">Resource</span>
+    <span class="hljs-attr">resource:</span>
+      <span class="hljs-attr">name:</span> <span class="hljs-string">memory</span>
+      <span class="hljs-attr">target:</span>
+        <span class="hljs-attr">type:</span> <span class="hljs-string">Utilization</span>
+        <span class="hljs-attr">averageUtilization:</span> <span class="hljs-number">80</span></code></pre></figure>
+<div class="callout callout--note">
+<p class="callout__label">Note</p>
+<p>With several metrics the HPA computes a desired count for each and takes the
+highest.</p>
+</div>
+<div class="callout callout--warning">
+<p class="callout__label">Watch out</p>
+<p>Memory is usually the wrong metric. Most applications allocate and hold memory — a
+cache, a connection pool, a runtime heap — so usage does not fall when load falls,
+and adding pods does not reduce per-pod memory. The result is an autoscaler that
+scales up and never comes down. Queue length or requests per second are far
+better signals, and both need custom metrics.</p>
+</div>
+<h2 id="real-world-scenarios">Real-world scenarios</h2>
+<p><strong>&quot;<code>TARGETS</code> shows <code>&lt;unknown&gt;/70%</code>.&quot;</strong></p>
+<p>Either metrics-server is missing or the pods have no CPU request.
+<code>kubectl top pods</code> distinguishes them: an error means no metrics-server, working
+output means the request is missing.</p>
+<p><strong>&quot;The HPA scaled to max and the pods are <code>Pending</code>.&quot;</strong></p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">bash</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-bash">$ kubectl get pods | grep Pending | <span class="hljs-built_in">wc</span> <span class="hljs-attr">-l</span>
+4
+$ kubectl describe pod shop-api-6b9c4d7f8e-n8k3p | <span class="hljs-built_in">tail</span> <span class="hljs-attr">-2</span>
+  Warning  FailedScheduling  2m  default-scheduler  0/3 nodes are available: 3 Insufficient cpu.</code></pre></figure>
+<div class="callout callout--warning">
+<p class="callout__label">Watch out</p>
+<p>The HPA did its job and the cluster has nowhere to put the pods. The HPA adds
+pods; the cluster autoscaler adds nodes. Without the latter, <code>maxReplicas</code> is
+effectively capped by your current nodes.</p>
+</div>
+<p><strong>&quot;It keeps flapping between 4 and 7 pods.&quot;</strong></p>
+<p>The scale-down window is too short for your traffic pattern, or the target sits
+right at your normal utilisation. Raise <code>stabilizationWindowSeconds</code>, or move
+the target further from where the service normally runs.</p>
+<p><strong>&quot;We scaled up but response times did not improve.&quot;</strong></p>
+<p>The bottleneck is not the pods. A shared database, a lock, or a rate-limited
+third party does not care how many copies of your application exist — and more
+pods can make a database bottleneck worse by opening more connections.</p>
+<p><strong>&quot;Can I autoscale on queue length?&quot;</strong></p>
+<p>Not with CPU and memory alone. You need custom or external metrics, usually via
+Prometheus Adapter or KEDA. KEDA is also the answer for scaling to zero, which a
+standard HPA cannot do because <code>minReplicas</code> is at least 1.</p>
+<p><strong>&quot;The HPA and our deploy pipeline are fighting over <code>replicas</code>.&quot;</strong></p>
+<div class="callout callout--warning">
+<p class="callout__label">Watch out</p>
+<p>They will. If your manifest sets <code>replicas: 3</code> and you re-apply it, you reset
+whatever the HPA chose. Remove <code>replicas</code> from the Deployment entirely once an
+HPA manages it, or exclude that field from your tooling.</p>
+</div>
+<h2 id="common-mistakes">Common mistakes</h2>
+<div class="table-wrap"><table><thead>
+<tr>
+<th>Mistake</th>
+<th>What happens</th>
+<th>The fix</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>No CPU requests</td>
+<td><code>TARGETS</code> shows <code>&lt;unknown&gt;</code> — there is no denominator for a percentage</td>
+<td>Set <code>resources.requests.cpu</code> on the container</td>
+</tr>
+<tr>
+<td>Copying requests between services</td>
+<td>The request sets the scaling point, so you inherit behaviour nobody chose</td>
+<td>Size the request from measurement</td>
+</tr>
+<tr>
+<td>Scaling on memory</td>
+<td>Most applications allocate and hold, so it scales up and never comes down</td>
+<td>Use CPU, or a custom metric such as queue length</td>
+</tr>
+<tr>
+<td>A scale-down window of zero</td>
+<td>Pods are removed, utilisation rises, they come back — flapping by construction</td>
+<td>Keep a window of a few minutes</td>
+</tr>
+<tr>
+<td>Expecting the HPA to add nodes</td>
+<td>It adds pods, which then sit <code>Pending</code></td>
+<td>Pair it with a cluster autoscaler</td>
+</tr>
+<tr>
+<td>Keeping <code>replicas</code> in an HPA-managed Deployment</td>
+<td>Every <code>apply</code> resets whatever the autoscaler chose</td>
+<td>Remove the field, or exclude it from your tooling</td>
+</tr>
+<tr>
+<td><code>minReplicas: 1</code></td>
+<td>A rollout or a node failure becomes a full outage</td>
+<td>Two is the sensible floor for anything serving traffic</td>
+</tr>
+</tbody>
+</table></div><h2 id="practice">Practice</h2>
+<p>An HPA targets 50% CPU with 4 replicas currently at 90% utilisation, <code>minReplicas 2</code> and <code>maxReplicas 6</code>. How many replicas does it ask for, and what happens?</p>
+<p>The ratio is 90/50 = 1.8, which is well outside the tolerance, so it acts.
+4 × 1.8 = 7.2, and <code>ceil</code> gives <strong>8</strong>. That exceeds <code>maxReplicas: 6</code>, so it is
+clamped to <strong>6</strong> and <code>describe</code> reports
+<code>ScalingLimited: True, TooManyReplicas</code>.</p>
+<p>Now the part worth thinking about: at 6 pods, utilisation should settle around
+90% × 4/6 = <strong>60%</strong>, still above the 50% target. The HPA will keep wanting more
+pods and will stay pinned at the maximum, with <code>ScalingLimited</code> permanently true.
+That condition is the signal that <code>maxReplicas</code> is the binding constraint rather
+than the metric — and the fix is either a higher maximum with the nodes to back
+it, or accepting that this service runs hot at peak.</p>
+<div class="callout callout--keypoints">
+<p class="callout__label">Key points</p>
+<ul>
+<li>The HPA needs metrics-server installed <strong>and</strong> CPU requests on the pods. <code>&lt;unknown&gt;</code> is almost always one of those two.</li>
+<li><code>averageUtilization: 70</code> means 70% of the CPU request, so the request chooses the scaling point.</li>
+<li><code>desired = ceil(current × currentMetric / target)</code>, clamped to the bounds, and ignored within 10% of target.</li>
+<li>Scale-up acts immediately; scale-down takes the <strong>highest</strong> recommendation in the stabilisation window, so pods linger on purpose.</li>
+<li>With several metrics the HPA takes the highest desired count. Memory is usually the wrong one — most apps never give it back.</li>
+<li>The HPA adds pods; a cluster autoscaler adds nodes. Without one, <code>maxReplicas</code> is capped by your current nodes.</li>
+</ul>
+</div></div>
+<section class="faq"><h2 id="questions-people-ask">Questions people ask</h2><details class="faq__item"><summary>Why does my HPA show targets as unknown?</summary><p>Either metrics-server is not installed, so there are no metrics at all, or the pods have no CPU request. A CPU target is a percentage of the request, so with no request there is nothing to take a percentage of.</p></details><details class="faq__item"><summary>What formula does the HPA use?</summary><p>Desired replicas equals current replicas multiplied by current metric over target metric, rounded up, then clamped to minReplicas and maxReplicas. It ignores changes within a 10 percent tolerance to avoid reacting to noise.</p></details><details class="faq__item"><summary>Why does it scale up quickly but down slowly?</summary><p>Because scaling down uses a five-minute stabilisation window by default, taking the highest recommendation in that period. Scaling up is cheap and scaling down risks removing capacity you are about to need.</p></details><details class="faq__item"><summary>Can it scale to zero?</summary><p>Not with a standard HPA, whose minimum is one. Scaling to zero needs an event-driven autoscaler such as KEDA, or a serverless platform built on top of Kubernetes.</p></details><details class="faq__item"><summary>What is the difference between the HPA and the cluster autoscaler?</summary><p>The HPA adds pods; the cluster autoscaler adds nodes. If the HPA asks for more pods than fit, they stay Pending until the cluster autoscaler adds a node, so the two are usually run together.</p></details></section>
+<aside class="ad ad--end ad--house" data-ad-placement="end"><span class="ad__mark">From our tools</span><a class="ad__house" href="https://social.thetoolcove.com/" rel="noopener"><span class="ad__tile" aria-hidden="true">CROP</span><span class="ad__text"><span class="ad__title">Aspect ratio and crop sizes</span><span class="ad__blurb">Every platform, current sizes, one table.</span></span><span class="ad__cta" aria-hidden="true">Open</span></a></aside>
+<div class="trust"><p class="trust__who">Written by <strong>Vasanth M</strong></p><p class="trust__date">Last reviewed <time datetime="2026-12-27">27 December 2026</time></p><a class="trust__report" href="mailto:vasanthm996@gmail.com?subject=Correction%3A%20Kubernetes%20autoscaling%20%E2%80%94%20HPA%20manifest%20and%20commands">Report an error on this page</a></div>
+<nav class="pn-row" aria-label="Lesson navigation"><a class="pn pn--prev" href="/devops/liveness-and-readiness-probes/"><span>← Previous</span><strong>Kubernetes liveness and readiness probes — with examples</strong></a><a class="pn pn--next" href="/devops/init-containers-and-sidecars/"><span>Next lesson →</span><strong>Kubernetes init containers and sidecars — with examples</strong></a></nav></main>
+<aside class="rail"><div class="railbox"><h2 class="railbox__title">On this page</h2><nav class="toc"><a class="toc__link" href="#the-commands-at-a-glance">The commands at a glance</a><a class="toc__link" href="#it-needs-two-things-before-it-works">It needs two things before it works</a><a class="toc__link" href="#the-manifest">The manifest</a><a class="toc__link" href="#why-requests-matter-so-much">Why requests matter so much</a><a class="toc__link" href="#reading-what-it-decided">Reading what it decided</a><a class="toc__link" href="#why-it-works-one-formula">Why it works — one formula</a><a class="toc__link" href="#behavior-controlling-the-speed">behavior — controlling the speed</a><a class="toc__link" href="#scaling-on-memory-and-other-metrics">Scaling on memory and other metrics</a><a class="toc__link" href="#real-world-scenarios">Real-world scenarios</a><a class="toc__link" href="#common-mistakes">Common mistakes</a><a class="toc__link" href="#practice">Practice</a></nav></div><aside class="ad ad--rail ad--house" data-ad-placement="rail"><span class="ad__mark">From our tools</span><a class="ad__house" href="https://higherlower.thetoolcove.com/" rel="noopener"><span class="ad__tile" aria-hidden="true">HI/LO</span><span class="ad__text"><span class="ad__title">Higher or Lower</span><span class="ad__blurb">Two numbers. Pick the bigger one. Lose anyway.</span></span><span class="ad__cta" aria-hidden="true">Open</span></a></aside></aside>
+</div>
+<footer class="site-foot">
+  <nav class="foot-links" aria-label="Site information">
+    <a href="/about/">About</a><a href="/contact/">Contact</a>
+    <a href="/privacy/">Privacy</a><a href="/terms/">Terms</a>
+  </nav>
+  <p class="foot-note">© <span data-year>2026</span> Vasanth M · English only, worldwide · every example run before publishing</p>
+</footer>
+<script src="/assets/js/year.046f87a0.js" defer></script>
+<script src="/assets/js/app.a444d18c.js" defer></script>
+<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"Person","@id":"https://programming-learning-hub.pages.dev/#publisher","name":"Vasanth M","url":"https://programming-learning-hub.pages.dev/","description":"Vasanth M writes and reviews every page on Learn Hub."},{"@type":"WebSite","@id":"https://programming-learning-hub.pages.dev/#website","name":"Learn Hub","url":"https://programming-learning-hub.pages.dev/","description":"Programming, SQL, system design, DevOps and interview practice. Every page explains why it works, runs in your browser, and shows when it was last checked.","publisher":{"@id":"https://programming-learning-hub.pages.dev/#publisher"},"inLanguage":"en"},{"@type":"ImageObject","@id":"https://programming-learning-hub.pages.dev/devops/autoscaling/#primaryimage","url":"https://programming-learning-hub.pages.dev/assets/og-image.png","contentUrl":"https://programming-learning-hub.pages.dev/assets/og-image.png","width":1200,"height":630,"caption":"Kubernetes autoscaling — HPA manifest and commands"},{"@type":"WebPage","@id":"https://programming-learning-hub.pages.dev/devops/autoscaling/#webpage","url":"https://programming-learning-hub.pages.dev/devops/autoscaling/","name":"Kubernetes autoscaling — HPA manifest and commands","description":"How the Horizontal Pod Autoscaler decides a replica count, the formula it uses, why requests must be set, and how to stop it flapping.","isPartOf":{"@id":"https://programming-learning-hub.pages.dev/#website"},"primaryImageOfPage":{"@id":"https://programming-learning-hub.pages.dev/devops/autoscaling/#primaryimage"},"image":{"@id":"https://programming-learning-hub.pages.dev/devops/autoscaling/#primaryimage"},"inLanguage":"en","dateModified":"2026-12-27","breadcrumb":{"@id":"https://programming-learning-hub.pages.dev/devops/autoscaling/#breadcrumb"}},{"@type":"BreadcrumbList","@id":"https://programming-learning-hub.pages.dev/devops/autoscaling/#breadcrumb","itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":"https://programming-learning-hub.pages.dev/"},{"@type":"ListItem","position":2,"name":"Learn DevOps, in order","item":"https://programming-learning-hub.pages.dev/devops/"},{"@type":"ListItem","position":3,"name":"Kubernetes autoscaling — HPA manifest and commands","item":"https://programming-learning-hub.pages.dev/devops/autoscaling/"}]},{"@type":"FAQPage","@id":"https://programming-learning-hub.pages.dev/devops/autoscaling/#faq","mainEntityOfPage":{"@id":"https://programming-learning-hub.pages.dev/devops/autoscaling/#webpage"},"inLanguage":"en","mainEntity":[{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/devops/autoscaling/#faq-1","name":"Why does my HPA show targets as unknown?","acceptedAnswer":{"@type":"Answer","text":"Either metrics-server is not installed, so there are no metrics at all, or the pods have no CPU request. A CPU target is a percentage of the request, so with no request there is nothing to take a percentage of."}},{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/devops/autoscaling/#faq-2","name":"What formula does the HPA use?","acceptedAnswer":{"@type":"Answer","text":"Desired replicas equals current replicas multiplied by current metric over target metric, rounded up, then clamped to minReplicas and maxReplicas. It ignores changes within a 10 percent tolerance to avoid reacting to noise."}},{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/devops/autoscaling/#faq-3","name":"Why does it scale up quickly but down slowly?","acceptedAnswer":{"@type":"Answer","text":"Because scaling down uses a five-minute stabilisation window by default, taking the highest recommendation in that period. Scaling up is cheap and scaling down risks removing capacity you are about to need."}},{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/devops/autoscaling/#faq-4","name":"Can it scale to zero?","acceptedAnswer":{"@type":"Answer","text":"Not with a standard HPA, whose minimum is one. Scaling to zero needs an event-driven autoscaler such as KEDA, or a serverless platform built on top of Kubernetes."}},{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/devops/autoscaling/#faq-5","name":"What is the difference between the HPA and the cluster autoscaler?","acceptedAnswer":{"@type":"Answer","text":"The HPA adds pods; the cluster autoscaler adds nodes. If the HPA asks for more pods than fit, they stay Pending until the cluster autoscaler adds a node, so the two are usually run together."}}]}]}</script>
+</body>
+</html>

@@ -1,0 +1,334 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Arrays vs lists · Learn Hub</title>
+    <meta name="description" content="What a NumPy array gives you that a Python list does not, why multiplying one by two does something completely different, and when a list is still right." />
+    <link rel="canonical" href="https://programming-learning-hub.pages.dev/numpy/arrays-vs-lists/" />
+    <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1" />
+    <meta property="og:type" content="article" />
+    <meta property="og:title" content="Arrays vs lists" />
+    <meta property="og:description" content="What a NumPy array gives you that a Python list does not, why multiplying one by two does something completely different, and when a list is still right." />
+    <meta property="og:url" content="https://programming-learning-hub.pages.dev/numpy/arrays-vs-lists/" />
+    <meta property="og:site_name" content="Learn Hub" />
+    <meta property="og:image" content="https://programming-learning-hub.pages.dev/assets/og-image.png" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:image" content="https://programming-learning-hub.pages.dev/assets/og-image.png" />
+    <link rel="icon" href="/assets/favicon.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="/assets/icon/apple-touch-icon.png" />
+    <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#0f1216" media="(prefers-color-scheme: dark)" />
+    <link rel="stylesheet" href="/assets/css/app.ece6fca0.css" />
+    <script src="/assets/js/theme.7c9479cf.js"></script>
+</head>
+<body class="page--lesson">
+<a class="skip" href="#main">Skip to content</a>
+<header class="site-head">
+  <a class="brand" href="/"><svg class="brand__mark" viewBox="0 0 64 64" width="26" height="26" aria-hidden="true" focusable="false"><rect width="64" height="64" rx="12" fill="currentColor"/><path d="M16 20 L26 32 L16 44" fill="none" stroke="var(--paper)" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/><rect x="32" y="38" width="18" height="6" rx="3" fill="var(--paper)"/><rect x="12" y="52" width="40" height="4" rx="2" fill="var(--accent)"/></svg><span class="brand__word">learn<span>hub</span></span></a>
+  <nav class="nav" aria-label="Sections"><a class="nav__link" href="/cpp/">C++</a><a class="nav__link" href="/csharp/">C#</a><a class="nav__link" href="/css/">CSS</a><a class="nav__link" href="/devops/">DevOps</a><a class="nav__link" href="/go/">Go</a><a class="nav__link" href="/html/">HTML</a><a class="nav__link" href="/java/">Java</a><a class="nav__link" href="/javascript/">JavaScript</a><a class="nav__link" href="/k6/">K6</a><a class="nav__link" href="/lld/">LLD</a><a class="nav__link" href="/nextjs/">Next.js</a><a class="nav__link is-current" href="/numpy/" aria-current="page">NumPy</a><a class="nav__link" href="/python/">Python</a><a class="nav__link" href="/react/">React</a><a class="nav__link" href="/rust/">Rust</a><a class="nav__link" href="/sql/">SQL</a><a class="nav__link" href="/typescript/">TypeScript</a></nav>
+  <button class="theme-toggle" type="button" data-theme-toggle aria-label="Switch theme">◐</button>
+</header>
+<div class="shell">
+<aside class="side" aria-label="In this track"><a class="side__track" href="/numpy/">Learn NumPy</a><p class="side__count" data-progress-for="numpy">2 lessons</p><div class="side__bar"><i data-progress-bar="numpy"></i></div><h3 class="side__block">A · Array basics</h3><ul class="side__list"><li class="is-current"><a href="/numpy/arrays-vs-lists/" data-lesson="/numpy/arrays-vs-lists/">Arrays vs lists</a></li></ul><h3 class="side__block">C · Memory and layout</h3><ul class="side__list"><li><a href="/numpy/views-and-copies/" data-lesson="/numpy/views-and-copies/">Views and copies</a></li></ul></aside>
+<main class="main" id="main"><nav class="crumb" aria-label="Breadcrumb"><a href="/">Home</a><span class="crumb__sep" aria-hidden="true">›</span><a href="/numpy/">Learn NumPy</a><span class="crumb__sep" aria-hidden="true">›</span><span aria-current="page">Arrays vs lists</span></nav><h1>Arrays vs lists</h1>
+<p class="meta"><span class="badge badge--ok">✓ code tested</span><span class="badge badge--ver">NumPy 2.5.4 on Python 3.13</span><span class="meta__date">Last reviewed <time datetime="2026-12-27">27 December 2026</time></span></p>
+<div class="answer"><h2 class="answer__label" id="short-answer">Short answer</h2><p>A list holds pointers to objects of any type. An array holds raw numbers of one type, side by side in memory. That is why array * 2 doubles every element while list * 2 repeats the list, and why arrays are smaller and faster.</p></div>
+<div class="prose"><p>A Python list holds <strong>pointers</strong> to objects that can live anywhere in memory
+and can be any type.</p>
+<p>A NumPy array holds the <strong>numbers themselves</strong>, side by side, all of one type.</p>
+<p>Nearly everything surprising about NumPy follows from that one difference.</p>
+<p>On this page you will learn:</p>
+<ul>
+<li>why <code>*</code> means two different things on the two containers</li>
+<li>what an array gives up to get its speed</li>
+<li>how much memory each one really uses</li>
+<li>when a plain list is still the right answer</li>
+</ul>
+<h2 id="example">Example</h2>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">Python</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-python"><span class="hljs-keyword">import</span> numpy <span class="hljs-keyword">as</span> np
+
+numbers = [<span class="hljs-number">1</span>, <span class="hljs-number">2</span>, <span class="hljs-number">3</span>, <span class="hljs-number">4</span>]
+array = np.<span class="hljs-title function_ invoke__">array</span>(numbers)
+
+<span class="hljs-built_in">print</span>(numbers * <span class="hljs-number">2</span>)   <span class="hljs-comment"># a LIST repeats itself</span>
+<span class="hljs-built_in">print</span>(array * <span class="hljs-number">2</span>)     <span class="hljs-comment"># an ARRAY multiplies every element</span>
+<span class="hljs-built_in">print</span>(array + <span class="hljs-number">10</span>)
+<span class="hljs-built_in">print</span>(<span class="hljs-built_in">type</span>(array))</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>[1, 2, 3, 4, 1, 2, 3, 4]
+[2 4 6 8]
+[11 12 13 14]
+&lt;class &#39;numpy.ndarray&#39;&gt;</pre></div>
+<aside class="ad ad--mid ad--house" data-ad-placement="mid"><span class="ad__mark">From our tools</span><a class="ad__house" href="https://waves.thetoolcove.com/" rel="noopener"><span class="ad__tile" aria-hidden="true">SVG</span><span class="ad__text"><span class="ad__title">CSS wave and blob generator</span><span class="ad__blurb">Copy the SVG or the CSS. No account.</span></span><span class="ad__cta" aria-hidden="true">Open</span></a></aside>
+
+<p>Same operator, same-looking data, opposite results.</p>
+<p>This is not NumPy being clever. It is the only sensible definition each
+container can give <code>*</code>, given what it knows about its contents.</p>
+<div class="table-wrap"><table><thead>
+<tr>
+<th>Container</th>
+<th>Knows its contents are</th>
+<th>So <code>* 2</code> means</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>list</code></td>
+<td>anything at all</td>
+<td>repeat the sequence</td>
+</tr>
+<tr>
+<td><code>ndarray</code></td>
+<td>all one numeric type</td>
+<td>multiply each element</td>
+</tr>
+</tbody>
+</table></div><p>Notice the printing differs too. A list prints with commas, an array prints
+with spaces. That is a quick way to tell which one you are holding.</p>
+<h2 id="one-type-not-many">One type, not many</h2>
+<p>An array picks a single type for everything in it. If the values disagree,
+the wider type wins:</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">Python</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-python"><span class="hljs-keyword">import</span> numpy <span class="hljs-keyword">as</span> np
+
+<span class="hljs-built_in">print</span>(np.<span class="hljs-title function_ invoke__">array</span>([<span class="hljs-number">1</span>, <span class="hljs-number">2</span>, <span class="hljs-number">3</span>]).<span class="hljs-property">dtype</span>)
+<span class="hljs-built_in">print</span>(np.<span class="hljs-title function_ invoke__">array</span>([<span class="hljs-number">1</span>, <span class="hljs-number">2.5</span>, <span class="hljs-number">3</span>]).<span class="hljs-property">dtype</span>)
+<span class="hljs-built_in">print</span>(np.<span class="hljs-title function_ invoke__">array</span>([<span class="hljs-number">1</span>, <span class="hljs-number">2</span>, <span class="hljs-string">&#x27;three&#x27;</span>]).<span class="hljs-property">dtype</span>)
+<span class="hljs-built_in">print</span>(np.<span class="hljs-title function_ invoke__">array</span>([<span class="hljs-number">1</span>, <span class="hljs-number">2</span>, <span class="hljs-literal">True</span>]).<span class="hljs-property">dtype</span>)
+<span class="hljs-built_in">print</span>(np.<span class="hljs-title function_ invoke__">array</span>([<span class="hljs-number">1</span>, <span class="hljs-number">2.5</span>, <span class="hljs-number">3</span>]))</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>int64
+float64
+&lt;U21
+int64
+[1.  2.5 3. ]</pre></div>
+<p>Three of those are reasonable. One is a trap.</p>
+<p><code>np.array([1, 2, 'three'])</code> did not fail. It made a <strong>string</strong> array, so your
+numbers are now text and every later calculation will fail somewhere less
+obvious.</p>
+<div class="callout callout--warning">
+<p class="callout__label">Watch out</p>
+<p>A single stray string in a column of numbers converts the entire array to
+text, silently. This is the most common way a data-loading bug stays hidden
+until something far downstream breaks.</p>
+</div>
+<p>The last line shows the other half of this. <code>[1. 2.5 3. ]</code> has a trailing dot
+on the whole numbers, because they stopped being whole numbers. Promoting one
+value to float promoted all of them.</p>
+<h2 id="what-it-costs-in-memory">What it costs in memory</h2>
+<p>One type and no pointers means the array can be a flat block of bytes:</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">Python</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-python"><span class="hljs-keyword">import</span> sys
+<span class="hljs-keyword">import</span> numpy <span class="hljs-keyword">as</span> np
+
+py_list = <span class="hljs-built_in">list</span>(<span class="hljs-built_in">range</span>(<span class="hljs-number">1000</span>))
+np_array = np.<span class="hljs-title function_ invoke__">arange</span>(<span class="hljs-number">1000</span>)
+
+<span class="hljs-built_in">print</span>(np_array.<span class="hljs-property">nbytes</span>)
+<span class="hljs-built_in">print</span>(sys.<span class="hljs-title function_ invoke__">getsizeof</span>(py_list))
+<span class="hljs-built_in">print</span>(sys.<span class="hljs-title function_ invoke__">getsizeof</span>(py_list) + <span class="hljs-built_in">sum</span>(sys.<span class="hljs-title function_ invoke__">getsizeof</span>(n) <span class="hljs-keyword">for</span> n <span class="hljs-keyword">in</span> py_list))</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>8000
+8056
+36056</pre></div>
+<p>Read those three numbers carefully, because the middle one is a trap people
+quote by accident.</p>
+<div class="table-wrap"><table><thead>
+<tr>
+<th>Measurement</th>
+<th>Bytes</th>
+<th>What it counts</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>np_array.nbytes</code></td>
+<td>8000</td>
+<td>the 1000 numbers, 8 bytes each</td>
+</tr>
+<tr>
+<td><code>sys.getsizeof(py_list)</code></td>
+<td>8056</td>
+<td>the pointers only, <strong>not the numbers</strong></td>
+</tr>
+<tr>
+<td>list plus its contents</td>
+<td>36056</td>
+<td>the pointers and the integer objects</td>
+</tr>
+</tbody>
+</table></div><p>The honest comparison is 8000 against 36056: about <strong>4.5 times</strong> the memory for
+the same thousand numbers. <code>getsizeof</code> on the list alone looks almost
+identical to the array and is measuring something else entirely.</p>
+<h2 id="what-an-array-gives-up">What an array gives up</h2>
+<p>Arrays are not a better list. They are a different trade.</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">Python</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-python"><span class="hljs-keyword">import</span> numpy <span class="hljs-keyword">as</span> np
+
+a = np.<span class="hljs-title function_ invoke__">array</span>([<span class="hljs-number">1</span>, <span class="hljs-number">2</span>, <span class="hljs-number">3</span>])
+b = np.<span class="hljs-title function_ invoke__">append</span>(a, <span class="hljs-number">4</span>)
+
+<span class="hljs-built_in">print</span>(a)
+<span class="hljs-built_in">print</span>(b)
+<span class="hljs-built_in">print</span>(np.<span class="hljs-title function_ invoke__">shares_memory</span>(a, b))</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>[1 2 3]
+[1 2 3 4]
+False</pre></div>
+<p><code>np.append</code> did not append. It allocated a new array, copied three elements
+into it, added the fourth, and left <code>a</code> untouched.</p>
+<p>A list has spare capacity at the end, so <code>list.append</code> is usually free. An
+array is exactly as long as its contents, so there is nowhere to put the new
+element.</p>
+<div class="callout callout--warning">
+<p class="callout__label">Watch out</p>
+<p>Growing an array in a loop with <code>np.append</code> copies everything on every pass.
+A thousand appends copy about half a million elements. Build a Python list and
+call <code>np.array</code> once at the end.</p>
+</div>
+<div class="table-wrap"><table><thead>
+<tr>
+<th>You want to</th>
+<th>Use</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Do maths across many numbers</td>
+<td>array</td>
+</tr>
+<tr>
+<td>Store mixed types, or objects</td>
+<td>list</td>
+</tr>
+<tr>
+<td>Append repeatedly as data arrives</td>
+<td>list, then convert once</td>
+</tr>
+<tr>
+<td>Hold a few values and move on</td>
+<td>list</td>
+</tr>
+<tr>
+<td>Index by position into millions of values</td>
+<td>array</td>
+</tr>
+</tbody>
+</table></div><h2 id="why-it-works">Why it works</h2>
+<p>A Python integer is an object. It carries a type pointer, a reference count
+and its digits, which is why one of them costs 28 bytes rather than 8.</p>
+<p>A list of them is an array of <strong>pointers</strong> to those objects, scattered across
+memory:</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">text</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-text">list    [ptr] [ptr] [ptr] [ptr]
+           |     |     |     |
+           v     v     v     v
+         (int) (int) (int) (int)    each a full Python object, anywhere
+
+array   [ 1 ][ 2 ][ 3 ][ 4 ]        the numbers themselves, adjacent</code></pre></figure>
+<p>That picture explains the whole page.</p>
+<p><strong>The type.</strong> Every element is the same size, so position <em>n</em> is at a fixed
+offset. The array does not need to look at an object to know what it is,
+because the <code>dtype</code> already said.</p>
+<p><strong>The speed.</strong> Adding 10 to a list means following a pointer, checking a type
+and allocating a result, a thousand times, in Python. Adding 10 to an array
+is one C loop over adjacent memory, with the type checked once before it
+starts.</p>
+<p><strong>The operators.</strong> A list cannot define <code>*</code> as multiplication because it does
+not know its contents are numbers. An array can, because it does.</p>
+<p><strong>The fixed size.</strong> Those numbers are adjacent, so there is no room to grow
+into. The next bytes after the array belong to something else.</p>
+<p>So &quot;arrays are faster&quot; is a consequence, not the feature. The feature is
+knowing the type once instead of a million times.</p>
+<h2 id="common-mistakes">Common mistakes</h2>
+<div class="table-wrap"><table><thead>
+<tr>
+<th>Mistake</th>
+<th>What happens</th>
+<th>The fix</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Expecting <code>array * 2</code> to repeat</td>
+<td>you get doubled values, not a longer array</td>
+<td><code>np.tile(a, 2)</code> to repeat</td>
+</tr>
+<tr>
+<td>Letting one string into a numeric array</td>
+<td>everything silently becomes text</td>
+<td>clean the data before <code>np.array</code></td>
+</tr>
+<tr>
+<td><code>np.append</code> in a loop</td>
+<td>every pass copies the whole array</td>
+<td>build a list, convert once</td>
+</tr>
+<tr>
+<td>Quoting <code>sys.getsizeof(list)</code> as the list's size</td>
+<td>it excludes the numbers, which are most of it</td>
+<td>add the contents, or compare to <code>nbytes</code></td>
+</tr>
+<tr>
+<td>Expecting an array to hold mixed types</td>
+<td>the dtype is promoted until everything fits, often to string</td>
+<td>use a list, or separate arrays</td>
+</tr>
+<tr>
+<td>Indexing an array and expecting an <code>int</code></td>
+<td>you get a NumPy scalar, which mostly behaves the same and is not identical</td>
+<td><code>int(a[0])</code> when a real <code>int</code> matters</td>
+</tr>
+<tr>
+<td>Using an array for a handful of values</td>
+<td>you pay conversion cost for no gain</td>
+<td>a list is fine below a few hundred elements</td>
+</tr>
+</tbody>
+</table></div><h2 id="practice">Practice</h2>
+<details><summary>Convert a list of mixed ints and floats, confirm the dtype, and double it — without repeating it.</summary>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">Python</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-python"><span class="hljs-keyword">import</span> numpy <span class="hljs-keyword">as</span> np
+
+readings = [<span class="hljs-number">1</span>, <span class="hljs-number">2.5</span>, <span class="hljs-number">3</span>, <span class="hljs-number">4.5</span>]
+array = np.<span class="hljs-title function_ invoke__">array</span>(readings)
+
+<span class="hljs-built_in">print</span>(array.<span class="hljs-property">dtype</span>)      <span class="hljs-comment"># promoted, because one value forced it</span>
+<span class="hljs-built_in">print</span>(array * <span class="hljs-number">2</span>)        <span class="hljs-comment"># elementwise, because it is an array</span>
+<span class="hljs-built_in">print</span>(readings * <span class="hljs-number">2</span>)     <span class="hljs-comment"># repetition, because it is a list</span>
+<span class="hljs-built_in">print</span>(array.<span class="hljs-property">nbytes</span>)</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>float64
+[2. 5. 6. 9.]
+[1, 2.5, 3, 4.5, 1, 2.5, 3, 4.5]
+32</pre></div>
+<p>Two things worth noticing:</p>
+<ul>
+<li><strong>The dtype is <code>float64</code>, not mixed.</strong> One float in the input made every
+element a float, including the two that were written as whole numbers.</li>
+<li><strong>The same expression on both containers</strong> is printed side by side on
+purpose. <code>* 2</code> is not a NumPy operator with a list fallback; it is two
+unrelated definitions that happen to share a symbol.</li>
+</ul>
+</details>
+<div class="callout callout--keypoints">
+<p class="callout__label">Key points</p>
+<ul>
+<li>A list holds pointers to any objects; an array holds one type of number, adjacent in memory.</li>
+<li><code>list * 2</code> repeats, <code>array * 2</code> multiplies — the only definition each can give.</li>
+<li>One string in the input turns the whole array into text, with no error.</li>
+<li>Arrays use roughly a quarter of the memory of the equivalent list of integers.</li>
+<li><code>sys.getsizeof</code> on a list excludes its contents, so it is not the number to quote.</li>
+<li>Arrays are fixed-size: <code>np.append</code> copies everything, so never grow one in a loop.</li>
+<li>Lists print with commas, arrays with spaces — the fastest way to tell them apart.</li>
+</ul>
+</div></div>
+<section class="faq"><h2 id="questions-people-ask">Questions people ask</h2><details class="faq__item"><summary>Why does list * 2 repeat but array * 2 multiply?</summary><p>Because a list has no idea what is inside it, so Python defines * as repetition. An array knows every element is one numeric type, so it defines * as arithmetic on each element.</p></details><details class="faq__item"><summary>Is a NumPy array always faster than a list?</summary><p>No. Creating one from a list costs more than the list did, and appending to one copies the whole array. Arrays win when you do maths across many elements, which is most numeric work and none of the rest.</p></details><details class="faq__item"><summary>Can an array hold strings or mixed types?</summary><p>It can hold strings, but every element becomes the same fixed-width string type. Mixing numbers and text converts the numbers to text, which is almost never what you wanted.</p></details><details class="faq__item"><summary>How do I add an element to an array?</summary><p>You mostly do not. np.append builds a whole new array every call, so growing one in a loop is quadratic. Collect into a Python list, then convert once at the end.</p></details></section>
+<aside class="ad ad--end ad--house" data-ad-placement="end"><span class="ad__mark">From our tools</span><a class="ad__house" href="https://walink.thetoolcove.com/" rel="noopener"><span class="ad__tile" aria-hidden="true">CHAT</span><span class="ad__text"><span class="ad__title">WhatsApp link builder</span><span class="ad__blurb">A click-to-chat link with the message ready.</span></span><span class="ad__cta" aria-hidden="true">Open</span></a></aside>
+<div class="trust"><p class="trust__who">Written by <strong>Vasanth M</strong> · checked against NumPy 2.5.4 on Python 3.13</p><p class="trust__date">Last reviewed <time datetime="2026-12-27">27 December 2026</time></p><a class="trust__report" href="mailto:vasanthm996@gmail.com?subject=Correction%3A%20Arrays%20vs%20lists">Report an error on this page</a></div>
+<nav class="pn-row" aria-label="Lesson navigation"><a class="pn pn--next" href="/numpy/views-and-copies/"><span>Next lesson →</span><strong>Views and copies</strong></a></nav></main>
+<aside class="rail"><div class="railbox"><h2 class="railbox__title">On this page</h2><nav class="toc"><a class="toc__link" href="#example">Example</a><a class="toc__link" href="#one-type-not-many">One type, not many</a><a class="toc__link" href="#what-it-costs-in-memory">What it costs in memory</a><a class="toc__link" href="#what-an-array-gives-up">What an array gives up</a><a class="toc__link" href="#why-it-works">Why it works</a><a class="toc__link" href="#common-mistakes">Common mistakes</a><a class="toc__link" href="#practice">Practice</a></nav></div><aside class="ad ad--rail ad--house" data-ad-placement="rail"><span class="ad__mark">From our tools</span><a class="ad__house" href="https://legal.thetoolcove.com/" rel="noopener"><span class="ad__tile" aria-hidden="true">DOC</span><span class="ad__text"><span class="ad__title">Privacy policy generator</span><span class="ad__blurb">Answer the questions, get the page.</span></span><span class="ad__cta" aria-hidden="true">Open</span></a></aside></aside>
+</div>
+<footer class="site-foot">
+  <nav class="foot-links" aria-label="Site information">
+    <a href="/about/">About</a><a href="/contact/">Contact</a>
+    <a href="/privacy/">Privacy</a><a href="/terms/">Terms</a>
+  </nav>
+  <p class="foot-note">© <span data-year>2026</span> Vasanth M · English only, worldwide · every example run before publishing</p>
+</footer>
+<script src="/assets/js/year.046f87a0.js" defer></script>
+<script src="/assets/js/app.a444d18c.js" defer></script>
+<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"Person","@id":"https://programming-learning-hub.pages.dev/#publisher","name":"Vasanth M","url":"https://programming-learning-hub.pages.dev/","description":"Vasanth M writes and reviews every page on Learn Hub."},{"@type":"WebSite","@id":"https://programming-learning-hub.pages.dev/#website","name":"Learn Hub","url":"https://programming-learning-hub.pages.dev/","description":"Programming, SQL, system design, DevOps and interview practice. Every page explains why it works, runs in your browser, and shows when it was last checked.","publisher":{"@id":"https://programming-learning-hub.pages.dev/#publisher"},"inLanguage":"en"},{"@type":"ImageObject","@id":"https://programming-learning-hub.pages.dev/numpy/arrays-vs-lists/#primaryimage","url":"https://programming-learning-hub.pages.dev/assets/og-image.png","contentUrl":"https://programming-learning-hub.pages.dev/assets/og-image.png","width":1200,"height":630,"caption":"Arrays vs lists"},{"@type":"WebPage","@id":"https://programming-learning-hub.pages.dev/numpy/arrays-vs-lists/#webpage","url":"https://programming-learning-hub.pages.dev/numpy/arrays-vs-lists/","name":"Arrays vs lists","description":"What a NumPy array gives you that a Python list does not, why multiplying one by two does something completely different, and when a list is still right.","isPartOf":{"@id":"https://programming-learning-hub.pages.dev/#website"},"primaryImageOfPage":{"@id":"https://programming-learning-hub.pages.dev/numpy/arrays-vs-lists/#primaryimage"},"image":{"@id":"https://programming-learning-hub.pages.dev/numpy/arrays-vs-lists/#primaryimage"},"inLanguage":"en","dateModified":"2026-12-27","breadcrumb":{"@id":"https://programming-learning-hub.pages.dev/numpy/arrays-vs-lists/#breadcrumb"}},{"@type":"BreadcrumbList","@id":"https://programming-learning-hub.pages.dev/numpy/arrays-vs-lists/#breadcrumb","itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":"https://programming-learning-hub.pages.dev/"},{"@type":"ListItem","position":2,"name":"Learn NumPy","item":"https://programming-learning-hub.pages.dev/numpy/"},{"@type":"ListItem","position":3,"name":"Arrays vs lists","item":"https://programming-learning-hub.pages.dev/numpy/arrays-vs-lists/"}]},{"@type":"FAQPage","@id":"https://programming-learning-hub.pages.dev/numpy/arrays-vs-lists/#faq","mainEntityOfPage":{"@id":"https://programming-learning-hub.pages.dev/numpy/arrays-vs-lists/#webpage"},"inLanguage":"en","mainEntity":[{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/numpy/arrays-vs-lists/#faq-1","name":"Why does list * 2 repeat but array * 2 multiply?","acceptedAnswer":{"@type":"Answer","text":"Because a list has no idea what is inside it, so Python defines * as repetition. An array knows every element is one numeric type, so it defines * as arithmetic on each element."}},{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/numpy/arrays-vs-lists/#faq-2","name":"Is a NumPy array always faster than a list?","acceptedAnswer":{"@type":"Answer","text":"No. Creating one from a list costs more than the list did, and appending to one copies the whole array. Arrays win when you do maths across many elements, which is most numeric work and none of the rest."}},{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/numpy/arrays-vs-lists/#faq-3","name":"Can an array hold strings or mixed types?","acceptedAnswer":{"@type":"Answer","text":"It can hold strings, but every element becomes the same fixed-width string type. Mixing numbers and text converts the numbers to text, which is almost never what you wanted."}},{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/numpy/arrays-vs-lists/#faq-4","name":"How do I add an element to an array?","acceptedAnswer":{"@type":"Answer","text":"You mostly do not. np.append builds a whole new array every call, so growing one in a loop is quadratic. Collect into a Python list, then convert once at the end."}}]}]}</script>
+</body>
+</html>

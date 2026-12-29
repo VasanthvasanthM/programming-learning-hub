@@ -1,0 +1,516 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Writing a Dockerfile — instructions with examples · Learn Hub</title>
+    <meta name="description" content="FROM, WORKDIR, COPY, RUN, ENV, EXPOSE, CMD and ENTRYPOINT — what each Dockerfile instruction does, with a real example and the order that matters." />
+    <link rel="canonical" href="https://programming-learning-hub.pages.dev/devops/writing-a-dockerfile/" />
+    <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1" />
+    <meta property="og:type" content="article" />
+    <meta property="og:title" content="Writing a Dockerfile — instructions with examples" />
+    <meta property="og:description" content="FROM, WORKDIR, COPY, RUN, ENV, EXPOSE, CMD and ENTRYPOINT — what each Dockerfile instruction does, with a real example and the order that matters." />
+    <meta property="og:url" content="https://programming-learning-hub.pages.dev/devops/writing-a-dockerfile/" />
+    <meta property="og:site_name" content="Learn Hub" />
+    <meta property="og:image" content="https://programming-learning-hub.pages.dev/assets/og-image.png" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:image" content="https://programming-learning-hub.pages.dev/assets/og-image.png" />
+    <link rel="icon" href="/assets/favicon.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="/assets/icon/apple-touch-icon.png" />
+    <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#0f1216" media="(prefers-color-scheme: dark)" />
+    <link rel="stylesheet" href="/assets/css/app.ece6fca0.css" />
+    <script src="/assets/js/theme.7c9479cf.js"></script>
+</head>
+<body class="page--lesson">
+<a class="skip" href="#main">Skip to content</a>
+<header class="site-head">
+  <a class="brand" href="/"><svg class="brand__mark" viewBox="0 0 64 64" width="26" height="26" aria-hidden="true" focusable="false"><rect width="64" height="64" rx="12" fill="currentColor"/><path d="M16 20 L26 32 L16 44" fill="none" stroke="var(--paper)" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/><rect x="32" y="38" width="18" height="6" rx="3" fill="var(--paper)"/><rect x="12" y="52" width="40" height="4" rx="2" fill="var(--accent)"/></svg><span class="brand__word">learn<span>hub</span></span></a>
+  <nav class="nav" aria-label="Sections"><a class="nav__link" href="/cpp/">C++</a><a class="nav__link" href="/csharp/">C#</a><a class="nav__link" href="/css/">CSS</a><a class="nav__link is-current" href="/devops/" aria-current="page">DevOps</a><a class="nav__link" href="/go/">Go</a><a class="nav__link" href="/html/">HTML</a><a class="nav__link" href="/java/">Java</a><a class="nav__link" href="/javascript/">JavaScript</a><a class="nav__link" href="/k6/">K6</a><a class="nav__link" href="/lld/">LLD</a><a class="nav__link" href="/nextjs/">Next.js</a><a class="nav__link" href="/numpy/">NumPy</a><a class="nav__link" href="/python/">Python</a><a class="nav__link" href="/react/">React</a><a class="nav__link" href="/rust/">Rust</a><a class="nav__link" href="/sql/">SQL</a><a class="nav__link" href="/typescript/">TypeScript</a></nav>
+  <button class="theme-toggle" type="button" data-theme-toggle aria-label="Switch theme">◐</button>
+</header>
+<div class="shell">
+<aside class="side" aria-label="In this track"><a class="side__track" href="/devops/">Learn DevOps, in order</a><p class="side__count" data-progress-for="devops">74 lessons</p><div class="side__bar"><i data-progress-bar="devops"></i></div><h3 class="side__block">A · Linux and networking</h3><ul class="side__list"><li><a href="/devops/files-and-permissions/" data-lesson="/devops/files-and-permissions/">Linux files and permissions — commands with examples</a></li><li><a href="/devops/processes-and-signals/" data-lesson="/devops/processes-and-signals/">Linux processes and signals — commands with examples</a></li><li><a href="/devops/ssh-and-keys/" data-lesson="/devops/ssh-and-keys/">SSH and keys — commands with examples</a></li><li><a href="/devops/bash-scripting-basics/" data-lesson="/devops/bash-scripting-basics/">Bash scripting basics — commands with examples</a></li><li><a href="/devops/cron-and-systemd/" data-lesson="/devops/cron-and-systemd/">Cron and systemd — commands with examples</a></li><li><a href="/devops/reading-logs/" data-lesson="/devops/reading-logs/">Reading logs on Linux — commands with examples</a></li><li><a href="/devops/ports-dns-and-curl/" data-lesson="/devops/ports-dns-and-curl/">Ports, DNS and curl — commands with examples</a></li><li><a href="/devops/environment-variables-and-secrets/" data-lesson="/devops/environment-variables-and-secrets/">Environment variables and secrets — commands with examples</a></li></ul><h3 class="side__block">B · Git</h3><ul class="side__list"><li><a href="/devops/commits-and-branches/" data-lesson="/devops/commits-and-branches/">Git commits and branches — commands with examples</a></li><li><a href="/devops/merge-vs-rebase/" data-lesson="/devops/merge-vs-rebase/">Git merge vs rebase — commands with examples</a></li><li><a href="/devops/resolving-conflicts/" data-lesson="/devops/resolving-conflicts/">Resolving Git merge conflicts — commands with examples</a></li><li><a href="/devops/reset-revert-restore/" data-lesson="/devops/reset-revert-restore/">Git reset vs revert vs restore — undo with examples</a></li><li><a href="/devops/pull-request-flow/" data-lesson="/devops/pull-request-flow/">The pull request flow — Git commands with examples</a></li><li><a href="/devops/tags-and-releases/" data-lesson="/devops/tags-and-releases/">Git tags and releases — commands with examples</a></li></ul><h3 class="side__block">C · Docker</h3><ul class="side__list"><li><a href="/devops/image-vs-container/" data-lesson="/devops/image-vs-container/">Docker image vs container — commands with examples</a></li><li class="is-current"><a href="/devops/writing-a-dockerfile/" data-lesson="/devops/writing-a-dockerfile/">Writing a Dockerfile — instructions with examples</a></li><li><a href="/devops/layers-and-build-cache/" data-lesson="/devops/layers-and-build-cache/">Docker layers and the build cache — with examples</a></li><li><a href="/devops/volumes-and-persistence/" data-lesson="/devops/volumes-and-persistence/">Docker volumes and persistence — commands with examples</a></li><li><a href="/devops/networks-and-port-mapping/" data-lesson="/devops/networks-and-port-mapping/">Docker networks and port mapping — commands with examples</a></li><li><a href="/devops/docker-compose/" data-lesson="/devops/docker-compose/">Docker Compose — commands and file reference with examples</a></li><li><a href="/devops/multi-stage-builds/" data-lesson="/devops/multi-stage-builds/">Docker multi-stage builds — with examples</a></li><li><a href="/devops/shrinking-an-image/" data-lesson="/devops/shrinking-an-image/">Shrinking a Docker image — techniques with examples</a></li><li><a href="/devops/containers-vs-virtual-machines/" data-lesson="/devops/containers-vs-virtual-machines/">Containers vs virtual machines — the real difference</a></li></ul><h3 class="side__block">D · CI/CD</h3><ul class="side__list"><li><a href="/devops/what-ci-actually-is/" data-lesson="/devops/what-ci-actually-is/">What continuous integration actually is</a></li><li><a href="/devops/first-github-actions-workflow/" data-lesson="/devops/first-github-actions-workflow/">A first GitHub Actions workflow — with examples</a></li><li><a href="/devops/build-test-deploy/" data-lesson="/devops/build-test-deploy/">Build, test and deploy — chaining jobs with examples</a></li><li><a href="/devops/secrets-in-ci/" data-lesson="/devops/secrets-in-ci/">Secrets in CI — commands and examples</a></li><li><a href="/devops/caching-dependencies-in-ci/" data-lesson="/devops/caching-dependencies-in-ci/">Caching dependencies in CI — with examples</a></li><li><a href="/devops/matrix-builds/" data-lesson="/devops/matrix-builds/">Matrix builds in GitHub Actions — with examples</a></li><li><a href="/devops/green-pipeline-nothing-ran/" data-lesson="/devops/green-pipeline-nothing-ran/">Why a green pipeline can mean nothing ran</a></li></ul><h3 class="side__block">E · Kubernetes</h3><ul class="side__list"><li><a href="/devops/why-kubernetes-and-when-not-to/" data-lesson="/devops/why-kubernetes-and-when-not-to/">Why Kubernetes, and when not to use it</a></li><li><a href="/devops/pods/" data-lesson="/devops/pods/">Kubernetes pods — manifest and commands with examples</a></li><li><a href="/devops/deployments-and-replicas/" data-lesson="/devops/deployments-and-replicas/">Kubernetes deployments and replicas — with examples</a></li><li><a href="/devops/services/" data-lesson="/devops/services/">Kubernetes services — manifest and commands with examples</a></li><li><a href="/devops/ingress/" data-lesson="/devops/ingress/">Kubernetes ingress — manifest and commands with examples</a></li><li><a href="/devops/configmaps-and-secrets/" data-lesson="/devops/configmaps-and-secrets/">Kubernetes ConfigMaps and Secrets — with examples</a></li><li><a href="/devops/liveness-and-readiness-probes/" data-lesson="/devops/liveness-and-readiness-probes/">Kubernetes liveness and readiness probes — with examples</a></li><li><a href="/devops/autoscaling/" data-lesson="/devops/autoscaling/">Kubernetes autoscaling — HPA manifest and commands</a></li><li><a href="/devops/init-containers-and-sidecars/" data-lesson="/devops/init-containers-and-sidecars/">Kubernetes init containers and sidecars — with examples</a></li><li><a href="/devops/taints-tolerations-and-node-selection/" data-lesson="/devops/taints-tolerations-and-node-selection/">Kubernetes taints, tolerations and node selection</a></li><li><a href="/devops/persistent-volumes-and-claims/" data-lesson="/devops/persistent-volumes-and-claims/">Kubernetes persistent volumes and claims — with examples</a></li><li><a href="/devops/jobs-and-cronjobs/" data-lesson="/devops/jobs-and-cronjobs/">Kubernetes Jobs and CronJobs — manifest and commands</a></li><li><a href="/devops/statefulsets-and-daemonsets/" data-lesson="/devops/statefulsets-and-daemonsets/">Kubernetes StatefulSets and DaemonSets — with examples</a></li><li><a href="/devops/namespaces-quotas-and-rbac/" data-lesson="/devops/namespaces-quotas-and-rbac/">Kubernetes namespaces, quotas and RBAC — with examples</a></li></ul><h3 class="side__block">F · Helm</h3><ul class="side__list"><li><a href="/devops/what-helm-is/" data-lesson="/devops/what-helm-is/">What Helm is — charts, releases and commands</a></li><li><a href="/devops/chart-structure-and-values/" data-lesson="/devops/chart-structure-and-values/">Helm chart structure and values — with examples</a></li><li><a href="/devops/writing-helm-templates/" data-lesson="/devops/writing-helm-templates/">Writing Helm templates — functions and examples</a></li><li><a href="/devops/helm-named-templates/" data-lesson="/devops/helm-named-templates/">Helm named templates and helpers — with examples</a></li><li><a href="/devops/helm-control-flow/" data-lesson="/devops/helm-control-flow/">Helm control flow — if, range and with, with examples</a></li><li><a href="/devops/helm-upgrades-and-rollbacks/" data-lesson="/devops/helm-upgrades-and-rollbacks/">Helm upgrades and rollbacks — commands with examples</a></li><li><a href="/devops/helm-dependencies-and-subcharts/" data-lesson="/devops/helm-dependencies-and-subcharts/">Helm dependencies and subcharts — with examples</a></li><li><a href="/devops/helm-hooks-and-debugging/" data-lesson="/devops/helm-hooks-and-debugging/">Helm hooks and debugging — commands with examples</a></li></ul><h3 class="side__block">G · Terraform</h3><ul class="side__list"><li><a href="/devops/why-infrastructure-as-code/" data-lesson="/devops/why-infrastructure-as-code/">Why infrastructure as code</a></li><li><a href="/devops/terraform-basics/" data-lesson="/devops/terraform-basics/">Terraform basics — commands with examples</a></li><li><a href="/devops/terraform-variables-and-outputs/" data-lesson="/devops/terraform-variables-and-outputs/">Terraform variables, outputs and expressions</a></li><li><a href="/devops/terraform-count-for-each-lifecycle/" data-lesson="/devops/terraform-count-for-each-lifecycle/">Terraform count, for_each and lifecycle</a></li><li><a href="/devops/terraform-state-and-locking/" data-lesson="/devops/terraform-state-and-locking/">Terraform state files and locking</a></li><li><a href="/devops/terraform-modules-and-reuse/" data-lesson="/devops/terraform-modules-and-reuse/">Terraform modules and reuse — with examples</a></li></ul><h3 class="side__block">H · Jenkins</h3><ul class="side__list"><li><a href="/devops/what-jenkins-is/" data-lesson="/devops/what-jenkins-is/">What Jenkins is — controller, agents and executors</a></li><li><a href="/devops/your-first-jenkinsfile/" data-lesson="/devops/your-first-jenkinsfile/">Your first Jenkinsfile — declarative pipeline basics</a></li><li><a href="/devops/jenkins-agents-and-labels/" data-lesson="/devops/jenkins-agents-and-labels/">Jenkins agents, labels and workspaces — with examples</a></li><li><a href="/devops/jenkins-stages-parallel-and-when/" data-lesson="/devops/jenkins-stages-parallel-and-when/">Jenkins parallel stages and when conditions</a></li><li><a href="/devops/jenkins-credentials/" data-lesson="/devops/jenkins-credentials/">Credentials in Jenkins — withCredentials and masking</a></li><li><a href="/devops/jenkins-post-and-build-result/" data-lesson="/devops/jenkins-post-and-build-result/">Jenkins post, retry, timeout and build result</a></li><li><a href="/devops/jenkins-triggers-and-cron/" data-lesson="/devops/jenkins-triggers-and-cron/">Jenkins triggers — webhooks, polling and the H in cron</a></li><li><a href="/devops/jenkins-shared-libraries/" data-lesson="/devops/jenkins-shared-libraries/">Jenkins shared libraries — reusing pipeline code</a></li></ul><h3 class="side__block">I · Ansible</h3><ul class="side__list"><li><a href="/devops/what-ansible-is/" data-lesson="/devops/what-ansible-is/">What Ansible is, and how the inventory picks hosts</a></li><li><a href="/devops/your-first-ansible-playbook/" data-lesson="/devops/your-first-ansible-playbook/">Your first Ansible playbook, and what idempotence means</a></li><li><a href="/devops/ansible-modules-you-actually-use/" data-lesson="/devops/ansible-modules-you-actually-use/">The Ansible modules you actually use</a></li><li><a href="/devops/ansible-variables-and-precedence/" data-lesson="/devops/ansible-variables-and-precedence/">Ansible variables and the precedence ladder</a></li><li><a href="/devops/ansible-facts-and-templates/" data-lesson="/devops/ansible-facts-and-templates/">Ansible facts and templates — with examples</a></li><li><a href="/devops/ansible-loops-conditions-handlers/" data-lesson="/devops/ansible-loops-conditions-handlers/">Ansible loops, conditions and handlers</a></li><li><a href="/devops/ansible-roles-and-reuse/" data-lesson="/devops/ansible-roles-and-reuse/">Ansible roles and reuse — structure and variables</a></li><li><a href="/devops/ansible-rolling-updates/" data-lesson="/devops/ansible-rolling-updates/">Ansible rolling updates — serial, forks and failure</a></li></ul></aside>
+<main class="main" id="main"><nav class="crumb" aria-label="Breadcrumb"><a href="/">Home</a><span class="crumb__sep" aria-hidden="true">›</span><a href="/devops/">Learn DevOps, in order</a><span class="crumb__sep" aria-hidden="true">›</span><span aria-current="page">Writing a Dockerfile — instructions with examples</span></nav><h1>Writing a Dockerfile — instructions with examples</h1>
+<p class="meta"><span class="meta__date">Last reviewed <time datetime="2026-12-27">27 December 2026</time></span></p>
+<div class="answer"><h2 class="answer__label" id="short-answer">Short answer</h2><p>A Dockerfile is a list of instructions that build an image. FROM picks the starting image, COPY brings your files in, RUN installs things at build time, and CMD says what to run when a container starts. Each instruction adds a layer, so their order decides how fast rebuilds are.</p></div>
+<div class="prose"><p>A Dockerfile is a plain text file of instructions. Docker reads it top to
+bottom, runs each instruction, and saves the result of each one as a layer.</p>
+<div class="callout callout--note">
+<p class="callout__label">Note</p>
+<p>Nothing on this page can be run here, so there is no captured output. The Docker
+daemon on this machine stopped partway through writing these lessons.</p>
+<p>A <code>docker build</code> is not byte-stable in any case. Its progress lines carry
+per-step durations and a build-session id that differ on every run.</p>
+<p>The tables below are worked examples, and the commands are transcripts.</p>
+</div>
+<p>On this page you will learn how to:</p>
+<ul>
+<li>read every instruction in a working Dockerfile, line by line</li>
+<li>order the <code>COPY</code> lines so a one-line edit does not reinstall every dependency</li>
+<li>choose a base image, and when Alpine will cost you an afternoon</li>
+<li>avoid the four faults that ship silently in a green build</li>
+</ul>
+<p>Here is a complete, working example first. Everything below explains one line
+of it.</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">bash</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-bash">$ <span class="hljs-built_in">cat</span> Dockerfile
+FROM node:20-slim
+
+WORKDIR /app
+
+COPY package.json package-lock.json ./
+RUN npm ci <span class="hljs-attr">--omit</span>=dev
+
+COPY . .
+
+ENV NODE_ENV=production
+EXPOSE 8080
+USER node
+
+CMD [<span class="hljs-string">&quot;node&quot;</span>, <span class="hljs-string">&quot;server.js&quot;</span>]</code></pre></figure>
+<aside class="ad ad--mid ad--house" data-ad-placement="mid"><span class="ad__mark">From our tools</span><a class="ad__house" href="https://time.thetoolcove.com/" rel="noopener"><span class="ad__tile" aria-hidden="true">TIME</span><span class="ad__text"><span class="ad__title">Time, date and age tools</span><span class="ad__blurb">Differences, timezones and working days.</span></span><span class="ad__cta" aria-hidden="true">Open</span></a></aside>
+
+<figure class="code"><figcaption class="code__bar"><span class="code__name">bash</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-bash">$ docker build <span class="hljs-attr">-t</span> shop-api:1.0 .
+[+] Building 12.4s (11/11) FINISHED
+ =&gt; [internal] load build definition from Dockerfile              0.0s
+ =&gt; [internal] load metadata <span class="hljs-keyword">for</span> docker.io/library/node:20-slim   1.1s
+ =&gt; [1/5] FROM docker.io/library/node:20-slim                     0.0s
+ =&gt; [internal] load build context                                 0.1s
+ =&gt; [2/5] WORKDIR /app                                            0.1s
+ =&gt; [3/5] COPY package.json package-lock.json ./                  0.0s
+ =&gt; [4/5] RUN npm ci <span class="hljs-attr">--omit</span>=dev                                   9.8s
+ =&gt; [5/5] COPY . .                                                0.1s
+ =&gt; exporting to image                                            1.0s
+ =&gt; =&gt; naming to docker.io/library/shop-api:1.0                    0.0s</code></pre></figure>
+<div class="callout callout--note">
+<p class="callout__label">Note</p>
+<p>Note the numbered steps — <code>[4/5]</code> took 9.8 seconds and everything else took
+almost none. Remember that; it is the whole reason the <code>COPY</code> lines are split
+in two.</p>
+</div>
+<div class="callout callout--syntax">
+<p class="callout__label">Syntax</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">bash</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-bash">FROM &lt;image&gt;:&lt;tag&gt;
+WORKDIR /app
+COPY &lt;src&gt; &lt;dest&gt;
+RUN &lt;<span class="hljs-built_in">command</span> at build <span class="hljs-keyword">time</span>&gt;
+CMD [<span class="hljs-string">&quot;&lt;program&gt;&quot;</span>, <span class="hljs-string">&quot;&lt;arg&gt;&quot;</span>]</code></pre></figure>
+<p>One instruction per layer, top to bottom. <code>CMD</code> always in bracket form.</p>
+</div>
+<h2 id="the-instructions-at-a-glance">The instructions at a glance</h2>
+<div class="table-wrap"><table><thead>
+<tr>
+<th>Instruction</th>
+<th>What it does</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>FROM &lt;image&gt;</code></td>
+<td>The image to start from. Always the first instruction.</td>
+</tr>
+<tr>
+<td><code>WORKDIR &lt;path&gt;</code></td>
+<td>Set the working directory for everything after it</td>
+</tr>
+<tr>
+<td><code>COPY &lt;src&gt; &lt;dest&gt;</code></td>
+<td>Copy files from your project into the image</td>
+</tr>
+<tr>
+<td><code>RUN &lt;command&gt;</code></td>
+<td>Run a command <strong>at build time</strong> and keep the result</td>
+</tr>
+<tr>
+<td><code>ENV KEY=value</code></td>
+<td>Set an environment variable inside the image</td>
+</tr>
+<tr>
+<td><code>ARG KEY=value</code></td>
+<td>A variable available only while building</td>
+</tr>
+<tr>
+<td><code>EXPOSE &lt;port&gt;</code></td>
+<td>Document which port the program listens on</td>
+</tr>
+<tr>
+<td><code>USER &lt;name&gt;</code></td>
+<td>Run as this user instead of root</td>
+</tr>
+<tr>
+<td><code>CMD [&quot;prog&quot;, &quot;arg&quot;]</code></td>
+<td>The default command when a container starts</td>
+</tr>
+<tr>
+<td><code>ENTRYPOINT [&quot;prog&quot;]</code></td>
+<td>The program that always runs, with <code>CMD</code> as its arguments</td>
+</tr>
+</tbody>
+</table></div><h2 id="from-choose-the-starting-image">FROM — choose the starting image</h2>
+<p><strong>What it does.</strong> Every image is built on another one. <code>FROM</code> says which.</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">bash</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-bash">FROM node:20-slim</code></pre></figure>
+<div class="table-wrap"><table><thead>
+<tr>
+<th>Choice</th>
+<th>Size</th>
+<th>When to use it</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>node:20</code></td>
+<td>~1.1 GB</td>
+<td>Rarely — it includes build tools you do not need at runtime</td>
+</tr>
+<tr>
+<td><code>node:20-slim</code></td>
+<td>~198 MB</td>
+<td>The sensible default</td>
+</tr>
+<tr>
+<td><code>node:20-alpine</code></td>
+<td>~135 MB</td>
+<td>Smallest, but a different C library — see the warning below</td>
+</tr>
+<tr>
+<td><code>scratch</code></td>
+<td>0 B</td>
+<td>Completely empty, for a single static binary</td>
+</tr>
+</tbody>
+</table></div><div class="callout callout--warning">
+<p class="callout__label">Watch out</p>
+<p>Alpine uses musl instead of glibc. Anything with a compiled native dependency
+may fail to load — sometimes only at runtime, sometimes only when a particular
+feature is used. The 60 MB saving is real, and so is the afternoon you can lose
+to it.</p>
+</div>
+<div class="callout callout--tip">
+<p class="callout__label">Tip</p>
+<p>Pin the tag. <code>FROM node:latest</code> builds a different image next month. Pin
+<code>node:20-slim</code>, or pin the digest for complete reproducibility.</p>
+</div>
+<h2 id="workdir-set-the-working-directory">WORKDIR — set the working directory</h2>
+<p><strong>What it does.</strong> Creates the directory if needed and makes it the current
+directory for every instruction after it.</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">bash</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-bash">WORKDIR /app</code></pre></figure>
+<p>Use this rather than <code>RUN cd /app</code>, because <strong>each <code>RUN</code> is a separate shell</strong>.
+A <code>cd</code> in one <code>RUN</code> is forgotten by the next:</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">bash</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-bash">RUN <span class="hljs-built_in">cd</span> /app              <span class="hljs-comment"># this shell ends here</span>
+RUN npm ci               <span class="hljs-comment"># runs in / again, not /app</span></code></pre></figure>
+<div class="callout callout--warning">
+<p class="callout__label">Watch out</p>
+<p><code>WORKDIR</code> persists; <code>cd</code> does not. This is a common first-day bug.</p>
+</div>
+<h2 id="copy-bring-your-files-in">COPY — bring your files in</h2>
+<p><strong>What it does.</strong> Copies files from your project into the image.</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">bash</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-bash">COPY package.json package-lock.json ./
+COPY . .</code></pre></figure>
+<p>The destination <code>./</code> is relative to <code>WORKDIR</code>, so these land in <code>/app</code>.</p>
+<p><strong>Why two separate COPY lines?</strong> This is the single most valuable idea in
+Dockerfile writing. Docker caches each layer and reuses it when its inputs are
+unchanged. Copying the dependency list first means the slow <code>npm ci</code> layer is
+reused whenever you edit source code, because its inputs — the two package
+files — did not change.</p>
+<p>The naive version looks tidier and is far slower:</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">bash</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-bash">COPY . .
+RUN npm ci <span class="hljs-attr">--omit</span>=dev</code></pre></figure>
+<p>Now any change to any file invalidates the <code>COPY</code>, which invalidates the <code>RUN</code>,
+and you reinstall every dependency to fix one typo. The next lesson measures
+exactly what that costs.</p>
+<div class="callout callout--tip">
+<p class="callout__label">Tip</p>
+<p><code>COPY</code> or <code>ADD</code>? Use <code>COPY</code>. <code>ADD</code> also unpacks archives and fetches URLs, which
+is surprising behaviour nobody wants by accident.</p>
+</div>
+<h2 id="run-do-something-at-build-time">RUN — do something at build time</h2>
+<p><strong>What it does.</strong> Runs a command while building, and saves the resulting
+filesystem as a layer.</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">bash</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-bash">RUN npm ci <span class="hljs-attr">--omit</span>=dev</code></pre></figure>
+<p>For system packages, chain the commands into <strong>one</strong> <code>RUN</code>:</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">bash</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-bash">RUN apt-get update \
+ &amp;&amp; apt-get install <span class="hljs-attr">-y</span> <span class="hljs-attr">--no-install-recommends</span> curl ca-certificates \
+ &amp;&amp; <span class="hljs-built_in">rm</span> <span class="hljs-attr">-rf</span> /var/lib/apt/lists/*</code></pre></figure>
+<p>Three reasons that is one instruction rather than three:</p>
+<div class="table-wrap"><table><thead>
+<tr>
+<th>Reason</th>
+<th>What goes wrong otherwise</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>One layer instead of three</td>
+<td>Each <code>RUN</code> is a layer, and layers add up</td>
+</tr>
+<tr>
+<td><code>update</code> must sit in the same layer as <code>install</code></td>
+<td>A cached <code>update</code> layer pairs with a later <code>install</code>, so you install from a stale package index</td>
+</tr>
+<tr>
+<td>Cleanup only saves space in its own layer</td>
+<td>Files deleted in a <em>later</em> layer remain in the earlier one, and the image keeps both</td>
+</tr>
+</tbody>
+</table></div><div class="callout callout--warning">
+<p class="callout__label">Watch out</p>
+<p>An image never gets smaller by deleting something in a later instruction.</p>
+</div>
+<h2 id="env-and-arg-variables">ENV and ARG — variables</h2>
+<p><strong>What it does.</strong> <code>ENV</code> sets a variable that exists in the running container.
+<code>ARG</code> sets one available only while building.</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">bash</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-bash">ARG NODE_VERSION=20
+FROM node:<span class="hljs-variable">${NODE_VERSION}</span>-slim
+
+ENV NODE_ENV=production</code></pre></figure>
+<div class="table-wrap"><table><thead>
+<tr>
+<th></th>
+<th><code>ARG</code></th>
+<th><code>ENV</code></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Available while building</td>
+<td>Yes</td>
+<td>Yes</td>
+</tr>
+<tr>
+<td>Available in the running container</td>
+<td><strong>No</strong></td>
+<td>Yes</td>
+</tr>
+<tr>
+<td>Set from the command line</td>
+<td><code>--build-arg KEY=value</code></td>
+<td><code>-e KEY=value</code> on <code>run</code></td>
+</tr>
+</tbody>
+</table></div><div class="callout callout--warning">
+<p class="callout__label">Watch out</p>
+<p>Never put a secret in either. Both are visible in <code>docker history</code>, which anyone
+with the image can read. Build secrets use <code>RUN --mount=type=secret</code>; runtime
+secrets come from the environment or a mounted file.</p>
+</div>
+<h2 id="user-stop-running-as-root">USER — stop running as root</h2>
+<p><strong>What it does.</strong> Switches the user for everything after it, including <code>CMD</code>.</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">bash</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-bash">USER node</code></pre></figure>
+<div class="callout callout--warning">
+<p class="callout__label">Watch out</p>
+<p>Containers run as root unless you say otherwise. If a process is compromised it
+is root inside the container — and root on any host directory you mounted. Put
+<code>USER</code> after the instructions that need to install things, and before <code>CMD</code>.</p>
+</div>
+<p>Many official images ship a ready-made unprivileged user (<code>node</code>, <code>nginx</code>). If
+yours does not, create one:</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">bash</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-bash">RUN useradd <span class="hljs-attr">--create-home</span> <span class="hljs-attr">--shell</span> /bin/bash app
+USER app</code></pre></figure>
+<h2 id="cmd-and-entrypoint-what-runs-on-start">CMD and ENTRYPOINT — what runs on start</h2>
+<p><strong>What it does.</strong> <code>CMD</code> is the default command. <code>ENTRYPOINT</code> is the command that
+always runs.</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">bash</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-bash">CMD [<span class="hljs-string">&quot;node&quot;</span>, <span class="hljs-string">&quot;server.js&quot;</span>]</code></pre></figure>
+<p><strong>Use the bracket form.</strong> The two forms behave differently:</p>
+<div class="table-wrap"><table><thead>
+<tr>
+<th>Form</th>
+<th>What happens</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>CMD [&quot;node&quot;, &quot;server.js&quot;]</code></td>
+<td>Runs your program directly as process 1</td>
+</tr>
+<tr>
+<td><code>CMD node server.js</code></td>
+<td>Runs it via <code>/bin/sh -c</code>, so <strong>shell</strong> is process 1</td>
+</tr>
+</tbody>
+</table></div><p>That matters for shutdown. In the shell form, <code>docker stop</code> sends SIGTERM to
+the shell, which does not pass it on — so your program is never asked to stop
+and gets killed 10 seconds later. In-flight requests die with it. The bracket
+form makes your program process 1, so it receives the signal and can shut down
+cleanly.</p>
+<p><strong>How the two combine:</strong></p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">bash</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-bash">ENTRYPOINT [<span class="hljs-string">&quot;node&quot;</span>, <span class="hljs-string">&quot;server.js&quot;</span>]
+CMD [<span class="hljs-string">&quot;--port&quot;</span>, <span class="hljs-string">&quot;8080&quot;</span>]</code></pre></figure>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">bash</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-bash">$ docker run shop-api:1.0
+<span class="hljs-comment"># runs: node server.js --port 8080</span>
+$ docker run shop-api:1.0 <span class="hljs-attr">--port</span> 9090
+<span class="hljs-comment"># runs: node server.js --port 9090   (CMD replaced, ENTRYPOINT kept)</span></code></pre></figure>
+<p>With <code>CMD</code> alone, anything you type replaces it completely:</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">bash</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-bash">$ docker run shop-api:1.0 sh
+<span class="hljs-comment"># runs: sh   -- your server never starts</span></code></pre></figure>
+<div class="callout callout--tip">
+<p class="callout__label">Tip</p>
+<p>That is useful for debugging and a trap in production. Rule of thumb: <code>CMD</code>
+alone for an ordinary application; <code>ENTRYPOINT</code> plus <code>CMD</code> when the image wraps
+one tool that always runs.</p>
+</div>
+<h2 id="dockerignore-keep-junk-out">.dockerignore — keep junk out</h2>
+<p><strong>What it does.</strong> Lists what <code>COPY . .</code> should skip. Without it you copy
+<code>node_modules</code>, your <code>.git</code> history and your <code>.env</code> into the image.</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">bash</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-bash">$ <span class="hljs-built_in">cat</span> .dockerignore
+node_modules
+.git
+.<span class="hljs-built_in">env</span>
+*.<span class="hljs-built_in">log</span>
+Dockerfile</code></pre></figure>
+<div class="callout callout--note">
+<p class="callout__label">Note</p>
+<p>This makes builds faster and images smaller, and it stops a local <code>node_modules</code>
+built for your operating system overwriting the one installed inside the image —
+a genuinely baffling bug when it happens.</p>
+</div>
+<h2 id="why-it-works-docker-checks-your-dockerfile-but-not-for-sense">Why it works — Docker checks your Dockerfile, but not for sense</h2>
+<p>Docker will happily build an image that works and is wrong in ways it never
+mentions: running as root, an unpinned base image, a shell-form <code>CMD</code> that
+breaks shutdown. Nothing warns you.</p>
+<p>So here is the review, written out. The code reads a Dockerfile as text and
+applies the rules from this page:</p>
+<p>The walk-through below is a worked example rather than captured output, for the
+reason given at the top of the page:</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">text</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-text">8 instructions, 7 problems
+
+  FROM is not pinned
+      a different image every month -- use node:20-slim
+  apt-get install is in a different layer from update
+      a cached update layer means a stale package index
+  ENV holds a secret: API_TOKEN
+      visible to anyone via docker history
+  CMD is in shell form
+      sh becomes process 1 and swallows SIGTERM
+  COPY . . comes before the install step
+      every source edit reinstalls all dependencies
+  no WORKDIR
+      files land in / and paths get confusing
+  no USER
+      the container runs as root</code></pre></figure>
+<p>Eight instructions, and every one of those problems ships silently in a green
+build. The corrected version reorders two lines and adds two:</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">bash</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-bash">FROM node:20-slim
+
+WORKDIR /app
+
+RUN apt-get update \
+ &amp;&amp; apt-get install <span class="hljs-attr">-y</span> <span class="hljs-attr">--no-install-recommends</span> curl \
+ &amp;&amp; <span class="hljs-built_in">rm</span> <span class="hljs-attr">-rf</span> /var/lib/apt/lists/*
+
+COPY package.json package-lock.json ./
+RUN npm ci <span class="hljs-attr">--omit</span>=dev
+COPY . .
+
+ENV NODE_ENV=production
+EXPOSE 8080
+USER node
+
+CMD [<span class="hljs-string">&quot;node&quot;</span>, <span class="hljs-string">&quot;server.js&quot;</span>]</code></pre></figure>
+<p>The token is gone — it belongs in <code>docker run -e</code> or a mounted secret, not in
+the image.</p>
+<h2 id="real-world-scenarios">Real-world scenarios</h2>
+<p><strong>&quot;Every build reinstalls all my dependencies, even for a one-line change.&quot;</strong></p>
+<p>Your <code>COPY . .</code> sits above the install step, so editing any file invalidates the
+cache for everything below. Split it:</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">bash</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-bash">COPY package.json package-lock.json ./
+RUN npm ci <span class="hljs-attr">--omit</span>=dev
+COPY . .</code></pre></figure>
+<p>Rebuild after a source edit and you will see <code>CACHED</code> on the install line.</p>
+<p><strong>&quot;<code>docker stop</code> takes exactly 10 seconds and drops requests.&quot;</strong></p>
+<p>That is the shell-form <code>CMD</code>. Ten seconds is Docker's grace period before it
+gives up and sends SIGKILL, which means your program never received SIGTERM at
+all. Change <code>CMD node server.js</code> to <code>CMD [&quot;node&quot;, &quot;server.js&quot;]</code> and it will stop
+in milliseconds, having finished what it was doing.</p>
+<p><strong>&quot;The image is 1.1 GB and the app is 4 MB.&quot;</strong></p>
+<p>Check three things in order: the base image (<code>node:20</code> instead of
+<code>node:20-slim</code>), a missing <code>.dockerignore</code> letting <code>node_modules</code> and <code>.git</code> in,
+and build tools installed with <code>RUN</code> and never removed. Two later lessons in
+this block deal with this in full.</p>
+<p><strong>&quot;A colleague's build works and mine does not, from the same Dockerfile.&quot;</strong></p>
+<p>Almost always <code>FROM ...:latest</code>. You pulled on different days. Confirm with
+<code>docker images --digests</code> on both machines, then pin the tag.</p>
+<h2 id="common-mistakes">Common mistakes</h2>
+<div class="table-wrap"><table><thead>
+<tr>
+<th>Mistake</th>
+<th>What happens</th>
+<th>The fix</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>RUN cd /app</code></td>
+<td>Each <code>RUN</code> is a new shell, so the directory change is forgotten</td>
+<td><code>WORKDIR /app</code></td>
+</tr>
+<tr>
+<td><code>COPY . .</code> before installing dependencies</td>
+<td>Every source edit reinstalls everything</td>
+<td>Copy the lock file, install, then <code>COPY . .</code></td>
+</tr>
+<tr>
+<td>Shell-form <code>CMD node server.js</code></td>
+<td><code>sh</code> becomes process 1 and swallows SIGTERM; <code>docker stop</code> takes ten seconds and drops requests</td>
+<td><code>CMD [&quot;node&quot;, &quot;server.js&quot;]</code></td>
+</tr>
+<tr>
+<td>A secret in <code>ENV</code> or <code>ARG</code></td>
+<td>Readable by anyone via <code>docker history</code>, even after you remove the line</td>
+<td>Rotate it; pass secrets at run time or with <code>RUN --mount=type=secret</code></td>
+</tr>
+<tr>
+<td><code>apt-get update</code> in its own layer</td>
+<td>A cached update layer pairs with a later install, so you install from a stale index</td>
+<td>Chain them in one <code>RUN</code></td>
+</tr>
+<tr>
+<td>Deleting files in a later layer</td>
+<td>The bytes stay in the earlier layer and the image keeps both</td>
+<td>Delete in the same <code>RUN</code> that created them</td>
+</tr>
+</tbody>
+</table></div><h2 id="practice">Practice</h2>
+<p>What is wrong with this Dockerfile, and which problem would you notice first?</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">bash</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-bash">FROM python:3.13
+COPY . /app
+RUN pip install <span class="hljs-attr">-r</span> /app/requirements.txt
+RUN <span class="hljs-built_in">cd</span> /app
+CMD python app.py</code></pre></figure>
+<p>Four faults. <code>RUN cd /app</code> does nothing, because the shell ends with the
+instruction — <code>WORKDIR /app</code> is what was meant. <code>COPY . /app</code> before the install
+means every code change reinstalls every dependency. The shell-form <code>CMD</code> makes
+<code>sh</code> process 1, so <code>docker stop</code> will take ten seconds and kill the app. And
+<code>python:3.13</code> is around 1 GB when <code>python:3.13-slim</code> would do.</p>
+<p>The one you notice first is none of those: it is <code>CMD python app.py</code> failing
+with &quot;can't open file '/app.py'&quot;, because without <code>WORKDIR</code> you are in <code>/</code> and
+the file is in <code>/app</code>. The slow rebuilds and the broken shutdown you only notice
+later, which is exactly why they survive so long in real projects.</p>
+<div class="callout callout--keypoints">
+<p class="callout__label">Key points</p>
+<ul>
+<li>Each instruction is a layer, and Docker reuses a layer whenever its inputs are unchanged.</li>
+<li>Copy the dependency list and install it <strong>before</strong> <code>COPY . .</code>, so source edits keep the slow layer cached.</li>
+<li>Each <code>RUN</code> is a fresh shell: <code>cd</code> is forgotten, <code>WORKDIR</code> persists.</li>
+<li><code>apt-get update</code> must be in the same <code>RUN</code> as <code>install</code>, and cleanup only saves space in the same layer.</li>
+<li>Bracket-form <code>CMD</code> makes your program process 1, so it receives SIGTERM and shuts down cleanly.</li>
+<li><code>EXPOSE</code> publishes nothing, <code>ARG</code> and <code>ENV</code> are both readable in <code>docker history</code>, and without <code>USER</code> you run as root.</li>
+</ul>
+</div></div>
+<section class="faq"><h2 id="questions-people-ask">Questions people ask</h2><details class="faq__item"><summary>What is the difference between RUN and CMD?</summary><p>RUN happens while the image is being built and its result is baked into a layer. CMD happens when a container starts and nothing is saved. Installing packages is RUN; starting your server is CMD.</p></details><details class="faq__item"><summary>What is the difference between CMD and ENTRYPOINT?</summary><p>ENTRYPOINT sets the program that always runs and CMD supplies default arguments to it. If you only use CMD, anything you type after the image name replaces it entirely, which is usually what you want for a simple app.</p></details><details class="faq__item"><summary>Why copy package.json before the rest of the code?</summary><p>Because Docker caches each layer, and a layer is rebuilt only when its inputs change. Copying the dependency list first means your dependencies are reinstalled only when that file changes, not every time you edit a line of code.</p></details><details class="faq__item"><summary>Does EXPOSE publish a port?</summary><p>No. EXPOSE is documentation that records which port the program listens on. You still need -p on docker run, or ports in compose, to make the port reachable from outside the container.</p></details><details class="faq__item"><summary>Should my container run as root?</summary><p>No. Containers run as root by default, which means a break-out has root on a mounted volume. Add a USER instruction near the end so the program runs unprivileged.</p></details></section>
+<aside class="ad ad--end ad--house" data-ad-placement="end"><span class="ad__mark">From our tools</span><a class="ad__house" href="https://emi.thetoolcove.com/" rel="noopener"><span class="ad__tile" aria-hidden="true">EMI</span><span class="ad__text"><span class="ad__title">Loan and EMI planner</span><span class="ad__blurb">See what an extra payment actually saves.</span></span><span class="ad__cta" aria-hidden="true">Open</span></a></aside>
+<div class="trust"><p class="trust__who">Written by <strong>Vasanth M</strong></p><p class="trust__date">Last reviewed <time datetime="2026-12-27">27 December 2026</time></p><a class="trust__report" href="mailto:vasanthm996@gmail.com?subject=Correction%3A%20Writing%20a%20Dockerfile%20%E2%80%94%20instructions%20with%20examples">Report an error on this page</a></div>
+<nav class="pn-row" aria-label="Lesson navigation"><a class="pn pn--prev" href="/devops/image-vs-container/"><span>← Previous</span><strong>Docker image vs container — commands with examples</strong></a><a class="pn pn--next" href="/devops/layers-and-build-cache/"><span>Next lesson →</span><strong>Docker layers and the build cache — with examples</strong></a></nav></main>
+<aside class="rail"><div class="railbox"><h2 class="railbox__title">On this page</h2><nav class="toc"><a class="toc__link" href="#the-instructions-at-a-glance">The instructions at a glance</a><a class="toc__link" href="#from-choose-the-starting-image">FROM — choose the starting image</a><a class="toc__link" href="#workdir-set-the-working-directory">WORKDIR — set the working directory</a><a class="toc__link" href="#copy-bring-your-files-in">COPY — bring your files in</a><a class="toc__link" href="#run-do-something-at-build-time">RUN — do something at build time</a><a class="toc__link" href="#env-and-arg-variables">ENV and ARG — variables</a><a class="toc__link" href="#user-stop-running-as-root">USER — stop running as root</a><a class="toc__link" href="#cmd-and-entrypoint-what-runs-on-start">CMD and ENTRYPOINT — what runs on start</a><a class="toc__link" href="#dockerignore-keep-junk-out">.dockerignore — keep junk out</a><a class="toc__link" href="#why-it-works-docker-checks-your-dockerfile-but-not-for-sense">Why it works — Docker checks your Dockerfile, but not for sense</a><a class="toc__link" href="#real-world-scenarios">Real-world scenarios</a><a class="toc__link" href="#common-mistakes">Common mistakes</a><a class="toc__link" href="#practice">Practice</a></nav></div><aside class="ad ad--rail ad--house" data-ad-placement="rail"><span class="ad__mark">From our tools</span><a class="ad__house" href="https://bgremover.thetoolcove.com/" rel="noopener"><span class="ad__tile" aria-hidden="true">CUT</span><span class="ad__text"><span class="ad__title">Remove a background</span><span class="ad__blurb">Runs on your machine, so the photo never leaves.</span></span><span class="ad__cta" aria-hidden="true">Open</span></a></aside></aside>
+</div>
+<footer class="site-foot">
+  <nav class="foot-links" aria-label="Site information">
+    <a href="/about/">About</a><a href="/contact/">Contact</a>
+    <a href="/privacy/">Privacy</a><a href="/terms/">Terms</a>
+  </nav>
+  <p class="foot-note">© <span data-year>2026</span> Vasanth M · English only, worldwide · every example run before publishing</p>
+</footer>
+<script src="/assets/js/year.046f87a0.js" defer></script>
+<script src="/assets/js/app.a444d18c.js" defer></script>
+<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"Person","@id":"https://programming-learning-hub.pages.dev/#publisher","name":"Vasanth M","url":"https://programming-learning-hub.pages.dev/","description":"Vasanth M writes and reviews every page on Learn Hub."},{"@type":"WebSite","@id":"https://programming-learning-hub.pages.dev/#website","name":"Learn Hub","url":"https://programming-learning-hub.pages.dev/","description":"Programming, SQL, system design, DevOps and interview practice. Every page explains why it works, runs in your browser, and shows when it was last checked.","publisher":{"@id":"https://programming-learning-hub.pages.dev/#publisher"},"inLanguage":"en"},{"@type":"ImageObject","@id":"https://programming-learning-hub.pages.dev/devops/writing-a-dockerfile/#primaryimage","url":"https://programming-learning-hub.pages.dev/assets/og-image.png","contentUrl":"https://programming-learning-hub.pages.dev/assets/og-image.png","width":1200,"height":630,"caption":"Writing a Dockerfile — instructions with examples"},{"@type":"WebPage","@id":"https://programming-learning-hub.pages.dev/devops/writing-a-dockerfile/#webpage","url":"https://programming-learning-hub.pages.dev/devops/writing-a-dockerfile/","name":"Writing a Dockerfile — instructions with examples","description":"FROM, WORKDIR, COPY, RUN, ENV, EXPOSE, CMD and ENTRYPOINT — what each Dockerfile instruction does, with a real example and the order that matters.","isPartOf":{"@id":"https://programming-learning-hub.pages.dev/#website"},"primaryImageOfPage":{"@id":"https://programming-learning-hub.pages.dev/devops/writing-a-dockerfile/#primaryimage"},"image":{"@id":"https://programming-learning-hub.pages.dev/devops/writing-a-dockerfile/#primaryimage"},"inLanguage":"en","dateModified":"2026-12-27","breadcrumb":{"@id":"https://programming-learning-hub.pages.dev/devops/writing-a-dockerfile/#breadcrumb"}},{"@type":"BreadcrumbList","@id":"https://programming-learning-hub.pages.dev/devops/writing-a-dockerfile/#breadcrumb","itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":"https://programming-learning-hub.pages.dev/"},{"@type":"ListItem","position":2,"name":"Learn DevOps, in order","item":"https://programming-learning-hub.pages.dev/devops/"},{"@type":"ListItem","position":3,"name":"Writing a Dockerfile — instructions with examples","item":"https://programming-learning-hub.pages.dev/devops/writing-a-dockerfile/"}]},{"@type":"FAQPage","@id":"https://programming-learning-hub.pages.dev/devops/writing-a-dockerfile/#faq","mainEntityOfPage":{"@id":"https://programming-learning-hub.pages.dev/devops/writing-a-dockerfile/#webpage"},"inLanguage":"en","mainEntity":[{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/devops/writing-a-dockerfile/#faq-1","name":"What is the difference between RUN and CMD?","acceptedAnswer":{"@type":"Answer","text":"RUN happens while the image is being built and its result is baked into a layer. CMD happens when a container starts and nothing is saved. Installing packages is RUN; starting your server is CMD."}},{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/devops/writing-a-dockerfile/#faq-2","name":"What is the difference between CMD and ENTRYPOINT?","acceptedAnswer":{"@type":"Answer","text":"ENTRYPOINT sets the program that always runs and CMD supplies default arguments to it. If you only use CMD, anything you type after the image name replaces it entirely, which is usually what you want for a simple app."}},{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/devops/writing-a-dockerfile/#faq-3","name":"Why copy package.json before the rest of the code?","acceptedAnswer":{"@type":"Answer","text":"Because Docker caches each layer, and a layer is rebuilt only when its inputs change. Copying the dependency list first means your dependencies are reinstalled only when that file changes, not every time you edit a line of code."}},{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/devops/writing-a-dockerfile/#faq-4","name":"Does EXPOSE publish a port?","acceptedAnswer":{"@type":"Answer","text":"No. EXPOSE is documentation that records which port the program listens on. You still need -p on docker run, or ports in compose, to make the port reachable from outside the container."}},{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/devops/writing-a-dockerfile/#faq-5","name":"Should my container run as root?","acceptedAnswer":{"@type":"Answer","text":"No. Containers run as root by default, which means a break-out has root on a mounted volume. Add a USER instruction near the end so the program runs unprivileged."}}]}]}</script>
+</body>
+</html>

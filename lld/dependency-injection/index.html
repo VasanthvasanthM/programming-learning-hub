@@ -1,0 +1,385 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Dependency injection: three ways to pass a collaborator · Learn Hub</title>
+    <meta name="description" content="Constructor, setter and method injection, when each is right, and a side-by-side showing why a service locator looks like injection and is not." />
+    <link rel="canonical" href="https://programming-learning-hub.pages.dev/lld/dependency-injection/" />
+    <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1" />
+    <meta property="og:type" content="article" />
+    <meta property="og:title" content="Dependency injection: three ways to pass a collaborator" />
+    <meta property="og:description" content="Constructor, setter and method injection, when each is right, and a side-by-side showing why a service locator looks like injection and is not." />
+    <meta property="og:url" content="https://programming-learning-hub.pages.dev/lld/dependency-injection/" />
+    <meta property="og:site_name" content="Learn Hub" />
+    <meta property="og:image" content="https://programming-learning-hub.pages.dev/assets/og-image.png" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:image" content="https://programming-learning-hub.pages.dev/assets/og-image.png" />
+    <link rel="icon" href="/assets/favicon.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="/assets/icon/apple-touch-icon.png" />
+    <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#0f1216" media="(prefers-color-scheme: dark)" />
+    <link rel="stylesheet" href="/assets/css/app.ece6fca0.css" />
+    <script src="/assets/js/theme.7c9479cf.js"></script>
+</head>
+<body class="page--lesson">
+<a class="skip" href="#main">Skip to content</a>
+<header class="site-head">
+  <a class="brand" href="/"><svg class="brand__mark" viewBox="0 0 64 64" width="26" height="26" aria-hidden="true" focusable="false"><rect width="64" height="64" rx="12" fill="currentColor"/><path d="M16 20 L26 32 L16 44" fill="none" stroke="var(--paper)" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/><rect x="32" y="38" width="18" height="6" rx="3" fill="var(--paper)"/><rect x="12" y="52" width="40" height="4" rx="2" fill="var(--accent)"/></svg><span class="brand__word">learn<span>hub</span></span></a>
+  <nav class="nav" aria-label="Sections"><a class="nav__link" href="/cpp/">C++</a><a class="nav__link" href="/csharp/">C#</a><a class="nav__link" href="/css/">CSS</a><a class="nav__link" href="/devops/">DevOps</a><a class="nav__link" href="/go/">Go</a><a class="nav__link" href="/html/">HTML</a><a class="nav__link" href="/java/">Java</a><a class="nav__link" href="/javascript/">JavaScript</a><a class="nav__link" href="/k6/">K6</a><a class="nav__link is-current" href="/lld/" aria-current="page">LLD</a><a class="nav__link" href="/nextjs/">Next.js</a><a class="nav__link" href="/numpy/">NumPy</a><a class="nav__link" href="/python/">Python</a><a class="nav__link" href="/react/">React</a><a class="nav__link" href="/rust/">Rust</a><a class="nav__link" href="/sql/">SQL</a><a class="nav__link" href="/typescript/">TypeScript</a></nav>
+  <button class="theme-toggle" type="button" data-theme-toggle aria-label="Switch theme">◐</button>
+</header>
+<div class="shell">
+<aside class="side" aria-label="In this track"><a class="side__track" href="/lld/">Low-level design, in order</a><p class="side__count" data-progress-for="lld">43 lessons</p><div class="side__bar"><i data-progress-bar="lld"></i></div><h3 class="side__block">Principles</h3><ul class="side__list"><li><a href="/lld/single-responsibility/" data-lesson="/lld/single-responsibility/">Single responsibility: one reason to change</a></li><li><a href="/lld/open-closed/" data-lesson="/lld/open-closed/">Open for extension, closed for modification</a></li><li><a href="/lld/liskov-substitution/" data-lesson="/lld/liskov-substitution/">Liskov substitution: when a subclass lies</a></li><li><a href="/lld/interface-segregation/" data-lesson="/lld/interface-segregation/">Interface segregation: methods a client cannot use</a></li><li><a href="/lld/dependency-inversion/" data-lesson="/lld/dependency-inversion/">Dependency inversion: who owns the interface</a></li><li><a href="/lld/dry-kiss-yagni/" data-lesson="/lld/dry-kiss-yagni/">DRY, KISS and YAGNI, and when each one is wrong</a></li><li><a href="/lld/composition-over-inheritance/" data-lesson="/lld/composition-over-inheritance/">Composition over inheritance, and when to still inherit</a></li><li><a href="/lld/coupling-and-cohesion/" data-lesson="/lld/coupling-and-cohesion/">Coupling and cohesion, measured not felt</a></li><li><a href="/lld/reading-a-class-diagram/" data-lesson="/lld/reading-a-class-diagram/">Reading a class diagram, and drawing one fast</a></li><li><a href="/lld/sequence-diagrams/" data-lesson="/lld/sequence-diagrams/">Sequence diagrams: proving the objects can talk</a></li></ul><h3 class="side__block">Patterns</h3><ul class="side__list"><li><a href="/lld/strategy/" data-lesson="/lld/strategy/">Strategy: swapping an algorithm at run time</a></li><li><a href="/lld/factory-method/" data-lesson="/lld/factory-method/">Factory method: letting a subclass choose the class</a></li><li><a href="/lld/abstract-factory/" data-lesson="/lld/abstract-factory/">Abstract factory: families that must match</a></li><li><a href="/lld/builder/" data-lesson="/lld/builder/">Builder: assembling something with many parts</a></li><li><a href="/lld/singleton/" data-lesson="/lld/singleton/">Singleton, and why interviewers dislike it</a></li><li><a href="/lld/observer/" data-lesson="/lld/observer/">Observer: telling others without knowing who</a></li><li><a href="/lld/decorator/" data-lesson="/lld/decorator/">Decorator: adding behaviour by wrapping</a></li><li><a href="/lld/adapter/" data-lesson="/lld/adapter/">Adapter: making a foreign interface fit</a></li><li><a href="/lld/facade/" data-lesson="/lld/facade/">Facade: one door into a complicated subsystem</a></li><li><a href="/lld/command/" data-lesson="/lld/command/">Command: a request you can store, queue and undo</a></li><li><a href="/lld/state/" data-lesson="/lld/state/">State: when behaviour depends on the state</a></li><li><a href="/lld/template-method/" data-lesson="/lld/template-method/">Template method: an algorithm with holes in it</a></li><li><a href="/lld/chain-of-responsibility/" data-lesson="/lld/chain-of-responsibility/">Chain of responsibility: pass it on until handled</a></li><li><a href="/lld/proxy/" data-lesson="/lld/proxy/">Proxy: standing in for the real object</a></li><li><a href="/lld/repository/" data-lesson="/lld/repository/">Repository: a collection that hides a database</a></li><li class="is-current"><a href="/lld/dependency-injection/" data-lesson="/lld/dependency-injection/">Dependency injection: three ways to pass a collaborator</a></li><li><a href="/lld/null-object/" data-lesson="/lld/null-object/">Null object: a do-nothing that removes the checks</a></li><li><a href="/lld/iterator/" data-lesson="/lld/iterator/">Iterator: walking a collection without exposing it</a></li></ul><h3 class="side__block">Design problems</h3><ul class="side__list"><li><a href="/lld/parking-lot/" data-lesson="/lld/parking-lot/">Design a parking lot</a></li><li><a href="/lld/elevator-bank/" data-lesson="/lld/elevator-bank/">Design an elevator bank</a></li><li><a href="/lld/atm/" data-lesson="/lld/atm/">Design an ATM</a></li><li><a href="/lld/vending-machine/" data-lesson="/lld/vending-machine/">Design a vending machine</a></li><li><a href="/lld/library/" data-lesson="/lld/library/">Design a library system</a></li><li><a href="/lld/movie-ticket-booking/" data-lesson="/lld/movie-ticket-booking/">Design movie ticket booking</a></li><li><a href="/lld/expense-splitting/" data-lesson="/lld/expense-splitting/">Design an expense splitting app</a></li><li><a href="/lld/tic-tac-toe/" data-lesson="/lld/tic-tac-toe/">Design tic-tac-toe</a></li><li><a href="/lld/chess/" data-lesson="/lld/chess/">Design chess</a></li><li><a href="/lld/snakes-and-ladders/" data-lesson="/lld/snakes-and-ladders/">Design snakes and ladders</a></li><li><a href="/lld/food-ordering/" data-lesson="/lld/food-ordering/">Design a food ordering system</a></li><li><a href="/lld/car-rental/" data-lesson="/lld/car-rental/">Design a car rental system</a></li><li><a href="/lld/hotel-booking/" data-lesson="/lld/hotel-booking/">Design a hotel booking system</a></li><li><a href="/lld/lru-cache/" data-lesson="/lld/lru-cache/">Design an LRU cache</a></li><li><a href="/lld/key-value-store/" data-lesson="/lld/key-value-store/">Design an in-memory key-value store</a></li></ul></aside>
+<main class="main" id="main"><nav class="crumb" aria-label="Breadcrumb"><a href="/">Home</a><span class="crumb__sep" aria-hidden="true">›</span><a href="/lld/">Low-level design, in order</a><span class="crumb__sep" aria-hidden="true">›</span><span aria-current="page">Dependency injection: three ways to pass a collaborator</span></nav><h1>Dependency injection: three ways to pass a collaborator</h1>
+<p class="meta"><span class="badge badge--ok">✓ code tested</span><span class="badge badge--ver">Python 3.13</span><span class="meta__date">Last reviewed <time datetime="2026-12-20">20 December 2026</time></span></p>
+<div class="answer"><h2 class="answer__label" id="short-answer">Short answer</h2><p>Dependency injection means a class receives its collaborators instead of finding them. Constructor injection is the default because the constructor then lists everything the class needs; setter injection suits genuinely optional parts, and method injection suits something that differs per call.</p></div>
+<div class="prose"><p>Dependency injection means a class <strong>receives</strong> its collaborators instead of
+finding them.</p>
+<p>On this page you will learn:</p>
+<ul>
+<li>why the constructor becomes a specification you cannot avoid reading</li>
+<li>the three styles, and when each one is right</li>
+<li>why a service locator looks like injection and is not</li>
+<li>why a long constructor is the messenger rather than the problem</li>
+</ul>
+<div class="callout callout--syntax">
+<p class="callout__label">Syntax</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">Python</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-python"><span class="hljs-keyword">class</span> <span class="hljs-title class_">InjectedReport</span>:
+    <span class="hljs-keyword">def</span> <span class="hljs-title function_">__init__</span>(<span class="hljs-params">self, clock: Clock</span>) -&gt; <span class="hljs-literal">None</span>:   <span class="hljs-comment"># received</span>
+        <span class="hljs-variable language_">self</span>.<span class="hljs-property">_clock</span> = clock
+
+<span class="hljs-keyword">class</span> <span class="hljs-title class_">LocatedReport</span>:
+    <span class="hljs-keyword">def</span> <span class="hljs-title function_">__init__</span>(<span class="hljs-params">self</span>) -&gt; <span class="hljs-literal">None</span>:                 <span class="hljs-comment"># found — this is NOT injection</span>
+        <span class="hljs-variable language_">self</span>.<span class="hljs-property">_clock</span> = Registry.<span class="hljs-title function_ invoke__">get</span>(<span class="hljs-string">&quot;clock&quot;</span>)</code></pre></figure>
+<p>The first tells you what it needs without being opened. The second tells you
+nothing, and the dependency has become undiscoverable.</p>
+</div>
+<div class="table-wrap"><table><thead>
+<tr>
+<th>Problem it solves</th>
+<th>When to use it</th>
+<th>When not to</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>A class that constructs or looks up its own collaborators, so nothing can be substituted and nobody can see what it depends on</td>
+<td>Always, for anything volatile or unpredictable — the network, the clock, storage</td>
+<td>The collaborator is a stable, pure value such as <code>math</code> or <code>json</code>, where indirection buys nothing</td>
+</tr>
+</tbody>
+</table></div><div class="callout callout--warning">
+<p class="callout__label">Watch out</p>
+<p>A service locator is not injection with extra steps — it is the opposite. The
+dependency disappears from the signature, the compiler cannot check that the
+thing is registered, and the failure arrives at run time as a missing key rather
+than at the call site.</p>
+</div>
+<h2 id="injected-and-located">Injected, and located</h2>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">Python</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-python"><span class="hljs-keyword">from</span> dataclasses <span class="hljs-keyword">import</span> dataclass
+<span class="hljs-keyword">from</span> datetime <span class="hljs-keyword">import</span> date
+<span class="hljs-keyword">from</span> typing <span class="hljs-keyword">import</span> Protocol
+
+
+<span class="hljs-keyword">class</span> <span class="hljs-title class_">Clock</span>(<span class="hljs-title class_ inherited__">Protocol</span>):
+    <span class="hljs-keyword">def</span> <span class="hljs-title function_">today</span>(<span class="hljs-params">self</span>) -&gt; date: ...
+
+
+<span class="hljs-keyword">class</span> <span class="hljs-title class_">SystemClock</span>:
+    <span class="hljs-keyword">def</span> <span class="hljs-title function_">today</span>(<span class="hljs-params">self</span>) -&gt; date:
+        <span class="hljs-keyword">return</span> date.<span class="hljs-title function_ invoke__">today</span>()
+
+
+<span class="hljs-meta">@dataclass(<span class="hljs-params">frozen=<span class="hljs-literal">True</span></span>)</span>
+<span class="hljs-keyword">class</span> <span class="hljs-title class_">FixedClock</span>:
+    value: date
+
+    <span class="hljs-keyword">def</span> <span class="hljs-title function_">today</span>(<span class="hljs-params">self</span>) -&gt; date:
+        <span class="hljs-keyword">return</span> <span class="hljs-variable language_">self</span>.<span class="hljs-property">value</span>
+
+
+<span class="hljs-keyword">class</span> <span class="hljs-title class_">Registry</span>:
+    <span class="hljs-string">&quot;&quot;&quot;A service locator. The dependency is real, and invisible.&quot;&quot;&quot;</span>
+
+    _things: <span class="hljs-built_in">dict</span>[<span class="hljs-built_in">str</span>, <span class="hljs-built_in">object</span>] = {}
+
+<span class="hljs-meta">    @classmethod</span>
+    <span class="hljs-keyword">def</span> <span class="hljs-title function_">set</span>(<span class="hljs-params">cls, name: <span class="hljs-built_in">str</span>, value: <span class="hljs-built_in">object</span></span>) -&gt; <span class="hljs-literal">None</span>:
+        cls.<span class="hljs-property">_thing</span>s[name] = value
+
+<span class="hljs-meta">    @classmethod</span>
+    <span class="hljs-keyword">def</span> <span class="hljs-title function_">get</span>(<span class="hljs-params">cls, name: <span class="hljs-built_in">str</span></span>) -&gt; <span class="hljs-built_in">object</span>:
+        <span class="hljs-keyword">return</span> cls.<span class="hljs-property">_thing</span>s[name]
+
+
+<span class="hljs-keyword">class</span> <span class="hljs-title class_">LocatedReport</span>:
+    <span class="hljs-string">&quot;&quot;&quot;Read the constructor. What does this class need? You cannot tell.&quot;&quot;&quot;</span>
+
+    <span class="hljs-keyword">def</span> <span class="hljs-title function_">title</span>(<span class="hljs-params">self</span>) -&gt; <span class="hljs-built_in">str</span>:
+        clock: Clock = Registry.<span class="hljs-title function_ invoke__">get</span>(<span class="hljs-string">&quot;clock&quot;</span>)  <span class="hljs-comment"># type: ignore[assignment]</span>
+        <span class="hljs-keyword">return</span> <span class="hljs-string">f&quot;report for <span class="hljs-subst">{clock.today().isoformat()}</span>&quot;</span>
+
+
+<span class="hljs-keyword">class</span> <span class="hljs-title class_">InjectedReport</span>:
+    <span class="hljs-string">&quot;&quot;&quot;The constructor is the list of everything it needs.&quot;&quot;&quot;</span>
+
+    <span class="hljs-keyword">def</span> <span class="hljs-title function_">__init__</span>(<span class="hljs-params">self, clock: Clock</span>) -&gt; <span class="hljs-literal">None</span>:
+        <span class="hljs-variable language_">self</span>.<span class="hljs-property">_clock</span> = clock
+
+    <span class="hljs-keyword">def</span> <span class="hljs-title function_">title</span>(<span class="hljs-params">self</span>) -&gt; <span class="hljs-built_in">str</span>:
+        <span class="hljs-keyword">return</span> <span class="hljs-string">f&quot;report for <span class="hljs-subst">{self._clock.today().isoformat()}</span>&quot;</span>
+
+
+<span class="hljs-comment"># Injected: testable in one line, with no setup anywhere.</span>
+<span class="hljs-built_in">print</span>(InjectedReport(FixedClock(date(<span class="hljs-number">2026</span>, <span class="hljs-number">3</span>, <span class="hljs-number">1</span>))).<span class="hljs-title function_ invoke__">title</span>())
+
+<span class="hljs-comment"># Located: fails at run time, far from the mistake, with an unhelpful error.</span>
+<span class="hljs-keyword">try</span>:
+    LocatedReport().<span class="hljs-title function_ invoke__">title</span>()
+<span class="hljs-keyword">except</span> KeyError <span class="hljs-keyword">as</span> error:
+    <span class="hljs-built_in">print</span>(<span class="hljs-string">&quot;located failed with:&quot;</span>, <span class="hljs-built_in">type</span>(error).<span class="hljs-property">__name__</span>, error)
+
+Registry.<span class="hljs-title function_ invoke__">set</span>(<span class="hljs-string">&quot;clock&quot;</span>, FixedClock(date(<span class="hljs-number">2026</span>, <span class="hljs-number">3</span>, <span class="hljs-number">1</span>)))
+<span class="hljs-built_in">print</span>(LocatedReport().<span class="hljs-title function_ invoke__">title</span>())</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>report for 2026-03-01
+located failed with: KeyError &#39;clock&#39;
+report for 2026-03-01</pre></div>
+<aside class="ad ad--mid ad--house" data-ad-placement="mid"><span class="ad__mark">From our tools</span><a class="ad__house" href="https://text.thetoolcove.com/" rel="noopener"><span class="ad__tile" aria-hidden="true">TXT</span><span class="ad__text"><span class="ad__title">Text and copywriting toolkit</span><span class="ad__blurb">Case, counts, slugs and cleanup in one place.</span></span><span class="ad__cta" aria-hidden="true">Open</span></a></aside>
+
+<p>Both produce the same report. The difference is everything around them: one is
+usable from a test with no preparation, and the other requires global state to be
+arranged first and fails with <code>KeyError: 'clock'</code> when it is not.</p>
+<h2 id="why-it-works-the-constructor-becomes-the-specification">Why it works — the constructor becomes the specification</h2>
+<p>The deepest argument for injection has nothing to do with testing, though that is
+the benefit people notice first. It is this: <strong>a constructor that lists its
+collaborators is a specification you cannot avoid reading.</strong></p>
+<p><code>InjectedReport(clock)</code> tells you, without opening the class, that it depends on
+time and on nothing else. That single fact answers a surprising number of
+questions. Can it be run in a batch job? Yes. Does it touch the network? No. Will
+it behave differently tomorrow? Only through the clock you gave it.</p>
+<p><code>LocatedReport()</code> tells you nothing, and finding out means reading every line of
+every method it calls, transitively. The dependency has not gone away — it has
+become undiscoverable. That is also why &quot;we will just register everything at
+start-up&quot; does not fix it: the problem is not that the lookup fails, it is that
+nobody can see the lookup exists.</p>
+<p>Three further consequences follow, in rough order of how much they matter:</p>
+<p><strong>Substitution becomes possible at all.</strong> <code>FixedClock</code> is not a mock library
+trick, it is four lines of ordinary class. Anything with a <code>today</code> method works.</p>
+<p><strong>Construction order is forced to be correct.</strong> An object that receives everything
+it needs cannot exist in a half-wired state, which is the same argument the
+builder page makes about half-built objects.</p>
+<p><strong>Cycles become visible.</strong> If A needs B and B needs A, constructor injection
+cannot be satisfied and you find out immediately. A locator lets the cycle exist
+and fail later, at a random depth.</p>
+<h2 id="the-three-styles-and-when-each-is-right">The three styles, and when each is right</h2>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">text</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-text">  CONSTRUCTOR         def __init__(self, clock: Clock)
+     required, immutable, cannot be forgotten          &lt;-- the default
+
+  SETTER              report.logger = ListLogger()
+     optional, has a working default, may change later
+
+  METHOD              def title(self, clock: Clock)
+     differs per call, or the caller already holds it</code></pre></figure>
+<div class="table-wrap"><table><thead>
+<tr>
+<th>Style</th>
+<th>Use it when</th>
+<th>Cost</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Constructor</td>
+<td>The object cannot work without it</td>
+<td>A long parameter list signals too many dependencies — which is useful information</td>
+</tr>
+<tr>
+<td>Setter</td>
+<td>It is genuinely optional (logger, metrics)</td>
+<td>The object has a period before it is set; needs a null object as the default</td>
+</tr>
+<tr>
+<td>Method</td>
+<td>It varies per call, or is request-scoped</td>
+<td>Every caller must have it, so it spreads</td>
+</tr>
+</tbody>
+</table></div><p>The long-parameter-list &quot;cost&quot; is worth re-reading as a benefit. A constructor
+with nine collaborators is telling you the class has too many responsibilities,
+and that message is delivered every time somebody constructs it. A locator
+silences that signal completely, which is the real reason classes using one tend
+to grow without limit.</p>
+<div class="callout callout--tip">
+<p class="callout__label">Tip</p>
+<p>Setter injection needs a <strong>null object</strong> as the starting value, not <code>None</code>. Then
+the object is usable from the moment it is constructed and no method needs an
+<code>if logger is not None</code>. A setter-injected field left unset is the half-built
+object problem — which the next page is about.</p>
+</div>
+<h2 id="the-composition-root">The composition root</h2>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">text</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-text">  main()                       &lt;-- the ONE place that names concrete classes
+    clock   = SystemClock()
+    orders  = SqlOrders(dsn)
+    report  = InjectedReport(clock)
+    app     = Web(report, orders)
+
+  everything else receives what it needs and names nothing</code></pre></figure>
+<p>A framework replaces those four lines with annotations and a scan. That is a
+labour-saving device, not the principle — and it is worth knowing which is which,
+because an interviewer asking &quot;how would you do dependency injection without
+Spring&quot; is checking exactly this.</p>
+<h2 id="the-same-design-in-java">The same design in Java</h2>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">Java</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-java"><span class="hljs-keyword">import</span> java.time.LocalDate;
+
+<span class="hljs-keyword">public</span> <span class="hljs-keyword">class</span> <span class="hljs-title class_">Injection</span> {
+
+    <span class="hljs-keyword">interface</span> <span class="hljs-title class_">Clock</span> {
+        <span class="hljs-type">LocalDate</span> <span class="hljs-title function_">today</span><span class="hljs-params">()</span>;
+    }
+
+    <span class="hljs-keyword">record</span> <span class="hljs-title class_">FixedClock</span><span class="hljs-params">(LocalDate value)</span> <span class="hljs-keyword">implements</span> <span class="hljs-title class_">Clock</span> {
+        <span class="hljs-keyword">public</span> <span class="hljs-type">LocalDate</span> <span class="hljs-title function_">today</span><span class="hljs-params">()</span> { <span class="hljs-keyword">return</span> value; }
+    }
+
+    <span class="hljs-keyword">static</span> <span class="hljs-keyword">final</span> <span class="hljs-keyword">class</span> <span class="hljs-title class_">SystemClock</span> <span class="hljs-keyword">implements</span> <span class="hljs-title class_">Clock</span> {
+        <span class="hljs-keyword">public</span> <span class="hljs-type">LocalDate</span> <span class="hljs-title function_">today</span><span class="hljs-params">()</span> { <span class="hljs-keyword">return</span> LocalDate.now(); }
+    }
+
+    <span class="hljs-comment">/** Constructor injection: the signature is the specification. */</span>
+    <span class="hljs-keyword">static</span> <span class="hljs-keyword">final</span> <span class="hljs-keyword">class</span> <span class="hljs-title class_">InjectedReport</span> {
+        <span class="hljs-keyword">private</span> <span class="hljs-keyword">final</span> Clock clock;
+
+        InjectedReport(Clock clock) { <span class="hljs-built_in">this</span>.clock = clock; }
+
+        <span class="hljs-type">String</span> <span class="hljs-title function_">title</span><span class="hljs-params">()</span> { <span class="hljs-keyword">return</span> <span class="hljs-string">&quot;report for &quot;</span> + clock.today(); }
+    }
+
+    <span class="hljs-comment">/** Setter injection, with a null object so it is never unset. */</span>
+    <span class="hljs-keyword">interface</span> <span class="hljs-title class_">Auditor</span> {
+        <span class="hljs-type">void</span> <span class="hljs-title function_">record</span><span class="hljs-params">(String line)</span>;
+    }
+
+    <span class="hljs-keyword">static</span> <span class="hljs-keyword">final</span> <span class="hljs-keyword">class</span> <span class="hljs-title class_">NullAuditor</span> <span class="hljs-keyword">implements</span> <span class="hljs-title class_">Auditor</span> {
+        <span class="hljs-keyword">public</span> <span class="hljs-type">void</span> <span class="hljs-title function_">record</span><span class="hljs-params">(String line)</span> { }
+    }
+
+    <span class="hljs-keyword">static</span> <span class="hljs-keyword">final</span> <span class="hljs-keyword">class</span> <span class="hljs-title class_">AuditedReport</span> {
+        <span class="hljs-keyword">private</span> <span class="hljs-keyword">final</span> Clock clock;
+        <span class="hljs-keyword">private</span> <span class="hljs-type">Auditor</span> <span class="hljs-variable">auditor</span> <span class="hljs-operator">=</span> <span class="hljs-keyword">new</span> <span class="hljs-title class_">NullAuditor</span>();   <span class="hljs-comment">// optional, already safe</span>
+
+        AuditedReport(Clock clock) { <span class="hljs-built_in">this</span>.clock = clock; }
+
+        <span class="hljs-type">void</span> <span class="hljs-title function_">setAuditor</span><span class="hljs-params">(Auditor auditor)</span> { <span class="hljs-built_in">this</span>.auditor = auditor; }
+
+        <span class="hljs-type">String</span> <span class="hljs-title function_">title</span><span class="hljs-params">()</span> {
+            auditor.record(<span class="hljs-string">&quot;title requested&quot;</span>);
+            <span class="hljs-keyword">return</span> <span class="hljs-string">&quot;report for &quot;</span> + clock.today();
+        }
+    }
+
+    <span class="hljs-keyword">public</span> <span class="hljs-keyword">static</span> <span class="hljs-type">void</span> <span class="hljs-title function_">main</span><span class="hljs-params">(String[] args)</span> {
+        <span class="hljs-type">Clock</span> <span class="hljs-variable">clock</span> <span class="hljs-operator">=</span> <span class="hljs-keyword">new</span> <span class="hljs-title class_">FixedClock</span>(LocalDate.of(<span class="hljs-number">2026</span>, <span class="hljs-number">3</span>, <span class="hljs-number">1</span>));
+
+        System.out.println(<span class="hljs-keyword">new</span> <span class="hljs-title class_">InjectedReport</span>(clock).title());
+
+        <span class="hljs-type">AuditedReport</span> <span class="hljs-variable">audited</span> <span class="hljs-operator">=</span> <span class="hljs-keyword">new</span> <span class="hljs-title class_">AuditedReport</span>(clock);
+        System.out.println(audited.title() + <span class="hljs-string">&quot;  (no auditor set, nothing breaks)&quot;</span>);
+
+        <span class="hljs-type">StringBuilder</span> <span class="hljs-variable">log</span> <span class="hljs-operator">=</span> <span class="hljs-keyword">new</span> <span class="hljs-title class_">StringBuilder</span>();
+        audited.setAuditor(log::append);
+        audited.title();
+        System.out.println(<span class="hljs-string">&quot;audited: &quot;</span> + log);
+    }
+}</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>report for 2026-03-01
+report for 2026-03-01  (no auditor set, nothing breaks)
+audited: title requested</pre></div>
+<p><code>AuditedReport</code> shows setter injection done correctly: the field starts as a null
+object, so the object is usable from the moment it is constructed and no method
+needs <code>if (auditor != null)</code>. A setter-injected field left as <code>null</code> is the
+half-built object problem, and the null object is what prevents it — which is the
+next page.</p>
+<p><code>log::append</code> as an <code>Auditor</code> works because the interface has one method. Worth
+knowing for interviews: in Java any single-method interface can be satisfied by a
+lambda or a method reference, so a test double is often a one-liner rather than a
+mocking framework call.</p>
+<h2 id="common-mistakes">Common mistakes</h2>
+<div class="table-wrap"><table><thead>
+<tr>
+<th>Mistake</th>
+<th>What happens</th>
+<th>The fix</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Injecting a container</td>
+<td>A service locator with an injected locator — the dependency list is hidden again</td>
+<td>Inject the collaborators, not the thing that holds them</td>
+</tr>
+<tr>
+<td>Constructing collaborators inside the constructor</td>
+<td><code>self._clock = SystemClock()</code> looks like a default and is a hard dependency: the class can never be given another one</td>
+<td>Take it as a parameter, with a default supplied at the composition root</td>
+</tr>
+<tr>
+<td>Using a framework and still calling <code>new</code> for the interesting parts</td>
+<td>Half the graph wired, half hard-coded, and no single place to read</td>
+<td>One composition root, wiring everything</td>
+</tr>
+<tr>
+<td>Injecting values that are not dependencies</td>
+<td>The constructor grows by five integers for retry counts and timeouts</td>
+<td>Group configuration into a settings object</td>
+</tr>
+<tr>
+<td>Treating a long constructor as the problem</td>
+<td>A locator is added to hide the list, and the class grows without limit</td>
+<td>The constructor is the messenger: nine collaborators means too many responsibilities, so split the class</td>
+</tr>
+</tbody>
+</table></div><h2 id="practice">Practice</h2>
+<p>A class needs the current user's identity, which is different for every request.
+Constructor, setter or method injection?</p>
+<h3 id="answer">Answer</h3>
+<p>Method injection, or a constructor-injected <em>provider</em> rather than the value
+itself. The identity is request-scoped and the object is usually longer-lived, so
+putting it in the constructor means constructing one of these per request —
+workable, and the reason many frameworks have request-scoped beans — while a
+setter means there is a window where the object has the wrong user, which is a
+security bug rather than a design preference. Passing it as a method parameter is
+the honest version: it says the operation is performed <em>on behalf of</em> somebody,
+which is true. If threading it through many calls becomes painful, inject a
+<code>CurrentUser</code> provider with a <code>get()</code> method and let the framework scope it —
+but note that this is a locator in miniature, so keep it to one narrow interface
+rather than letting it become a general lookup.</p>
+<div class="callout callout--keypoints">
+<p class="callout__label">Key points</p>
+<ul>
+<li>A constructor that lists its collaborators is a specification you cannot avoid reading.</li>
+<li>Constructor injection is the default: required, immutable, and impossible to forget.</li>
+<li>Setter injection is for genuinely optional parts with a working default — and that default should be a null object.</li>
+<li>Method injection is for something that differs per call, such as the current user.</li>
+<li>Constructor injection makes dependency cycles fail immediately; a locator lets them fail later, at a random depth.</li>
+<li>A framework only automates the wiring. Passing an argument is the entire technique.</li>
+</ul>
+</div></div>
+<section class="faq"><h2 id="questions-people-ask">Questions people ask</h2><details class="faq__item"><summary>Do I need a framework for this?</summary><p>No. Passing an argument is the entire technique. A container only automates the wiring once there are many objects, and a design is injected or not injected regardless of whether one is present.</p></details><details class="faq__item"><summary>Why is a service locator worse?</summary><p>Because the dependency disappears from the signature. You cannot tell what a class needs by reading it, the compiler cannot check that the thing is registered, and the failure arrives at run time as a missing key rather than at the call site.</p></details><details class="faq__item"><summary>What is a composition root?</summary><p>The one place allowed to know every concrete class and wire them together, usually the program entry point. Concentrating that knowledge is the point: every other module stays ignorant, and there is one file to read to see what is plugged in.</p></details><details class="faq__item"><summary>When is setter injection right?</summary><p>When the collaborator is genuinely optional and has a working default, such as a logger or a metrics recorder. If the object cannot function without it, it belongs in the constructor where it cannot be forgotten.</p></details></section>
+<aside class="ad ad--end ad--house" data-ad-placement="end"><span class="ad__mark">From our tools</span><a class="ad__house" href="https://walink.thetoolcove.com/" rel="noopener"><span class="ad__tile" aria-hidden="true">CHAT</span><span class="ad__text"><span class="ad__title">WhatsApp link builder</span><span class="ad__blurb">A click-to-chat link with the message ready.</span></span><span class="ad__cta" aria-hidden="true">Open</span></a></aside>
+<div class="trust"><p class="trust__who">Written by <strong>Vasanth M</strong> · checked against Python 3.13</p><p class="trust__date">Last reviewed <time datetime="2026-12-20">20 December 2026</time></p><a class="trust__report" href="mailto:vasanthm996@gmail.com?subject=Correction%3A%20Dependency%20injection%3A%20three%20ways%20to%20pass%20a%20collaborator">Report an error on this page</a></div>
+<nav class="pn-row" aria-label="Lesson navigation"><a class="pn pn--prev" href="/lld/repository/"><span>← Previous</span><strong>Repository: a collection that hides a database</strong></a><a class="pn pn--next" href="/lld/null-object/"><span>Next lesson →</span><strong>Null object: a do-nothing that removes the checks</strong></a></nav></main>
+<aside class="rail"><div class="railbox"><h2 class="railbox__title">On this page</h2><nav class="toc"><a class="toc__link" href="#injected-and-located">Injected, and located</a><a class="toc__link" href="#why-it-works-the-constructor-becomes-the-specification">Why it works — the constructor becomes the specification</a><a class="toc__link" href="#the-three-styles-and-when-each-is-right">The three styles, and when each is right</a><a class="toc__link" href="#the-composition-root">The composition root</a><a class="toc__link" href="#the-same-design-in-java">The same design in Java</a><a class="toc__link" href="#common-mistakes">Common mistakes</a><a class="toc__link" href="#practice">Practice</a></nav></div><aside class="ad ad--rail ad--house" data-ad-placement="rail"><span class="ad__mark">From our tools</span><a class="ad__house" href="https://pdf.thetoolcove.com/" rel="noopener"><span class="ad__tile" aria-hidden="true">PDF</span><span class="ad__text"><span class="ad__title">Compress and merge PDFs</span><span class="ad__blurb">Runs in your browser. Nothing is uploaded.</span></span><span class="ad__cta" aria-hidden="true">Open</span></a></aside></aside>
+</div>
+<footer class="site-foot">
+  <nav class="foot-links" aria-label="Site information">
+    <a href="/about/">About</a><a href="/contact/">Contact</a>
+    <a href="/privacy/">Privacy</a><a href="/terms/">Terms</a>
+  </nav>
+  <p class="foot-note">© <span data-year>2026</span> Vasanth M · English only, worldwide · every example run before publishing</p>
+</footer>
+<script src="/assets/js/year.046f87a0.js" defer></script>
+<script src="/assets/js/app.a444d18c.js" defer></script>
+<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"Person","@id":"https://programming-learning-hub.pages.dev/#publisher","name":"Vasanth M","url":"https://programming-learning-hub.pages.dev/","description":"Vasanth M writes and reviews every page on Learn Hub."},{"@type":"WebSite","@id":"https://programming-learning-hub.pages.dev/#website","name":"Learn Hub","url":"https://programming-learning-hub.pages.dev/","description":"Programming, SQL, system design, DevOps and interview practice. Every page explains why it works, runs in your browser, and shows when it was last checked.","publisher":{"@id":"https://programming-learning-hub.pages.dev/#publisher"},"inLanguage":"en"},{"@type":"ImageObject","@id":"https://programming-learning-hub.pages.dev/lld/dependency-injection/#primaryimage","url":"https://programming-learning-hub.pages.dev/assets/og-image.png","contentUrl":"https://programming-learning-hub.pages.dev/assets/og-image.png","width":1200,"height":630,"caption":"Dependency injection: three ways to pass a collaborator"},{"@type":"WebPage","@id":"https://programming-learning-hub.pages.dev/lld/dependency-injection/#webpage","url":"https://programming-learning-hub.pages.dev/lld/dependency-injection/","name":"Dependency injection: three ways to pass a collaborator","description":"Constructor, setter and method injection, when each is right, and a side-by-side showing why a service locator looks like injection and is not.","isPartOf":{"@id":"https://programming-learning-hub.pages.dev/#website"},"primaryImageOfPage":{"@id":"https://programming-learning-hub.pages.dev/lld/dependency-injection/#primaryimage"},"image":{"@id":"https://programming-learning-hub.pages.dev/lld/dependency-injection/#primaryimage"},"inLanguage":"en","dateModified":"2026-12-20","breadcrumb":{"@id":"https://programming-learning-hub.pages.dev/lld/dependency-injection/#breadcrumb"}},{"@type":"BreadcrumbList","@id":"https://programming-learning-hub.pages.dev/lld/dependency-injection/#breadcrumb","itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":"https://programming-learning-hub.pages.dev/"},{"@type":"ListItem","position":2,"name":"Low-level design, in order","item":"https://programming-learning-hub.pages.dev/lld/"},{"@type":"ListItem","position":3,"name":"Dependency injection: three ways to pass a collaborator","item":"https://programming-learning-hub.pages.dev/lld/dependency-injection/"}]},{"@type":"FAQPage","@id":"https://programming-learning-hub.pages.dev/lld/dependency-injection/#faq","mainEntityOfPage":{"@id":"https://programming-learning-hub.pages.dev/lld/dependency-injection/#webpage"},"inLanguage":"en","mainEntity":[{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/lld/dependency-injection/#faq-1","name":"Do I need a framework for this?","acceptedAnswer":{"@type":"Answer","text":"No. Passing an argument is the entire technique. A container only automates the wiring once there are many objects, and a design is injected or not injected regardless of whether one is present."}},{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/lld/dependency-injection/#faq-2","name":"Why is a service locator worse?","acceptedAnswer":{"@type":"Answer","text":"Because the dependency disappears from the signature. You cannot tell what a class needs by reading it, the compiler cannot check that the thing is registered, and the failure arrives at run time as a missing key rather than at the call site."}},{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/lld/dependency-injection/#faq-3","name":"What is a composition root?","acceptedAnswer":{"@type":"Answer","text":"The one place allowed to know every concrete class and wire them together, usually the program entry point. Concentrating that knowledge is the point: every other module stays ignorant, and there is one file to read to see what is plugged in."}},{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/lld/dependency-injection/#faq-4","name":"When is setter injection right?","acceptedAnswer":{"@type":"Answer","text":"When the collaborator is genuinely optional and has a working default, such as a logger or a metrics recorder. If the object cannot function without it, it belongs in the constructor where it cannot be forgotten."}}]}]}</script>
+</body>
+</html>

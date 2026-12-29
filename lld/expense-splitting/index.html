@@ -1,0 +1,574 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Design an expense splitting app · Learn Hub</title>
+    <meta name="description" content="Split strategies behind one interface, the remainder problem when cents do not divide by three, and why settling up is derived rather than stored." />
+    <link rel="canonical" href="https://programming-learning-hub.pages.dev/lld/expense-splitting/" />
+    <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1" />
+    <meta property="og:type" content="article" />
+    <meta property="og:title" content="Design an expense splitting app" />
+    <meta property="og:description" content="Split strategies behind one interface, the remainder problem when cents do not divide by three, and why settling up is derived rather than stored." />
+    <meta property="og:url" content="https://programming-learning-hub.pages.dev/lld/expense-splitting/" />
+    <meta property="og:site_name" content="Learn Hub" />
+    <meta property="og:image" content="https://programming-learning-hub.pages.dev/assets/og-image.png" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:image" content="https://programming-learning-hub.pages.dev/assets/og-image.png" />
+    <link rel="icon" href="/assets/favicon.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="/assets/icon/apple-touch-icon.png" />
+    <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#0f1216" media="(prefers-color-scheme: dark)" />
+    <link rel="stylesheet" href="/assets/css/app.ece6fca0.css" />
+    <script src="/assets/js/theme.7c9479cf.js"></script>
+</head>
+<body class="page--lesson">
+<a class="skip" href="#main">Skip to content</a>
+<header class="site-head">
+  <a class="brand" href="/"><svg class="brand__mark" viewBox="0 0 64 64" width="26" height="26" aria-hidden="true" focusable="false"><rect width="64" height="64" rx="12" fill="currentColor"/><path d="M16 20 L26 32 L16 44" fill="none" stroke="var(--paper)" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/><rect x="32" y="38" width="18" height="6" rx="3" fill="var(--paper)"/><rect x="12" y="52" width="40" height="4" rx="2" fill="var(--accent)"/></svg><span class="brand__word">learn<span>hub</span></span></a>
+  <nav class="nav" aria-label="Sections"><a class="nav__link" href="/cpp/">C++</a><a class="nav__link" href="/csharp/">C#</a><a class="nav__link" href="/css/">CSS</a><a class="nav__link" href="/devops/">DevOps</a><a class="nav__link" href="/go/">Go</a><a class="nav__link" href="/html/">HTML</a><a class="nav__link" href="/java/">Java</a><a class="nav__link" href="/javascript/">JavaScript</a><a class="nav__link" href="/k6/">K6</a><a class="nav__link is-current" href="/lld/" aria-current="page">LLD</a><a class="nav__link" href="/nextjs/">Next.js</a><a class="nav__link" href="/numpy/">NumPy</a><a class="nav__link" href="/python/">Python</a><a class="nav__link" href="/react/">React</a><a class="nav__link" href="/rust/">Rust</a><a class="nav__link" href="/sql/">SQL</a><a class="nav__link" href="/typescript/">TypeScript</a></nav>
+  <button class="theme-toggle" type="button" data-theme-toggle aria-label="Switch theme">◐</button>
+</header>
+<div class="shell">
+<aside class="side" aria-label="In this track"><a class="side__track" href="/lld/">Low-level design, in order</a><p class="side__count" data-progress-for="lld">43 lessons</p><div class="side__bar"><i data-progress-bar="lld"></i></div><h3 class="side__block">Principles</h3><ul class="side__list"><li><a href="/lld/single-responsibility/" data-lesson="/lld/single-responsibility/">Single responsibility: one reason to change</a></li><li><a href="/lld/open-closed/" data-lesson="/lld/open-closed/">Open for extension, closed for modification</a></li><li><a href="/lld/liskov-substitution/" data-lesson="/lld/liskov-substitution/">Liskov substitution: when a subclass lies</a></li><li><a href="/lld/interface-segregation/" data-lesson="/lld/interface-segregation/">Interface segregation: methods a client cannot use</a></li><li><a href="/lld/dependency-inversion/" data-lesson="/lld/dependency-inversion/">Dependency inversion: who owns the interface</a></li><li><a href="/lld/dry-kiss-yagni/" data-lesson="/lld/dry-kiss-yagni/">DRY, KISS and YAGNI, and when each one is wrong</a></li><li><a href="/lld/composition-over-inheritance/" data-lesson="/lld/composition-over-inheritance/">Composition over inheritance, and when to still inherit</a></li><li><a href="/lld/coupling-and-cohesion/" data-lesson="/lld/coupling-and-cohesion/">Coupling and cohesion, measured not felt</a></li><li><a href="/lld/reading-a-class-diagram/" data-lesson="/lld/reading-a-class-diagram/">Reading a class diagram, and drawing one fast</a></li><li><a href="/lld/sequence-diagrams/" data-lesson="/lld/sequence-diagrams/">Sequence diagrams: proving the objects can talk</a></li></ul><h3 class="side__block">Patterns</h3><ul class="side__list"><li><a href="/lld/strategy/" data-lesson="/lld/strategy/">Strategy: swapping an algorithm at run time</a></li><li><a href="/lld/factory-method/" data-lesson="/lld/factory-method/">Factory method: letting a subclass choose the class</a></li><li><a href="/lld/abstract-factory/" data-lesson="/lld/abstract-factory/">Abstract factory: families that must match</a></li><li><a href="/lld/builder/" data-lesson="/lld/builder/">Builder: assembling something with many parts</a></li><li><a href="/lld/singleton/" data-lesson="/lld/singleton/">Singleton, and why interviewers dislike it</a></li><li><a href="/lld/observer/" data-lesson="/lld/observer/">Observer: telling others without knowing who</a></li><li><a href="/lld/decorator/" data-lesson="/lld/decorator/">Decorator: adding behaviour by wrapping</a></li><li><a href="/lld/adapter/" data-lesson="/lld/adapter/">Adapter: making a foreign interface fit</a></li><li><a href="/lld/facade/" data-lesson="/lld/facade/">Facade: one door into a complicated subsystem</a></li><li><a href="/lld/command/" data-lesson="/lld/command/">Command: a request you can store, queue and undo</a></li><li><a href="/lld/state/" data-lesson="/lld/state/">State: when behaviour depends on the state</a></li><li><a href="/lld/template-method/" data-lesson="/lld/template-method/">Template method: an algorithm with holes in it</a></li><li><a href="/lld/chain-of-responsibility/" data-lesson="/lld/chain-of-responsibility/">Chain of responsibility: pass it on until handled</a></li><li><a href="/lld/proxy/" data-lesson="/lld/proxy/">Proxy: standing in for the real object</a></li><li><a href="/lld/repository/" data-lesson="/lld/repository/">Repository: a collection that hides a database</a></li><li><a href="/lld/dependency-injection/" data-lesson="/lld/dependency-injection/">Dependency injection: three ways to pass a collaborator</a></li><li><a href="/lld/null-object/" data-lesson="/lld/null-object/">Null object: a do-nothing that removes the checks</a></li><li><a href="/lld/iterator/" data-lesson="/lld/iterator/">Iterator: walking a collection without exposing it</a></li></ul><h3 class="side__block">Design problems</h3><ul class="side__list"><li><a href="/lld/parking-lot/" data-lesson="/lld/parking-lot/">Design a parking lot</a></li><li><a href="/lld/elevator-bank/" data-lesson="/lld/elevator-bank/">Design an elevator bank</a></li><li><a href="/lld/atm/" data-lesson="/lld/atm/">Design an ATM</a></li><li><a href="/lld/vending-machine/" data-lesson="/lld/vending-machine/">Design a vending machine</a></li><li><a href="/lld/library/" data-lesson="/lld/library/">Design a library system</a></li><li><a href="/lld/movie-ticket-booking/" data-lesson="/lld/movie-ticket-booking/">Design movie ticket booking</a></li><li class="is-current"><a href="/lld/expense-splitting/" data-lesson="/lld/expense-splitting/">Design an expense splitting app</a></li><li><a href="/lld/tic-tac-toe/" data-lesson="/lld/tic-tac-toe/">Design tic-tac-toe</a></li><li><a href="/lld/chess/" data-lesson="/lld/chess/">Design chess</a></li><li><a href="/lld/snakes-and-ladders/" data-lesson="/lld/snakes-and-ladders/">Design snakes and ladders</a></li><li><a href="/lld/food-ordering/" data-lesson="/lld/food-ordering/">Design a food ordering system</a></li><li><a href="/lld/car-rental/" data-lesson="/lld/car-rental/">Design a car rental system</a></li><li><a href="/lld/hotel-booking/" data-lesson="/lld/hotel-booking/">Design a hotel booking system</a></li><li><a href="/lld/lru-cache/" data-lesson="/lld/lru-cache/">Design an LRU cache</a></li><li><a href="/lld/key-value-store/" data-lesson="/lld/key-value-store/">Design an in-memory key-value store</a></li></ul></aside>
+<main class="main" id="main"><nav class="crumb" aria-label="Breadcrumb"><a href="/">Home</a><span class="crumb__sep" aria-hidden="true">›</span><a href="/lld/">Low-level design, in order</a><span class="crumb__sep" aria-hidden="true">›</span><span aria-current="page">Design an expense splitting app</span></nav><h1>Design an expense splitting app</h1>
+<p class="meta"><span class="badge badge--ok">✓ code tested</span><span class="badge badge--ver">Python 3.13</span><span class="meta__date">Last reviewed <time datetime="2026-12-20">20 December 2026</time></span></p>
+<div class="answer"><h2 class="answer__label" id="short-answer">Short answer</h2><p>Splitting is a strategy per expense — equal, exact, by shares — and every strategy must return amounts that sum to exactly the total, which forces you to handle the remainder when cents do not divide evenly. Balances are then derived from the expense list, never stored, and settling up is a greedy pass over them.</p></div>
+<div class="prose"><p>Splitting is a strategy per expense, and every strategy must return amounts that
+sum to <strong>exactly</strong> the total. Balances are then derived from the expense list,
+never stored.</p>
+<p>On this page you will learn:</p>
+<ul>
+<li>why the remainder, not the division, is what this problem is really testing</li>
+<li>why balances must be computed from expenses rather than updated in place</li>
+<li>why the greedy settle-up is good enough, and why claiming it is optimal is wrong</li>
+<li>what multiple currencies break, and where the exchange rate has to live</li>
+</ul>
+<div class="callout callout--syntax">
+<p class="callout__label">Syntax</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">Python</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-python"><span class="hljs-keyword">class</span> <span class="hljs-title class_">Split</span>(<span class="hljs-title class_ inherited__">Protocol</span>):
+    <span class="hljs-keyword">def</span> <span class="hljs-title function_">shares</span>(<span class="hljs-params">self, total: <span class="hljs-built_in">int</span>, members: <span class="hljs-built_in">list</span>[<span class="hljs-built_in">str</span>]</span>) -&gt; <span class="hljs-built_in">dict</span>[<span class="hljs-built_in">str</span>, <span class="hljs-built_in">int</span>]: ...
+    <span class="hljs-comment"># postcondition: sum(shares.values()) == total, always</span></code></pre></figure>
+<p>Whole cents, as <code>int</code>, everywhere. A splitting app built on floats is off by
+fractions of a cent within a week.</p>
+</div>
+<div class="table-wrap"><table><thead>
+<tr>
+<th>What is actually graded</th>
+<th>The answer</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>What happens when the total does not divide evenly</td>
+<td>Hand the remainder out one cent at a time. Rounding each share independently loses or invents money</td>
+</tr>
+<tr>
+<td>Whether balances are stored</td>
+<td>No. The expense list is the only truth, so nothing can drift from it</td>
+</tr>
+<tr>
+<td>Whether greedy settling is optimal</td>
+<td>It is not — minimising transfers is NP-hard. It is fast and never exceeds <em>people − 1</em> transfers, which is what the product needs</td>
+</tr>
+<tr>
+<td>What a settlement is</td>
+<td>Another expense. Otherwise a paid debt reappears</td>
+</tr>
+</tbody>
+</table></div><div class="table-wrap"><table><thead>
+<tr>
+<th>Derived balances give you</th>
+<th>Why</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Concurrent expense entry with no locks</td>
+<td>Appends commute: addition is commutative, so order does not matter</td>
+</tr>
+<tr>
+<td>Correct edits and deletions for free</td>
+<td>An edit is simply a different list, and everything recomputes</td>
+</tr>
+<tr>
+<td>One place to be wrong</td>
+<td>A stored balance that has drifted cannot be told apart from a correct one</td>
+</tr>
+</tbody>
+</table></div><h2 id="clarify-first">Clarify first</h2>
+<div class="table-wrap"><table><thead>
+<tr>
+<th>Ask</th>
+<th>Why it matters</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>How can an expense be split?</td>
+<td>Equally, by exact amounts, by percentage, by shares. The answer is &quot;all of them eventually&quot;, which makes it a strategy from the first minute</td>
+</tr>
+<tr>
+<td>Can the person who paid be excluded from the split?</td>
+<td>Yes — someone buys the taxi they are not in. So the payer and the members are independent</td>
+</tr>
+<tr>
+<td>Are there groups, or just pairwise friendships?</td>
+<td>Groups, usually. A balance is still pairwise underneath</td>
+</tr>
+<tr>
+<td>One currency?</td>
+<td>Say yes for now, and flag it as the extension question</td>
+</tr>
+<tr>
+<td>Do settlements get recorded?</td>
+<td>They must, or a paid debt reappears. The elegant version is that a settlement is simply another expense</td>
+</tr>
+</tbody>
+</table></div><h2 id="entities-and-relationships">Entities and relationships</h2>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">text</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-text">  +---------------+ 1    0..* +------------------+ o-- 1  +----------------+
+  |     Group     |*---------*|     Expense      |-------&gt;|  &lt;&lt;abstract&gt;&gt;  |
+  +---------------+           +------------------+        |     Split      |
+  | members       |           | description      |        +----------------+
+  | add(expense)  |           | payer            |        | shares(total,  |
+  | balances()    |           | total_cents      |        |   members)     |
+  +---------------+           | members          |        +----------------+
+                              +------------------+          ^    ^     ^
+                                                             |    |     |
+                                              EqualSplit  ExactSplit  ShareSplit
+
+  +----------------+
+  |     User       |      balances() -&gt; {user: net_cents}   (DERIVED, not stored)
+  +----------------+      settle(balances) -&gt; [(payer, payee, cents)]</code></pre></figure>
+<aside class="ad ad--mid ad--house" data-ad-placement="mid"><span class="ad__mark">From our tools</span><a class="ad__house" href="https://pdf.thetoolcove.com/" rel="noopener"><span class="ad__tile" aria-hidden="true">PDF</span><span class="ad__text"><span class="ad__title">Compress and merge PDFs</span><span class="ad__blurb">Runs in your browser. Nothing is uploaded.</span></span><span class="ad__cta" aria-hidden="true">Open</span></a></aside>
+
+<p>Two decisions are in that drawing.</p>
+<p><strong><code>payer</code> and <code>members</code> are separate fields.</strong> The person who paid is not
+necessarily one of the people who owe. Collapsing them is the first modelling
+mistake here.</p>
+<p><strong>There is no <code>Balance</code> entity.</strong> Balances are a function of the expense list.
+Storing them creates a second source of truth that can disagree with the first,
+and when it does there is no way to know which is right.</p>
+<h2 id="why-it-works-every-split-must-sum-to-the-total">Why it works — every split must sum to the total</h2>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">Python</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-python"><span class="hljs-keyword">from</span> abc <span class="hljs-keyword">import</span> ABC, abstractmethod
+<span class="hljs-keyword">from</span> dataclasses <span class="hljs-keyword">import</span> dataclass
+
+
+<span class="hljs-keyword">class</span> <span class="hljs-title class_">Split</span>(<span class="hljs-title class_ inherited__">ABC</span>):
+<span class="hljs-meta">    @abstractmethod</span>
+    <span class="hljs-keyword">def</span> <span class="hljs-title function_">shares</span>(<span class="hljs-params">self, total: <span class="hljs-built_in">int</span>, members: <span class="hljs-built_in">list</span>[<span class="hljs-built_in">str</span>]</span>) -&gt; <span class="hljs-built_in">dict</span>[<span class="hljs-built_in">str</span>, <span class="hljs-built_in">int</span>]:
+        <span class="hljs-string">&quot;&quot;&quot;Who owes what, in cents. Must sum to exactly `total`.&quot;&quot;&quot;</span>
+
+
+<span class="hljs-keyword">class</span> <span class="hljs-title class_">EqualSplit</span>(<span class="hljs-title class_ inherited__">Split</span>):
+    <span class="hljs-keyword">def</span> <span class="hljs-title function_">shares</span>(<span class="hljs-params">self, total: <span class="hljs-built_in">int</span>, members: <span class="hljs-built_in">list</span>[<span class="hljs-built_in">str</span>]</span>) -&gt; <span class="hljs-built_in">dict</span>[<span class="hljs-built_in">str</span>, <span class="hljs-built_in">int</span>]:
+        base, extra = <span class="hljs-built_in">divmod</span>(total, <span class="hljs-built_in">len</span>(members))
+        <span class="hljs-comment"># Cents do not divide by three. Hand the remainder out one cent at a</span>
+        <span class="hljs-comment"># time, so the shares always sum back to the total.</span>
+        <span class="hljs-keyword">return</span> {m: base + (<span class="hljs-number">1</span> <span class="hljs-keyword">if</span> i &lt; extra <span class="hljs-keyword">else</span> <span class="hljs-number">0</span>) <span class="hljs-keyword">for</span> i, m <span class="hljs-keyword">in</span> <span class="hljs-built_in">enumerate</span>(members)}
+
+
+<span class="hljs-meta">@dataclass</span>
+<span class="hljs-keyword">class</span> <span class="hljs-title class_">ExactSplit</span>(<span class="hljs-title class_ inherited__">Split</span>):
+    amounts: <span class="hljs-built_in">dict</span>[<span class="hljs-built_in">str</span>, <span class="hljs-built_in">int</span>]
+
+    <span class="hljs-keyword">def</span> <span class="hljs-title function_">shares</span>(<span class="hljs-params">self, total: <span class="hljs-built_in">int</span>, members: <span class="hljs-built_in">list</span>[<span class="hljs-built_in">str</span>]</span>) -&gt; <span class="hljs-built_in">dict</span>[<span class="hljs-built_in">str</span>, <span class="hljs-built_in">int</span>]:
+        given = <span class="hljs-built_in">sum</span>(<span class="hljs-variable language_">self</span>.<span class="hljs-property">amounts</span>.<span class="hljs-title function_ invoke__">values</span>())
+        <span class="hljs-keyword">if</span> given != total:
+            <span class="hljs-keyword">raise</span> ValueError(<span class="hljs-string">f&quot;exact split sums to <span class="hljs-subst">{given}</span>, not <span class="hljs-subst">{total}</span>&quot;</span>)
+        <span class="hljs-keyword">return</span> <span class="hljs-built_in">dict</span>(<span class="hljs-variable language_">self</span>.<span class="hljs-property">amounts</span>)
+
+
+<span class="hljs-meta">@dataclass</span>
+<span class="hljs-keyword">class</span> <span class="hljs-title class_">ShareSplit</span>(<span class="hljs-title class_ inherited__">Split</span>):
+    <span class="hljs-string">&quot;&quot;&quot;Weights: a couple counts as two, a single person as one.&quot;&quot;&quot;</span>
+
+    weights: <span class="hljs-built_in">dict</span>[<span class="hljs-built_in">str</span>, <span class="hljs-built_in">int</span>]
+
+    <span class="hljs-keyword">def</span> <span class="hljs-title function_">shares</span>(<span class="hljs-params">self, total: <span class="hljs-built_in">int</span>, members: <span class="hljs-built_in">list</span>[<span class="hljs-built_in">str</span>]</span>) -&gt; <span class="hljs-built_in">dict</span>[<span class="hljs-built_in">str</span>, <span class="hljs-built_in">int</span>]:
+        units = <span class="hljs-built_in">sum</span>(<span class="hljs-variable language_">self</span>.<span class="hljs-property">weight</span>s[m] <span class="hljs-keyword">for</span> m <span class="hljs-keyword">in</span> members)
+        out: <span class="hljs-built_in">dict</span>[<span class="hljs-built_in">str</span>, <span class="hljs-built_in">int</span>] = {}
+        given = <span class="hljs-number">0</span>
+        <span class="hljs-keyword">for</span> index, member <span class="hljs-keyword">in</span> <span class="hljs-built_in">enumerate</span>(members):
+            <span class="hljs-keyword">if</span> index == <span class="hljs-built_in">len</span>(members) - <span class="hljs-number">1</span>:
+                out[member] = total - given          <span class="hljs-comment"># the last share absorbs rounding</span>
+            <span class="hljs-keyword">else</span>:
+                out[member] = total * <span class="hljs-variable language_">self</span>.<span class="hljs-property">weight</span>s[member] // units
+                given += out[member]
+        <span class="hljs-keyword">return</span> out
+
+
+<span class="hljs-meta">@dataclass(<span class="hljs-params">frozen=<span class="hljs-literal">True</span></span>)</span>
+<span class="hljs-keyword">class</span> <span class="hljs-title class_">Expense</span>:
+    description: <span class="hljs-built_in">str</span>
+    payer: <span class="hljs-built_in">str</span>                      <span class="hljs-comment"># who paid, not necessarily a member</span>
+    total_cents: <span class="hljs-built_in">int</span>
+    members: <span class="hljs-built_in">tuple</span>[<span class="hljs-built_in">str</span>, ...]        <span class="hljs-comment"># who owes a share</span>
+    split: Split
+
+
+<span class="hljs-keyword">class</span> <span class="hljs-title class_">Group</span>:
+    <span class="hljs-keyword">def</span> <span class="hljs-title function_">__init__</span>(<span class="hljs-params">self, members: <span class="hljs-built_in">list</span>[<span class="hljs-built_in">str</span>]</span>) -&gt; <span class="hljs-literal">None</span>:
+        <span class="hljs-variable language_">self</span>.<span class="hljs-property">members</span> = members
+        <span class="hljs-variable language_">self</span>.<span class="hljs-property">expenses</span>: <span class="hljs-built_in">list</span>[Expense] = []
+
+    <span class="hljs-keyword">def</span> <span class="hljs-title function_">add</span>(<span class="hljs-params">self, expense: Expense</span>) -&gt; <span class="hljs-built_in">dict</span>[<span class="hljs-built_in">str</span>, <span class="hljs-built_in">int</span>]:
+        shares = expense.<span class="hljs-property">split</span>.<span class="hljs-title function_ invoke__">shares</span>(expense.<span class="hljs-property">total_cents</span>, <span class="hljs-built_in">list</span>(expense.<span class="hljs-property">members</span>))
+        <span class="hljs-variable language_">self</span>.<span class="hljs-property">expenses</span>.<span class="hljs-title function_ invoke__">append</span>(expense)
+        <span class="hljs-keyword">return</span> shares
+
+    <span class="hljs-keyword">def</span> <span class="hljs-title function_">balances</span>(<span class="hljs-params">self</span>) -&gt; <span class="hljs-built_in">dict</span>[<span class="hljs-built_in">str</span>, <span class="hljs-built_in">int</span>]:
+        <span class="hljs-string">&quot;&quot;&quot;Positive means owed to you. Derived every time, never stored.&quot;&quot;&quot;</span>
+        net = {m: <span class="hljs-number">0</span> <span class="hljs-keyword">for</span> m <span class="hljs-keyword">in</span> <span class="hljs-variable language_">self</span>.<span class="hljs-property">members</span>}
+        <span class="hljs-keyword">for</span> expense <span class="hljs-keyword">in</span> <span class="hljs-variable language_">self</span>.<span class="hljs-property">expenses</span>:
+            shares = expense.<span class="hljs-property">split</span>.<span class="hljs-title function_ invoke__">shares</span>(expense.<span class="hljs-property">total_cents</span>, <span class="hljs-built_in">list</span>(expense.<span class="hljs-property">members</span>))
+            net[expense.<span class="hljs-property">payer</span>] += expense.<span class="hljs-property">total_cents</span>
+            <span class="hljs-keyword">for</span> member, owed <span class="hljs-keyword">in</span> shares.<span class="hljs-title function_ invoke__">items</span>():
+                net[member] -= owed
+        <span class="hljs-keyword">return</span> net
+
+
+<span class="hljs-keyword">def</span> <span class="hljs-title function_">settle</span>(<span class="hljs-params">balances: <span class="hljs-built_in">dict</span>[<span class="hljs-built_in">str</span>, <span class="hljs-built_in">int</span>]</span>) -&gt; <span class="hljs-built_in">list</span>[<span class="hljs-built_in">tuple</span>[<span class="hljs-built_in">str</span>, <span class="hljs-built_in">str</span>, <span class="hljs-built_in">int</span>]]:
+    <span class="hljs-string">&quot;&quot;&quot;Largest debtor pays largest creditor, repeatedly.&quot;&quot;&quot;</span>
+    owes = <span class="hljs-built_in">sorted</span>(([m, -v] <span class="hljs-keyword">for</span> m, v <span class="hljs-keyword">in</span> balances.<span class="hljs-title function_ invoke__">items</span>() <span class="hljs-keyword">if</span> v &lt; <span class="hljs-number">0</span>),
+                  key=<span class="hljs-keyword">lambda</span> row: (-row[<span class="hljs-number">1</span>], row[<span class="hljs-number">0</span>]))
+    owed = <span class="hljs-built_in">sorted</span>(([m, v] <span class="hljs-keyword">for</span> m, v <span class="hljs-keyword">in</span> balances.<span class="hljs-title function_ invoke__">items</span>() <span class="hljs-keyword">if</span> v &gt; <span class="hljs-number">0</span>),
+                  key=<span class="hljs-keyword">lambda</span> row: (-row[<span class="hljs-number">1</span>], row[<span class="hljs-number">0</span>]))
+
+    transfers: <span class="hljs-built_in">list</span>[<span class="hljs-built_in">tuple</span>[<span class="hljs-built_in">str</span>, <span class="hljs-built_in">str</span>, <span class="hljs-built_in">int</span>]] = []
+    i = j = <span class="hljs-number">0</span>
+    <span class="hljs-keyword">while</span> i &lt; <span class="hljs-built_in">len</span>(owes) <span class="hljs-keyword">and</span> j &lt; <span class="hljs-built_in">len</span>(owed):
+        pay = <span class="hljs-built_in">min</span>(owes[i][<span class="hljs-number">1</span>], owed[j][<span class="hljs-number">1</span>])
+        transfers.<span class="hljs-title function_ invoke__">append</span>((owes[i][<span class="hljs-number">0</span>], owed[j][<span class="hljs-number">0</span>], pay))
+        owes[i][<span class="hljs-number">1</span>] -= pay
+        owed[j][<span class="hljs-number">1</span>] -= pay
+        <span class="hljs-keyword">if</span> owes[i][<span class="hljs-number">1</span>] == <span class="hljs-number">0</span>:
+            i += <span class="hljs-number">1</span>
+        <span class="hljs-keyword">if</span> owed[j][<span class="hljs-number">1</span>] == <span class="hljs-number">0</span>:
+            j += <span class="hljs-number">1</span>
+    <span class="hljs-keyword">return</span> transfers
+
+
+everyone = (<span class="hljs-string">&quot;ama&quot;</span>, <span class="hljs-string">&quot;bo&quot;</span>, <span class="hljs-string">&quot;cem&quot;</span>)
+group = Group(<span class="hljs-built_in">list</span>(everyone))
+
+dinner = group.<span class="hljs-title function_ invoke__">add</span>(Expense(<span class="hljs-string">&quot;dinner&quot;</span>, <span class="hljs-string">&quot;ama&quot;</span>, <span class="hljs-number">10000</span>, everyone, EqualSplit()))
+<span class="hljs-built_in">print</span>(<span class="hljs-string">&quot;dinner shares:&quot;</span>, dinner, <span class="hljs-string">&quot;sum&quot;</span>, <span class="hljs-built_in">sum</span>(dinner.<span class="hljs-title function_ invoke__">values</span>()))
+
+awkward = EqualSplit().<span class="hljs-title function_ invoke__">shares</span>(<span class="hljs-number">1000</span>, <span class="hljs-built_in">list</span>(everyone))
+<span class="hljs-built_in">print</span>(<span class="hljs-string">&quot;1000 split three ways:&quot;</span>, awkward, <span class="hljs-string">&quot;sum&quot;</span>, <span class="hljs-built_in">sum</span>(awkward.<span class="hljs-title function_ invoke__">values</span>()))
+
+<span class="hljs-keyword">try</span>:
+    ExactSplit({<span class="hljs-string">&quot;ama&quot;</span>: <span class="hljs-number">2000</span>, <span class="hljs-string">&quot;bo&quot;</span>: <span class="hljs-number">2000</span>}).<span class="hljs-title function_ invoke__">shares</span>(<span class="hljs-number">5000</span>, [<span class="hljs-string">&quot;ama&quot;</span>, <span class="hljs-string">&quot;bo&quot;</span>])
+<span class="hljs-keyword">except</span> ValueError <span class="hljs-keyword">as</span> error:
+    <span class="hljs-built_in">print</span>(<span class="hljs-string">&quot;rejected:&quot;</span>, error)
+
+group.<span class="hljs-title function_ invoke__">add</span>(Expense(<span class="hljs-string">&quot;taxi&quot;</span>, <span class="hljs-string">&quot;bo&quot;</span>, <span class="hljs-number">4500</span>, everyone, EqualSplit()))
+group.<span class="hljs-title function_ invoke__">add</span>(Expense(<span class="hljs-string">&quot;hotel&quot;</span>, <span class="hljs-string">&quot;cem&quot;</span>, <span class="hljs-number">30000</span>, everyone,
+                  ShareSplit({<span class="hljs-string">&quot;ama&quot;</span>: <span class="hljs-number">2</span>, <span class="hljs-string">&quot;bo&quot;</span>: <span class="hljs-number">1</span>, <span class="hljs-string">&quot;cem&quot;</span>: <span class="hljs-number">1</span>})))
+
+<span class="hljs-built_in">print</span>(<span class="hljs-string">&quot;balances:&quot;</span>, group.<span class="hljs-title function_ invoke__">balances</span>())
+<span class="hljs-keyword">for</span> payer, payee, amount <span class="hljs-keyword">in</span> settle(group.<span class="hljs-title function_ invoke__">balances</span>()):
+    <span class="hljs-built_in">print</span>(<span class="hljs-string">f&quot;  <span class="hljs-subst">{payer}</span> pays <span class="hljs-subst">{payee}</span> <span class="hljs-subst">{amount}</span>&quot;</span>)</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>dinner shares: {&#39;ama&#39;: 3334, &#39;bo&#39;: 3333, &#39;cem&#39;: 3333} sum 10000
+1000 split three ways: {&#39;ama&#39;: 334, &#39;bo&#39;: 333, &#39;cem&#39;: 333} sum 1000
+rejected: exact split sums to 4000, not 5000
+balances: {&#39;ama&#39;: -9834, &#39;bo&#39;: -7833, &#39;cem&#39;: 17667}
+  ama pays cem 9834
+  bo pays cem 7833</pre></div>
+<p>The first two lines are the point of the whole page. 10000 split three ways is
+3333.33 each, and there is no such thing as a third of a cent. The shares printed
+are 3334, 3333 and 3333 — <strong>they sum to exactly 10000</strong>, because the remainder was
+handed out rather than rounded away. The common implementation,
+<code>round(total / len(members), 2)</code> for each member, produces three shares of 33.33
+that sum to 99.99, and a group that is permanently one cent out of balance for
+reasons nobody can find.</p>
+<p>The third line shows why <code>shares</code> is the right place for validation: an exact
+split that does not add up is a programming error, not a user error, and it is
+caught where the invariant lives rather than three layers later.</p>
+<p>The balances line is derived from three expenses with three different split
+strategies, and it sums to zero — which is the invariant worth asserting in a
+test, because every bug in this problem breaks it.</p>
+<h2 id="key-method-signatures">Key method signatures</h2>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">text</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-text">  Split.shares(total: int, members: list[str]) -&gt; dict[str, int]   # sums to total
+  Group.add(expense: Expense) -&gt; dict[str, int]
+  Group.balances() -&gt; dict[str, int]              # derived; sums to zero
+  settle(balances: dict[str, int]) -&gt; list[tuple[str, str, int]]</code></pre></figure>
+<p>Everything is <code>int</code> cents. Say that out loud: a splitting app built on floats will
+produce a group that is off by fractions of a cent within a week, and it is the
+single most predictable failure in this problem.</p>
+<p><code>settle</code> being a free function rather than a method is deliberate — it is a pure
+transformation of balances to transfers, so it needs no group, no database and no
+mocking to test.</p>
+<h2 id="concurrency-concerns">Concurrency concerns</h2>
+<p>This problem has less contention than the others and more consistency risk,
+which is worth saying rather than inventing locks.</p>
+<div class="table-wrap"><table><thead>
+<tr>
+<th>The concern</th>
+<th>The answer</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Two people adding expenses at once</td>
+<td>Fine, with no lock. Expenses are appends and they commute — a direct benefit of deriving balances instead of incrementing them</td>
+</tr>
+<tr>
+<td>Two people settling at once</td>
+<td>The real risk: both pay the same debt. Record the settlement with the balance version it was computed from and reject it if the group has moved on — optimistic concurrency, because conflicts are rare and the user can see the new balance and retry</td>
+</tr>
+<tr>
+<td>Editing or deleting an old expense</td>
+<td>With derived balances it is simply a different list, and everything recomputes. With stored balances you must reverse the old effect and apply the new one, which is where real apps lose money</td>
+</tr>
+<tr>
+<td>Ten years of history</td>
+<td>Do not replay everything per page load. A periodic snapshot — balances as of a date, plus the expenses since — bounds the work while keeping the expense list authoritative</td>
+</tr>
+</tbody>
+</table></div><h2 id="the-same-design-in-java">The same design in Java</h2>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">Java</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-java"><span class="hljs-keyword">import</span> java.util.ArrayList;
+<span class="hljs-keyword">import</span> java.util.Comparator;
+<span class="hljs-keyword">import</span> java.util.LinkedHashMap;
+<span class="hljs-keyword">import</span> java.util.List;
+<span class="hljs-keyword">import</span> java.util.Map;
+
+<span class="hljs-keyword">public</span> <span class="hljs-keyword">class</span> <span class="hljs-title class_">ExpenseSplitDemo</span> {
+
+    <span class="hljs-keyword">interface</span> <span class="hljs-title class_">Split</span> {
+        <span class="hljs-comment">/** Who owes what, in cents. Must sum to exactly total. */</span>
+        <span class="hljs-type">Map</span>&lt;String, Integer&gt; <span class="hljs-title function_">shares</span><span class="hljs-params">(<span class="hljs-type">int</span> total, List&lt;String&gt; members)</span>;
+    }
+
+    <span class="hljs-keyword">static</span> <span class="hljs-keyword">final</span> <span class="hljs-keyword">class</span> <span class="hljs-title class_">EqualSplit</span> <span class="hljs-keyword">implements</span> <span class="hljs-title class_">Split</span> {
+        <span class="hljs-keyword">public</span> <span class="hljs-type">Map</span>&lt;String, Integer&gt; <span class="hljs-title function_">shares</span><span class="hljs-params">(<span class="hljs-type">int</span> total, List&lt;String&gt; members)</span> {
+            <span class="hljs-type">int</span> <span class="hljs-variable">base</span> <span class="hljs-operator">=</span> total / members.size();
+            <span class="hljs-type">int</span> <span class="hljs-variable">extra</span> <span class="hljs-operator">=</span> total % members.size();
+            <span class="hljs-type">Map</span>&lt;String, Integer&gt; <span class="hljs-variable">out</span> <span class="hljs-operator">=</span> <span class="hljs-keyword">new</span> <span class="hljs-title class_">LinkedHashMap</span>&lt;&gt;();
+            <span class="hljs-keyword">for</span> (<span class="hljs-type">int</span> <span class="hljs-variable">i</span> <span class="hljs-operator">=</span> <span class="hljs-number">0</span>; i &lt; members.size(); i++) {
+                out.put(members.get(i), base + (i &lt; extra ? <span class="hljs-number">1</span> : <span class="hljs-number">0</span>));
+            }
+            <span class="hljs-keyword">return</span> out;
+        }
+    }
+
+    <span class="hljs-keyword">record</span> <span class="hljs-title class_">ExactSplit</span><span class="hljs-params">(Map&lt;String, Integer&gt; amounts)</span> <span class="hljs-keyword">implements</span> <span class="hljs-title class_">Split</span> {
+        <span class="hljs-keyword">public</span> <span class="hljs-type">Map</span>&lt;String, Integer&gt; <span class="hljs-title function_">shares</span><span class="hljs-params">(<span class="hljs-type">int</span> total, List&lt;String&gt; members)</span> {
+            <span class="hljs-type">int</span> <span class="hljs-variable">given</span> <span class="hljs-operator">=</span> amounts.values().stream().mapToInt(Integer::intValue).sum();
+            <span class="hljs-keyword">if</span> (given != total) {
+                <span class="hljs-keyword">throw</span> <span class="hljs-keyword">new</span> <span class="hljs-title class_">IllegalArgumentException</span>(
+                    <span class="hljs-string">&quot;exact split sums to &quot;</span> + given + <span class="hljs-string">&quot;, not &quot;</span> + total);
+            }
+            <span class="hljs-keyword">return</span> <span class="hljs-keyword">new</span> <span class="hljs-title class_">LinkedHashMap</span>&lt;&gt;(amounts);
+        }
+    }
+
+    <span class="hljs-keyword">record</span> <span class="hljs-title class_">ShareSplit</span><span class="hljs-params">(Map&lt;String, Integer&gt; weights)</span> <span class="hljs-keyword">implements</span> <span class="hljs-title class_">Split</span> {
+        <span class="hljs-keyword">public</span> <span class="hljs-type">Map</span>&lt;String, Integer&gt; <span class="hljs-title function_">shares</span><span class="hljs-params">(<span class="hljs-type">int</span> total, List&lt;String&gt; members)</span> {
+            <span class="hljs-type">int</span> <span class="hljs-variable">units</span> <span class="hljs-operator">=</span> members.stream().mapToInt(weights::get).sum();
+            <span class="hljs-type">Map</span>&lt;String, Integer&gt; <span class="hljs-variable">out</span> <span class="hljs-operator">=</span> <span class="hljs-keyword">new</span> <span class="hljs-title class_">LinkedHashMap</span>&lt;&gt;();
+            <span class="hljs-type">int</span> <span class="hljs-variable">given</span> <span class="hljs-operator">=</span> <span class="hljs-number">0</span>;
+            <span class="hljs-keyword">for</span> (<span class="hljs-type">int</span> <span class="hljs-variable">i</span> <span class="hljs-operator">=</span> <span class="hljs-number">0</span>; i &lt; members.size(); i++) {
+                <span class="hljs-type">String</span> <span class="hljs-variable">member</span> <span class="hljs-operator">=</span> members.get(i);
+                <span class="hljs-keyword">if</span> (i == members.size() - <span class="hljs-number">1</span>) {
+                    out.put(member, total - given);
+                } <span class="hljs-keyword">else</span> {
+                    <span class="hljs-type">int</span> <span class="hljs-variable">share</span> <span class="hljs-operator">=</span> total * weights.get(member) / units;
+                    out.put(member, share);
+                    given += share;
+                }
+            }
+            <span class="hljs-keyword">return</span> out;
+        }
+    }
+
+    <span class="hljs-keyword">record</span> <span class="hljs-title class_">Expense</span><span class="hljs-params">(String description, String payer, <span class="hljs-type">int</span> totalCents,
+                   List&lt;String&gt; members, Split split)</span> {}
+
+    <span class="hljs-keyword">static</span> <span class="hljs-keyword">final</span> <span class="hljs-keyword">class</span> <span class="hljs-title class_">Group</span> {
+        <span class="hljs-keyword">final</span> List&lt;String&gt; members;
+        <span class="hljs-keyword">final</span> <span class="hljs-type">List</span>&lt;Expense&gt; <span class="hljs-variable">expenses</span> <span class="hljs-operator">=</span> <span class="hljs-keyword">new</span> <span class="hljs-title class_">ArrayList</span>&lt;&gt;();
+
+        Group(List&lt;String&gt; members) { <span class="hljs-built_in">this</span>.members = members; }
+
+        <span class="hljs-type">Map</span>&lt;String, Integer&gt; <span class="hljs-title function_">add</span><span class="hljs-params">(Expense expense)</span> {
+            <span class="hljs-type">Map</span>&lt;String, Integer&gt; <span class="hljs-variable">shares</span> <span class="hljs-operator">=</span>
+                expense.split().shares(expense.totalCents(), expense.members());
+            expenses.add(expense);
+            <span class="hljs-keyword">return</span> shares;
+        }
+
+        <span class="hljs-type">Map</span>&lt;String, Integer&gt; <span class="hljs-title function_">balances</span><span class="hljs-params">()</span> {
+            <span class="hljs-type">Map</span>&lt;String, Integer&gt; <span class="hljs-variable">net</span> <span class="hljs-operator">=</span> <span class="hljs-keyword">new</span> <span class="hljs-title class_">LinkedHashMap</span>&lt;&gt;();
+            <span class="hljs-keyword">for</span> (String member : members) { net.put(member, <span class="hljs-number">0</span>); }
+            <span class="hljs-keyword">for</span> (Expense expense : expenses) {
+                net.merge(expense.payer(), expense.totalCents(), Integer::sum);
+                expense.split().shares(expense.totalCents(), expense.members())
+                    .forEach((member, owed) -&gt; net.merge(member, -owed, Integer::sum));
+            }
+            <span class="hljs-keyword">return</span> net;
+        }
+    }
+
+    <span class="hljs-keyword">record</span> <span class="hljs-title class_">Transfer</span><span class="hljs-params">(String payer, String payee, <span class="hljs-type">int</span> cents)</span> {}
+
+    <span class="hljs-keyword">static</span> <span class="hljs-type">List</span>&lt;Transfer&gt; <span class="hljs-title function_">settle</span><span class="hljs-params">(Map&lt;String, Integer&gt; balances)</span> {
+        <span class="hljs-type">List</span>&lt;Map.Entry&lt;String, Integer&gt;&gt; <span class="hljs-variable">owes</span> <span class="hljs-operator">=</span> <span class="hljs-keyword">new</span> <span class="hljs-title class_">ArrayList</span>&lt;&gt;();
+        <span class="hljs-type">List</span>&lt;Map.Entry&lt;String, Integer&gt;&gt; <span class="hljs-variable">owed</span> <span class="hljs-operator">=</span> <span class="hljs-keyword">new</span> <span class="hljs-title class_">ArrayList</span>&lt;&gt;();
+        balances.forEach((name, value) -&gt; {
+            <span class="hljs-keyword">if</span> (value &lt; <span class="hljs-number">0</span>) { owes.add(Map.entry(name, -value)); }
+            <span class="hljs-keyword">if</span> (value &gt; <span class="hljs-number">0</span>) { owed.add(Map.entry(name, value)); }
+        });
+        <span class="hljs-type">Comparator</span>&lt;Map.Entry&lt;String, Integer&gt;&gt; <span class="hljs-variable">biggestFirst</span> <span class="hljs-operator">=</span>
+            Map.Entry.&lt;String, Integer&gt;comparingByValue().reversed()
+                .thenComparing(Map.Entry::getKey);
+        owes.sort(biggestFirst);
+        owed.sort(biggestFirst);
+
+        <span class="hljs-type">int</span>[] <span class="hljs-variable">owesLeft</span> <span class="hljs-operator">=</span> owes.stream().mapToInt(Map.Entry::getValue).toArray();
+        <span class="hljs-type">int</span>[] <span class="hljs-variable">owedLeft</span> <span class="hljs-operator">=</span> owed.stream().mapToInt(Map.Entry::getValue).toArray();
+        <span class="hljs-type">List</span>&lt;Transfer&gt; <span class="hljs-variable">transfers</span> <span class="hljs-operator">=</span> <span class="hljs-keyword">new</span> <span class="hljs-title class_">ArrayList</span>&lt;&gt;();
+        <span class="hljs-type">int</span> <span class="hljs-variable">i</span> <span class="hljs-operator">=</span> <span class="hljs-number">0</span>;
+        <span class="hljs-type">int</span> <span class="hljs-variable">j</span> <span class="hljs-operator">=</span> <span class="hljs-number">0</span>;
+        <span class="hljs-keyword">while</span> (i &lt; owesLeft.length &amp;&amp; j &lt; owedLeft.length) {
+            <span class="hljs-type">int</span> <span class="hljs-variable">pay</span> <span class="hljs-operator">=</span> Math.min(owesLeft[i], owedLeft[j]);
+            transfers.add(<span class="hljs-keyword">new</span> <span class="hljs-title class_">Transfer</span>(owes.get(i).getKey(), owed.get(j).getKey(), pay));
+            owesLeft[i] -= pay;
+            owedLeft[j] -= pay;
+            <span class="hljs-keyword">if</span> (owesLeft[i] == <span class="hljs-number">0</span>) { i++; }
+            <span class="hljs-keyword">if</span> (owedLeft[j] == <span class="hljs-number">0</span>) { j++; }
+        }
+        <span class="hljs-keyword">return</span> transfers;
+    }
+
+    <span class="hljs-keyword">public</span> <span class="hljs-keyword">static</span> <span class="hljs-type">void</span> <span class="hljs-title function_">main</span><span class="hljs-params">(String[] args)</span> {
+        <span class="hljs-type">List</span>&lt;String&gt; <span class="hljs-variable">everyone</span> <span class="hljs-operator">=</span> List.of(<span class="hljs-string">&quot;ama&quot;</span>, <span class="hljs-string">&quot;bo&quot;</span>, <span class="hljs-string">&quot;cem&quot;</span>);
+        <span class="hljs-type">Group</span> <span class="hljs-variable">group</span> <span class="hljs-operator">=</span> <span class="hljs-keyword">new</span> <span class="hljs-title class_">Group</span>(<span class="hljs-keyword">new</span> <span class="hljs-title class_">ArrayList</span>&lt;&gt;(everyone));
+
+        <span class="hljs-type">Map</span>&lt;String, Integer&gt; <span class="hljs-variable">dinner</span> <span class="hljs-operator">=</span> group.add(
+            <span class="hljs-keyword">new</span> <span class="hljs-title class_">Expense</span>(<span class="hljs-string">&quot;dinner&quot;</span>, <span class="hljs-string">&quot;ama&quot;</span>, <span class="hljs-number">10000</span>, everyone, <span class="hljs-keyword">new</span> <span class="hljs-title class_">EqualSplit</span>()));
+        System.out.println(<span class="hljs-string">&quot;dinner shares: &quot;</span> + dinner + <span class="hljs-string">&quot; sum &quot;</span>
+            + dinner.values().stream().mapToInt(Integer::intValue).sum());
+
+        <span class="hljs-type">Map</span>&lt;String, Integer&gt; <span class="hljs-variable">awkward</span> <span class="hljs-operator">=</span> <span class="hljs-keyword">new</span> <span class="hljs-title class_">EqualSplit</span>().shares(<span class="hljs-number">1000</span>, everyone);
+        System.out.println(<span class="hljs-string">&quot;1000 split three ways: &quot;</span> + awkward + <span class="hljs-string">&quot; sum &quot;</span>
+            + awkward.values().stream().mapToInt(Integer::intValue).sum());
+
+        <span class="hljs-keyword">try</span> {
+            <span class="hljs-keyword">new</span> <span class="hljs-title class_">ExactSplit</span>(Map.of(<span class="hljs-string">&quot;ama&quot;</span>, <span class="hljs-number">2000</span>, <span class="hljs-string">&quot;bo&quot;</span>, <span class="hljs-number">2000</span>))
+                .shares(<span class="hljs-number">5000</span>, List.of(<span class="hljs-string">&quot;ama&quot;</span>, <span class="hljs-string">&quot;bo&quot;</span>));
+        } <span class="hljs-keyword">catch</span> (IllegalArgumentException e) {
+            System.out.println(<span class="hljs-string">&quot;rejected: &quot;</span> + e.getMessage());
+        }
+
+        group.add(<span class="hljs-keyword">new</span> <span class="hljs-title class_">Expense</span>(<span class="hljs-string">&quot;taxi&quot;</span>, <span class="hljs-string">&quot;bo&quot;</span>, <span class="hljs-number">4500</span>, everyone, <span class="hljs-keyword">new</span> <span class="hljs-title class_">EqualSplit</span>()));
+        group.add(<span class="hljs-keyword">new</span> <span class="hljs-title class_">Expense</span>(<span class="hljs-string">&quot;hotel&quot;</span>, <span class="hljs-string">&quot;cem&quot;</span>, <span class="hljs-number">30000</span>, everyone,
+            <span class="hljs-keyword">new</span> <span class="hljs-title class_">ShareSplit</span>(Map.of(<span class="hljs-string">&quot;ama&quot;</span>, <span class="hljs-number">2</span>, <span class="hljs-string">&quot;bo&quot;</span>, <span class="hljs-number">1</span>, <span class="hljs-string">&quot;cem&quot;</span>, <span class="hljs-number">1</span>))));
+
+        System.out.println(<span class="hljs-string">&quot;balances: &quot;</span> + group.balances());
+        <span class="hljs-keyword">for</span> (Transfer transfer : settle(group.balances())) {
+            System.out.println(<span class="hljs-string">&quot;  &quot;</span> + transfer.payer() + <span class="hljs-string">&quot; pays &quot;</span>
+                + transfer.payee() + <span class="hljs-string">&quot; &quot;</span> + transfer.cents());
+        }
+    }
+}</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>dinner shares: {ama=3334, bo=3333, cem=3333} sum 10000
+1000 split three ways: {ama=334, bo=333, cem=333} sum 1000
+rejected: exact split sums to 4000, not 5000
+balances: {ama=-9834, bo=-7833, cem=17667}
+  ama pays cem 9834
+  bo pays cem 7833</pre></div>
+<p>Same numbers, same remainder handling. <code>LinkedHashMap</code> throughout rather than
+<code>HashMap</code> is load-bearing again: the remainder goes to the <em>first</em> members, so
+the iteration order has to be the member order, not a hash order. With a plain
+<code>HashMap</code> the extra cent would land on an arbitrary person and the output would
+differ between runs of the same program.</p>
+<p><code>net.merge(key, delta, Integer::sum)</code> is the Java spelling of <code>net[key] += delta</code>
+with a safe default, and it is worth preferring to <code>get</code>-then-<code>put</code> for the same
+check-then-act reason that keeps appearing on this track.</p>
+<h2 id="common-mistakes">Common mistakes</h2>
+<div class="table-wrap"><table><thead>
+<tr>
+<th>Mistake</th>
+<th>What happens</th>
+<th>The fix</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Rounding each share independently</td>
+<td>The shares no longer sum to the total: money is lost or invented</td>
+<td>Divide, then hand the remainder out one cent at a time</td>
+</tr>
+<tr>
+<td>Floats for money</td>
+<td>A group is off by fractions of a cent within a week — the most predictable failure in this problem</td>
+<td>Whole cents as <code>int</code>, everywhere</td>
+</tr>
+<tr>
+<td>Storing balances</td>
+<td>They drift from the expenses that produced them, and then nothing can say which is right</td>
+<td>Derive them; the expense list is the only truth</td>
+</tr>
+<tr>
+<td>Not recording settlements</td>
+<td>A paid debt reappears on the next recomputation</td>
+<td>A settlement is just another expense</td>
+</tr>
+<tr>
+<td>Claiming greedy settling is optimal</td>
+<td>A confident wrong answer to a question the interviewer knows</td>
+<td>Say it is good, bounded by <em>people − 1</em> transfers, and that the optimum is NP-hard</td>
+</tr>
+<tr>
+<td>Assuming the payer is always in the split</td>
+<td>The person who bought a taxi they were not in is charged for it</td>
+<td>Payer and members are independent</td>
+</tr>
+</tbody>
+</table></div><h2 id="the-extension-question">The extension question</h2>
+<p><strong>&quot;Someone paid in a different currency. What changes?&quot;</strong></p>
+<p>The honest first sentence is that balances can no longer be added, so the single
+<code>net</code> map is wrong as it stands.</p>
+<p>The working design separates two amounts per expense: the <strong>recorded amount</strong> in
+the currency it was paid in, which never changes, and the <strong>settlement amount</strong> in
+the group's chosen currency, computed with the rate <em>at the time of the expense</em>
+and then frozen. Balances are summed in the settlement currency only. The expense
+keeps both, so a receipt still shows what was actually paid.</p>
+<p>The decision an interviewer is probing is where the rate comes from, and the right
+answer is that it is stored on the expense rather than looked up at display time.
+If balances are recomputed with today's rate, every group's history changes
+silently every day — a debt agreed last month quietly becomes a different number,
+and no user will ever accept that. Freezing the rate makes the expense immutable,
+which is the same reasoning that keeps balances derived from expenses rather than
+the other way round.</p>
+<div class="callout callout--keypoints">
+<p class="callout__label">Key points</p>
+<ul>
+<li>Every split strategy must return shares that sum to exactly the total — the remainder is the real content of this problem.</li>
+<li>Whole cents as integers, everywhere. Floats drift within a week.</li>
+<li>Derive balances from the expense list; a stored balance can drift and then nothing can say which is right.</li>
+<li>Because expenses are appends and addition commutes, concurrent entry needs no locks at all.</li>
+<li>A settlement is another expense, or a paid debt reappears.</li>
+<li>Greedy settling is fast and bounded by <em>people − 1</em> transfers; the true optimum is NP-hard, so do not claim it.</li>
+</ul>
+</div></div>
+<section class="faq"><h2 id="questions-people-ask">Questions people ask</h2><details class="faq__item"><summary>What happens when a total does not divide evenly?</summary><p>Someone pays an extra cent. Hand the remainder out one cent at a time so the shares sum back to the total exactly; dividing and rounding each share independently loses or invents money, which is the bug this problem is really testing.</p></details><details class="faq__item"><summary>Should balances be stored or computed?</summary><p>Computed from the expenses. A stored balance can drift from the expenses that produced it, and once it has drifted there is no way to tell which is right. Deriving it means the expense list is the only truth.</p></details><details class="faq__item"><summary>Is the greedy settle-up algorithm optimal?</summary><p>No, and claiming it is is a common error. Minimising the number of transfers is NP-hard in general. Greedy gives a good answer quickly and never more transfers than there are people minus one, which is what the product needs.</p></details><details class="faq__item"><summary>What is the usual extension question?</summary><p>Multiple currencies. It breaks the assumption that balances can be added at all, and the right answer separates the recorded amount from the amount used for settlement.</p></details></section>
+<aside class="ad ad--end ad--house" data-ad-placement="end"><span class="ad__mark">From our tools</span><a class="ad__house" href="https://qr.thetoolcove.com/" rel="noopener"><span class="ad__tile" aria-hidden="true">QR</span><span class="ad__text"><span class="ad__title">QR and barcode generator</span><span class="ad__blurb">Links, Wi-Fi and contact cards. PNG or SVG out.</span></span><span class="ad__cta" aria-hidden="true">Open</span></a></aside>
+<div class="trust"><p class="trust__who">Written by <strong>Vasanth M</strong> · checked against Python 3.13</p><p class="trust__date">Last reviewed <time datetime="2026-12-20">20 December 2026</time></p><a class="trust__report" href="mailto:vasanthm996@gmail.com?subject=Correction%3A%20Design%20an%20expense%20splitting%20app">Report an error on this page</a></div>
+<nav class="pn-row" aria-label="Lesson navigation"><a class="pn pn--prev" href="/lld/movie-ticket-booking/"><span>← Previous</span><strong>Design movie ticket booking</strong></a><a class="pn pn--next" href="/lld/tic-tac-toe/"><span>Next lesson →</span><strong>Design tic-tac-toe</strong></a></nav></main>
+<aside class="rail"><div class="railbox"><h2 class="railbox__title">On this page</h2><nav class="toc"><a class="toc__link" href="#clarify-first">Clarify first</a><a class="toc__link" href="#entities-and-relationships">Entities and relationships</a><a class="toc__link" href="#why-it-works-every-split-must-sum-to-the-total">Why it works — every split must sum to the total</a><a class="toc__link" href="#key-method-signatures">Key method signatures</a><a class="toc__link" href="#concurrency-concerns">Concurrency concerns</a><a class="toc__link" href="#the-same-design-in-java">The same design in Java</a><a class="toc__link" href="#common-mistakes">Common mistakes</a><a class="toc__link" href="#the-extension-question">The extension question</a></nav></div><aside class="ad ad--rail ad--house" data-ad-placement="rail"><span class="ad__mark">From our tools</span><a class="ad__house" href="https://media.thetoolcove.com/" rel="noopener"><span class="ad__tile" aria-hidden="true">AV</span><span class="ad__text"><span class="ad__title">Audio and video studio</span><span class="ad__blurb">Trim, convert and compress without an upload.</span></span><span class="ad__cta" aria-hidden="true">Open</span></a></aside></aside>
+</div>
+<footer class="site-foot">
+  <nav class="foot-links" aria-label="Site information">
+    <a href="/about/">About</a><a href="/contact/">Contact</a>
+    <a href="/privacy/">Privacy</a><a href="/terms/">Terms</a>
+  </nav>
+  <p class="foot-note">© <span data-year>2026</span> Vasanth M · English only, worldwide · every example run before publishing</p>
+</footer>
+<script src="/assets/js/year.046f87a0.js" defer></script>
+<script src="/assets/js/app.a444d18c.js" defer></script>
+<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"Person","@id":"https://programming-learning-hub.pages.dev/#publisher","name":"Vasanth M","url":"https://programming-learning-hub.pages.dev/","description":"Vasanth M writes and reviews every page on Learn Hub."},{"@type":"WebSite","@id":"https://programming-learning-hub.pages.dev/#website","name":"Learn Hub","url":"https://programming-learning-hub.pages.dev/","description":"Programming, SQL, system design, DevOps and interview practice. Every page explains why it works, runs in your browser, and shows when it was last checked.","publisher":{"@id":"https://programming-learning-hub.pages.dev/#publisher"},"inLanguage":"en"},{"@type":"ImageObject","@id":"https://programming-learning-hub.pages.dev/lld/expense-splitting/#primaryimage","url":"https://programming-learning-hub.pages.dev/assets/og-image.png","contentUrl":"https://programming-learning-hub.pages.dev/assets/og-image.png","width":1200,"height":630,"caption":"Design an expense splitting app"},{"@type":"WebPage","@id":"https://programming-learning-hub.pages.dev/lld/expense-splitting/#webpage","url":"https://programming-learning-hub.pages.dev/lld/expense-splitting/","name":"Design an expense splitting app","description":"Split strategies behind one interface, the remainder problem when cents do not divide by three, and why settling up is derived rather than stored.","isPartOf":{"@id":"https://programming-learning-hub.pages.dev/#website"},"primaryImageOfPage":{"@id":"https://programming-learning-hub.pages.dev/lld/expense-splitting/#primaryimage"},"image":{"@id":"https://programming-learning-hub.pages.dev/lld/expense-splitting/#primaryimage"},"inLanguage":"en","dateModified":"2026-12-20","breadcrumb":{"@id":"https://programming-learning-hub.pages.dev/lld/expense-splitting/#breadcrumb"}},{"@type":"BreadcrumbList","@id":"https://programming-learning-hub.pages.dev/lld/expense-splitting/#breadcrumb","itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":"https://programming-learning-hub.pages.dev/"},{"@type":"ListItem","position":2,"name":"Low-level design, in order","item":"https://programming-learning-hub.pages.dev/lld/"},{"@type":"ListItem","position":3,"name":"Design an expense splitting app","item":"https://programming-learning-hub.pages.dev/lld/expense-splitting/"}]},{"@type":"FAQPage","@id":"https://programming-learning-hub.pages.dev/lld/expense-splitting/#faq","mainEntityOfPage":{"@id":"https://programming-learning-hub.pages.dev/lld/expense-splitting/#webpage"},"inLanguage":"en","mainEntity":[{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/lld/expense-splitting/#faq-1","name":"What happens when a total does not divide evenly?","acceptedAnswer":{"@type":"Answer","text":"Someone pays an extra cent. Hand the remainder out one cent at a time so the shares sum back to the total exactly; dividing and rounding each share independently loses or invents money, which is the bug this problem is really testing."}},{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/lld/expense-splitting/#faq-2","name":"Should balances be stored or computed?","acceptedAnswer":{"@type":"Answer","text":"Computed from the expenses. A stored balance can drift from the expenses that produced it, and once it has drifted there is no way to tell which is right. Deriving it means the expense list is the only truth."}},{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/lld/expense-splitting/#faq-3","name":"Is the greedy settle-up algorithm optimal?","acceptedAnswer":{"@type":"Answer","text":"No, and claiming it is is a common error. Minimising the number of transfers is NP-hard in general. Greedy gives a good answer quickly and never more transfers than there are people minus one, which is what the product needs."}},{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/lld/expense-splitting/#faq-4","name":"What is the usual extension question?","acceptedAnswer":{"@type":"Answer","text":"Multiple currencies. It breaks the assumption that balances can be added at all, and the right answer separates the recorded amount from the amount used for settlement."}}]}]}</script>
+</body>
+</html>

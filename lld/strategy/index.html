@@ -1,0 +1,421 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Strategy: swapping an algorithm at run time · Learn Hub</title>
+    <meta name="description" content="The pattern behind every sort key and every Comparator. Its three roles, why a branch becomes a parameter, and when a plain function is the better answer." />
+    <link rel="canonical" href="https://programming-learning-hub.pages.dev/lld/strategy/" />
+    <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1" />
+    <meta property="og:type" content="article" />
+    <meta property="og:title" content="Strategy: swapping an algorithm at run time" />
+    <meta property="og:description" content="The pattern behind every sort key and every Comparator. Its three roles, why a branch becomes a parameter, and when a plain function is the better answer." />
+    <meta property="og:url" content="https://programming-learning-hub.pages.dev/lld/strategy/" />
+    <meta property="og:site_name" content="Learn Hub" />
+    <meta property="og:image" content="https://programming-learning-hub.pages.dev/assets/og-image.png" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:image" content="https://programming-learning-hub.pages.dev/assets/og-image.png" />
+    <link rel="icon" href="/assets/favicon.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="/assets/icon/apple-touch-icon.png" />
+    <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#0f1216" media="(prefers-color-scheme: dark)" />
+    <link rel="stylesheet" href="/assets/css/app.ece6fca0.css" />
+    <script src="/assets/js/theme.7c9479cf.js"></script>
+</head>
+<body class="page--lesson">
+<a class="skip" href="#main">Skip to content</a>
+<header class="site-head">
+  <a class="brand" href="/"><svg class="brand__mark" viewBox="0 0 64 64" width="26" height="26" aria-hidden="true" focusable="false"><rect width="64" height="64" rx="12" fill="currentColor"/><path d="M16 20 L26 32 L16 44" fill="none" stroke="var(--paper)" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/><rect x="32" y="38" width="18" height="6" rx="3" fill="var(--paper)"/><rect x="12" y="52" width="40" height="4" rx="2" fill="var(--accent)"/></svg><span class="brand__word">learn<span>hub</span></span></a>
+  <nav class="nav" aria-label="Sections"><a class="nav__link" href="/cpp/">C++</a><a class="nav__link" href="/csharp/">C#</a><a class="nav__link" href="/css/">CSS</a><a class="nav__link" href="/devops/">DevOps</a><a class="nav__link" href="/go/">Go</a><a class="nav__link" href="/html/">HTML</a><a class="nav__link" href="/java/">Java</a><a class="nav__link" href="/javascript/">JavaScript</a><a class="nav__link" href="/k6/">K6</a><a class="nav__link is-current" href="/lld/" aria-current="page">LLD</a><a class="nav__link" href="/nextjs/">Next.js</a><a class="nav__link" href="/numpy/">NumPy</a><a class="nav__link" href="/python/">Python</a><a class="nav__link" href="/react/">React</a><a class="nav__link" href="/rust/">Rust</a><a class="nav__link" href="/sql/">SQL</a><a class="nav__link" href="/typescript/">TypeScript</a></nav>
+  <button class="theme-toggle" type="button" data-theme-toggle aria-label="Switch theme">◐</button>
+</header>
+<div class="shell">
+<aside class="side" aria-label="In this track"><a class="side__track" href="/lld/">Low-level design, in order</a><p class="side__count" data-progress-for="lld">43 lessons</p><div class="side__bar"><i data-progress-bar="lld"></i></div><h3 class="side__block">Principles</h3><ul class="side__list"><li><a href="/lld/single-responsibility/" data-lesson="/lld/single-responsibility/">Single responsibility: one reason to change</a></li><li><a href="/lld/open-closed/" data-lesson="/lld/open-closed/">Open for extension, closed for modification</a></li><li><a href="/lld/liskov-substitution/" data-lesson="/lld/liskov-substitution/">Liskov substitution: when a subclass lies</a></li><li><a href="/lld/interface-segregation/" data-lesson="/lld/interface-segregation/">Interface segregation: methods a client cannot use</a></li><li><a href="/lld/dependency-inversion/" data-lesson="/lld/dependency-inversion/">Dependency inversion: who owns the interface</a></li><li><a href="/lld/dry-kiss-yagni/" data-lesson="/lld/dry-kiss-yagni/">DRY, KISS and YAGNI, and when each one is wrong</a></li><li><a href="/lld/composition-over-inheritance/" data-lesson="/lld/composition-over-inheritance/">Composition over inheritance, and when to still inherit</a></li><li><a href="/lld/coupling-and-cohesion/" data-lesson="/lld/coupling-and-cohesion/">Coupling and cohesion, measured not felt</a></li><li><a href="/lld/reading-a-class-diagram/" data-lesson="/lld/reading-a-class-diagram/">Reading a class diagram, and drawing one fast</a></li><li><a href="/lld/sequence-diagrams/" data-lesson="/lld/sequence-diagrams/">Sequence diagrams: proving the objects can talk</a></li></ul><h3 class="side__block">Patterns</h3><ul class="side__list"><li class="is-current"><a href="/lld/strategy/" data-lesson="/lld/strategy/">Strategy: swapping an algorithm at run time</a></li><li><a href="/lld/factory-method/" data-lesson="/lld/factory-method/">Factory method: letting a subclass choose the class</a></li><li><a href="/lld/abstract-factory/" data-lesson="/lld/abstract-factory/">Abstract factory: families that must match</a></li><li><a href="/lld/builder/" data-lesson="/lld/builder/">Builder: assembling something with many parts</a></li><li><a href="/lld/singleton/" data-lesson="/lld/singleton/">Singleton, and why interviewers dislike it</a></li><li><a href="/lld/observer/" data-lesson="/lld/observer/">Observer: telling others without knowing who</a></li><li><a href="/lld/decorator/" data-lesson="/lld/decorator/">Decorator: adding behaviour by wrapping</a></li><li><a href="/lld/adapter/" data-lesson="/lld/adapter/">Adapter: making a foreign interface fit</a></li><li><a href="/lld/facade/" data-lesson="/lld/facade/">Facade: one door into a complicated subsystem</a></li><li><a href="/lld/command/" data-lesson="/lld/command/">Command: a request you can store, queue and undo</a></li><li><a href="/lld/state/" data-lesson="/lld/state/">State: when behaviour depends on the state</a></li><li><a href="/lld/template-method/" data-lesson="/lld/template-method/">Template method: an algorithm with holes in it</a></li><li><a href="/lld/chain-of-responsibility/" data-lesson="/lld/chain-of-responsibility/">Chain of responsibility: pass it on until handled</a></li><li><a href="/lld/proxy/" data-lesson="/lld/proxy/">Proxy: standing in for the real object</a></li><li><a href="/lld/repository/" data-lesson="/lld/repository/">Repository: a collection that hides a database</a></li><li><a href="/lld/dependency-injection/" data-lesson="/lld/dependency-injection/">Dependency injection: three ways to pass a collaborator</a></li><li><a href="/lld/null-object/" data-lesson="/lld/null-object/">Null object: a do-nothing that removes the checks</a></li><li><a href="/lld/iterator/" data-lesson="/lld/iterator/">Iterator: walking a collection without exposing it</a></li></ul><h3 class="side__block">Design problems</h3><ul class="side__list"><li><a href="/lld/parking-lot/" data-lesson="/lld/parking-lot/">Design a parking lot</a></li><li><a href="/lld/elevator-bank/" data-lesson="/lld/elevator-bank/">Design an elevator bank</a></li><li><a href="/lld/atm/" data-lesson="/lld/atm/">Design an ATM</a></li><li><a href="/lld/vending-machine/" data-lesson="/lld/vending-machine/">Design a vending machine</a></li><li><a href="/lld/library/" data-lesson="/lld/library/">Design a library system</a></li><li><a href="/lld/movie-ticket-booking/" data-lesson="/lld/movie-ticket-booking/">Design movie ticket booking</a></li><li><a href="/lld/expense-splitting/" data-lesson="/lld/expense-splitting/">Design an expense splitting app</a></li><li><a href="/lld/tic-tac-toe/" data-lesson="/lld/tic-tac-toe/">Design tic-tac-toe</a></li><li><a href="/lld/chess/" data-lesson="/lld/chess/">Design chess</a></li><li><a href="/lld/snakes-and-ladders/" data-lesson="/lld/snakes-and-ladders/">Design snakes and ladders</a></li><li><a href="/lld/food-ordering/" data-lesson="/lld/food-ordering/">Design a food ordering system</a></li><li><a href="/lld/car-rental/" data-lesson="/lld/car-rental/">Design a car rental system</a></li><li><a href="/lld/hotel-booking/" data-lesson="/lld/hotel-booking/">Design a hotel booking system</a></li><li><a href="/lld/lru-cache/" data-lesson="/lld/lru-cache/">Design an LRU cache</a></li><li><a href="/lld/key-value-store/" data-lesson="/lld/key-value-store/">Design an in-memory key-value store</a></li></ul></aside>
+<main class="main" id="main"><nav class="crumb" aria-label="Breadcrumb"><a href="/">Home</a><span class="crumb__sep" aria-hidden="true">›</span><a href="/lld/">Low-level design, in order</a><span class="crumb__sep" aria-hidden="true">›</span><span aria-current="page">Strategy: swapping an algorithm at run time</span></nav><h1>Strategy: swapping an algorithm at run time</h1>
+<p class="meta"><span class="badge badge--ok">✓ code tested</span><span class="badge badge--ver">Python 3.13</span><span class="meta__date">Last reviewed <time datetime="2026-12-20">20 December 2026</time></span></p>
+<div class="answer"><h2 class="answer__label" id="short-answer">Short answer</h2><p>Strategy puts an algorithm behind an interface so the caller can choose which one to use, at run time, without the surrounding code knowing the difference. It is the pattern underneath every sort key and every Comparator, which is why it is the one worth learning first.</p></div>
+<div class="prose"><p>Strategy puts an algorithm behind an interface, so the caller chooses which one
+runs — at run time, and without the surrounding code knowing the difference.</p>
+<p>On this page you will learn:</p>
+<ul>
+<li>the three roles, and which one people forget</li>
+<li>why turning a branch into a parameter stops knowledge leaking upwards</li>
+<li>when a plain function is the better answer</li>
+<li>how to tell strategy from state, when the two look identical in code</li>
+</ul>
+<div class="callout callout--syntax">
+<p class="callout__label">Syntax</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">Python</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-python"><span class="hljs-keyword">class</span> <span class="hljs-title class_">Ranking</span>(<span class="hljs-title class_ inherited__">Protocol</span>):
+    <span class="hljs-keyword">def</span> <span class="hljs-title function_">score</span>(<span class="hljs-params">self, listing: Listing</span>) -&gt; <span class="hljs-built_in">int</span>: ...
+
+<span class="hljs-keyword">class</span> <span class="hljs-title class_">SearchPage</span>:
+    <span class="hljs-keyword">def</span> <span class="hljs-title function_">__init__</span>(<span class="hljs-params">self, ranking: Ranking</span>) -&gt; <span class="hljs-literal">None</span>:   <span class="hljs-comment"># the context holds one</span>
+        <span class="hljs-variable language_">self</span>.<span class="hljs-property">_ranking</span> = ranking                     <span class="hljs-comment"># and never names a concrete one</span></code></pre></figure>
+<p>An interface, two or more implementations, and a context that holds one.</p>
+</div>
+<div class="table-wrap"><table><thead>
+<tr>
+<th>Participant</th>
+<th>Here</th>
+<th>Its defining property</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Strategy — the interface</td>
+<td><code>Ranking</code></td>
+<td>One method, named for what the algorithm does</td>
+</tr>
+<tr>
+<td>Concrete strategies</td>
+<td><code>Cheapest</code>, <code>Newest</code>, <code>BestValue</code></td>
+<td>Interchangeable, and each may carry its own fields</td>
+</tr>
+<tr>
+<td>Context</td>
+<td><code>SearchPage</code></td>
+<td>Holds a strategy and <strong>never names a concrete one</strong></td>
+</tr>
+</tbody>
+</table></div><div class="table-wrap"><table><thead>
+<tr>
+<th>Problem it solves</th>
+<th>When to use it</th>
+<th>When not to</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>A method whose behaviour is picked by a mode argument, so every layer between the user and the work has to carry that mode and know what it means</td>
+<td>The algorithm varies, the caller knows which variant it wants, and the variants have configuration of their own</td>
+<td>There is only one algorithm, or the variants are one stateless method each — then pass a function</td>
+</tr>
+</tbody>
+</table></div><h2 id="three-rankings-one-search-page">Three rankings, one search page</h2>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">Python</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-python"><span class="hljs-keyword">from</span> dataclasses <span class="hljs-keyword">import</span> dataclass
+<span class="hljs-keyword">from</span> typing <span class="hljs-keyword">import</span> Protocol
+
+
+<span class="hljs-meta">@dataclass(<span class="hljs-params">frozen=<span class="hljs-literal">True</span></span>)</span>
+<span class="hljs-keyword">class</span> <span class="hljs-title class_">Listing</span>:
+    title: <span class="hljs-built_in">str</span>
+    price_cents: <span class="hljs-built_in">int</span>
+    days_old: <span class="hljs-built_in">int</span>
+
+
+<span class="hljs-keyword">class</span> <span class="hljs-title class_">Ranking</span>(<span class="hljs-title class_ inherited__">Protocol</span>):
+    <span class="hljs-keyword">def</span> <span class="hljs-title function_">score</span>(<span class="hljs-params">self, listing: Listing</span>) -&gt; <span class="hljs-built_in">int</span>: ...
+
+
+<span class="hljs-keyword">class</span> <span class="hljs-title class_">Cheapest</span>:
+    <span class="hljs-keyword">def</span> <span class="hljs-title function_">score</span>(<span class="hljs-params">self, listing: Listing</span>) -&gt; <span class="hljs-built_in">int</span>:
+        <span class="hljs-keyword">return</span> -listing.<span class="hljs-property">price_cents</span>
+
+
+<span class="hljs-keyword">class</span> <span class="hljs-title class_">Newest</span>:
+    <span class="hljs-keyword">def</span> <span class="hljs-title function_">score</span>(<span class="hljs-params">self, listing: Listing</span>) -&gt; <span class="hljs-built_in">int</span>:
+        <span class="hljs-keyword">return</span> -listing.<span class="hljs-property">days_old</span>
+
+
+<span class="hljs-keyword">class</span> <span class="hljs-title class_">BestValue</span>:
+    <span class="hljs-string">&quot;&quot;&quot;A rule that combines two things. Still one strategy.&quot;&quot;&quot;</span>
+
+    <span class="hljs-keyword">def</span> <span class="hljs-title function_">score</span>(<span class="hljs-params">self, listing: Listing</span>) -&gt; <span class="hljs-built_in">int</span>:
+        <span class="hljs-keyword">return</span> -(listing.<span class="hljs-property">price_cents</span> // <span class="hljs-number">1000</span> + listing.<span class="hljs-property">days_old</span>)
+
+
+<span class="hljs-keyword">class</span> <span class="hljs-title class_">SearchPage</span>:
+    <span class="hljs-string">&quot;&quot;&quot;The context. It holds a ranking and never names one.&quot;&quot;&quot;</span>
+
+    <span class="hljs-keyword">def</span> <span class="hljs-title function_">__init__</span>(<span class="hljs-params">self, ranking: Ranking</span>) -&gt; <span class="hljs-literal">None</span>:
+        <span class="hljs-variable language_">self</span>.<span class="hljs-property">_ranking</span> = ranking
+
+    <span class="hljs-keyword">def</span> <span class="hljs-title function_">show</span>(<span class="hljs-params">self, listings: <span class="hljs-built_in">list</span>[Listing]</span>) -&gt; <span class="hljs-built_in">list</span>[<span class="hljs-built_in">str</span>]:
+        ordered = <span class="hljs-built_in">sorted</span>(listings, key=<span class="hljs-variable language_">self</span>.<span class="hljs-property">_ranking</span>.<span class="hljs-property">score</span>, reverse=<span class="hljs-literal">True</span>)
+        <span class="hljs-keyword">return</span> [item.<span class="hljs-property">title</span> <span class="hljs-keyword">for</span> item <span class="hljs-keyword">in</span> ordered]
+
+
+LISTINGS = [
+    Listing(<span class="hljs-string">&quot;studio near the park&quot;</span>, <span class="hljs-number">90_000</span>, <span class="hljs-number">30</span>),
+    Listing(<span class="hljs-string">&quot;two rooms by the station&quot;</span>, <span class="hljs-number">70_000</span>, <span class="hljs-number">90</span>),
+    Listing(<span class="hljs-string">&quot;loft above the bakery&quot;</span>, <span class="hljs-number">120_000</span>, <span class="hljs-number">2</span>),
+]
+
+<span class="hljs-keyword">for</span> ranking <span class="hljs-keyword">in</span> (Cheapest(), Newest(), BestValue()):
+    <span class="hljs-built_in">print</span>(<span class="hljs-built_in">type</span>(ranking).<span class="hljs-property">__name__</span>, SearchPage(ranking).<span class="hljs-title function_ invoke__">show</span>(LISTINGS))</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>Cheapest [&#39;two rooms by the station&#39;, &#39;studio near the park&#39;, &#39;loft above the bakery&#39;]
+Newest [&#39;loft above the bakery&#39;, &#39;studio near the park&#39;, &#39;two rooms by the station&#39;]
+BestValue [&#39;studio near the park&#39;, &#39;loft above the bakery&#39;, &#39;two rooms by the station&#39;]</pre></div>
+<aside class="ad ad--mid ad--house" data-ad-placement="mid"><span class="ad__mark">From our tools</span><a class="ad__house" href="https://waves.thetoolcove.com/" rel="noopener"><span class="ad__tile" aria-hidden="true">SVG</span><span class="ad__text"><span class="ad__title">CSS wave and blob generator</span><span class="ad__blurb">Copy the SVG or the CSS. No account.</span></span><span class="ad__cta" aria-hidden="true">Open</span></a></aside>
+
+<p>Three orderings, and <code>SearchPage</code> contains no <code>if</code> at all. The three roles are
+visible: <code>Ranking</code> is the strategy interface, the three classes are concrete
+strategies, and <code>SearchPage</code> is the context.</p>
+<h2 id="why-it-works-the-branch-becomes-a-parameter">Why it works — the branch becomes a parameter</h2>
+<p>The version this replaces is a method with a mode argument:</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">text</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-text">  def show(listings, mode):
+      if mode == &quot;cheapest&quot;:  ...
+      elif mode == &quot;newest&quot;:  ...
+      elif mode == &quot;value&quot;:   ...</code></pre></figure>
+<p>Everything the open/closed page said about that shape applies, and strategy adds
+two properties that a registry of plain data does not.</p>
+<p><strong>The choice becomes a value you can pass around and store.</strong> A mode string has
+to be interpreted by whoever receives it, so every layer between the user and the
+sort has to carry the string and know what it means. A strategy object is already
+the behaviour, so the layers in between carry something they do not have to
+understand. That is the practical difference: the knowledge stops leaking
+upwards.</p>
+<p><strong>The algorithm gets somewhere to keep its own state.</strong> <code>BestValue</code> weighs price
+against age. The moment that weighting becomes configurable, it becomes a field
+on the strategy — <code>BestValue(price_weight=2)</code> — and nothing else changes. With a
+mode string you would be threading a weight parameter through every caller that
+does not use it.</p>
+<p>The cost is the one the KISS page warns about: three classes where there was one
+function, and a reader must open two files to see what a search actually does.
+Which is why the next section matters.</p>
+<h2 id="in-python-the-strategy-is-often-just-a-function">In Python the strategy is often just a function</h2>
+<p><code>sorted(key=...)</code> is the strategy pattern, in the standard library, with the
+interface spelled &quot;a callable taking one argument&quot;. So the class version above
+collapses:</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">Python</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-python"><span class="hljs-keyword">from</span> dataclasses <span class="hljs-keyword">import</span> dataclass
+<span class="hljs-keyword">from</span> typing <span class="hljs-keyword">import</span> Callable
+
+
+<span class="hljs-meta">@dataclass(<span class="hljs-params">frozen=<span class="hljs-literal">True</span></span>)</span>
+<span class="hljs-keyword">class</span> <span class="hljs-title class_">Listing</span>:
+    title: <span class="hljs-built_in">str</span>
+    price_cents: <span class="hljs-built_in">int</span>
+    days_old: <span class="hljs-built_in">int</span>
+
+
+Ranking = <span class="hljs-type">Callable</span>[[Listing], <span class="hljs-built_in">int</span>]
+
+RANKINGS: <span class="hljs-built_in">dict</span>[<span class="hljs-built_in">str</span>, Ranking] = {
+    <span class="hljs-string">&quot;cheapest&quot;</span>: <span class="hljs-keyword">lambda</span> item: -item.<span class="hljs-property">price_cents</span>,
+    <span class="hljs-string">&quot;newest&quot;</span>: <span class="hljs-keyword">lambda</span> item: -item.<span class="hljs-property">days_old</span>,
+    <span class="hljs-string">&quot;best value&quot;</span>: <span class="hljs-keyword">lambda</span> item: -(item.<span class="hljs-property">price_cents</span> // <span class="hljs-number">1000</span> + item.<span class="hljs-property">days_old</span>),
+}
+
+
+<span class="hljs-keyword">def</span> <span class="hljs-title function_">show</span>(<span class="hljs-params">listings: <span class="hljs-built_in">list</span>[Listing], ranking: Ranking</span>) -&gt; <span class="hljs-built_in">list</span>[<span class="hljs-built_in">str</span>]:
+    <span class="hljs-keyword">return</span> [item.<span class="hljs-property">title</span> <span class="hljs-keyword">for</span> item <span class="hljs-keyword">in</span> <span class="hljs-built_in">sorted</span>(listings, key=ranking, reverse=<span class="hljs-literal">True</span>)]
+
+
+LISTINGS = [
+    Listing(<span class="hljs-string">&quot;studio near the park&quot;</span>, <span class="hljs-number">90_000</span>, <span class="hljs-number">30</span>),
+    Listing(<span class="hljs-string">&quot;two rooms by the station&quot;</span>, <span class="hljs-number">70_000</span>, <span class="hljs-number">90</span>),
+    Listing(<span class="hljs-string">&quot;loft above the bakery&quot;</span>, <span class="hljs-number">120_000</span>, <span class="hljs-number">2</span>),
+]
+
+<span class="hljs-keyword">for</span> name, ranking <span class="hljs-keyword">in</span> RANKINGS.<span class="hljs-title function_ invoke__">items</span>():
+    <span class="hljs-built_in">print</span>(name, show(LISTINGS, ranking))</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>cheapest [&#39;two rooms by the station&#39;, &#39;studio near the park&#39;, &#39;loft above the bakery&#39;]
+newest [&#39;loft above the bakery&#39;, &#39;studio near the park&#39;, &#39;two rooms by the station&#39;]
+best value [&#39;studio near the park&#39;, &#39;loft above the bakery&#39;, &#39;two rooms by the station&#39;]</pre></div>
+<p>Same three orderings, no classes, and the registry is four lines. If an
+interviewer asks you to implement strategy in Python, write the class version so
+the roles are visible, then say this out loud — knowing when the pattern
+collapses into a language feature is a better signal than reciting it.</p>
+<h2 id="the-same-pattern-in-java">The same pattern in Java</h2>
+<p>Java's <code>Comparator</code> is the same idea, and <code>Comparator.comparingInt</code> turns a
+method reference into one:</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">Java</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-java"><span class="hljs-keyword">import</span> java.util.Comparator;
+<span class="hljs-keyword">import</span> java.util.List;
+
+<span class="hljs-keyword">public</span> <span class="hljs-keyword">class</span> <span class="hljs-title class_">RankingStrategies</span> {
+
+    <span class="hljs-keyword">record</span> <span class="hljs-title class_">Listing</span><span class="hljs-params">(String title, <span class="hljs-type">int</span> priceCents, <span class="hljs-type">int</span> daysOld)</span> {}
+
+    <span class="hljs-keyword">interface</span> <span class="hljs-title class_">Ranking</span> {
+        <span class="hljs-type">int</span> <span class="hljs-title function_">score</span><span class="hljs-params">(Listing listing)</span>;
+    }
+
+    <span class="hljs-keyword">record</span> <span class="hljs-title class_">Cheapest</span><span class="hljs-params">()</span> <span class="hljs-keyword">implements</span> <span class="hljs-title class_">Ranking</span> {
+        <span class="hljs-keyword">public</span> <span class="hljs-type">int</span> <span class="hljs-title function_">score</span><span class="hljs-params">(Listing l)</span> { <span class="hljs-keyword">return</span> -l.priceCents(); }
+    }
+
+    <span class="hljs-keyword">record</span> <span class="hljs-title class_">Newest</span><span class="hljs-params">()</span> <span class="hljs-keyword">implements</span> <span class="hljs-title class_">Ranking</span> {
+        <span class="hljs-keyword">public</span> <span class="hljs-type">int</span> <span class="hljs-title function_">score</span><span class="hljs-params">(Listing l)</span> { <span class="hljs-keyword">return</span> -l.daysOld(); }
+    }
+
+    <span class="hljs-keyword">record</span> <span class="hljs-title class_">BestValue</span><span class="hljs-params">()</span> <span class="hljs-keyword">implements</span> <span class="hljs-title class_">Ranking</span> {
+        <span class="hljs-keyword">public</span> <span class="hljs-type">int</span> <span class="hljs-title function_">score</span><span class="hljs-params">(Listing l)</span> { <span class="hljs-keyword">return</span> -(l.priceCents() / <span class="hljs-number">1000</span> + l.daysOld()); }
+    }
+
+    <span class="hljs-comment">/** The context. It holds a ranking and never names one. */</span>
+    <span class="hljs-keyword">static</span> <span class="hljs-keyword">final</span> <span class="hljs-keyword">class</span> <span class="hljs-title class_">SearchPage</span> {
+        <span class="hljs-keyword">private</span> <span class="hljs-keyword">final</span> Ranking ranking;
+
+        SearchPage(Ranking ranking) { <span class="hljs-built_in">this</span>.ranking = ranking; }
+
+        <span class="hljs-type">List</span>&lt;String&gt; <span class="hljs-title function_">show</span><span class="hljs-params">(List&lt;Listing&gt; listings)</span> {
+            <span class="hljs-keyword">return</span> listings.stream()
+                .sorted(Comparator.comparingInt(ranking::score).reversed())
+                .map(Listing::title)
+                .toList();
+        }
+    }
+
+    <span class="hljs-keyword">public</span> <span class="hljs-keyword">static</span> <span class="hljs-type">void</span> <span class="hljs-title function_">main</span><span class="hljs-params">(String[] args)</span> {
+        <span class="hljs-type">List</span>&lt;Listing&gt; <span class="hljs-variable">listings</span> <span class="hljs-operator">=</span> List.of(
+            <span class="hljs-keyword">new</span> <span class="hljs-title class_">Listing</span>(<span class="hljs-string">&quot;studio near the park&quot;</span>, <span class="hljs-number">90000</span>, <span class="hljs-number">30</span>),
+            <span class="hljs-keyword">new</span> <span class="hljs-title class_">Listing</span>(<span class="hljs-string">&quot;two rooms by the station&quot;</span>, <span class="hljs-number">70000</span>, <span class="hljs-number">90</span>),
+            <span class="hljs-keyword">new</span> <span class="hljs-title class_">Listing</span>(<span class="hljs-string">&quot;loft above the bakery&quot;</span>, <span class="hljs-number">120000</span>, <span class="hljs-number">2</span>));
+
+        <span class="hljs-keyword">for</span> (Ranking ranking : List.&lt;Ranking&gt;of(<span class="hljs-keyword">new</span> <span class="hljs-title class_">Cheapest</span>(), <span class="hljs-keyword">new</span> <span class="hljs-title class_">Newest</span>(), <span class="hljs-keyword">new</span> <span class="hljs-title class_">BestValue</span>())) {
+            System.out.println(ranking.getClass().getSimpleName()
+                + <span class="hljs-string">&quot; &quot;</span> + <span class="hljs-keyword">new</span> <span class="hljs-title class_">SearchPage</span>(ranking).show(listings));
+        }
+    }
+}</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>Cheapest [two rooms by the station, studio near the park, loft above the bakery]
+Newest [loft above the bakery, studio near the park, two rooms by the station]
+BestValue [studio near the park, loft above the bakery, two rooms by the station]</pre></div>
+<p>Because <code>Ranking</code> has one abstract method it is a functional interface, so every
+one of those records could be written as a lambda instead — <code>Ranking cheapest = l -&gt; -l.priceCents();</code>. Java reaches the same collapse Python did, just with the
+interface still named.</p>
+<p>One Java detail worth copying: <code>List.&lt;Ranking&gt;of(...)</code> carries an explicit type
+witness. Without it the compiler infers an intersection of the three record types
+rather than <code>Ranking</code>, and the loop will not compile — a small thing that costs
+people time in interviews.</p>
+<h2 id="strategy-or-just-a-function">Strategy, or just a function?</h2>
+<div class="table-wrap"><table><thead>
+<tr>
+<th>Situation</th>
+<th>Use</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>One method, no state, no configuration</td>
+<td>A function or lambda</td>
+</tr>
+<tr>
+<td>The algorithm has its own fields or options</td>
+<td>A strategy class</td>
+</tr>
+<tr>
+<td>You need to name the variants for configuration or a registry</td>
+<td>A class, or a named function in a dictionary</td>
+</tr>
+<tr>
+<td>Two or more methods belong together (<code>encode</code> and <code>decode</code>)</td>
+<td>A class — a function cannot carry a pair</td>
+</tr>
+<tr>
+<td>The variant must be serialisable or comparable</td>
+<td>A class</td>
+</tr>
+</tbody>
+</table></div><p>The pattern people confuse it with is state, because the structure is identical:</p>
+<div class="table-wrap"><table><thead>
+<tr>
+<th>Question</th>
+<th>Strategy</th>
+<th>State</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Who chooses the object?</td>
+<td>The caller, from outside</td>
+<td>The object itself, from inside</td>
+</tr>
+<tr>
+<td>Does it ever replace itself?</td>
+<td>Never</td>
+<td>Yes — each state sets the next one</td>
+</tr>
+<tr>
+<td>What the context holds</td>
+<td>A collaborator it was handed</td>
+<td>Its own current state</td>
+</tr>
+<tr>
+<td>The tell-tale in the code</td>
+<td><code>SearchPage(Cheapest())</code> at a call site</td>
+<td><code>self._state = Paid()</code> inside a method</td>
+</tr>
+</tbody>
+</table></div><div class="callout callout--tip">
+<p class="callout__label">Tip</p>
+<p>If your strategies assign to <code>context._strategy</code>, you have written the state
+pattern. Only the location of the decision differs.</p>
+</div>
+<h2 id="common-mistakes">Common mistakes</h2>
+<div class="table-wrap"><table><thead>
+<tr>
+<th>Mistake</th>
+<th>What happens</th>
+<th>The fix</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>A context that still branches</td>
+<td><code>if isinstance(self._ranking, Cheapest)</code> — the pattern was added without removing what it replaced</td>
+<td>One implementation per case, and no type checks in the context</td>
+</tr>
+<tr>
+<td>Strategies that need different arguments</td>
+<td>The interface grows parameters that most strategies ignore</td>
+<td>Pass the data to the strategy's constructor, so the method signature stays the same for all of them</td>
+</tr>
+<tr>
+<td>Letting the context build its own strategy</td>
+<td><code>self._ranking = Cheapest()</code> couples the context to a concrete class, and every test must override it</td>
+<td>Pass it in</td>
+</tr>
+<tr>
+<td>One strategy per combination</td>
+<td><code>CheapestThenNewest</code> as a fourth class is the class explosion again</td>
+<td>Compose: one strategy that takes a list and applies them in order as tie-breakers</td>
+</tr>
+<tr>
+<td>Confusing it with state</td>
+<td>Both are an interface, some implementations and an object holding one, so it is easy to do</td>
+<td>A strategy is handed in and never replaces itself; a state sets the next state during its own method</td>
+</tr>
+</tbody>
+</table></div><h2 id="practice">Practice</h2>
+<p>A payroll system has <code>calculate(employee)</code> with branches for hourly, salaried and
+commissioned staff. Hourly needs the timesheet, commissioned needs the sales
+figures, salaried needs neither. Design the strategy interface.</p>
+<h3 id="answer">Answer</h3>
+<p>The temptation is <code>calculate(employee, timesheet, sales)</code>, which forces every
+caller to fetch data two thirds of strategies ignore — and that is a wide
+interface in the sense the interface-segregation page described. Instead give
+each strategy the data it needs at construction time:
+<code>HourlyPay(timesheet_repo)</code>, <code>CommissionPay(sales_repo)</code>, <code>SalariedPay()</code>. The
+interface stays <code>calculate(employee) -&gt; int</code> for all three, the strategies differ
+in their constructors rather than in their methods, and the composition root is
+the only place that knows which repositories exist.</p>
+<div class="callout callout--keypoints">
+<p class="callout__label">Key points</p>
+<ul>
+<li>Three roles: the strategy interface, two or more concrete strategies, and a context that holds one and never names one.</li>
+<li>The branch becomes a parameter, so the layers in between carry something they do not have to understand.</li>
+<li>A strategy object can hold its own configuration. A mode string cannot.</li>
+<li>In Python and modern Java the strategy is often just a function — knowing when the pattern collapses into a language feature is the better signal.</li>
+<li>Give each strategy its data at construction time, so every variant keeps the same method signature.</li>
+<li>Strategy is chosen from outside and never replaces itself; a state chooses its own successor.</li>
+</ul>
+</div></div>
+<section class="faq"><h2 id="questions-people-ask">Questions people ask</h2><details class="faq__item"><summary>What are the three roles in strategy?</summary><p>The strategy interface, two or more concrete strategies, and the context that holds one and calls it. The context is the part people forget, and its defining property is that it never names a concrete strategy.</p></details><details class="faq__item"><summary>When is a plain function better than a strategy class?</summary><p>When the algorithm is one method with no state and no configuration. Python and modern Java both pass functions, so a class whose only job is to hold one method is pure ceremony. Use a class when the strategy has its own fields.</p></details><details class="faq__item"><summary>How is strategy different from state?</summary><p>Who chooses. A strategy is chosen from outside and does not change itself; a state object chooses the next state from inside. The code can look identical, and the difference is where the decision lives.</p></details><details class="faq__item"><summary>Is strategy not just the open/closed principle?</summary><p>Strategy is one way of achieving it, and the most common one. Open/closed is the goal — add behaviour without editing existing code; strategy is the specific arrangement of an interface plus a registry that gets you there.</p></details></section>
+<aside class="ad ad--end ad--house" data-ad-placement="end"><span class="ad__mark">From our tools</span><a class="ad__house" href="https://gst.thetoolcove.com/" rel="noopener"><span class="ad__tile" aria-hidden="true">GST</span><span class="ad__text"><span class="ad__title">GST and sales-tax calculator</span><span class="ad__blurb">Add it, strip it, or work back to the margin.</span></span><span class="ad__cta" aria-hidden="true">Open</span></a></aside>
+<div class="trust"><p class="trust__who">Written by <strong>Vasanth M</strong> · checked against Python 3.13</p><p class="trust__date">Last reviewed <time datetime="2026-12-20">20 December 2026</time></p><a class="trust__report" href="mailto:vasanthm996@gmail.com?subject=Correction%3A%20Strategy%3A%20swapping%20an%20algorithm%20at%20run%20time">Report an error on this page</a></div>
+<nav class="pn-row" aria-label="Lesson navigation"><a class="pn pn--prev" href="/lld/sequence-diagrams/"><span>← Previous</span><strong>Sequence diagrams: proving the objects can talk</strong></a><a class="pn pn--next" href="/lld/factory-method/"><span>Next lesson →</span><strong>Factory method: letting a subclass choose the class</strong></a></nav></main>
+<aside class="rail"><div class="railbox"><h2 class="railbox__title">On this page</h2><nav class="toc"><a class="toc__link" href="#three-rankings-one-search-page">Three rankings, one search page</a><a class="toc__link" href="#why-it-works-the-branch-becomes-a-parameter">Why it works — the branch becomes a parameter</a><a class="toc__link" href="#in-python-the-strategy-is-often-just-a-function">In Python the strategy is often just a function</a><a class="toc__link" href="#the-same-pattern-in-java">The same pattern in Java</a><a class="toc__link" href="#strategy-or-just-a-function">Strategy, or just a function?</a><a class="toc__link" href="#common-mistakes">Common mistakes</a><a class="toc__link" href="#practice">Practice</a></nav></div><aside class="ad ad--rail ad--house" data-ad-placement="rail"><span class="ad__mark">From our tools</span><a class="ad__house" href="https://legal.thetoolcove.com/" rel="noopener"><span class="ad__tile" aria-hidden="true">DOC</span><span class="ad__text"><span class="ad__title">Privacy policy generator</span><span class="ad__blurb">Answer the questions, get the page.</span></span><span class="ad__cta" aria-hidden="true">Open</span></a></aside></aside>
+</div>
+<footer class="site-foot">
+  <nav class="foot-links" aria-label="Site information">
+    <a href="/about/">About</a><a href="/contact/">Contact</a>
+    <a href="/privacy/">Privacy</a><a href="/terms/">Terms</a>
+  </nav>
+  <p class="foot-note">© <span data-year>2026</span> Vasanth M · English only, worldwide · every example run before publishing</p>
+</footer>
+<script src="/assets/js/year.046f87a0.js" defer></script>
+<script src="/assets/js/app.a444d18c.js" defer></script>
+<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"Person","@id":"https://programming-learning-hub.pages.dev/#publisher","name":"Vasanth M","url":"https://programming-learning-hub.pages.dev/","description":"Vasanth M writes and reviews every page on Learn Hub."},{"@type":"WebSite","@id":"https://programming-learning-hub.pages.dev/#website","name":"Learn Hub","url":"https://programming-learning-hub.pages.dev/","description":"Programming, SQL, system design, DevOps and interview practice. Every page explains why it works, runs in your browser, and shows when it was last checked.","publisher":{"@id":"https://programming-learning-hub.pages.dev/#publisher"},"inLanguage":"en"},{"@type":"ImageObject","@id":"https://programming-learning-hub.pages.dev/lld/strategy/#primaryimage","url":"https://programming-learning-hub.pages.dev/assets/og-image.png","contentUrl":"https://programming-learning-hub.pages.dev/assets/og-image.png","width":1200,"height":630,"caption":"Strategy: swapping an algorithm at run time"},{"@type":"WebPage","@id":"https://programming-learning-hub.pages.dev/lld/strategy/#webpage","url":"https://programming-learning-hub.pages.dev/lld/strategy/","name":"Strategy: swapping an algorithm at run time","description":"The pattern behind every sort key and every Comparator. Its three roles, why a branch becomes a parameter, and when a plain function is the better answer.","isPartOf":{"@id":"https://programming-learning-hub.pages.dev/#website"},"primaryImageOfPage":{"@id":"https://programming-learning-hub.pages.dev/lld/strategy/#primaryimage"},"image":{"@id":"https://programming-learning-hub.pages.dev/lld/strategy/#primaryimage"},"inLanguage":"en","dateModified":"2026-12-20","breadcrumb":{"@id":"https://programming-learning-hub.pages.dev/lld/strategy/#breadcrumb"}},{"@type":"BreadcrumbList","@id":"https://programming-learning-hub.pages.dev/lld/strategy/#breadcrumb","itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":"https://programming-learning-hub.pages.dev/"},{"@type":"ListItem","position":2,"name":"Low-level design, in order","item":"https://programming-learning-hub.pages.dev/lld/"},{"@type":"ListItem","position":3,"name":"Strategy: swapping an algorithm at run time","item":"https://programming-learning-hub.pages.dev/lld/strategy/"}]},{"@type":"FAQPage","@id":"https://programming-learning-hub.pages.dev/lld/strategy/#faq","mainEntityOfPage":{"@id":"https://programming-learning-hub.pages.dev/lld/strategy/#webpage"},"inLanguage":"en","mainEntity":[{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/lld/strategy/#faq-1","name":"What are the three roles in strategy?","acceptedAnswer":{"@type":"Answer","text":"The strategy interface, two or more concrete strategies, and the context that holds one and calls it. The context is the part people forget, and its defining property is that it never names a concrete strategy."}},{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/lld/strategy/#faq-2","name":"When is a plain function better than a strategy class?","acceptedAnswer":{"@type":"Answer","text":"When the algorithm is one method with no state and no configuration. Python and modern Java both pass functions, so a class whose only job is to hold one method is pure ceremony. Use a class when the strategy has its own fields."}},{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/lld/strategy/#faq-3","name":"How is strategy different from state?","acceptedAnswer":{"@type":"Answer","text":"Who chooses. A strategy is chosen from outside and does not change itself; a state object chooses the next state from inside. The code can look identical, and the difference is where the decision lives."}},{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/lld/strategy/#faq-4","name":"Is strategy not just the open/closed principle?","acceptedAnswer":{"@type":"Answer","text":"Strategy is one way of achieving it, and the most common one. Open/closed is the goal — add behaviour without editing existing code; strategy is the specific arrangement of an interface plus a registry that gets you there."}}]}]}</script>
+</body>
+</html>

@@ -1,0 +1,496 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>C++ inheritance and virtual functions · Learn Hub</title>
+    <meta name="description" content="What virtual actually changes, the destructor that must be virtual or the program leaks, and the copy that silently cuts a derived object down to its base." />
+    <link rel="canonical" href="https://programming-learning-hub.pages.dev/cpp/inheritance/" />
+    <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1" />
+    <meta property="og:type" content="article" />
+    <meta property="og:title" content="C++ inheritance and virtual functions" />
+    <meta property="og:description" content="What virtual actually changes, the destructor that must be virtual or the program leaks, and the copy that silently cuts a derived object down to its base." />
+    <meta property="og:url" content="https://programming-learning-hub.pages.dev/cpp/inheritance/" />
+    <meta property="og:site_name" content="Learn Hub" />
+    <meta property="og:image" content="https://programming-learning-hub.pages.dev/assets/og-image.png" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:image" content="https://programming-learning-hub.pages.dev/assets/og-image.png" />
+    <link rel="icon" href="/assets/favicon.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="/assets/icon/apple-touch-icon.png" />
+    <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#0f1216" media="(prefers-color-scheme: dark)" />
+    <link rel="stylesheet" href="/assets/css/app.ece6fca0.css" />
+    <script src="/assets/js/theme.7c9479cf.js"></script>
+</head>
+<body class="page--lesson">
+<a class="skip" href="#main">Skip to content</a>
+<header class="site-head">
+  <a class="brand" href="/"><svg class="brand__mark" viewBox="0 0 64 64" width="26" height="26" aria-hidden="true" focusable="false"><rect width="64" height="64" rx="12" fill="currentColor"/><path d="M16 20 L26 32 L16 44" fill="none" stroke="var(--paper)" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/><rect x="32" y="38" width="18" height="6" rx="3" fill="var(--paper)"/><rect x="12" y="52" width="40" height="4" rx="2" fill="var(--accent)"/></svg><span class="brand__word">learn<span>hub</span></span></a>
+  <nav class="nav" aria-label="Sections"><a class="nav__link is-current" href="/cpp/" aria-current="page">C++</a><a class="nav__link" href="/csharp/">C#</a><a class="nav__link" href="/css/">CSS</a><a class="nav__link" href="/devops/">DevOps</a><a class="nav__link" href="/go/">Go</a><a class="nav__link" href="/html/">HTML</a><a class="nav__link" href="/java/">Java</a><a class="nav__link" href="/javascript/">JavaScript</a><a class="nav__link" href="/k6/">K6</a><a class="nav__link" href="/lld/">LLD</a><a class="nav__link" href="/nextjs/">Next.js</a><a class="nav__link" href="/numpy/">NumPy</a><a class="nav__link" href="/python/">Python</a><a class="nav__link" href="/react/">React</a><a class="nav__link" href="/rust/">Rust</a><a class="nav__link" href="/sql/">SQL</a><a class="nav__link" href="/typescript/">TypeScript</a></nav>
+  <button class="theme-toggle" type="button" data-theme-toggle aria-label="Switch theme">◐</button>
+</header>
+<div class="shell">
+<aside class="side" aria-label="In this track"><a class="side__track" href="/cpp/">Learn C++, in order</a><p class="side__count" data-progress-for="cpp">45 lessons</p><div class="side__bar"><i data-progress-bar="cpp"></i></div><h3 class="side__block">A · Getting started</h3><ul class="side__list"><li><a href="/cpp/what-cpp-is/" data-lesson="/cpp/what-cpp-is/">What C++ is and where it runs</a></li><li><a href="/cpp/install-and-first-program/" data-lesson="/cpp/install-and-first-program/">Install a C++ compiler and your first program</a></li><li><a href="/cpp/variables/" data-lesson="/cpp/variables/">C++ variables and const</a></li><li><a href="/cpp/fundamental-types/" data-lesson="/cpp/fundamental-types/">C++ fundamental types and their sizes</a></li><li><a href="/cpp/printing-and-input/" data-lesson="/cpp/printing-and-input/">C++ printing and reading input</a></li><li><a href="/cpp/operators/" data-lesson="/cpp/operators/">C++ operators</a></li><li><a href="/cpp/comments-and-style/" data-lesson="/cpp/comments-and-style/">C++ comments, headers and style</a></li><li><a href="/cpp/type-conversion/" data-lesson="/cpp/type-conversion/">C++ conversions and casts</a></li></ul><h3 class="side__block">B · Control flow</h3><ul class="side__list"><li><a href="/cpp/if-else/" data-lesson="/cpp/if-else/">C++ if, else if and else</a></li><li><a href="/cpp/while-loops/" data-lesson="/cpp/while-loops/">C++ while and do-while loops</a></li><li><a href="/cpp/for-loops/" data-lesson="/cpp/for-loops/">C++ for loops and the range-based for</a></li><li><a href="/cpp/break-and-continue/" data-lesson="/cpp/break-and-continue/">C++ break and continue</a></li><li><a href="/cpp/nested-loops/" data-lesson="/cpp/nested-loops/">C++ nested loops</a></li><li><a href="/cpp/switch/" data-lesson="/cpp/switch/">C++ switch statements</a></li></ul><h3 class="side__block">C · Data structures</h3><ul class="side__list"><li><a href="/cpp/strings/" data-lesson="/cpp/strings/">C++ std::string and its methods</a></li><li><a href="/cpp/arrays/" data-lesson="/cpp/arrays/">C++ arrays and std::array</a></li><li><a href="/cpp/vectors/" data-lesson="/cpp/vectors/">C++ std::vector</a></li><li><a href="/cpp/pairs-and-tuples/" data-lesson="/cpp/pairs-and-tuples/">C++ pair, tuple and structured bindings</a></li><li><a href="/cpp/maps/" data-lesson="/cpp/maps/">C++ std::map and unordered_map</a></li><li><a href="/cpp/sets/" data-lesson="/cpp/sets/">C++ std::set and unordered_set</a></li><li><a href="/cpp/indexing-and-iterators/" data-lesson="/cpp/indexing-and-iterators/">C++ indexing and iterators</a></li><li><a href="/cpp/copy-vs-reference/" data-lesson="/cpp/copy-vs-reference/">C++ copies and references</a></li></ul><h3 class="side__block">D · Functions</h3><ul class="side__list"><li><a href="/cpp/functions/" data-lesson="/cpp/functions/">C++ functions</a></li><li><a href="/cpp/parameters-and-defaults/" data-lesson="/cpp/parameters-and-defaults/">C++ parameters, defaults and overloading</a></li><li><a href="/cpp/return-values/" data-lesson="/cpp/return-values/">C++ return values</a></li><li><a href="/cpp/scope-and-shadowing/" data-lesson="/cpp/scope-and-shadowing/">C++ scope, lifetime and shadowing</a></li><li><a href="/cpp/variable-arguments/" data-lesson="/cpp/variable-arguments/">C++ functions that take any number of arguments</a></li><li><a href="/cpp/lambdas/" data-lesson="/cpp/lambdas/">C++ lambdas</a></li><li><a href="/cpp/recursion/" data-lesson="/cpp/recursion/">C++ recursion</a></li></ul><h3 class="side__block">E · Errors, files, debugging</h3><ul class="side__list"><li><a href="/cpp/exceptions/" data-lesson="/cpp/exceptions/">C++ try, catch and what to catch</a></li><li><a href="/cpp/throwing-exceptions/" data-lesson="/cpp/throwing-exceptions/">C++ throwing your own exceptions</a></li><li><a href="/cpp/files/" data-lesson="/cpp/files/">C++ reading and writing files</a></li><li><a href="/cpp/raii/" data-lesson="/cpp/raii/">C++ RAII and closing things properly</a></li><li><a href="/cpp/debugging/" data-lesson="/cpp/debugging/">How to debug C++</a></li></ul><h3 class="side__block">F · Objects</h3><ul class="side__list"><li><a href="/cpp/classes/" data-lesson="/cpp/classes/">C++ classes and objects</a></li><li><a href="/cpp/fields-and-methods/" data-lesson="/cpp/fields-and-methods/">C++ fields, methods and static members</a></li><li><a href="/cpp/constructors/" data-lesson="/cpp/constructors/">C++ constructors</a></li><li class="is-current"><a href="/cpp/inheritance/" data-lesson="/cpp/inheritance/">C++ inheritance and virtual functions</a></li><li><a href="/cpp/encapsulation/" data-lesson="/cpp/encapsulation/">C++ encapsulation and access control</a></li><li><a href="/cpp/equality-and-printing/" data-lesson="/cpp/equality-and-printing/">C++ equality, ordering, hashing and printing</a></li></ul><h3 class="side__block">G · Real code</h3><ul class="side__list"><li><a href="/cpp/headers-and-modules/" data-lesson="/cpp/headers-and-modules/">C++ headers, namespaces and modules</a></li><li><a href="/cpp/packages/" data-lesson="/cpp/packages/">C++ libraries and package managers</a></li><li><a href="/cpp/build-systems/" data-lesson="/cpp/build-systems/">C++ build systems and reproducible builds</a></li><li><a href="/cpp/threads/" data-lesson="/cpp/threads/">C++ threads and async basics</a></li><li><a href="/cpp/small-project/" data-lesson="/cpp/small-project/">Build a small C++ project end to end</a></li></ul></aside>
+<main class="main" id="main"><nav class="crumb" aria-label="Breadcrumb"><a href="/">Home</a><span class="crumb__sep" aria-hidden="true">›</span><a href="/cpp/">Learn C++, in order</a><span class="crumb__sep" aria-hidden="true">›</span><span aria-current="page">C++ inheritance and virtual functions</span></nav><h1>C++ inheritance and virtual functions</h1>
+<p class="meta"><span class="badge badge--ok">✓ code tested</span><span class="badge badge--ver">GCC 16</span><span class="meta__date">Last reviewed <time datetime="2026-12-28">28 December 2026</time></span></p>
+<div class="answer"><h2 class="answer__label" id="short-answer">Short answer</h2><p>Inheritance with virtual functions lets a base-class pointer call the derived version. Without virtual the base version runs instead, and a base class you delete through must have a virtual destructor.</p></div>
+<div class="prose"><p>A derived class inherits the base class's members.</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">main.cpp</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-cpp"><span class="hljs-meta">#<span class="hljs-keyword">include</span> <span class="hljs-string">&lt;iostream&gt;</span></span>
+<span class="hljs-meta">#<span class="hljs-keyword">include</span> <span class="hljs-string">&lt;string&gt;</span></span>
+
+<span class="hljs-keyword">class</span> <span class="hljs-title class_">Shape</span> {
+<span class="hljs-keyword">public</span>:
+    <span class="hljs-function"><span class="hljs-keyword">explicit</span> <span class="hljs-title">Shape</span><span class="hljs-params">(std::string name)</span> : name_{</span>std::<span class="hljs-built_in">move</span>(name)} {}
+
+    <span class="hljs-keyword">virtual</span> ~<span class="hljs-built_in">Shape</span>() = <span class="hljs-keyword">default</span>;
+
+    <span class="hljs-function"><span class="hljs-keyword">virtual</span> <span class="hljs-type">double</span> <span class="hljs-title">area</span><span class="hljs-params">()</span> <span class="hljs-type">const</span> </span>{ <span class="hljs-keyword">return</span> <span class="hljs-number">0</span>; }
+
+    <span class="hljs-function"><span class="hljs-type">const</span> std::string&amp; <span class="hljs-title">name</span><span class="hljs-params">()</span> <span class="hljs-type">const</span> </span>{ <span class="hljs-keyword">return</span> name_; }
+
+<span class="hljs-keyword">private</span>:
+    std::string name_;
+};
+
+<span class="hljs-keyword">class</span> <span class="hljs-title class_">Rectangle</span> : <span class="hljs-keyword">public</span> Shape {
+<span class="hljs-keyword">public</span>:
+    <span class="hljs-built_in">Rectangle</span>(<span class="hljs-type">double</span> width, <span class="hljs-type">double</span> height)
+        : Shape{<span class="hljs-string">&quot;rectangle&quot;</span>}, width_{width}, height_{height} {}
+
+    <span class="hljs-function"><span class="hljs-type">double</span> <span class="hljs-title">area</span><span class="hljs-params">()</span> <span class="hljs-type">const</span> <span class="hljs-keyword">override</span> </span>{ <span class="hljs-keyword">return</span> width_ * height_; }
+
+<span class="hljs-keyword">private</span>:
+    <span class="hljs-type">double</span> width_;
+    <span class="hljs-type">double</span> height_;
+};
+
+<span class="hljs-keyword">class</span> <span class="hljs-title class_">Square</span> : <span class="hljs-keyword">public</span> Rectangle {
+<span class="hljs-keyword">public</span>:
+    <span class="hljs-function"><span class="hljs-keyword">explicit</span> <span class="hljs-title">Square</span><span class="hljs-params">(<span class="hljs-type">double</span> side)</span> : Rectangle{</span>side, side} {}
+};
+
+<span class="hljs-function"><span class="hljs-type">int</span> <span class="hljs-title">main</span><span class="hljs-params">()</span> </span>{
+    Rectangle rectangle{<span class="hljs-number">3</span>, <span class="hljs-number">4</span>};
+    Square square{<span class="hljs-number">5</span>};
+
+    std::cout &lt;&lt; rectangle.<span class="hljs-built_in">name</span>() &lt;&lt; <span class="hljs-string">&#x27; &#x27;</span> &lt;&lt; rectangle.<span class="hljs-built_in">area</span>() &lt;&lt; <span class="hljs-string">&#x27;\n&#x27;</span>;
+    std::cout &lt;&lt; square.<span class="hljs-built_in">name</span>() &lt;&lt; <span class="hljs-string">&#x27; &#x27;</span> &lt;&lt; square.<span class="hljs-built_in">area</span>() &lt;&lt; <span class="hljs-string">&#x27;\n&#x27;</span>;
+}</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>rectangle 12
+rectangle 25</pre></div>
+<aside class="ad ad--mid ad--house" data-ad-placement="mid"><span class="ad__mark">From our tools</span><a class="ad__house" href="https://emi.thetoolcove.com/" rel="noopener"><span class="ad__tile" aria-hidden="true">EMI</span><span class="ad__text"><span class="ad__title">Loan and EMI planner</span><span class="ad__blurb">See what an extra payment actually saves.</span></span><span class="ad__cta" aria-hidden="true">Open</span></a></aside>
+
+<p><code>Rectangle</code> got <code>name()</code> from <code>Shape</code> without writing it, and <code>Square</code> got
+<code>area()</code> from <code>Rectangle</code>.</p>
+<p><code>Shape{&quot;rectangle&quot;}</code> in the initialiser list constructs the base part. A derived
+constructor must do that first — and it happens before any of the derived
+fields, whatever order you write.</p>
+<h2 id="virtual-and-what-it-changes">virtual, and what it changes</h2>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">main.cpp</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-cpp"><span class="hljs-meta">#<span class="hljs-keyword">include</span> <span class="hljs-string">&lt;iostream&gt;</span></span>
+
+<span class="hljs-keyword">class</span> <span class="hljs-title class_">Base</span> {
+<span class="hljs-keyword">public</span>:
+    <span class="hljs-keyword">virtual</span> ~<span class="hljs-built_in">Base</span>() = <span class="hljs-keyword">default</span>;
+    <span class="hljs-function"><span class="hljs-keyword">virtual</span> std::string <span class="hljs-title">virtualName</span><span class="hljs-params">()</span> <span class="hljs-type">const</span> </span>{ <span class="hljs-keyword">return</span> <span class="hljs-string">&quot;Base&quot;</span>; }
+    <span class="hljs-function">std::string <span class="hljs-title">plainName</span><span class="hljs-params">()</span> <span class="hljs-type">const</span> </span>{ <span class="hljs-keyword">return</span> <span class="hljs-string">&quot;Base&quot;</span>; }
+};
+
+<span class="hljs-keyword">class</span> <span class="hljs-title class_">Derived</span> : <span class="hljs-keyword">public</span> Base {
+<span class="hljs-keyword">public</span>:
+    <span class="hljs-function">std::string <span class="hljs-title">virtualName</span><span class="hljs-params">()</span> <span class="hljs-type">const</span> <span class="hljs-keyword">override</span> </span>{ <span class="hljs-keyword">return</span> <span class="hljs-string">&quot;Derived&quot;</span>; }
+    <span class="hljs-function">std::string <span class="hljs-title">plainName</span><span class="hljs-params">()</span> <span class="hljs-type">const</span> </span>{ <span class="hljs-keyword">return</span> <span class="hljs-string">&quot;Derived&quot;</span>; }
+};
+
+<span class="hljs-function"><span class="hljs-type">int</span> <span class="hljs-title">main</span><span class="hljs-params">()</span> </span>{
+    Derived derived;
+    Base&amp; asBase = derived;
+
+    std::cout &lt;&lt; derived.<span class="hljs-built_in">virtualName</span>() &lt;&lt; <span class="hljs-string">&#x27; &#x27;</span> &lt;&lt; derived.<span class="hljs-built_in">plainName</span>() &lt;&lt; <span class="hljs-string">&#x27;\n&#x27;</span>;
+    std::cout &lt;&lt; asBase.<span class="hljs-built_in">virtualName</span>() &lt;&lt; <span class="hljs-string">&#x27; &#x27;</span> &lt;&lt; asBase.<span class="hljs-built_in">plainName</span>() &lt;&lt; <span class="hljs-string">&#x27;\n&#x27;</span>;
+}</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>Derived Derived
+Derived Base</pre></div>
+<p>The last value is the whole lesson. Through a <code>Base&amp;</code>, the <code>virtual</code> function ran
+the derived version and the plain one ran the <strong>base</strong> version.</p>
+<p>Without <code>virtual</code>, the compiler decides which function to call from the type of
+the reference. With it, the decision happens at run time from the type of the
+object.</p>
+<div class="table-wrap"><table><thead>
+<tr>
+<th>Called through</th>
+<th><code>virtual</code></th>
+<th>not <code>virtual</code></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>the real type</td>
+<td>derived</td>
+<td>derived</td>
+</tr>
+<tr>
+<td>a base reference or pointer</td>
+<td><strong>derived</strong></td>
+<td>base</td>
+</tr>
+</tbody>
+</table></div><p>In Java every method is virtual by default. In C++ none is, which is why
+forgetting the keyword produces a program that compiles, runs, and quietly does
+the wrong thing.</p>
+<h2 id="override">override</h2>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">main.cpp</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-cpp"><span class="hljs-meta">#<span class="hljs-keyword">include</span> <span class="hljs-string">&lt;iostream&gt;</span></span>
+<span class="hljs-meta">#<span class="hljs-keyword">include</span> <span class="hljs-string">&lt;string&gt;</span></span>
+
+<span class="hljs-keyword">class</span> <span class="hljs-title class_">Base</span> {
+<span class="hljs-keyword">public</span>:
+    <span class="hljs-keyword">virtual</span> ~<span class="hljs-built_in">Base</span>() = <span class="hljs-keyword">default</span>;
+    <span class="hljs-function"><span class="hljs-keyword">virtual</span> std::string <span class="hljs-title">describe</span><span class="hljs-params">()</span> <span class="hljs-type">const</span> </span>{ <span class="hljs-keyword">return</span> <span class="hljs-string">&quot;Base&quot;</span>; }
+};
+
+<span class="hljs-keyword">class</span> <span class="hljs-title class_">Derived</span> : <span class="hljs-keyword">public</span> Base {
+<span class="hljs-keyword">public</span>:
+    <span class="hljs-function">std::string <span class="hljs-title">describe</span><span class="hljs-params">()</span> <span class="hljs-keyword">override</span> </span>{ <span class="hljs-keyword">return</span> <span class="hljs-string">&quot;Derived&quot;</span>; }
+};
+
+<span class="hljs-function"><span class="hljs-type">int</span> <span class="hljs-title">main</span><span class="hljs-params">()</span> </span>{
+    Derived derived;
+    std::cout &lt;&lt; derived.<span class="hljs-built_in">describe</span>() &lt;&lt; <span class="hljs-string">&#x27;\n&#x27;</span>;
+}</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>main.cpp:12:17: error: &#39;std::string Derived::describe()&#39; marked &#39;override&#39;, but does not override
+   12 |     std::string describe() override { return &quot;Derived&quot;; }
+      |                 ^~~~~~~~</pre></div>
+<p>The <code>const</code> is missing, so <code>Derived::describe()</code> is a <strong>different function</strong> that
+happens to share a name.</p>
+<p>Without <code>override</code> this compiles cleanly and <code>Base::describe</code> keeps being called
+through base references — a bug that can survive for years. With it, the
+compiler refuses.</p>
+<p>Write <code>override</code> on every function that overrides. It costs nothing and turns a
+silent behaviour change into an error.</p>
+<h2 id="the-virtual-destructor">The virtual destructor</h2>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">main.cpp</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-cpp"><span class="hljs-meta">#<span class="hljs-keyword">include</span> <span class="hljs-string">&lt;iostream&gt;</span></span>
+<span class="hljs-meta">#<span class="hljs-keyword">include</span> <span class="hljs-string">&lt;memory&gt;</span></span>
+<span class="hljs-meta">#<span class="hljs-keyword">include</span> <span class="hljs-string">&lt;string&gt;</span></span>
+
+<span class="hljs-keyword">class</span> <span class="hljs-title class_">Good</span> {
+<span class="hljs-keyword">public</span>:
+    <span class="hljs-keyword">virtual</span> ~<span class="hljs-built_in">Good</span>() { std::cout &lt;&lt; <span class="hljs-string">&quot;~Good\n&quot;</span>; }
+};
+
+<span class="hljs-keyword">class</span> <span class="hljs-title class_">GoodChild</span> : <span class="hljs-keyword">public</span> Good {
+<span class="hljs-keyword">public</span>:
+    ~<span class="hljs-built_in">GoodChild</span>() <span class="hljs-keyword">override</span> { std::cout &lt;&lt; <span class="hljs-string">&quot;~GoodChild\n&quot;</span>; }
+};
+
+<span class="hljs-function"><span class="hljs-type">int</span> <span class="hljs-title">main</span><span class="hljs-params">()</span> </span>{
+    {
+        std::unique_ptr&lt;Good&gt; owned = std::<span class="hljs-built_in">make_unique</span>&lt;GoodChild&gt;();
+        std::cout &lt;&lt; <span class="hljs-string">&quot;about to destroy through a base pointer\n&quot;</span>;
+    }
+
+    std::cout &lt;&lt; <span class="hljs-string">&quot;both destructors ran\n&quot;</span>;
+}</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>about to destroy through a base pointer
+~GoodChild
+~Good
+both destructors ran</pre></div>
+<p>Both destructors ran, in the right order, because <code>~Good</code> is <code>virtual</code>.</p>
+<p>Remove that keyword and only <code>~Good</code> runs. The derived part is never destroyed —
+its strings and vectors leak, and the standard calls the whole thing undefined
+behaviour. There is no output block showing it here for that reason.</p>
+<div class="callout callout--warning">
+<p class="callout__label">Watch out</p>
+<p>If a class has any <code>virtual</code> function, give it a <code>virtual</code> destructor. If it has
+none and you never delete through a base pointer, do not add one. The rule is
+about deletion, not about inheritance.</p>
+</div>
+<h2 id="slicing">Slicing</h2>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">main.cpp</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-cpp"><span class="hljs-meta">#<span class="hljs-keyword">include</span> <span class="hljs-string">&lt;iostream&gt;</span></span>
+<span class="hljs-meta">#<span class="hljs-keyword">include</span> <span class="hljs-string">&lt;string&gt;</span></span>
+
+<span class="hljs-keyword">class</span> <span class="hljs-title class_">Shape</span> {
+<span class="hljs-keyword">public</span>:
+    <span class="hljs-keyword">virtual</span> ~<span class="hljs-built_in">Shape</span>() = <span class="hljs-keyword">default</span>;
+    <span class="hljs-function"><span class="hljs-keyword">virtual</span> std::string <span class="hljs-title">name</span><span class="hljs-params">()</span> <span class="hljs-type">const</span> </span>{ <span class="hljs-keyword">return</span> <span class="hljs-string">&quot;Shape&quot;</span>; }
+};
+
+<span class="hljs-keyword">class</span> <span class="hljs-title class_">Circle</span> : <span class="hljs-keyword">public</span> Shape {
+<span class="hljs-keyword">public</span>:
+    <span class="hljs-function">std::string <span class="hljs-title">name</span><span class="hljs-params">()</span> <span class="hljs-type">const</span> <span class="hljs-keyword">override</span> </span>{ <span class="hljs-keyword">return</span> <span class="hljs-string">&quot;Circle&quot;</span>; }
+    <span class="hljs-type">double</span> radius = <span class="hljs-number">5</span>;
+};
+
+<span class="hljs-function"><span class="hljs-type">void</span> <span class="hljs-title">byValue</span><span class="hljs-params">(Shape shape)</span> </span>{
+    std::cout &lt;&lt; <span class="hljs-string">&quot;by value: &quot;</span> &lt;&lt; shape.<span class="hljs-built_in">name</span>() &lt;&lt; <span class="hljs-string">&#x27;\n&#x27;</span>;
+}
+
+<span class="hljs-function"><span class="hljs-type">void</span> <span class="hljs-title">byReference</span><span class="hljs-params">(<span class="hljs-type">const</span> Shape&amp; shape)</span> </span>{
+    std::cout &lt;&lt; <span class="hljs-string">&quot;by reference: &quot;</span> &lt;&lt; shape.<span class="hljs-built_in">name</span>() &lt;&lt; <span class="hljs-string">&#x27;\n&#x27;</span>;
+}
+
+<span class="hljs-function"><span class="hljs-type">int</span> <span class="hljs-title">main</span><span class="hljs-params">()</span> </span>{
+    Circle circle;
+
+    <span class="hljs-built_in">byReference</span>(circle);
+    <span class="hljs-built_in">byValue</span>(circle);
+
+    Shape sliced = circle;
+    std::cout &lt;&lt; <span class="hljs-string">&quot;assigned: &quot;</span> &lt;&lt; sliced.<span class="hljs-built_in">name</span>() &lt;&lt; <span class="hljs-string">&#x27;\n&#x27;</span>;
+}</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>by reference: Circle
+by value: Shape
+assigned: Shape</pre></div>
+<p><code>byValue</code> received a <code>Shape</code>, not a <code>Circle</code>. The derived part did not fit in the
+parameter and was <strong>cut away</strong>, along with the virtual behaviour.</p>
+<p>This is the strongest practical reason to pass polymorphic types by reference or
+pointer, never by value. A <code>std::vector&lt;Shape&gt;</code> has the same problem: every
+<code>Circle</code> you push into it is sliced on the way in, which is why polymorphic
+collections hold <code>std::unique_ptr&lt;Shape&gt;</code>.</p>
+<h2 id="abstract-classes">Abstract classes</h2>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">main.cpp</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-cpp"><span class="hljs-meta">#<span class="hljs-keyword">include</span> <span class="hljs-string">&lt;iostream&gt;</span></span>
+<span class="hljs-meta">#<span class="hljs-keyword">include</span> <span class="hljs-string">&lt;memory&gt;</span></span>
+<span class="hljs-meta">#<span class="hljs-keyword">include</span> <span class="hljs-string">&lt;string&gt;</span></span>
+<span class="hljs-meta">#<span class="hljs-keyword">include</span> <span class="hljs-string">&lt;vector&gt;</span></span>
+
+<span class="hljs-keyword">class</span> <span class="hljs-title class_">Shape</span> {
+<span class="hljs-keyword">public</span>:
+    <span class="hljs-keyword">virtual</span> ~<span class="hljs-built_in">Shape</span>() = <span class="hljs-keyword">default</span>;
+    <span class="hljs-function"><span class="hljs-keyword">virtual</span> <span class="hljs-type">double</span> <span class="hljs-title">area</span><span class="hljs-params">()</span> <span class="hljs-type">const</span> </span>= <span class="hljs-number">0</span>;
+    <span class="hljs-function"><span class="hljs-keyword">virtual</span> std::string <span class="hljs-title">name</span><span class="hljs-params">()</span> <span class="hljs-type">const</span> </span>= <span class="hljs-number">0</span>;
+};
+
+<span class="hljs-keyword">class</span> <span class="hljs-title class_">Rectangle</span> : <span class="hljs-keyword">public</span> Shape {
+<span class="hljs-keyword">public</span>:
+    <span class="hljs-built_in">Rectangle</span>(<span class="hljs-type">double</span> w, <span class="hljs-type">double</span> h) : width_{w}, height_{h} {}
+    <span class="hljs-function"><span class="hljs-type">double</span> <span class="hljs-title">area</span><span class="hljs-params">()</span> <span class="hljs-type">const</span> <span class="hljs-keyword">override</span> </span>{ <span class="hljs-keyword">return</span> width_ * height_; }
+    <span class="hljs-function">std::string <span class="hljs-title">name</span><span class="hljs-params">()</span> <span class="hljs-type">const</span> <span class="hljs-keyword">override</span> </span>{ <span class="hljs-keyword">return</span> <span class="hljs-string">&quot;rectangle&quot;</span>; }
+<span class="hljs-keyword">private</span>:
+    <span class="hljs-type">double</span> width_;
+    <span class="hljs-type">double</span> height_;
+};
+
+<span class="hljs-keyword">class</span> <span class="hljs-title class_">Circle</span> : <span class="hljs-keyword">public</span> Shape {
+<span class="hljs-keyword">public</span>:
+    <span class="hljs-function"><span class="hljs-keyword">explicit</span> <span class="hljs-title">Circle</span><span class="hljs-params">(<span class="hljs-type">double</span> r)</span> : radius_{</span>r} {}
+    <span class="hljs-function"><span class="hljs-type">double</span> <span class="hljs-title">area</span><span class="hljs-params">()</span> <span class="hljs-type">const</span> <span class="hljs-keyword">override</span> </span>{ <span class="hljs-keyword">return</span> <span class="hljs-number">3.14159</span> * radius_ * radius_; }
+    <span class="hljs-function">std::string <span class="hljs-title">name</span><span class="hljs-params">()</span> <span class="hljs-type">const</span> <span class="hljs-keyword">override</span> </span>{ <span class="hljs-keyword">return</span> <span class="hljs-string">&quot;circle&quot;</span>; }
+<span class="hljs-keyword">private</span>:
+    <span class="hljs-type">double</span> radius_;
+};
+
+<span class="hljs-function"><span class="hljs-type">int</span> <span class="hljs-title">main</span><span class="hljs-params">()</span> </span>{
+    std::vector&lt;std::unique_ptr&lt;Shape&gt;&gt; shapes;
+    shapes.<span class="hljs-built_in">push_back</span>(std::<span class="hljs-built_in">make_unique</span>&lt;Rectangle&gt;(<span class="hljs-number">3</span>, <span class="hljs-number">4</span>));
+    shapes.<span class="hljs-built_in">push_back</span>(std::<span class="hljs-built_in">make_unique</span>&lt;Circle&gt;(<span class="hljs-number">1</span>));
+
+    <span class="hljs-type">double</span> total = <span class="hljs-number">0</span>;
+    <span class="hljs-keyword">for</span> (<span class="hljs-type">const</span> <span class="hljs-keyword">auto</span>&amp; shape : shapes) {
+        std::cout &lt;&lt; shape-&gt;<span class="hljs-built_in">name</span>() &lt;&lt; <span class="hljs-string">&#x27; &#x27;</span> &lt;&lt; shape-&gt;<span class="hljs-built_in">area</span>() &lt;&lt; <span class="hljs-string">&#x27;\n&#x27;</span>;
+        total += shape-&gt;<span class="hljs-built_in">area</span>();
+    }
+    std::cout &lt;&lt; <span class="hljs-string">&quot;total &quot;</span> &lt;&lt; total &lt;&lt; <span class="hljs-string">&#x27;\n&#x27;</span>;
+    std::cout &lt;&lt; <span class="hljs-string">&quot;Shape s; would not compile\n&quot;</span>;
+}</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>rectangle 12
+circle 3.14159
+total 15.1416
+Shape s; would not compile</pre></div>
+<p><code>= 0</code> makes a function <strong>pure virtual</strong>, and a class with one cannot be
+instantiated. It is an interface: it says what a shape can do and nothing about
+how.</p>
+<p>The vector of <code>std::unique_ptr&lt;Shape&gt;</code> is the shape of every polymorphic
+collection in C++. The pointers avoid slicing, the <code>unique_ptr</code> destroys each
+object, and the virtual destructor makes that destruction correct.</p>
+<h2 id="why-it-works">Why it works</h2>
+<p>A class with virtual functions gains one hidden pointer — the vtable pointer — to
+a table of function addresses for its real type. A virtual call reads that table;
+a non-virtual call jumps straight to a known address.</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">main.cpp</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-cpp"><span class="hljs-meta">#<span class="hljs-keyword">include</span> <span class="hljs-string">&lt;iostream&gt;</span></span>
+
+<span class="hljs-keyword">struct</span> <span class="hljs-title class_">Plain</span> {
+    <span class="hljs-type">int</span> value;
+    <span class="hljs-function"><span class="hljs-type">void</span> <span class="hljs-title">method</span><span class="hljs-params">()</span> <span class="hljs-type">const</span> </span>{}
+};
+
+<span class="hljs-keyword">struct</span> <span class="hljs-title class_">Virtual</span> {
+    <span class="hljs-type">int</span> value;
+    <span class="hljs-keyword">virtual</span> ~<span class="hljs-built_in">Virtual</span>() = <span class="hljs-keyword">default</span>;
+    <span class="hljs-function"><span class="hljs-keyword">virtual</span> <span class="hljs-type">void</span> <span class="hljs-title">method</span><span class="hljs-params">()</span> <span class="hljs-type">const</span> </span>{}
+};
+
+<span class="hljs-function"><span class="hljs-type">int</span> <span class="hljs-title">main</span><span class="hljs-params">()</span> </span>{
+    std::cout &lt;&lt; <span class="hljs-keyword">sizeof</span>(<span class="hljs-type">int</span>) &lt;&lt; <span class="hljs-string">&#x27;\n&#x27;</span>;
+    std::cout &lt;&lt; <span class="hljs-keyword">sizeof</span>(Plain) &lt;&lt; <span class="hljs-string">&#x27;\n&#x27;</span>;
+    std::cout &lt;&lt; <span class="hljs-keyword">sizeof</span>(Virtual) &lt;&lt; <span class="hljs-string">&#x27;\n&#x27;</span>;
+}</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>4
+4
+16</pre></div>
+<p>A single <code>int</code> costs 4 bytes. Add one virtual function and the same class costs
+16: an 8-byte vtable pointer, the <code>int</code>, and 4 bytes of padding to keep the
+object 8-byte aligned.</p>
+<p>So the cost of <code>virtual</code> is one pointer per object — plus whatever alignment
+rounds up — and one indirection per call.</p>
+<p>Three consequences follow from the mechanism:</p>
+<p><strong>Slicing</strong> is copying the fields without the vtable pointer, so the copy's
+pointer is the base's.</p>
+<p><strong>A non-virtual destructor</strong> means <code>delete base</code> looks up nothing and calls the
+base destructor directly.</p>
+<p><strong>Calling a virtual function inside a constructor</strong> calls the base version. The
+derived vtable pointer is not installed until the derived constructor starts, so
+the object is still &quot;a Base&quot; at that moment.</p>
+<div class="table-wrap"><table><thead>
+<tr>
+<th></th>
+<th>Virtual</th>
+<th>Non-virtual</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Which function runs</td>
+<td>the object's real type</td>
+<td>the pointer's type</td>
+</tr>
+<tr>
+<td>Cost per call</td>
+<td>one indirect jump</td>
+<td>a direct call</td>
+</tr>
+<tr>
+<td>Cost per object</td>
+<td>one pointer</td>
+<td>nothing</td>
+</tr>
+<tr>
+<td>Can be inlined</td>
+<td>rarely</td>
+<td>usually</td>
+</tr>
+</tbody>
+</table></div><h2 id="common-mistakes">Common mistakes</h2>
+<p><strong>A base class with virtual functions and a non-virtual destructor.</strong> Undefined
+behaviour on delete.</p>
+<p><strong>Forgetting <code>virtual</code>.</strong> The base version runs through base references.</p>
+<p><strong>Omitting <code>override</code>.</strong> A signature mismatch silently makes a new function.</p>
+<p><strong>Passing a polymorphic type by value.</strong> It is sliced.</p>
+<p><strong><code>std::vector&lt;Base&gt;</code> for derived objects.</strong> Also sliced; hold pointers.</p>
+<p><strong>Calling a virtual function from a constructor.</strong> You get the base version.</p>
+<h2 id="practice">Practice</h2>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">main.cpp</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-cpp"><span class="hljs-meta">#<span class="hljs-keyword">include</span> <span class="hljs-string">&lt;iostream&gt;</span></span>
+<span class="hljs-meta">#<span class="hljs-keyword">include</span> <span class="hljs-string">&lt;string&gt;</span></span>
+
+<span class="hljs-keyword">class</span> <span class="hljs-title class_">Base</span> {
+<span class="hljs-keyword">public</span>:
+    <span class="hljs-built_in">Base</span>() {
+        std::cout &lt;&lt; <span class="hljs-string">&quot;Base ctor calls &quot;</span> &lt;&lt; <span class="hljs-built_in">describe</span>() &lt;&lt; <span class="hljs-string">&#x27;\n&#x27;</span>;
+    }
+
+    <span class="hljs-keyword">virtual</span> ~<span class="hljs-built_in">Base</span>() = <span class="hljs-keyword">default</span>;
+    <span class="hljs-function"><span class="hljs-keyword">virtual</span> std::string <span class="hljs-title">describe</span><span class="hljs-params">()</span> <span class="hljs-type">const</span> </span>{ <span class="hljs-keyword">return</span> <span class="hljs-string">&quot;Base&quot;</span>; }
+};
+
+<span class="hljs-keyword">class</span> <span class="hljs-title class_">Derived</span> : <span class="hljs-keyword">public</span> Base {
+<span class="hljs-keyword">public</span>:
+    <span class="hljs-built_in">Derived</span>() {
+        std::cout &lt;&lt; <span class="hljs-string">&quot;Derived ctor calls &quot;</span> &lt;&lt; <span class="hljs-built_in">describe</span>() &lt;&lt; <span class="hljs-string">&#x27;\n&#x27;</span>;
+    }
+
+    <span class="hljs-function">std::string <span class="hljs-title">describe</span><span class="hljs-params">()</span> <span class="hljs-type">const</span> <span class="hljs-keyword">override</span> </span>{ <span class="hljs-keyword">return</span> <span class="hljs-string">&quot;Derived&quot;</span>; }
+};
+
+<span class="hljs-function"><span class="hljs-type">int</span> <span class="hljs-title">main</span><span class="hljs-params">()</span> </span>{
+    Derived derived;
+    std::cout &lt;&lt; <span class="hljs-string">&quot;outside: &quot;</span> &lt;&lt; derived.<span class="hljs-built_in">describe</span>() &lt;&lt; <span class="hljs-string">&#x27;\n&#x27;</span>;
+}</code></pre></figure>
+<details><summary>A virtual call from inside each constructor.</summary>
+<div class="code-output"><span class="code-output__label">Output</span><pre>Base ctor calls Base
+Derived ctor calls Derived
+outside: Derived</pre></div>
+<p>The base constructor called <code>Base::describe</code>, even though the object being built
+is a <code>Derived</code>.</p>
+<p>During <code>Base</code>'s constructor the derived part does not exist yet — its fields are
+uninitialised and its vtable pointer is not installed. C++ makes the object &quot;a
+Base&quot; for that moment, which is safer than calling a derived function that would
+read uninitialised fields.</p>
+<p>Java does the opposite and calls the derived override, which is why
+initialisation bugs there are so hard to find. Either way, the lesson is the
+same: do not call virtual functions from constructors or destructors.</p>
+</details>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">main.cpp</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-cpp"><span class="hljs-meta">#<span class="hljs-keyword">include</span> <span class="hljs-string">&lt;iostream&gt;</span></span>
+<span class="hljs-meta">#<span class="hljs-keyword">include</span> <span class="hljs-string">&lt;memory&gt;</span></span>
+<span class="hljs-meta">#<span class="hljs-keyword">include</span> <span class="hljs-string">&lt;string&gt;</span></span>
+<span class="hljs-meta">#<span class="hljs-keyword">include</span> <span class="hljs-string">&lt;vector&gt;</span></span>
+
+<span class="hljs-keyword">class</span> <span class="hljs-title class_">Animal</span> {
+<span class="hljs-keyword">public</span>:
+    <span class="hljs-keyword">virtual</span> ~<span class="hljs-built_in">Animal</span>() = <span class="hljs-keyword">default</span>;
+    <span class="hljs-function"><span class="hljs-keyword">virtual</span> std::string <span class="hljs-title">sound</span><span class="hljs-params">()</span> <span class="hljs-type">const</span> </span>= <span class="hljs-number">0</span>;
+};
+
+<span class="hljs-keyword">class</span> <span class="hljs-title class_">Dog</span> : <span class="hljs-keyword">public</span> Animal {
+<span class="hljs-keyword">public</span>:
+    <span class="hljs-function">std::string <span class="hljs-title">sound</span><span class="hljs-params">()</span> <span class="hljs-type">const</span> <span class="hljs-keyword">override</span> </span>{ <span class="hljs-keyword">return</span> <span class="hljs-string">&quot;woof&quot;</span>; }
+};
+
+<span class="hljs-keyword">class</span> <span class="hljs-title class_">Cat</span> : <span class="hljs-keyword">public</span> Animal {
+<span class="hljs-keyword">public</span>:
+    <span class="hljs-function">std::string <span class="hljs-title">sound</span><span class="hljs-params">()</span> <span class="hljs-type">const</span> <span class="hljs-keyword">override</span> </span>{ <span class="hljs-keyword">return</span> <span class="hljs-string">&quot;meow&quot;</span>; }
+};
+
+<span class="hljs-function"><span class="hljs-type">int</span> <span class="hljs-title">main</span><span class="hljs-params">()</span> </span>{
+    std::vector&lt;std::unique_ptr&lt;Animal&gt;&gt; animals;
+    animals.<span class="hljs-built_in">push_back</span>(std::<span class="hljs-built_in">make_unique</span>&lt;Dog&gt;());
+    animals.<span class="hljs-built_in">push_back</span>(std::<span class="hljs-built_in">make_unique</span>&lt;Cat&gt;());
+
+    <span class="hljs-keyword">for</span> (<span class="hljs-type">const</span> <span class="hljs-keyword">auto</span>&amp; animal : animals) {
+        std::cout &lt;&lt; animal-&gt;<span class="hljs-built_in">sound</span>() &lt;&lt; <span class="hljs-string">&#x27; &#x27;</span>;
+    }
+    std::cout &lt;&lt; <span class="hljs-string">&#x27;\n&#x27;</span>;
+
+    <span class="hljs-type">const</span> Animal&amp; first = *animals[<span class="hljs-number">0</span>];
+    std::cout &lt;&lt; first.<span class="hljs-built_in">sound</span>() &lt;&lt; <span class="hljs-string">&#x27;\n&#x27;</span>;
+    std::cout &lt;&lt; animals.<span class="hljs-built_in">size</span>() &lt;&lt; <span class="hljs-string">&#x27;\n&#x27;</span>;
+}</code></pre></figure>
+<details><summary>The standard shape of a polymorphic collection.</summary>
+<div class="code-output"><span class="code-output__label">Output</span><pre>woof meow 
+woof
+2</pre></div>
+<p>Three things are worth copying from this.</p>
+<p>The container holds <code>std::unique_ptr&lt;Animal&gt;</code>, so nothing is sliced and
+everything is destroyed when the vector is.</p>
+<p><code>const auto&amp;</code> in the loop avoids copying the <code>unique_ptr</code>, which would not
+compile anyway — a <code>unique_ptr</code> cannot be copied, only moved.</p>
+<p><code>*animals[0]</code> dereferences the pointer to get an <code>Animal&amp;</code>, through which the
+virtual call still finds <code>Dog::sound</code>. A reference is as polymorphic as a
+pointer.</p>
+</details>
+<div class="callout callout--keypoints">
+<p class="callout__label">Key points</p>
+<ul>
+<li><code>virtual</code> makes the call follow the object's real type; without it the
+pointer's type decides.</li>
+<li>A base class you delete through needs a <code>virtual</code> destructor, or the derived
+part leaks.</li>
+<li><code>override</code> turns a signature mismatch into a compile error.</li>
+<li>Passing a polymorphic type by value slices it; use a reference or a pointer.</li>
+<li>A virtual call inside a constructor runs the base version.</li>
+</ul>
+</div></div>
+<section class="faq"><h2 id="questions-people-ask">Questions people ask</h2><details class="faq__item"><summary>What does virtual do?</summary><p>It makes the call go to the object&#39;s real type rather than the type of the pointer or reference holding it. Without it the compiler picks by the static type.</p></details><details class="faq__item"><summary>Why must a base destructor be virtual?</summary><p>Because deleting a derived object through a base pointer with a non-virtual destructor is undefined behaviour — the derived part is never destroyed.</p></details><details class="faq__item"><summary>What is slicing?</summary><p>Copying a derived object into a base-class variable. Only the base part fits, so everything the derived class added is cut away.</p></details><details class="faq__item"><summary>What does override do?</summary><p>It asks the compiler to check that this function really does override a base virtual. A typo or a missing const then becomes an error instead of a new function.</p></details><details class="faq__item"><summary>Should I use inheritance?</summary><p>Less often than you think. It couples the derived class to the base&#39;s internals; composition, or a std::variant, is usually easier to change later.</p></details></section>
+<aside class="ad ad--end ad--house" data-ad-placement="end"><span class="ad__mark">From our tools</span><a class="ad__house" href="https://bgremover.thetoolcove.com/" rel="noopener"><span class="ad__tile" aria-hidden="true">CUT</span><span class="ad__text"><span class="ad__title">Remove a background</span><span class="ad__blurb">Runs on your machine, so the photo never leaves.</span></span><span class="ad__cta" aria-hidden="true">Open</span></a></aside>
+<div class="trust"><p class="trust__who">Written by <strong>Vasanth M</strong> · checked against GCC 16</p><p class="trust__date">Last reviewed <time datetime="2026-12-28">28 December 2026</time></p><a class="trust__report" href="mailto:vasanthm996@gmail.com?subject=Correction%3A%20C%2B%2B%20inheritance%20and%20virtual%20functions">Report an error on this page</a></div>
+<nav class="pn-row" aria-label="Lesson navigation"><a class="pn pn--prev" href="/cpp/constructors/"><span>← Previous</span><strong>C++ constructors</strong></a><a class="pn pn--next" href="/cpp/encapsulation/"><span>Next lesson →</span><strong>C++ encapsulation and access control</strong></a></nav></main>
+<aside class="rail"><div class="railbox"><h2 class="railbox__title">On this page</h2><nav class="toc"><a class="toc__link" href="#virtual-and-what-it-changes">virtual, and what it changes</a><a class="toc__link" href="#override">override</a><a class="toc__link" href="#the-virtual-destructor">The virtual destructor</a><a class="toc__link" href="#slicing">Slicing</a><a class="toc__link" href="#abstract-classes">Abstract classes</a><a class="toc__link" href="#why-it-works">Why it works</a><a class="toc__link" href="#common-mistakes">Common mistakes</a><a class="toc__link" href="#practice">Practice</a></nav></div><aside class="ad ad--rail ad--house" data-ad-placement="rail"><span class="ad__mark">From our tools</span><a class="ad__house" href="https://media.thetoolcove.com/" rel="noopener"><span class="ad__tile" aria-hidden="true">AV</span><span class="ad__text"><span class="ad__title">Audio and video studio</span><span class="ad__blurb">Trim, convert and compress without an upload.</span></span><span class="ad__cta" aria-hidden="true">Open</span></a></aside></aside>
+</div>
+<footer class="site-foot">
+  <nav class="foot-links" aria-label="Site information">
+    <a href="/about/">About</a><a href="/contact/">Contact</a>
+    <a href="/privacy/">Privacy</a><a href="/terms/">Terms</a>
+  </nav>
+  <p class="foot-note">© <span data-year>2026</span> Vasanth M · English only, worldwide · every example run before publishing</p>
+</footer>
+<script src="/assets/js/year.046f87a0.js" defer></script>
+<script src="/assets/js/app.a444d18c.js" defer></script>
+<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"Person","@id":"https://programming-learning-hub.pages.dev/#publisher","name":"Vasanth M","url":"https://programming-learning-hub.pages.dev/","description":"Vasanth M writes and reviews every page on Learn Hub."},{"@type":"WebSite","@id":"https://programming-learning-hub.pages.dev/#website","name":"Learn Hub","url":"https://programming-learning-hub.pages.dev/","description":"Programming, SQL, system design, DevOps and interview practice. Every page explains why it works, runs in your browser, and shows when it was last checked.","publisher":{"@id":"https://programming-learning-hub.pages.dev/#publisher"},"inLanguage":"en"},{"@type":"ImageObject","@id":"https://programming-learning-hub.pages.dev/cpp/inheritance/#primaryimage","url":"https://programming-learning-hub.pages.dev/assets/og-image.png","contentUrl":"https://programming-learning-hub.pages.dev/assets/og-image.png","width":1200,"height":630,"caption":"C++ inheritance and virtual functions"},{"@type":"WebPage","@id":"https://programming-learning-hub.pages.dev/cpp/inheritance/#webpage","url":"https://programming-learning-hub.pages.dev/cpp/inheritance/","name":"C++ inheritance and virtual functions","description":"What virtual actually changes, the destructor that must be virtual or the program leaks, and the copy that silently cuts a derived object down to its base.","isPartOf":{"@id":"https://programming-learning-hub.pages.dev/#website"},"primaryImageOfPage":{"@id":"https://programming-learning-hub.pages.dev/cpp/inheritance/#primaryimage"},"image":{"@id":"https://programming-learning-hub.pages.dev/cpp/inheritance/#primaryimage"},"inLanguage":"en","dateModified":"2026-12-28","breadcrumb":{"@id":"https://programming-learning-hub.pages.dev/cpp/inheritance/#breadcrumb"}},{"@type":"BreadcrumbList","@id":"https://programming-learning-hub.pages.dev/cpp/inheritance/#breadcrumb","itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":"https://programming-learning-hub.pages.dev/"},{"@type":"ListItem","position":2,"name":"Learn C++, in order","item":"https://programming-learning-hub.pages.dev/cpp/"},{"@type":"ListItem","position":3,"name":"C++ inheritance and virtual functions","item":"https://programming-learning-hub.pages.dev/cpp/inheritance/"}]},{"@type":"FAQPage","@id":"https://programming-learning-hub.pages.dev/cpp/inheritance/#faq","mainEntityOfPage":{"@id":"https://programming-learning-hub.pages.dev/cpp/inheritance/#webpage"},"inLanguage":"en","mainEntity":[{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/cpp/inheritance/#faq-1","name":"What does virtual do?","acceptedAnswer":{"@type":"Answer","text":"It makes the call go to the object's real type rather than the type of the pointer or reference holding it. Without it the compiler picks by the static type."}},{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/cpp/inheritance/#faq-2","name":"Why must a base destructor be virtual?","acceptedAnswer":{"@type":"Answer","text":"Because deleting a derived object through a base pointer with a non-virtual destructor is undefined behaviour — the derived part is never destroyed."}},{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/cpp/inheritance/#faq-3","name":"What is slicing?","acceptedAnswer":{"@type":"Answer","text":"Copying a derived object into a base-class variable. Only the base part fits, so everything the derived class added is cut away."}},{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/cpp/inheritance/#faq-4","name":"What does override do?","acceptedAnswer":{"@type":"Answer","text":"It asks the compiler to check that this function really does override a base virtual. A typo or a missing const then becomes an error instead of a new function."}},{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/cpp/inheritance/#faq-5","name":"Should I use inheritance?","acceptedAnswer":{"@type":"Answer","text":"Less often than you think. It couples the derived class to the base's internals; composition, or a std::variant, is usually easier to change later."}}]}]}</script>
+</body>
+</html>

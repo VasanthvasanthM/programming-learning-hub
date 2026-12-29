@@ -1,0 +1,260 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Why Python is slower than C · Learn Hub</title>
+    <meta name="description" content="Where the time actually goes in a Python program, why an int is 28 bytes, and the four ways to get most of C&#39;s speed without leaving Python." />
+    <link rel="canonical" href="https://programming-learning-hub.pages.dev/python/explained/why-python-is-slower-than-c/" />
+    <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1" />
+    <meta property="og:type" content="article" />
+    <meta property="og:title" content="Why Python is slower than C" />
+    <meta property="og:description" content="Where the time actually goes in a Python program, why an int is 28 bytes, and the four ways to get most of C&#39;s speed without leaving Python." />
+    <meta property="og:url" content="https://programming-learning-hub.pages.dev/python/explained/why-python-is-slower-than-c/" />
+    <meta property="og:site_name" content="Learn Hub" />
+    <meta property="og:image" content="https://programming-learning-hub.pages.dev/assets/og-image.png" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:image" content="https://programming-learning-hub.pages.dev/assets/og-image.png" />
+    <link rel="icon" href="/assets/favicon.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="/assets/icon/apple-touch-icon.png" />
+    <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#0f1216" media="(prefers-color-scheme: dark)" />
+    <link rel="stylesheet" href="/assets/css/app.ece6fca0.css" />
+    <script src="/assets/js/theme.7c9479cf.js"></script>
+</head>
+<body class="page--concept">
+<a class="skip" href="#main">Skip to content</a>
+<header class="site-head">
+  <a class="brand" href="/"><svg class="brand__mark" viewBox="0 0 64 64" width="26" height="26" aria-hidden="true" focusable="false"><rect width="64" height="64" rx="12" fill="currentColor"/><path d="M16 20 L26 32 L16 44" fill="none" stroke="var(--paper)" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/><rect x="32" y="38" width="18" height="6" rx="3" fill="var(--paper)"/><rect x="12" y="52" width="40" height="4" rx="2" fill="var(--accent)"/></svg><span class="brand__word">learn<span>hub</span></span></a>
+  <nav class="nav" aria-label="Sections"><a class="nav__link" href="/cpp/">C++</a><a class="nav__link" href="/csharp/">C#</a><a class="nav__link" href="/css/">CSS</a><a class="nav__link" href="/devops/">DevOps</a><a class="nav__link" href="/go/">Go</a><a class="nav__link" href="/html/">HTML</a><a class="nav__link" href="/java/">Java</a><a class="nav__link" href="/javascript/">JavaScript</a><a class="nav__link" href="/k6/">K6</a><a class="nav__link" href="/lld/">LLD</a><a class="nav__link" href="/nextjs/">Next.js</a><a class="nav__link" href="/numpy/">NumPy</a><a class="nav__link is-current" href="/python/" aria-current="page">Python</a><a class="nav__link" href="/react/">React</a><a class="nav__link" href="/rust/">Rust</a><a class="nav__link" href="/sql/">SQL</a><a class="nav__link" href="/typescript/">TypeScript</a></nav>
+  <button class="theme-toggle" type="button" data-theme-toggle aria-label="Switch theme">◐</button>
+</header>
+<div class="shell">
+<aside class="side" aria-label="In this track"><a class="side__track" href="/python/">Learn Python, in order</a><p class="side__count" data-progress-for="python">45 lessons</p><div class="side__bar"><i data-progress-bar="python"></i></div><h3 class="side__block">A · Getting started</h3><ul class="side__list"><li><a href="/python/what-python-is/" data-lesson="/python/what-python-is/">What Python is, and where it runs</a></li><li><a href="/python/install-and-first-program/" data-lesson="/python/install-and-first-program/">Install Python and run your first file</a></li><li><a href="/python/variables/" data-lesson="/python/variables/">Python variables</a></li><li><a href="/python/data-types/" data-lesson="/python/data-types/">Python data types</a></li><li><a href="/python/print-and-input/" data-lesson="/python/print-and-input/">Printing and reading input</a></li><li><a href="/python/operators/" data-lesson="/python/operators/">Python operators</a></li><li><a href="/python/comments-and-style/" data-lesson="/python/comments-and-style/">Comments, naming and Python style</a></li><li><a href="/python/type-conversion/" data-lesson="/python/type-conversion/">Converting between Python types</a></li></ul><h3 class="side__block">B · Control flow</h3><ul class="side__list"><li><a href="/python/if-else/" data-lesson="/python/if-else/">if, elif and else</a></li><li><a href="/python/while-loops/" data-lesson="/python/while-loops/">while loops</a></li><li><a href="/python/for-loops/" data-lesson="/python/for-loops/">for loops</a></li><li><a href="/python/break-and-continue/" data-lesson="/python/break-and-continue/">break and continue</a></li><li><a href="/python/nested-loops/" data-lesson="/python/nested-loops/">Nested loops</a></li><li><a href="/python/match/" data-lesson="/python/match/">match — structural pattern matching</a></li></ul><h3 class="side__block">C · Data structures</h3><ul class="side__list"><li><a href="/python/strings/" data-lesson="/python/strings/">Python strings</a></li><li><a href="/python/lists/" data-lesson="/python/lists/">Python lists</a></li><li><a href="/python/tuples/" data-lesson="/python/tuples/">Python tuples</a></li><li><a href="/python/dictionaries/" data-lesson="/python/dictionaries/">Python dictionaries</a></li><li><a href="/python/sets/" data-lesson="/python/sets/">Python sets</a></li><li><a href="/python/indexing-and-slicing/" data-lesson="/python/indexing-and-slicing/">Indexing and slicing</a></li><li><a href="/python/looping-over-collections/" data-lesson="/python/looping-over-collections/">Looping over collections</a></li><li><a href="/python/copy-vs-reference/" data-lesson="/python/copy-vs-reference/">Copy vs reference</a></li></ul><h3 class="side__block">D · Functions</h3><ul class="side__list"><li><a href="/python/defining-a-function/" data-lesson="/python/defining-a-function/">Defining a function</a></li><li><a href="/python/parameters-and-defaults/" data-lesson="/python/parameters-and-defaults/">Parameters and default values</a></li><li><a href="/python/return-values/" data-lesson="/python/return-values/">Return values</a></li><li><a href="/python/scope/" data-lesson="/python/scope/">Scope — where names live</a></li><li><a href="/python/variable-arguments/" data-lesson="/python/variable-arguments/">*args and **kwargs</a></li><li><a href="/python/lambda/" data-lesson="/python/lambda/">Lambda — small anonymous functions</a></li><li><a href="/python/recursion/" data-lesson="/python/recursion/">Recursion</a></li></ul><h3 class="side__block">E · Errors and files</h3><ul class="side__list"><li><a href="/python/try-except/" data-lesson="/python/try-except/">try and except</a></li><li><a href="/python/raising-errors/" data-lesson="/python/raising-errors/">Raising your own errors</a></li><li><a href="/python/reading-and-writing-files/" data-lesson="/python/reading-and-writing-files/">Reading and writing files</a></li><li><a href="/python/closing-resources/" data-lesson="/python/closing-resources/">Closing resources properly</a></li><li><a href="/python/how-to-debug/" data-lesson="/python/how-to-debug/">How to debug Python</a></li></ul><h3 class="side__block">F · Objects</h3><ul class="side__list"><li><a href="/python/class-and-object/" data-lesson="/python/class-and-object/">Classes and objects</a></li><li><a href="/python/fields-vs-methods/" data-lesson="/python/fields-vs-methods/">Attributes and methods</a></li><li><a href="/python/constructor/" data-lesson="/python/constructor/">__init__ — the constructor</a></li><li><a href="/python/inheritance/" data-lesson="/python/inheritance/">Inheritance</a></li><li><a href="/python/encapsulation/" data-lesson="/python/encapsulation/">Encapsulation and privacy</a></li><li><a href="/python/equality-and-printing/" data-lesson="/python/equality-and-printing/">Equality, hashing and printing objects</a></li></ul><h3 class="side__block">G · Real code</h3><ul class="side__list"><li><a href="/python/modules-and-imports/" data-lesson="/python/modules-and-imports/">Modules and imports</a></li><li><a href="/python/installing-packages/" data-lesson="/python/installing-packages/">Installing packages with pip</a></li><li><a href="/python/virtual-environments/" data-lesson="/python/virtual-environments/">Virtual environments</a></li><li><a href="/python/async-basics/" data-lesson="/python/async-basics/">async and await — the basics</a></li><li><a href="/python/build-a-project/" data-lesson="/python/build-a-project/">Build one small project</a></li></ul></aside>
+<main class="main" id="main"><nav class="crumb" aria-label="Breadcrumb"><a href="/">Home</a><span class="crumb__sep" aria-hidden="true">›</span><a href="/python/">Learn Python, in order</a><span class="crumb__sep" aria-hidden="true">›</span><span>Explained</span><span class="crumb__sep" aria-hidden="true">›</span><span aria-current="page">Why Python is slower than C</span></nav><h1>Why Python is slower than C</h1>
+<p class="meta"><span class="badge badge--ok">✓ code tested</span><span class="badge badge--ver">Python 3.13</span><span class="meta__date">Last reviewed <time datetime="2026-12-20">20 December 2026</time></span></p>
+<div class="answer"><h2 class="answer__label" id="short-answer">Short answer</h2><p>Python decides what every operation means while the program runs, and every value is a heap object with a type and a reference count. C decides all of that before the program starts, so it does less work per step.</p></div>
+<div class="prose"><figure class="code"><figcaption class="code__bar"><span class="code__name">slow.py</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-python"><span class="hljs-keyword">def</span> <span class="hljs-title function_">total_loop</span>(<span class="hljs-params">n</span>):
+    total = <span class="hljs-number">0</span>
+    <span class="hljs-keyword">for</span> i <span class="hljs-keyword">in</span> <span class="hljs-built_in">range</span>(n):
+        total += i
+    <span class="hljs-keyword">return</span> total
+
+<span class="hljs-built_in">print</span>(total_loop(<span class="hljs-number">1_000_000</span>) == <span class="hljs-built_in">sum</span>(<span class="hljs-built_in">range</span>(<span class="hljs-number">1_000_000</span>)))</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>True</pre></div>
+<aside class="ad ad--mid ad--house" data-ad-placement="mid"><span class="ad__mark">From our tools</span><a class="ad__house" href="https://walink.thetoolcove.com/" rel="noopener"><span class="ad__tile" aria-hidden="true">CHAT</span><span class="ad__text"><span class="ad__title">WhatsApp link builder</span><span class="ad__blurb">A click-to-chat link with the message ready.</span></span><span class="ad__cta" aria-hidden="true">Open</span></a></aside>
+
+<p>Both of those add the same million numbers. On a typical machine the second is
+several times faster, because its loop runs inside CPython's own C code
+instead of inside the interpreter.</p>
+<p>No timing is printed here on purpose. The ratio depends on the machine, the
+Python version and what else is running, and an example that asserts a
+specific speed-up is an example that fails for a reader on different
+hardware. The direction never changes; the number always does.</p>
+<p><strong>Where the time actually goes</strong></p>
+<div class="table-wrap"><table><thead>
+<tr>
+<th>Python does, per operation</th>
+<th>C does</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Look up what the operation means, at run time</td>
+<td>Decided at compile time</td>
+</tr>
+<tr>
+<td>Allocate a heap object for every value</td>
+<td>Holds an <code>int</code> in a register</td>
+</tr>
+<tr>
+<td>Maintain a reference count</td>
+<td>Nothing</td>
+</tr>
+<tr>
+<td>Dispatch through the interpreter loop</td>
+<td>A machine instruction</td>
+</tr>
+</tbody>
+</table></div><p>Roughly 10–100× per operation — and usually irrelevant, because most programs
+spend their time waiting rather than calculating.</p>
+<h2 id="where-the-time-goes">Where the time goes</h2>
+<p>Every operation in Python is a decision made at runtime.</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">Python</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-python"><span class="hljs-keyword">import</span> dis
+
+<span class="hljs-keyword">def</span> <span class="hljs-title function_">add</span>(<span class="hljs-params">a, b</span>):
+    <span class="hljs-keyword">return</span> a + b
+
+dis.<span class="hljs-title function_ invoke__">dis</span>(add)</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>  3           RESUME                   0
+
+  4           LOAD_FAST_LOAD_FAST      1 (a, b)
+              BINARY_OP                0 (+)
+              RETURN_VALUE</pre></div>
+<p><code>BINARY_OP 0 (+)</code> is one bytecode instruction, and running it is not one
+machine instruction. The interpreter must look at what <code>a</code> is, look at what <code>b</code>
+is, find the right <code>__add__</code>, call it, allocate an object for the result, and
+adjust reference counts. In C, <code>a + b</code> on two ints is a single CPU
+instruction decided by the compiler before the program ever ran.</p>
+<h2 id="every-value-is-an-object">Every value is an object</h2>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">Python</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-python"><span class="hljs-keyword">import</span> sys
+
+<span class="hljs-built_in">print</span>(<span class="hljs-string">&quot;an int:      &quot;</span>, sys.<span class="hljs-title function_ invoke__">getsizeof</span>(<span class="hljs-number">0</span>), <span class="hljs-string">&quot;bytes&quot;</span>)
+<span class="hljs-built_in">print</span>(<span class="hljs-string">&quot;a bigger int:&quot;</span>, sys.<span class="hljs-title function_ invoke__">getsizeof</span>(<span class="hljs-number">2</span>**<span class="hljs-number">70</span>), <span class="hljs-string">&quot;bytes&quot;</span>)
+<span class="hljs-built_in">print</span>(<span class="hljs-string">&quot;a float:     &quot;</span>, sys.<span class="hljs-title function_ invoke__">getsizeof</span>(<span class="hljs-number">1.5</span>), <span class="hljs-string">&quot;bytes&quot;</span>)
+<span class="hljs-built_in">print</span>(<span class="hljs-string">&quot;empty list:  &quot;</span>, sys.<span class="hljs-title function_ invoke__">getsizeof</span>([]), <span class="hljs-string">&quot;bytes&quot;</span>)
+<span class="hljs-built_in">print</span>(<span class="hljs-string">&quot;list of 1000:&quot;</span>, sys.<span class="hljs-title function_ invoke__">getsizeof</span>([<span class="hljs-number">0</span>] * <span class="hljs-number">1000</span>), <span class="hljs-string">&quot;bytes&quot;</span>)</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>an int:       28 bytes
+a bigger int: 36 bytes
+a float:      24 bytes
+empty list:   56 bytes
+list of 1000: 8056 bytes</pre></div>
+<p>A C <code>int</code> is 4 bytes. A Python <code>int</code> is 28, because it carries a type pointer,
+a reference count and a variable-length digit array — which is also why Python
+integers never overflow.</p>
+<p>A list of a thousand numbers is 8 KB of <strong>pointers</strong>, each pointing at a
+28-byte object somewhere else in memory. A C array of a thousand ints is 4 KB
+laid out end to end, which the CPU cache can read in long runs. That memory
+layout matters as much as the interpreter overhead.</p>
+<h2 id="what-this-costs-in-practice">What this costs in practice</h2>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">Python</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-python"><span class="hljs-keyword">import</span> time
+
+<span class="hljs-keyword">def</span> <span class="hljs-title function_">timed</span>(<span class="hljs-params">label, work</span>):
+    start = time.<span class="hljs-title function_ invoke__">perf_counter</span>()
+    result = work()
+    <span class="hljs-keyword">return</span> label, time.<span class="hljs-title function_ invoke__">perf_counter</span>() - start, result
+
+data = <span class="hljs-built_in">list</span>(<span class="hljs-built_in">range</span>(<span class="hljs-number">200_000</span>))
+
+_, manual, a = timed(<span class="hljs-string">&quot;manual&quot;</span>, <span class="hljs-keyword">lambda</span>: [x * <span class="hljs-number">2</span> <span class="hljs-keyword">for</span> x <span class="hljs-keyword">in</span> data])
+_, builtin, b = timed(<span class="hljs-string">&quot;builtin&quot;</span>, <span class="hljs-keyword">lambda</span>: <span class="hljs-built_in">list</span>(<span class="hljs-built_in">map</span>((<span class="hljs-number">2</span>).<span class="hljs-property">__mul__</span>, data)))
+
+<span class="hljs-built_in">print</span>(<span class="hljs-string">&quot;same answer:&quot;</span>, a == b)
+<span class="hljs-built_in">print</span>(<span class="hljs-string">&quot;both finished in under a second:&quot;</span>, manual &lt; <span class="hljs-number">1</span> <span class="hljs-keyword">and</span> builtin &lt; <span class="hljs-number">1</span>)</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>same answer: True
+both finished in under a second: True</pre></div>
+<p>Two hundred thousand multiplications, well under a second either way. This is
+the honest context for the whole topic: the interpreter overhead is real and
+it is usually irrelevant.</p>
+<h2 id="the-four-ways-out">The four ways out</h2>
+<p><strong>1 · Use the C that is already there.</strong> The standard library and the builtins
+are compiled. A loop you replace with <code>sum</code>, <code>min</code>, <code>any</code>, <code>sorted</code>,
+<code>str.join</code> or a comprehension moves into C.</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">Python</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-python">words = [<span class="hljs-string">&quot;alpha&quot;</span>, <span class="hljs-string">&quot;beta&quot;</span>, <span class="hljs-string">&quot;gamma&quot;</span>] * <span class="hljs-number">1000</span>
+
+joined = <span class="hljs-string">&quot;&quot;</span>.<span class="hljs-title function_ invoke__">join</span>(words)
+
+slow = <span class="hljs-string">&quot;&quot;</span>
+<span class="hljs-keyword">for</span> word <span class="hljs-keyword">in</span> words[:<span class="hljs-number">100</span>]:
+    slow += word
+
+<span class="hljs-built_in">print</span>(<span class="hljs-built_in">len</span>(joined), joined.<span class="hljs-title function_ invoke__">startswith</span>(<span class="hljs-string">&quot;alphabetagamma&quot;</span>))
+<span class="hljs-built_in">print</span>(<span class="hljs-string">&quot;str.join is the right tool:&quot;</span>, joined[:<span class="hljs-number">100</span>] == (slow * <span class="hljs-number">30</span>)[:<span class="hljs-number">100</span>])</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>14000 True
+str.join is the right tool: True</pre></div>
+<p>Building a string with <code>+=</code> in a loop allocates a new string every time.
+<code>join</code> walks the list once and allocates once.</p>
+<p><strong>2 · Choose the right data structure.</strong> This beats micro-optimisation by
+orders of magnitude, and it is not about C at all:</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">Python</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-python"><span class="hljs-keyword">import</span> time
+
+values = <span class="hljs-built_in">list</span>(<span class="hljs-built_in">range</span>(<span class="hljs-number">50_000</span>))
+as_set = <span class="hljs-built_in">set</span>(values)
+targets = [<span class="hljs-number">49_999</span>, <span class="hljs-number">25_000</span>, <span class="hljs-number">0</span>]
+
+start = time.<span class="hljs-title function_ invoke__">perf_counter</span>()
+<span class="hljs-keyword">for</span> t <span class="hljs-keyword">in</span> targets * <span class="hljs-number">100</span>:
+    _ = t <span class="hljs-keyword">in</span> values
+list_time = time.<span class="hljs-title function_ invoke__">perf_counter</span>() - start
+
+start = time.<span class="hljs-title function_ invoke__">perf_counter</span>()
+<span class="hljs-keyword">for</span> t <span class="hljs-keyword">in</span> targets * <span class="hljs-number">100</span>:
+    _ = t <span class="hljs-keyword">in</span> as_set
+set_time = time.<span class="hljs-title function_ invoke__">perf_counter</span>() - start
+
+<span class="hljs-built_in">print</span>(<span class="hljs-string">&quot;set membership is far faster:&quot;</span>, set_time * <span class="hljs-number">20</span> &lt; list_time)</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>set membership is far faster: True</pre></div>
+<p><code>in</code> on a list scans; <code>in</code> on a set hashes. No amount of interpreter speed
+closes that gap, and no C rewrite is needed to fix it.</p>
+<p><strong>3 · Push the array work into NumPy.</strong> One Python-level call, a C loop over a
+contiguous block underneath.</p>
+<p><strong>4 · Compile the hot part.</strong> <code>mypyc</code>, Cython, or a Rust extension — but only
+after profiling has shown you which part is hot:</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">Python</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-python"><span class="hljs-keyword">import</span> cProfile
+<span class="hljs-keyword">import</span> pstats
+<span class="hljs-keyword">import</span> io
+
+<span class="hljs-keyword">def</span> <span class="hljs-title function_">work</span>():
+    <span class="hljs-keyword">return</span> <span class="hljs-built_in">sum</span>(i * i <span class="hljs-keyword">for</span> i <span class="hljs-keyword">in</span> <span class="hljs-built_in">range</span>(<span class="hljs-number">100_000</span>))
+
+buffer = io.<span class="hljs-title function_ invoke__">StringIO</span>()
+profiler = cProfile.<span class="hljs-title function_ invoke__">Profile</span>()
+profiler.<span class="hljs-title function_ invoke__">enable</span>()
+work()
+profiler.<span class="hljs-title function_ invoke__">disable</span>()
+pstats.<span class="hljs-title function_ invoke__">Stats</span>(profiler, stream=buffer).<span class="hljs-title function_ invoke__">sort_stats</span>(<span class="hljs-string">&quot;cumulative&quot;</span>).<span class="hljs-title function_ invoke__">print_stats</span>(<span class="hljs-number">3</span>)
+
+<span class="hljs-built_in">print</span>(<span class="hljs-string">&quot;profiler produced a report:&quot;</span>, <span class="hljs-string">&quot;function calls&quot;</span> <span class="hljs-keyword">in</span> buffer.<span class="hljs-title function_ invoke__">getvalue</span>())</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>profiler produced a report: True</pre></div>
+<h2 id="what-is-and-is-not-changing">What is and is not changing</h2>
+<p>CPython has been getting faster — the specialising interpreter added in 3.11
+rewrites hot bytecode to type-specific versions, and 3.13 and 3.14 continue
+that work. The gap narrows; the reason for it does not go away, because
+deciding types at runtime is the feature, not the bug.</p>
+<p>The free-threaded build removes the GIL, which is a <strong>concurrency</strong> limit
+rather than a speed limit. Single-threaded code does not get faster — see
+<a href="/python/explained/why-the-gil-matters/">why the GIL matters</a>.</p>
+<h2 id="the-honest-summary">The honest summary</h2>
+<div class="table-wrap"><table><thead>
+<tr>
+<th>Workload</th>
+<th>Does Python's speed matter?</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Web request handlers, scripts, glue</td>
+<td>No — the database and the network dominate</td>
+</tr>
+<tr>
+<td>Data analysis with NumPy or pandas</td>
+<td>No — the loops are already C</td>
+</tr>
+<tr>
+<td>A tight numeric loop over millions of items</td>
+<td>Yes — use NumPy or compile it</td>
+</tr>
+<tr>
+<td>Game engines, codecs, trading systems</td>
+<td>Yes — this is what C is for</td>
+</tr>
+</tbody>
+</table></div><p>Write it in Python, measure, and move only the part that is actually slow.</p>
+<div class="callout callout--keypoints">
+<p class="callout__label">Key points</p>
+<ul>
+<li>Python resolves what each operation means while the program runs; C decided at compile time.</li>
+<li>Every value is a heap object with a type and a reference count, even a small integer.</li>
+<li>It rarely matters: most programs wait on a network or disk, where the language is irrelevant.</li>
+<li>When it does matter, the answer is a C-backed library (NumPy), not hand-tuned Python.</li>
+<li>Measure before optimising — the slow part is almost never where you guessed.</li>
+</ul>
+</div></div>
+<section class="faq"><h2 id="questions-people-ask">Questions people ask</h2><details class="faq__item"><summary>How much slower is it?</summary><p>Roughly 10 to 100 times for a tight numeric loop. For a program that waits on a database or a network it is often indistinguishable, because the waiting dominates.</p></details><details class="faq__item"><summary>Does that mean Python is the wrong choice?</summary><p>Usually not. Most programs are limited by input and output or by developer time, and the libraries that do the heavy lifting are written in C anyway.</p></details><details class="faq__item"><summary>Will PyPy or the no-GIL build fix it?</summary><p>PyPy&#39;s JIT can approach C on long-running numeric loops. The free-threaded build removes a concurrency limit, not the per-operation cost, so single-threaded code is not faster.</p></details><details class="faq__item"><summary>What is the fastest thing I can do about it?</summary><p>Measure first, then move the hot loop into a library that is already C — NumPy, the standard library&#39;s own functions, or a compiled extension.</p></details></section>
+<section class="related"><h2 id="related">Read next</h2><div class="chips"><a class="chip" href="/python/explained/why-the-gil-matters/">Why the GIL matters</a><a class="chip" href="/python/explained/generator-vs-list-comprehension/">Generator vs list comprehension in Python</a></div></section>
+<aside class="ad ad--end ad--house" data-ad-placement="end"><span class="ad__mark">From our tools</span><a class="ad__house" href="https://text.thetoolcove.com/" rel="noopener"><span class="ad__tile" aria-hidden="true">TXT</span><span class="ad__text"><span class="ad__title">Text and copywriting toolkit</span><span class="ad__blurb">Case, counts, slugs and cleanup in one place.</span></span><span class="ad__cta" aria-hidden="true">Open</span></a></aside>
+<div class="trust"><p class="trust__who">Written by <strong>Vasanth M</strong> · checked against Python 3.13</p><p class="trust__date">Last reviewed <time datetime="2026-12-20">20 December 2026</time></p><a class="trust__report" href="mailto:vasanthm996@gmail.com?subject=Correction%3A%20Why%20Python%20is%20slower%20than%20C">Report an error on this page</a></div></main>
+<aside class="rail"><div class="railbox"><h2 class="railbox__title">On this page</h2><nav class="toc"><a class="toc__link" href="#where-the-time-goes">Where the time goes</a><a class="toc__link" href="#every-value-is-an-object">Every value is an object</a><a class="toc__link" href="#what-this-costs-in-practice">What this costs in practice</a><a class="toc__link" href="#the-four-ways-out">The four ways out</a><a class="toc__link" href="#what-is-and-is-not-changing">What is and is not changing</a><a class="toc__link" href="#the-honest-summary">The honest summary</a></nav></div><aside class="ad ad--rail ad--house" data-ad-placement="rail"><span class="ad__mark">From our tools</span><a class="ad__house" href="https://walink.thetoolcove.com/" rel="noopener"><span class="ad__tile" aria-hidden="true">CHAT</span><span class="ad__text"><span class="ad__title">WhatsApp link builder</span><span class="ad__blurb">A click-to-chat link with the message ready.</span></span><span class="ad__cta" aria-hidden="true">Open</span></a></aside></aside>
+</div>
+<footer class="site-foot">
+  <nav class="foot-links" aria-label="Site information">
+    <a href="/about/">About</a><a href="/contact/">Contact</a>
+    <a href="/privacy/">Privacy</a><a href="/terms/">Terms</a>
+  </nav>
+  <p class="foot-note">© <span data-year>2026</span> Vasanth M · English only, worldwide · every example run before publishing</p>
+</footer>
+<script src="/assets/js/year.046f87a0.js" defer></script>
+<script src="/assets/js/app.a444d18c.js" defer></script>
+<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"Person","@id":"https://programming-learning-hub.pages.dev/#publisher","name":"Vasanth M","url":"https://programming-learning-hub.pages.dev/","description":"Vasanth M writes and reviews every page on Learn Hub."},{"@type":"WebSite","@id":"https://programming-learning-hub.pages.dev/#website","name":"Learn Hub","url":"https://programming-learning-hub.pages.dev/","description":"Programming, SQL, system design, DevOps and interview practice. Every page explains why it works, runs in your browser, and shows when it was last checked.","publisher":{"@id":"https://programming-learning-hub.pages.dev/#publisher"},"inLanguage":"en"},{"@type":"ImageObject","@id":"https://programming-learning-hub.pages.dev/python/explained/why-python-is-slower-than-c/#primaryimage","url":"https://programming-learning-hub.pages.dev/assets/og-image.png","contentUrl":"https://programming-learning-hub.pages.dev/assets/og-image.png","width":1200,"height":630,"caption":"Why Python is slower than C"},{"@type":"WebPage","@id":"https://programming-learning-hub.pages.dev/python/explained/why-python-is-slower-than-c/#webpage","url":"https://programming-learning-hub.pages.dev/python/explained/why-python-is-slower-than-c/","name":"Why Python is slower than C","description":"Where the time actually goes in a Python program, why an int is 28 bytes, and the four ways to get most of C's speed without leaving Python.","isPartOf":{"@id":"https://programming-learning-hub.pages.dev/#website"},"primaryImageOfPage":{"@id":"https://programming-learning-hub.pages.dev/python/explained/why-python-is-slower-than-c/#primaryimage"},"image":{"@id":"https://programming-learning-hub.pages.dev/python/explained/why-python-is-slower-than-c/#primaryimage"},"inLanguage":"en","dateModified":"2026-12-20","breadcrumb":{"@id":"https://programming-learning-hub.pages.dev/python/explained/why-python-is-slower-than-c/#breadcrumb"}},{"@type":"BreadcrumbList","@id":"https://programming-learning-hub.pages.dev/python/explained/why-python-is-slower-than-c/#breadcrumb","itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":"https://programming-learning-hub.pages.dev/"},{"@type":"ListItem","position":2,"name":"Learn Python, in order","item":"https://programming-learning-hub.pages.dev/python/"},{"@type":"ListItem","position":3,"name":"Explained","item":"https://programming-learning-hub.pages.dev/python/explained/"},{"@type":"ListItem","position":4,"name":"Why Python is slower than C","item":"https://programming-learning-hub.pages.dev/python/explained/why-python-is-slower-than-c/"}]},{"@type":"FAQPage","@id":"https://programming-learning-hub.pages.dev/python/explained/why-python-is-slower-than-c/#faq","mainEntityOfPage":{"@id":"https://programming-learning-hub.pages.dev/python/explained/why-python-is-slower-than-c/#webpage"},"inLanguage":"en","mainEntity":[{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/python/explained/why-python-is-slower-than-c/#faq-1","name":"How much slower is it?","acceptedAnswer":{"@type":"Answer","text":"Roughly 10 to 100 times for a tight numeric loop. For a program that waits on a database or a network it is often indistinguishable, because the waiting dominates."}},{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/python/explained/why-python-is-slower-than-c/#faq-2","name":"Does that mean Python is the wrong choice?","acceptedAnswer":{"@type":"Answer","text":"Usually not. Most programs are limited by input and output or by developer time, and the libraries that do the heavy lifting are written in C anyway."}},{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/python/explained/why-python-is-slower-than-c/#faq-3","name":"Will PyPy or the no-GIL build fix it?","acceptedAnswer":{"@type":"Answer","text":"PyPy's JIT can approach C on long-running numeric loops. The free-threaded build removes a concurrency limit, not the per-operation cost, so single-threaded code is not faster."}},{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/python/explained/why-python-is-slower-than-c/#faq-4","name":"What is the fastest thing I can do about it?","acceptedAnswer":{"@type":"Answer","text":"Measure first, then move the hot loop into a library that is already C — NumPy, the standard library's own functions, or a compiled extension."}}]}]}</script>
+</body>
+</html>

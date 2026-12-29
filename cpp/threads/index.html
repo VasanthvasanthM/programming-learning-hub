@@ -1,0 +1,420 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>C++ threads and async basics · Learn Hub</title>
+    <meta name="description" content="How to run work in parallel and get the answers back in order, why a shared counter without a mutex is wrong even when it looks right, and what jthread fixed." />
+    <link rel="canonical" href="https://programming-learning-hub.pages.dev/cpp/threads/" />
+    <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1" />
+    <meta property="og:type" content="article" />
+    <meta property="og:title" content="C++ threads and async basics" />
+    <meta property="og:description" content="How to run work in parallel and get the answers back in order, why a shared counter without a mutex is wrong even when it looks right, and what jthread fixed." />
+    <meta property="og:url" content="https://programming-learning-hub.pages.dev/cpp/threads/" />
+    <meta property="og:site_name" content="Learn Hub" />
+    <meta property="og:image" content="https://programming-learning-hub.pages.dev/assets/og-image.png" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:image" content="https://programming-learning-hub.pages.dev/assets/og-image.png" />
+    <link rel="icon" href="/assets/favicon.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="/assets/icon/apple-touch-icon.png" />
+    <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#0f1216" media="(prefers-color-scheme: dark)" />
+    <link rel="stylesheet" href="/assets/css/app.ece6fca0.css" />
+    <script src="/assets/js/theme.7c9479cf.js"></script>
+</head>
+<body class="page--lesson">
+<a class="skip" href="#main">Skip to content</a>
+<header class="site-head">
+  <a class="brand" href="/"><svg class="brand__mark" viewBox="0 0 64 64" width="26" height="26" aria-hidden="true" focusable="false"><rect width="64" height="64" rx="12" fill="currentColor"/><path d="M16 20 L26 32 L16 44" fill="none" stroke="var(--paper)" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/><rect x="32" y="38" width="18" height="6" rx="3" fill="var(--paper)"/><rect x="12" y="52" width="40" height="4" rx="2" fill="var(--accent)"/></svg><span class="brand__word">learn<span>hub</span></span></a>
+  <nav class="nav" aria-label="Sections"><a class="nav__link is-current" href="/cpp/" aria-current="page">C++</a><a class="nav__link" href="/csharp/">C#</a><a class="nav__link" href="/css/">CSS</a><a class="nav__link" href="/devops/">DevOps</a><a class="nav__link" href="/go/">Go</a><a class="nav__link" href="/html/">HTML</a><a class="nav__link" href="/java/">Java</a><a class="nav__link" href="/javascript/">JavaScript</a><a class="nav__link" href="/k6/">K6</a><a class="nav__link" href="/lld/">LLD</a><a class="nav__link" href="/nextjs/">Next.js</a><a class="nav__link" href="/numpy/">NumPy</a><a class="nav__link" href="/python/">Python</a><a class="nav__link" href="/react/">React</a><a class="nav__link" href="/rust/">Rust</a><a class="nav__link" href="/sql/">SQL</a><a class="nav__link" href="/typescript/">TypeScript</a></nav>
+  <button class="theme-toggle" type="button" data-theme-toggle aria-label="Switch theme">◐</button>
+</header>
+<div class="shell">
+<aside class="side" aria-label="In this track"><a class="side__track" href="/cpp/">Learn C++, in order</a><p class="side__count" data-progress-for="cpp">45 lessons</p><div class="side__bar"><i data-progress-bar="cpp"></i></div><h3 class="side__block">A · Getting started</h3><ul class="side__list"><li><a href="/cpp/what-cpp-is/" data-lesson="/cpp/what-cpp-is/">What C++ is and where it runs</a></li><li><a href="/cpp/install-and-first-program/" data-lesson="/cpp/install-and-first-program/">Install a C++ compiler and your first program</a></li><li><a href="/cpp/variables/" data-lesson="/cpp/variables/">C++ variables and const</a></li><li><a href="/cpp/fundamental-types/" data-lesson="/cpp/fundamental-types/">C++ fundamental types and their sizes</a></li><li><a href="/cpp/printing-and-input/" data-lesson="/cpp/printing-and-input/">C++ printing and reading input</a></li><li><a href="/cpp/operators/" data-lesson="/cpp/operators/">C++ operators</a></li><li><a href="/cpp/comments-and-style/" data-lesson="/cpp/comments-and-style/">C++ comments, headers and style</a></li><li><a href="/cpp/type-conversion/" data-lesson="/cpp/type-conversion/">C++ conversions and casts</a></li></ul><h3 class="side__block">B · Control flow</h3><ul class="side__list"><li><a href="/cpp/if-else/" data-lesson="/cpp/if-else/">C++ if, else if and else</a></li><li><a href="/cpp/while-loops/" data-lesson="/cpp/while-loops/">C++ while and do-while loops</a></li><li><a href="/cpp/for-loops/" data-lesson="/cpp/for-loops/">C++ for loops and the range-based for</a></li><li><a href="/cpp/break-and-continue/" data-lesson="/cpp/break-and-continue/">C++ break and continue</a></li><li><a href="/cpp/nested-loops/" data-lesson="/cpp/nested-loops/">C++ nested loops</a></li><li><a href="/cpp/switch/" data-lesson="/cpp/switch/">C++ switch statements</a></li></ul><h3 class="side__block">C · Data structures</h3><ul class="side__list"><li><a href="/cpp/strings/" data-lesson="/cpp/strings/">C++ std::string and its methods</a></li><li><a href="/cpp/arrays/" data-lesson="/cpp/arrays/">C++ arrays and std::array</a></li><li><a href="/cpp/vectors/" data-lesson="/cpp/vectors/">C++ std::vector</a></li><li><a href="/cpp/pairs-and-tuples/" data-lesson="/cpp/pairs-and-tuples/">C++ pair, tuple and structured bindings</a></li><li><a href="/cpp/maps/" data-lesson="/cpp/maps/">C++ std::map and unordered_map</a></li><li><a href="/cpp/sets/" data-lesson="/cpp/sets/">C++ std::set and unordered_set</a></li><li><a href="/cpp/indexing-and-iterators/" data-lesson="/cpp/indexing-and-iterators/">C++ indexing and iterators</a></li><li><a href="/cpp/copy-vs-reference/" data-lesson="/cpp/copy-vs-reference/">C++ copies and references</a></li></ul><h3 class="side__block">D · Functions</h3><ul class="side__list"><li><a href="/cpp/functions/" data-lesson="/cpp/functions/">C++ functions</a></li><li><a href="/cpp/parameters-and-defaults/" data-lesson="/cpp/parameters-and-defaults/">C++ parameters, defaults and overloading</a></li><li><a href="/cpp/return-values/" data-lesson="/cpp/return-values/">C++ return values</a></li><li><a href="/cpp/scope-and-shadowing/" data-lesson="/cpp/scope-and-shadowing/">C++ scope, lifetime and shadowing</a></li><li><a href="/cpp/variable-arguments/" data-lesson="/cpp/variable-arguments/">C++ functions that take any number of arguments</a></li><li><a href="/cpp/lambdas/" data-lesson="/cpp/lambdas/">C++ lambdas</a></li><li><a href="/cpp/recursion/" data-lesson="/cpp/recursion/">C++ recursion</a></li></ul><h3 class="side__block">E · Errors, files, debugging</h3><ul class="side__list"><li><a href="/cpp/exceptions/" data-lesson="/cpp/exceptions/">C++ try, catch and what to catch</a></li><li><a href="/cpp/throwing-exceptions/" data-lesson="/cpp/throwing-exceptions/">C++ throwing your own exceptions</a></li><li><a href="/cpp/files/" data-lesson="/cpp/files/">C++ reading and writing files</a></li><li><a href="/cpp/raii/" data-lesson="/cpp/raii/">C++ RAII and closing things properly</a></li><li><a href="/cpp/debugging/" data-lesson="/cpp/debugging/">How to debug C++</a></li></ul><h3 class="side__block">F · Objects</h3><ul class="side__list"><li><a href="/cpp/classes/" data-lesson="/cpp/classes/">C++ classes and objects</a></li><li><a href="/cpp/fields-and-methods/" data-lesson="/cpp/fields-and-methods/">C++ fields, methods and static members</a></li><li><a href="/cpp/constructors/" data-lesson="/cpp/constructors/">C++ constructors</a></li><li><a href="/cpp/inheritance/" data-lesson="/cpp/inheritance/">C++ inheritance and virtual functions</a></li><li><a href="/cpp/encapsulation/" data-lesson="/cpp/encapsulation/">C++ encapsulation and access control</a></li><li><a href="/cpp/equality-and-printing/" data-lesson="/cpp/equality-and-printing/">C++ equality, ordering, hashing and printing</a></li></ul><h3 class="side__block">G · Real code</h3><ul class="side__list"><li><a href="/cpp/headers-and-modules/" data-lesson="/cpp/headers-and-modules/">C++ headers, namespaces and modules</a></li><li><a href="/cpp/packages/" data-lesson="/cpp/packages/">C++ libraries and package managers</a></li><li><a href="/cpp/build-systems/" data-lesson="/cpp/build-systems/">C++ build systems and reproducible builds</a></li><li class="is-current"><a href="/cpp/threads/" data-lesson="/cpp/threads/">C++ threads and async basics</a></li><li><a href="/cpp/small-project/" data-lesson="/cpp/small-project/">Build a small C++ project end to end</a></li></ul></aside>
+<main class="main" id="main"><nav class="crumb" aria-label="Breadcrumb"><a href="/">Home</a><span class="crumb__sep" aria-hidden="true">›</span><a href="/cpp/">Learn C++, in order</a><span class="crumb__sep" aria-hidden="true">›</span><span aria-current="page">C++ threads and async basics</span></nav><h1>C++ threads and async basics</h1>
+<p class="meta"><span class="badge badge--ok">✓ code tested</span><span class="badge badge--ver">GCC 16</span><span class="meta__date">Last reviewed <time datetime="2026-12-28">28 December 2026</time></span></p>
+<div class="answer"><h2 class="answer__label" id="short-answer">Short answer</h2><p>Start work with std::async and collect it with future::get, or use std::jthread when you need the thread itself. Any value two threads touch needs a mutex or an atomic, and unsynchronised access is undefined behaviour rather than a wrong number.</p></div>
+<div class="prose"><p><code>std::async</code> starts work and hands you a <code>std::future</code> to collect it.</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">main.cpp</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-cpp"><span class="hljs-meta">#<span class="hljs-keyword">include</span> <span class="hljs-string">&lt;future&gt;</span></span>
+<span class="hljs-meta">#<span class="hljs-keyword">include</span> <span class="hljs-string">&lt;iostream&gt;</span></span>
+<span class="hljs-meta">#<span class="hljs-keyword">include</span> <span class="hljs-string">&lt;vector&gt;</span></span>
+
+<span class="hljs-function"><span class="hljs-type">int</span> <span class="hljs-title">slowSquare</span><span class="hljs-params">(<span class="hljs-type">int</span> n)</span> </span>{
+    <span class="hljs-keyword">return</span> n * n;
+}
+
+<span class="hljs-function"><span class="hljs-type">int</span> <span class="hljs-title">main</span><span class="hljs-params">()</span> </span>{
+    std::future&lt;<span class="hljs-type">int</span>&gt; first = std::<span class="hljs-built_in">async</span>(std::launch::async, slowSquare, <span class="hljs-number">4</span>);
+    std::future&lt;<span class="hljs-type">int</span>&gt; second = std::<span class="hljs-built_in">async</span>(std::launch::async, slowSquare, <span class="hljs-number">5</span>);
+
+    std::cout &lt;&lt; first.<span class="hljs-built_in">get</span>() &lt;&lt; <span class="hljs-string">&#x27;\n&#x27;</span>;
+    std::cout &lt;&lt; second.<span class="hljs-built_in">get</span>() &lt;&lt; <span class="hljs-string">&#x27;\n&#x27;</span>;
+
+    std::vector&lt;std::future&lt;<span class="hljs-type">int</span>&gt;&gt; futures;
+    <span class="hljs-keyword">for</span> (<span class="hljs-type">int</span> i = <span class="hljs-number">1</span>; i &lt;= <span class="hljs-number">4</span>; ++i) {
+        futures.<span class="hljs-built_in">push_back</span>(std::<span class="hljs-built_in">async</span>(std::launch::async, slowSquare, i));
+    }
+
+    <span class="hljs-keyword">for</span> (<span class="hljs-keyword">auto</span>&amp; future : futures) {
+        std::cout &lt;&lt; future.<span class="hljs-built_in">get</span>() &lt;&lt; <span class="hljs-string">&#x27; &#x27;</span>;
+    }
+    std::cout &lt;&lt; <span class="hljs-string">&#x27;\n&#x27;</span>;
+}</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>16
+25
+1 4 9 16 </pre></div>
+<aside class="ad ad--mid ad--house" data-ad-placement="mid"><span class="ad__mark">From our tools</span><a class="ad__house" href="https://guess.thetoolcove.com/" rel="noopener"><span class="ad__tile" aria-hidden="true">PRICE</span><span class="ad__text"><span class="ad__title">Price Guessr</span><span class="ad__blurb">Guess the price. Harder than it sounds.</span></span><span class="ad__cta" aria-hidden="true">Open</span></a></aside>
+
+<p>Four tasks ran in whatever order the scheduler chose, and the results came back
+in the order <strong>you</strong> asked for them.</p>
+<p>That is why the output of this page is reproducible at all. <code>get()</code> waits for
+that particular task and returns its value, so the printing is sequential even
+though the work was not.</p>
+<p><code>std::launch::async</code> is worth writing explicitly. Without it the library may
+choose to run the task lazily on the calling thread when you call <code>get()</code>, which
+is legal and surprising.</p>
+<h2 id="exceptions-cross-the-boundary">Exceptions cross the boundary</h2>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">main.cpp</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-cpp"><span class="hljs-meta">#<span class="hljs-keyword">include</span> <span class="hljs-string">&lt;future&gt;</span></span>
+<span class="hljs-meta">#<span class="hljs-keyword">include</span> <span class="hljs-string">&lt;iostream&gt;</span></span>
+<span class="hljs-meta">#<span class="hljs-keyword">include</span> <span class="hljs-string">&lt;stdexcept&gt;</span></span>
+
+<span class="hljs-function"><span class="hljs-type">int</span> <span class="hljs-title">mayFail</span><span class="hljs-params">(<span class="hljs-type">bool</span> shouldFail)</span> </span>{
+    <span class="hljs-keyword">if</span> (shouldFail) {
+        <span class="hljs-keyword">throw</span> std::runtime_error{<span class="hljs-string">&quot;failed inside the task&quot;</span>};
+    }
+    <span class="hljs-keyword">return</span> <span class="hljs-number">42</span>;
+}
+
+<span class="hljs-function"><span class="hljs-type">int</span> <span class="hljs-title">main</span><span class="hljs-params">()</span> </span>{
+    <span class="hljs-keyword">auto</span> good = std::<span class="hljs-built_in">async</span>(std::launch::async, mayFail, <span class="hljs-literal">false</span>);
+    <span class="hljs-keyword">auto</span> bad = std::<span class="hljs-built_in">async</span>(std::launch::async, mayFail, <span class="hljs-literal">true</span>);
+
+    std::cout &lt;&lt; good.<span class="hljs-built_in">get</span>() &lt;&lt; <span class="hljs-string">&#x27;\n&#x27;</span>;
+
+    <span class="hljs-keyword">try</span> {
+        std::cout &lt;&lt; bad.<span class="hljs-built_in">get</span>() &lt;&lt; <span class="hljs-string">&#x27;\n&#x27;</span>;
+    } <span class="hljs-keyword">catch</span> (<span class="hljs-type">const</span> std::exception&amp; e) {
+        std::cout &lt;&lt; <span class="hljs-string">&quot;caught: &quot;</span> &lt;&lt; e.<span class="hljs-built_in">what</span>() &lt;&lt; <span class="hljs-string">&#x27;\n&#x27;</span>;
+    }
+}</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>42
+caught: failed inside the task</pre></div>
+<p>The exception was thrown on one thread and caught on another.</p>
+<p><code>std::async</code> stores it in the future and rethrows it from <code>get()</code>. That is the
+main practical advantage over a bare <code>std::thread</code>, where an escaping exception
+calls <code>std::terminate</code> and there is nothing you can do about it.</p>
+<h2 id="threads-directly">Threads directly</h2>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">main.cpp</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-cpp"><span class="hljs-meta">#<span class="hljs-keyword">include</span> <span class="hljs-string">&lt;iostream&gt;</span></span>
+<span class="hljs-meta">#<span class="hljs-keyword">include</span> <span class="hljs-string">&lt;thread&gt;</span></span>
+<span class="hljs-meta">#<span class="hljs-keyword">include</span> <span class="hljs-string">&lt;vector&gt;</span></span>
+
+<span class="hljs-function"><span class="hljs-type">void</span> <span class="hljs-title">fillSlot</span><span class="hljs-params">(std::vector&lt;<span class="hljs-type">int</span>&gt;&amp; results, std::<span class="hljs-type">size_t</span> index, <span class="hljs-type">int</span> value)</span> </span>{
+    results[index] = value * value;
+}
+
+<span class="hljs-function"><span class="hljs-type">int</span> <span class="hljs-title">main</span><span class="hljs-params">()</span> </span>{
+    <span class="hljs-function">std::vector&lt;<span class="hljs-type">int</span>&gt; <span class="hljs-title">results</span><span class="hljs-params">(<span class="hljs-number">4</span>, <span class="hljs-number">0</span>)</span></span>;
+    std::vector&lt;std::thread&gt; threads;
+
+    <span class="hljs-keyword">for</span> (std::<span class="hljs-type">size_t</span> i = <span class="hljs-number">0</span>; i &lt; results.<span class="hljs-built_in">size</span>(); ++i) {
+        threads.<span class="hljs-built_in">emplace_back</span>(fillSlot, std::<span class="hljs-built_in">ref</span>(results), i, <span class="hljs-keyword">static_cast</span>&lt;<span class="hljs-type">int</span>&gt;(i) + <span class="hljs-number">1</span>);
+    }
+
+    <span class="hljs-keyword">for</span> (<span class="hljs-keyword">auto</span>&amp; thread : threads) {
+        thread.<span class="hljs-built_in">join</span>();
+    }
+
+    <span class="hljs-keyword">for</span> (<span class="hljs-type">int</span> result : results) {
+        std::cout &lt;&lt; result &lt;&lt; <span class="hljs-string">&#x27; &#x27;</span>;
+    }
+    std::cout &lt;&lt; <span class="hljs-string">&#x27;\n&#x27;</span>;
+    std::cout &lt;&lt; threads.<span class="hljs-built_in">size</span>() &lt;&lt; <span class="hljs-string">&quot; threads joined\n&quot;</span>;
+}</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>1 4 9 16 
+4 threads joined</pre></div>
+<p>Four threads wrote to four <strong>different</strong> slots of one vector, which needs no
+mutex: no two threads touch the same memory.</p>
+<p>That is the pattern to reach for first. Give each thread its own output location
+and the synchronisation problem disappears.</p>
+<p>Note <code>std::ref(results)</code>. A thread copies its arguments by default, so without it
+each thread would fill its own copy of the vector and the results would all be
+zero.</p>
+<div class="callout callout--warning">
+<p class="callout__label">Watch out</p>
+<p>A <code>std::thread</code> that is destroyed without <code>join()</code> or <code>detach()</code> calls
+<code>std::terminate</code>. There is no default and no warning — the committee chose to
+crash rather than guess.</p>
+</div>
+<h2 id="jthread">jthread</h2>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">main.cpp</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-cpp"><span class="hljs-meta">#<span class="hljs-keyword">include</span> <span class="hljs-string">&lt;iostream&gt;</span></span>
+<span class="hljs-meta">#<span class="hljs-keyword">include</span> <span class="hljs-string">&lt;thread&gt;</span></span>
+
+<span class="hljs-function"><span class="hljs-type">int</span> <span class="hljs-title">main</span><span class="hljs-params">()</span> </span>{
+    <span class="hljs-type">int</span> result = <span class="hljs-number">0</span>;
+
+    {
+        std::jthread worker{[&amp;result] { result = <span class="hljs-number">42</span>; }};
+    }
+
+    std::cout &lt;&lt; result &lt;&lt; <span class="hljs-string">&#x27;\n&#x27;</span>;
+    std::cout &lt;&lt; <span class="hljs-string">&quot;the jthread joined itself at the closing brace\n&quot;</span>;
+}</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>42
+the jthread joined itself at the closing brace</pre></div>
+<p><code>std::jthread</code> joins in its destructor. The closing brace waits for the thread,
+which is why reading <code>result</code> afterwards is safe.</p>
+<p>It is C++20 and it is what you should use. <code>std::thread</code> remains for code that
+genuinely wants to <code>detach</code>, and for everything written before 2020.</p>
+<div class="table-wrap"><table><thead>
+<tr>
+<th></th>
+<th><code>std::thread</code></th>
+<th><code>std::jthread</code></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Destructor without join</td>
+<td><code>std::terminate</code></td>
+<td>joins</td>
+</tr>
+<tr>
+<td>Cooperative cancellation</td>
+<td>none</td>
+<td><code>request_stop</code> and <code>std::stop_token</code></td>
+</tr>
+<tr>
+<td>Available since</td>
+<td>C++11</td>
+<td>C++20</td>
+</tr>
+</tbody>
+</table></div><h2 id="shared-state-needs-protecting">Shared state needs protecting</h2>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">main.cpp</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-cpp"><span class="hljs-meta">#<span class="hljs-keyword">include</span> <span class="hljs-string">&lt;atomic&gt;</span></span>
+<span class="hljs-meta">#<span class="hljs-keyword">include</span> <span class="hljs-string">&lt;iostream&gt;</span></span>
+<span class="hljs-meta">#<span class="hljs-keyword">include</span> <span class="hljs-string">&lt;mutex&gt;</span></span>
+<span class="hljs-meta">#<span class="hljs-keyword">include</span> <span class="hljs-string">&lt;thread&gt;</span></span>
+<span class="hljs-meta">#<span class="hljs-keyword">include</span> <span class="hljs-string">&lt;vector&gt;</span></span>
+
+<span class="hljs-function"><span class="hljs-type">int</span> <span class="hljs-title">main</span><span class="hljs-params">()</span> </span>{
+    <span class="hljs-type">const</span> <span class="hljs-type">int</span> threadCount = <span class="hljs-number">8</span>;
+    <span class="hljs-type">const</span> <span class="hljs-type">int</span> perThread = <span class="hljs-number">10000</span>;
+
+    std::atomic&lt;<span class="hljs-type">int</span>&gt; atomicCount{<span class="hljs-number">0</span>};
+    <span class="hljs-type">int</span> guardedCount = <span class="hljs-number">0</span>;
+    std::mutex mutex;
+
+    std::vector&lt;std::jthread&gt; threads;
+    <span class="hljs-keyword">for</span> (<span class="hljs-type">int</span> t = <span class="hljs-number">0</span>; t &lt; threadCount; ++t) {
+        threads.<span class="hljs-built_in">emplace_back</span>([&amp;] {
+            <span class="hljs-keyword">for</span> (<span class="hljs-type">int</span> i = <span class="hljs-number">0</span>; i &lt; perThread; ++i) {
+                ++atomicCount;
+
+                std::lock_guard&lt;std::mutex&gt; lock{mutex};
+                ++guardedCount;
+            }
+        });
+    }
+    threads.<span class="hljs-built_in">clear</span>();
+
+    std::cout &lt;&lt; <span class="hljs-string">&quot;expected: &quot;</span> &lt;&lt; threadCount * perThread &lt;&lt; <span class="hljs-string">&#x27;\n&#x27;</span>;
+    std::cout &lt;&lt; <span class="hljs-string">&quot;atomic:   &quot;</span> &lt;&lt; atomicCount &lt;&lt; <span class="hljs-string">&#x27;\n&#x27;</span>;
+    std::cout &lt;&lt; <span class="hljs-string">&quot;guarded:  &quot;</span> &lt;&lt; guardedCount &lt;&lt; <span class="hljs-string">&#x27;\n&#x27;</span>;
+}</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>expected: 80000
+atomic:   80000
+guarded:  80000</pre></div>
+<p>Both counters are exactly right, every time, and that is the point of the
+example.</p>
+<p><code>std::atomic&lt;int&gt;</code> makes <code>++</code> a single indivisible operation.
+<code>std::lock_guard</code> locks the mutex on construction and unlocks it in its
+destructor, so the increment inside cannot be interleaved — and the unlock
+happens even if the body throws.</p>
+<div class="callout callout--warning">
+<p class="callout__label">Watch out</p>
+<p>Remove the atomic and the lock and <code>++count</code> becomes a read, an add and a write
+that two threads can interleave, losing increments. The result is usually a bit
+less than 80000 and sometimes exactly right, which is what makes the bug so hard
+to find.</p>
+<p>There is no output block for that version on this page. Unsynchronised access to
+the same variable is a <strong>data race</strong>, which the standard calls undefined
+behaviour — not &quot;a wrong number&quot;, but a program with no defined meaning at all.</p>
+</div>
+<h2 id="printing-from-threads">Printing from threads</h2>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">main.cpp</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-cpp"><span class="hljs-meta">#<span class="hljs-keyword">include</span> <span class="hljs-string">&lt;iostream&gt;</span></span>
+<span class="hljs-meta">#<span class="hljs-keyword">include</span> <span class="hljs-string">&lt;mutex&gt;</span></span>
+<span class="hljs-meta">#<span class="hljs-keyword">include</span> <span class="hljs-string">&lt;sstream&gt;</span></span>
+<span class="hljs-meta">#<span class="hljs-keyword">include</span> <span class="hljs-string">&lt;string&gt;</span></span>
+<span class="hljs-meta">#<span class="hljs-keyword">include</span> <span class="hljs-string">&lt;thread&gt;</span></span>
+<span class="hljs-meta">#<span class="hljs-keyword">include</span> <span class="hljs-string">&lt;vector&gt;</span></span>
+
+<span class="hljs-function"><span class="hljs-type">int</span> <span class="hljs-title">main</span><span class="hljs-params">()</span> </span>{
+    <span class="hljs-function">std::vector&lt;std::string&gt; <span class="hljs-title">lines</span><span class="hljs-params">(<span class="hljs-number">4</span>)</span></span>;
+
+    {
+        std::vector&lt;std::jthread&gt; threads;
+        <span class="hljs-keyword">for</span> (std::<span class="hljs-type">size_t</span> i = <span class="hljs-number">0</span>; i &lt; lines.<span class="hljs-built_in">size</span>(); ++i) {
+            threads.<span class="hljs-built_in">emplace_back</span>([&amp;lines, i] {
+                std::ostringstream out;
+                out &lt;&lt; <span class="hljs-string">&quot;thread &quot;</span> &lt;&lt; i &lt;&lt; <span class="hljs-string">&quot; finished&quot;</span>;
+                lines[i] = out.<span class="hljs-built_in">str</span>();
+            });
+        }
+    }
+
+    <span class="hljs-keyword">for</span> (<span class="hljs-type">const</span> <span class="hljs-keyword">auto</span>&amp; line : lines) {
+        std::cout &lt;&lt; line &lt;&lt; <span class="hljs-string">&#x27;\n&#x27;</span>;
+    }
+}</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>thread 0 finished
+thread 1 finished
+thread 2 finished
+thread 3 finished</pre></div>
+<p>Each thread built its line into its own <code>std::ostringstream</code> and stored it in its
+own slot. The printing happened afterwards, on one thread, in order.</p>
+<p>Printing directly from the threads would also be safe — <code>std::cout</code> will not
+corrupt itself — but the <strong>order</strong> would be whatever the scheduler decided, and
+one thread's <code>&lt;&lt;</code> chain can be split by another's. That is why no example on
+this page prints from inside a thread.</p>
+<h2 id="why-it-works">Why it works</h2>
+<p>A thread is an operating system object with its own stack and its own registers,
+sharing all the heap and global memory of the process. Everything difficult
+follows from the second half of that sentence.</p>
+<p><code>++count</code> compiles to three instructions — load, add, store — and a thread can be
+suspended between any two of them. Two threads loading 5, each adding 1, and each
+storing 6 is how an increment disappears.</p>
+<div class="table-wrap"><table><thead>
+<tr>
+<th>Tool</th>
+<th>Cost</th>
+<th>Use for</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>separate memory per thread</td>
+<td>nothing</td>
+<td>the default: no sharing, no problem</td>
+</tr>
+<tr>
+<td><code>std::atomic&lt;T&gt;</code></td>
+<td>one locked instruction</td>
+<td>counters, flags, simple values</td>
+</tr>
+<tr>
+<td><code>std::mutex</code> with <code>lock_guard</code></td>
+<td>a system call under contention</td>
+<td>anything larger than a word</td>
+</tr>
+<tr>
+<td><code>std::future</code></td>
+<td>one allocation</td>
+<td>getting a result back</td>
+</tr>
+</tbody>
+</table></div><p>Work down that table in order. The fastest synchronisation is the kind you did
+not need because each thread wrote somewhere different.</p>
+<p>The compiler and the processor both reorder memory operations, which is the
+deeper reason a data race is undefined rather than merely racy: there is no
+&quot;actual order&quot; that your reasoning could be wrong about. Atomics and mutexes
+impose one.</p>
+<h2 id="common-mistakes">Common mistakes</h2>
+<p><strong>A <code>std::thread</code> destroyed without <code>join()</code>.</strong> The program terminates; use
+<code>std::jthread</code>.</p>
+<p><strong><code>++shared</code> from two threads.</strong> A data race, however small the window.</p>
+<p><strong>Passing a reference without <code>std::ref</code>.</strong> The thread gets a copy.</p>
+<p><strong>Capturing a local by reference in a thread that outlives it.</strong> Dangling.</p>
+<p><strong>Printing from several threads and expecting an order.</strong> There is none.</p>
+<p><strong><code>std::async</code> without <code>std::launch::async</code>.</strong> It may run lazily on your own
+thread.</p>
+<h2 id="practice">Practice</h2>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">main.cpp</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-cpp"><span class="hljs-meta">#<span class="hljs-keyword">include</span> <span class="hljs-string">&lt;future&gt;</span></span>
+<span class="hljs-meta">#<span class="hljs-keyword">include</span> <span class="hljs-string">&lt;iostream&gt;</span></span>
+<span class="hljs-meta">#<span class="hljs-keyword">include</span> <span class="hljs-string">&lt;numeric&gt;</span></span>
+<span class="hljs-meta">#<span class="hljs-keyword">include</span> <span class="hljs-string">&lt;vector&gt;</span></span>
+
+<span class="hljs-function"><span class="hljs-type">int</span> <span class="hljs-title">sumRange</span><span class="hljs-params">(<span class="hljs-type">const</span> std::vector&lt;<span class="hljs-type">int</span>&gt;&amp; values, std::<span class="hljs-type">size_t</span> from, std::<span class="hljs-type">size_t</span> to)</span> </span>{
+    <span class="hljs-keyword">return</span> std::<span class="hljs-built_in">accumulate</span>(values.<span class="hljs-built_in">begin</span>() + from, values.<span class="hljs-built_in">begin</span>() + to, <span class="hljs-number">0</span>);
+}
+
+<span class="hljs-function"><span class="hljs-type">int</span> <span class="hljs-title">main</span><span class="hljs-params">()</span> </span>{
+    <span class="hljs-function">std::vector&lt;<span class="hljs-type">int</span>&gt; <span class="hljs-title">values</span><span class="hljs-params">(<span class="hljs-number">1000</span>)</span></span>;
+    std::<span class="hljs-built_in">iota</span>(values.<span class="hljs-built_in">begin</span>(), values.<span class="hljs-built_in">end</span>(), <span class="hljs-number">1</span>);
+
+    <span class="hljs-keyword">auto</span> firstHalf = std::<span class="hljs-built_in">async</span>(std::launch::async, sumRange, std::<span class="hljs-built_in">cref</span>(values), <span class="hljs-number">0</span>, <span class="hljs-number">500</span>);
+    <span class="hljs-keyword">auto</span> secondHalf = std::<span class="hljs-built_in">async</span>(std::launch::async, sumRange, std::<span class="hljs-built_in">cref</span>(values), <span class="hljs-number">500</span>, <span class="hljs-number">1000</span>);
+
+    <span class="hljs-type">int</span> total = firstHalf.<span class="hljs-built_in">get</span>() + secondHalf.<span class="hljs-built_in">get</span>();
+
+    std::cout &lt;&lt; total &lt;&lt; <span class="hljs-string">&#x27;\n&#x27;</span>;
+    std::cout &lt;&lt; (total == <span class="hljs-number">1000</span> * <span class="hljs-number">1001</span> / <span class="hljs-number">2</span>) &lt;&lt; <span class="hljs-string">&#x27;\n&#x27;</span>;
+}</code></pre></figure>
+<details><summary>Splitting a sum across two tasks.</summary>
+<div class="code-output"><span class="code-output__label">Output</span><pre>500500
+1</pre></div>
+<p>The sum of 1 to 1000, computed in two halves and checked against the formula.</p>
+<p>Two things make it correct. The halves read <strong>different</strong> parts of the vector and
+write nothing, so no synchronisation is needed at all. And <code>std::cref</code> passes the
+vector by reference rather than copying a thousand integers into each task.</p>
+<p><code>std::accumulate</code> with a starting value of <code>0</code> returns an <code>int</code>. For a larger
+range that would overflow silently — pass <code>0LL</code> to accumulate into a <code>long long</code>.
+Splitting work across threads does not change the arithmetic rules.</p>
+</details>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">main.cpp</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-cpp"><span class="hljs-meta">#<span class="hljs-keyword">include</span> <span class="hljs-string">&lt;chrono&gt;</span></span>
+<span class="hljs-meta">#<span class="hljs-keyword">include</span> <span class="hljs-string">&lt;future&gt;</span></span>
+<span class="hljs-meta">#<span class="hljs-keyword">include</span> <span class="hljs-string">&lt;iostream&gt;</span></span>
+
+<span class="hljs-function"><span class="hljs-type">int</span> <span class="hljs-title">main</span><span class="hljs-params">()</span> </span>{
+    <span class="hljs-keyword">auto</span> task = std::<span class="hljs-built_in">async</span>(std::launch::async, [] {
+        <span class="hljs-keyword">return</span> <span class="hljs-number">42</span>;
+    });
+
+    std::future_status status = task.<span class="hljs-built_in">wait_for</span>(std::chrono::seconds{<span class="hljs-number">5</span>});
+
+    std::cout &lt;&lt; (status == std::future_status::ready) &lt;&lt; <span class="hljs-string">&#x27;\n&#x27;</span>;
+    std::cout &lt;&lt; task.<span class="hljs-built_in">get</span>() &lt;&lt; <span class="hljs-string">&#x27;\n&#x27;</span>;
+    std::cout &lt;&lt; task.<span class="hljs-built_in">valid</span>() &lt;&lt; <span class="hljs-string">&#x27;\n&#x27;</span>;
+}</code></pre></figure>
+<details><summary>Waiting with a timeout, then getting the value.</summary>
+<div class="code-output"><span class="code-output__label">Output</span><pre>1
+42
+0</pre></div>
+<p>The last line is the one to remember: after <code>get()</code>, the future is <strong>empty</strong>.</p>
+<p><code>valid()</code> reports false because <code>get()</code> moves the result out. Calling <code>get()</code> a
+second time throws <code>std::future_error</code>, which is a real bug in loops that read a
+future more than once — store the value in a variable instead.</p>
+<p><code>wait_for</code> is how you avoid blocking forever on a task that may never finish. It
+returns <code>ready</code>, <code>timeout</code> or <code>deferred</code>, and that third value is how you
+discover someone omitted <code>std::launch::async</code>.</p>
+</details>
+<div class="callout callout--keypoints">
+<p class="callout__label">Key points</p>
+<ul>
+<li><code>std::async</code> plus <code>future::get</code> runs work in parallel and returns results in
+your order.</li>
+<li>A future also carries an exception across the thread boundary.</li>
+<li><code>std::jthread</code> joins in its destructor; a bare <code>std::thread</code> terminates the
+program instead.</li>
+<li>Give each thread its own memory first; reach for <code>std::atomic</code> or a mutex only
+when you cannot.</li>
+<li>Unsynchronised shared access is a data race, which is undefined behaviour.</li>
+</ul>
+</div></div>
+<section class="faq"><h2 id="questions-people-ask">Questions people ask</h2><details class="faq__item"><summary>std::thread or std::async?</summary><p>std::async when you want a result, because the future carries the value and any exception back. std::thread or jthread when you want a long-running thread rather than an answer.</p></details><details class="faq__item"><summary>What happens if I forget to join a thread?</summary><p>Its destructor calls std::terminate and the program dies. std::jthread, added in C++20, joins automatically and removes the whole class of mistake.</p></details><details class="faq__item"><summary>Is ++counter safe from two threads?</summary><p>No. It is a read, an add and a write, and two threads can interleave them. Use std::atomic&lt;int&gt; or guard it with a mutex.</p></details><details class="faq__item"><summary>Why is my threaded output interleaved?</summary><p>Because std::cout is thread-safe but not atomic per statement. Two threads printing at once produce correctly formed characters in an unpredictable order.</p></details><details class="faq__item"><summary>How many threads should I start?</summary><p>Around std::thread::hardware_concurrency for processor-bound work. More threads than cores adds switching cost without adding throughput.</p></details></section>
+<aside class="ad ad--end ad--house" data-ad-placement="end"><span class="ad__mark">From our tools</span><a class="ad__house" href="https://higherlower.thetoolcove.com/" rel="noopener"><span class="ad__tile" aria-hidden="true">HI/LO</span><span class="ad__text"><span class="ad__title">Higher or Lower</span><span class="ad__blurb">Two numbers. Pick the bigger one. Lose anyway.</span></span><span class="ad__cta" aria-hidden="true">Open</span></a></aside>
+<div class="trust"><p class="trust__who">Written by <strong>Vasanth M</strong> · checked against GCC 16</p><p class="trust__date">Last reviewed <time datetime="2026-12-28">28 December 2026</time></p><a class="trust__report" href="mailto:vasanthm996@gmail.com?subject=Correction%3A%20C%2B%2B%20threads%20and%20async%20basics">Report an error on this page</a></div>
+<nav class="pn-row" aria-label="Lesson navigation"><a class="pn pn--prev" href="/cpp/build-systems/"><span>← Previous</span><strong>C++ build systems and reproducible builds</strong></a><a class="pn pn--next" href="/cpp/small-project/"><span>Next lesson →</span><strong>Build a small C++ project end to end</strong></a></nav></main>
+<aside class="rail"><div class="railbox"><h2 class="railbox__title">On this page</h2><nav class="toc"><a class="toc__link" href="#exceptions-cross-the-boundary">Exceptions cross the boundary</a><a class="toc__link" href="#threads-directly">Threads directly</a><a class="toc__link" href="#jthread">jthread</a><a class="toc__link" href="#shared-state-needs-protecting">Shared state needs protecting</a><a class="toc__link" href="#printing-from-threads">Printing from threads</a><a class="toc__link" href="#why-it-works">Why it works</a><a class="toc__link" href="#common-mistakes">Common mistakes</a><a class="toc__link" href="#practice">Practice</a></nav></div><aside class="ad ad--rail ad--house" data-ad-placement="rail"><span class="ad__mark">From our tools</span><a class="ad__house" href="https://rental.thetoolcove.com/" rel="noopener"><span class="ad__tile" aria-hidden="true">ROI</span><span class="ad__text"><span class="ad__title">Rental yield calculator</span><span class="ad__blurb">Gross and net yield, and the break-even rent.</span></span><span class="ad__cta" aria-hidden="true">Open</span></a></aside></aside>
+</div>
+<footer class="site-foot">
+  <nav class="foot-links" aria-label="Site information">
+    <a href="/about/">About</a><a href="/contact/">Contact</a>
+    <a href="/privacy/">Privacy</a><a href="/terms/">Terms</a>
+  </nav>
+  <p class="foot-note">© <span data-year>2026</span> Vasanth M · English only, worldwide · every example run before publishing</p>
+</footer>
+<script src="/assets/js/year.046f87a0.js" defer></script>
+<script src="/assets/js/app.a444d18c.js" defer></script>
+<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"Person","@id":"https://programming-learning-hub.pages.dev/#publisher","name":"Vasanth M","url":"https://programming-learning-hub.pages.dev/","description":"Vasanth M writes and reviews every page on Learn Hub."},{"@type":"WebSite","@id":"https://programming-learning-hub.pages.dev/#website","name":"Learn Hub","url":"https://programming-learning-hub.pages.dev/","description":"Programming, SQL, system design, DevOps and interview practice. Every page explains why it works, runs in your browser, and shows when it was last checked.","publisher":{"@id":"https://programming-learning-hub.pages.dev/#publisher"},"inLanguage":"en"},{"@type":"ImageObject","@id":"https://programming-learning-hub.pages.dev/cpp/threads/#primaryimage","url":"https://programming-learning-hub.pages.dev/assets/og-image.png","contentUrl":"https://programming-learning-hub.pages.dev/assets/og-image.png","width":1200,"height":630,"caption":"C++ threads and async basics"},{"@type":"WebPage","@id":"https://programming-learning-hub.pages.dev/cpp/threads/#webpage","url":"https://programming-learning-hub.pages.dev/cpp/threads/","name":"C++ threads and async basics","description":"How to run work in parallel and get the answers back in order, why a shared counter without a mutex is wrong even when it looks right, and what jthread fixed.","isPartOf":{"@id":"https://programming-learning-hub.pages.dev/#website"},"primaryImageOfPage":{"@id":"https://programming-learning-hub.pages.dev/cpp/threads/#primaryimage"},"image":{"@id":"https://programming-learning-hub.pages.dev/cpp/threads/#primaryimage"},"inLanguage":"en","dateModified":"2026-12-28","breadcrumb":{"@id":"https://programming-learning-hub.pages.dev/cpp/threads/#breadcrumb"}},{"@type":"BreadcrumbList","@id":"https://programming-learning-hub.pages.dev/cpp/threads/#breadcrumb","itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":"https://programming-learning-hub.pages.dev/"},{"@type":"ListItem","position":2,"name":"Learn C++, in order","item":"https://programming-learning-hub.pages.dev/cpp/"},{"@type":"ListItem","position":3,"name":"C++ threads and async basics","item":"https://programming-learning-hub.pages.dev/cpp/threads/"}]},{"@type":"FAQPage","@id":"https://programming-learning-hub.pages.dev/cpp/threads/#faq","mainEntityOfPage":{"@id":"https://programming-learning-hub.pages.dev/cpp/threads/#webpage"},"inLanguage":"en","mainEntity":[{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/cpp/threads/#faq-1","name":"std::thread or std::async?","acceptedAnswer":{"@type":"Answer","text":"std::async when you want a result, because the future carries the value and any exception back. std::thread or jthread when you want a long-running thread rather than an answer."}},{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/cpp/threads/#faq-2","name":"What happens if I forget to join a thread?","acceptedAnswer":{"@type":"Answer","text":"Its destructor calls std::terminate and the program dies. std::jthread, added in C++20, joins automatically and removes the whole class of mistake."}},{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/cpp/threads/#faq-3","name":"Is ++counter safe from two threads?","acceptedAnswer":{"@type":"Answer","text":"No. It is a read, an add and a write, and two threads can interleave them. Use std::atomic<int> or guard it with a mutex."}},{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/cpp/threads/#faq-4","name":"Why is my threaded output interleaved?","acceptedAnswer":{"@type":"Answer","text":"Because std::cout is thread-safe but not atomic per statement. Two threads printing at once produce correctly formed characters in an unpredictable order."}},{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/cpp/threads/#faq-5","name":"How many threads should I start?","acceptedAnswer":{"@type":"Answer","text":"Around std::thread::hardware_concurrency for processor-bound work. More threads than cores adds switching cost without adding throughput."}}]}]}</script>
+</body>
+</html>

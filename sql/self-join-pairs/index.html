@@ -1,0 +1,562 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Pairing rows with a self join · Learn Hub</title>
+    <meta name="description" content="Building a review rota where everyone is paired once, why not-equals gives you each pair twice, and the comparison that halves the result correctly." />
+    <link rel="canonical" href="https://programming-learning-hub.pages.dev/sql/self-join-pairs/" />
+    <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1" />
+    <meta property="og:type" content="article" />
+    <meta property="og:title" content="Pairing rows with a self join" />
+    <meta property="og:description" content="Building a review rota where everyone is paired once, why not-equals gives you each pair twice, and the comparison that halves the result correctly." />
+    <meta property="og:url" content="https://programming-learning-hub.pages.dev/sql/self-join-pairs/" />
+    <meta property="og:site_name" content="Learn Hub" />
+    <meta property="og:image" content="https://programming-learning-hub.pages.dev/assets/og-image.png" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:image" content="https://programming-learning-hub.pages.dev/assets/og-image.png" />
+    <link rel="icon" href="/assets/favicon.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="/assets/icon/apple-touch-icon.png" />
+    <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#0f1216" media="(prefers-color-scheme: dark)" />
+    <link rel="stylesheet" href="/assets/css/app.ece6fca0.css" />
+    <script src="/assets/js/theme.7c9479cf.js"></script>
+</head>
+<body class="page--lesson">
+<a class="skip" href="#main">Skip to content</a>
+<header class="site-head">
+  <a class="brand" href="/"><svg class="brand__mark" viewBox="0 0 64 64" width="26" height="26" aria-hidden="true" focusable="false"><rect width="64" height="64" rx="12" fill="currentColor"/><path d="M16 20 L26 32 L16 44" fill="none" stroke="var(--paper)" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/><rect x="32" y="38" width="18" height="6" rx="3" fill="var(--paper)"/><rect x="12" y="52" width="40" height="4" rx="2" fill="var(--accent)"/></svg><span class="brand__word">learn<span>hub</span></span></a>
+  <nav class="nav" aria-label="Sections"><a class="nav__link" href="/cpp/">C++</a><a class="nav__link" href="/csharp/">C#</a><a class="nav__link" href="/css/">CSS</a><a class="nav__link" href="/devops/">DevOps</a><a class="nav__link" href="/go/">Go</a><a class="nav__link" href="/html/">HTML</a><a class="nav__link" href="/java/">Java</a><a class="nav__link" href="/javascript/">JavaScript</a><a class="nav__link" href="/k6/">K6</a><a class="nav__link" href="/lld/">LLD</a><a class="nav__link" href="/nextjs/">Next.js</a><a class="nav__link" href="/numpy/">NumPy</a><a class="nav__link" href="/python/">Python</a><a class="nav__link" href="/react/">React</a><a class="nav__link" href="/rust/">Rust</a><a class="nav__link is-current" href="/sql/" aria-current="page">SQL</a><a class="nav__link" href="/typescript/">TypeScript</a></nav>
+  <button class="theme-toggle" type="button" data-theme-toggle aria-label="Switch theme">◐</button>
+</header>
+<div class="shell">
+<aside class="side" aria-label="In this track"><a class="side__track" href="/sql/">Learn SQL, in order</a><p class="side__count" data-progress-for="sql">82 lessons</p><div class="side__bar"><i data-progress-bar="sql"></i></div><h3 class="side__block">A · Getting started</h3><ul class="side__list"><li><a href="/sql/what-a-table-is/" data-lesson="/sql/what-a-table-is/">What a table really is</a></li><li><a href="/sql/select/" data-lesson="/sql/select/">SELECT — choosing columns</a></li><li><a href="/sql/where/" data-lesson="/sql/where/">WHERE — choosing rows</a></li><li><a href="/sql/order-by/" data-lesson="/sql/order-by/">ORDER BY — putting rows in order</a></li><li><a href="/sql/limit/" data-lesson="/sql/limit/">LIMIT and OFFSET — taking a few rows</a></li><li><a href="/sql/distinct/" data-lesson="/sql/distinct/">DISTINCT — removing duplicate rows</a></li><li><a href="/sql/aliases/" data-lesson="/sql/aliases/">Aliases — naming columns and tables</a></li></ul><h3 class="side__block">B · Filtering</h3><ul class="side__list"><li><a href="/sql/comparison-operators/" data-lesson="/sql/comparison-operators/">Comparison operators</a></li><li><a href="/sql/in-operator/" data-lesson="/sql/in-operator/">IN and NOT IN</a></li><li><a href="/sql/between/" data-lesson="/sql/between/">BETWEEN — matching a range</a></li><li><a href="/sql/like-and-wildcards/" data-lesson="/sql/like-and-wildcards/">LIKE and wildcards</a></li><li><a href="/sql/null-and-is-null/" data-lesson="/sql/null-and-is-null/">NULL and IS NULL</a></li><li><a href="/sql/case-when/" data-lesson="/sql/case-when/">CASE WHEN — conditions inside a query</a></li></ul><h3 class="side__block">C · Aggregation</h3><ul class="side__list"><li><a href="/sql/aggregate-functions/" data-lesson="/sql/aggregate-functions/">COUNT, SUM, AVG, MIN and MAX</a></li><li><a href="/sql/group-by/" data-lesson="/sql/group-by/">GROUP BY — one row per group</a></li><li><a href="/sql/having/" data-lesson="/sql/having/">HAVING — filtering groups</a></li><li><a href="/sql/where-vs-having/" data-lesson="/sql/where-vs-having/">WHERE vs HAVING</a></li><li><a href="/sql/conditional-counts/" data-lesson="/sql/conditional-counts/">Counting with a condition</a></li></ul><h3 class="side__block">D · Joins</h3><ul class="side__list"><li><a href="/sql/what-a-join-is/" data-lesson="/sql/what-a-join-is/">What a join really is</a></li><li><a href="/sql/inner-join/" data-lesson="/sql/inner-join/">INNER JOIN</a></li><li><a href="/sql/left-join/" data-lesson="/sql/left-join/">LEFT JOIN</a></li><li><a href="/sql/right-and-full-outer-join/" data-lesson="/sql/right-and-full-outer-join/">RIGHT JOIN and FULL OUTER JOIN</a></li><li><a href="/sql/cross-join/" data-lesson="/sql/cross-join/">CROSS JOIN</a></li><li><a href="/sql/self-join/" data-lesson="/sql/self-join/">Self join — joining a table to itself</a></li><li><a href="/sql/joining-three-tables/" data-lesson="/sql/joining-three-tables/">Joining three or more tables</a></li><li><a href="/sql/join-vs-subquery/" data-lesson="/sql/join-vs-subquery/">Join vs subquery</a></li></ul><h3 class="side__block">E · Subqueries and CTEs</h3><ul class="side__list"><li><a href="/sql/scalar-subquery/" data-lesson="/sql/scalar-subquery/">Scalar subqueries</a></li><li><a href="/sql/subquery-in-where/" data-lesson="/sql/subquery-in-where/">Subqueries in WHERE</a></li><li><a href="/sql/correlated-subquery/" data-lesson="/sql/correlated-subquery/">Correlated subqueries</a></li><li><a href="/sql/exists-vs-in/" data-lesson="/sql/exists-vs-in/">EXISTS vs IN</a></li><li><a href="/sql/common-table-expressions/" data-lesson="/sql/common-table-expressions/">Common table expressions (WITH)</a></li><li><a href="/sql/recursive-cte/" data-lesson="/sql/recursive-cte/">Recursive CTEs</a></li></ul><h3 class="side__block">F · Window functions</h3><ul class="side__list"><li><a href="/sql/what-a-window-is/" data-lesson="/sql/what-a-window-is/">What a window function is</a></li><li><a href="/sql/row-number/" data-lesson="/sql/row-number/">ROW_NUMBER</a></li><li><a href="/sql/rank-vs-dense-rank/" data-lesson="/sql/rank-vs-dense-rank/">RANK vs DENSE_RANK</a></li><li><a href="/sql/partition-by/" data-lesson="/sql/partition-by/">PARTITION BY</a></li><li><a href="/sql/lag-and-lead/" data-lesson="/sql/lag-and-lead/">LAG and LEAD</a></li><li><a href="/sql/running-total/" data-lesson="/sql/running-total/">Running totals and the frame clause</a></li><li><a href="/sql/window-vs-group-by/" data-lesson="/sql/window-vs-group-by/">Window functions vs GROUP BY</a></li></ul><h3 class="side__block">G · Changing data</h3><ul class="side__list"><li><a href="/sql/insert/" data-lesson="/sql/insert/">INSERT — adding rows</a></li><li><a href="/sql/update/" data-lesson="/sql/update/">UPDATE — changing rows</a></li><li><a href="/sql/delete/" data-lesson="/sql/delete/">DELETE — removing rows</a></li><li><a href="/sql/upsert/" data-lesson="/sql/upsert/">UPSERT — insert or update</a></li><li><a href="/sql/transactions/" data-lesson="/sql/transactions/">Transactions — BEGIN, COMMIT, ROLLBACK</a></li><li><a href="/sql/acid/" data-lesson="/sql/acid/">ACID — what the guarantees actually mean</a></li></ul><h3 class="side__block">H · Schema and keys</h3><ul class="side__list"><li><a href="/sql/create-table/" data-lesson="/sql/create-table/">CREATE TABLE</a></li><li><a href="/sql/data-types/" data-lesson="/sql/data-types/">Data types — picking the right column</a></li><li><a href="/sql/primary-key/" data-lesson="/sql/primary-key/">Primary keys</a></li><li><a href="/sql/foreign-key/" data-lesson="/sql/foreign-key/">Foreign keys</a></li><li><a href="/sql/unique-and-not-null/" data-lesson="/sql/unique-and-not-null/">UNIQUE and NOT NULL</a></li><li><a href="/sql/indexes/" data-lesson="/sql/indexes/">Indexes</a></li><li><a href="/sql/normalisation/" data-lesson="/sql/normalisation/">Normalisation</a></li><li><a href="/sql/denormalisation/" data-lesson="/sql/denormalisation/">Denormalisation</a></li></ul><h3 class="side__block">I · Performance</h3><ul class="side__list"><li><a href="/sql/reading-explain/" data-lesson="/sql/reading-explain/">Reading EXPLAIN</a></li><li><a href="/sql/when-an-index-is-ignored/" data-lesson="/sql/when-an-index-is-ignored/">When an index is ignored</a></li><li><a href="/sql/n-plus-one/" data-lesson="/sql/n-plus-one/">The N+1 query problem</a></li><li><a href="/sql/select-star/" data-lesson="/sql/select-star/">Why SELECT * is a problem</a></li></ul><h3 class="side__block">J · Interview queries</h3><ul class="side__list"><li><a href="/sql/second-highest-salary/" data-lesson="/sql/second-highest-salary/">Second-highest salary</a></li><li><a href="/sql/nth-highest-salary/" data-lesson="/sql/nth-highest-salary/">Nth-highest salary</a></li><li><a href="/sql/find-duplicates/" data-lesson="/sql/find-duplicates/">Find duplicates</a></li><li><a href="/sql/delete-duplicates/" data-lesson="/sql/delete-duplicates/">Deleting duplicates</a></li><li><a href="/sql/employees-earning-more-than-manager/" data-lesson="/sql/employees-earning-more-than-manager/">Employees earning more than their manager</a></li><li><a href="/sql/department-top-earner/" data-lesson="/sql/department-top-earner/">Department top earner</a></li><li><a href="/sql/running-total-per-group/" data-lesson="/sql/running-total-per-group/">Running total per group</a></li><li><a href="/sql/month-over-month-growth/" data-lesson="/sql/month-over-month-growth/">Month-over-month growth</a></li><li><a href="/sql/gaps-and-islands/" data-lesson="/sql/gaps-and-islands/">Gaps and islands</a></li><li><a href="/sql/consecutive-login-days/" data-lesson="/sql/consecutive-login-days/">Consecutive-day streaks</a></li><li><a href="/sql/pivot-rows-to-columns/" data-lesson="/sql/pivot-rows-to-columns/">Pivoting rows into columns</a></li><li><a href="/sql/median-without-median/" data-lesson="/sql/median-without-median/">Median without a median function</a></li><li><a href="/sql/first-and-last-event/" data-lesson="/sql/first-and-last-event/">First and last event per group</a></li><li><a href="/sql/customers-with-no-orders/" data-lesson="/sql/customers-with-no-orders/">Customers with no orders</a></li><li class="is-current"><a href="/sql/self-join-pairs/" data-lesson="/sql/self-join-pairs/">Pairing rows with a self join</a></li><li><a href="/sql/percentage-of-total/" data-lesson="/sql/percentage-of-total/">Percentage of total</a></li><li><a href="/sql/rank-with-ties/" data-lesson="/sql/rank-with-ties/">Ranking with ties</a></li><li><a href="/sql/date-range-overlap/" data-lesson="/sql/date-range-overlap/">Finding overlapping date ranges</a></li><li><a href="/sql/cumulative-distinct-count/" data-lesson="/sql/cumulative-distinct-count/">Cumulative distinct count</a></li><li><a href="/sql/top-n-per-category/" data-lesson="/sql/top-n-per-category/">Top N per category</a></li><li><a href="/sql/dedupe-by-latest-timestamp/" data-lesson="/sql/dedupe-by-latest-timestamp/">The latest row per key</a></li><li><a href="/sql/funnel-conversion/" data-lesson="/sql/funnel-conversion/">Funnel conversion rates</a></li><li><a href="/sql/hierarchical-manager-chain/" data-lesson="/sql/hierarchical-manager-chain/">Walking a manager chain</a></li><li><a href="/sql/retention-cohort/" data-lesson="/sql/retention-cohort/">Retention cohorts</a></li><li><a href="/sql/sessionising-events-by-gap/" data-lesson="/sql/sessionising-events-by-gap/">Grouping events into sessions</a></li></ul></aside>
+<main class="main" id="main"><nav class="crumb" aria-label="Breadcrumb"><a href="/">Home</a><span class="crumb__sep" aria-hidden="true">›</span><a href="/sql/">Learn SQL, in order</a><span class="crumb__sep" aria-hidden="true">›</span><span aria-current="page">Pairing rows with a self join</span></nav><h1>Pairing rows with a self join</h1>
+<p class="meta"><span class="badge badge--ok">✓ code tested</span><span class="badge badge--ver">SQLite 3</span><span class="meta__date">Last reviewed <time datetime="2026-12-25">25 December 2026</time></span></p>
+<div class="answer"><h2 class="answer__label" id="short-answer">Short answer</h2><p>Join the table to itself and compare the keys with a strict inequality such as a.id &lt; b.id. Using not-equals returns each pair twice in both orders, and omitting the comparison also pairs every row with itself.</p></div>
+<div class="prose"><p><strong>Difficulty: Medium</strong> · Tables: <code>employees</code> · Needs: a self join</p>
+<p>Engineering wants a code-review rota: every pair of engineers reviews each
+other at least once a quarter. Build the pair list.</p>
+<h2 id="the-problem">The problem</h2>
+<div class="table-wrap"><table><thead>
+<tr>
+<th>Rule</th>
+<th>Why it is there</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Pair people within a department</td>
+<td>A reviewer needs context on the code</td>
+</tr>
+<tr>
+<td>Each pair once, not twice</td>
+<td>The rota is a list of sessions, not of directions</td>
+</tr>
+<tr>
+<td>Nobody paired with themselves</td>
+<td>Self-review is not review</td>
+</tr>
+<tr>
+<td>Pairs stay stable between runs</td>
+<td>A rota that reshuffles is not a rota</td>
+</tr>
+</tbody>
+</table></div><p>Rule 2 is where the query goes wrong. &quot;A reviews B&quot; and &quot;B reviews A&quot; are
+the same session, so a pair list that contains both is twice the work.</p>
+<h2 id="the-data">The data</h2>
+<p>This page uses the <a href="/sql/the-sample-database/">sample database</a>.</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">SQL</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-sql"><span class="hljs-keyword">SELECT</span> id, name, department <span class="hljs-keyword">FROM</span> employees <span class="hljs-keyword">ORDER</span> <span class="hljs-keyword">BY</span> department, id;</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>id | name           | department
+---+----------------+------------
+5  | Mei Chen       | Engineering
+6  | Arjun Nair     | Engineering
+7  | Sara Lindqvist | Engineering
+8  | Tariq Aziz     | Engineering
+1  | Dana Reed      | Executive
+2  | Paul Mensah    | Sales
+3  | Ines Costa     | Sales
+4  | Jon Alvarez    | Sales
+9  | Nia Mwangi     | Support
+10 | Leo Fischer    | Support
+(10 rows)</pre></div>
+<aside class="ad ad--mid ad--house" data-ad-placement="mid"><span class="ad__mark">From our tools</span><a class="ad__house" href="https://pdf.thetoolcove.com/" rel="noopener"><span class="ad__tile" aria-hidden="true">PDF</span><span class="ad__text"><span class="ad__title">Compress and merge PDFs</span><span class="ad__blurb">Runs in your browser. Nothing is uploaded.</span></span><span class="ad__cta" aria-hidden="true">Open</span></a></aside>
+
+<p>Four engineers, three in Sales, two in Support and one in Executive. That
+last one matters: a correct query returns no rows for a department of one,
+rather than erroring or inventing a partner.</p>
+<div class="callout callout--syntax">
+<p class="callout__label">Syntax</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">SQL</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-sql"><span class="hljs-keyword">SELECT</span> a.name, b.name
+<span class="hljs-keyword">FROM</span> employees <span class="hljs-keyword">AS</span> a
+<span class="hljs-keyword">JOIN</span> employees <span class="hljs-keyword">AS</span> b
+  <span class="hljs-keyword">ON</span> b.department <span class="hljs-operator">=</span> a.department
+ <span class="hljs-keyword">AND</span> b.id <span class="hljs-operator">&gt;</span> a.id;</code></pre></figure>
+<p>&quot;Two names for one table, joined on the group, with a strict inequality to
+keep one of each pair.&quot;</p>
+</div>
+<h2 id="the-naive-join">The naive join</h2>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">SQL</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-sql"><span class="hljs-keyword">SELECT</span> a.name <span class="hljs-keyword">AS</span> reviewer, b.name <span class="hljs-keyword">AS</span> author
+<span class="hljs-keyword">FROM</span> employees <span class="hljs-keyword">AS</span> a
+<span class="hljs-keyword">JOIN</span> employees <span class="hljs-keyword">AS</span> b <span class="hljs-keyword">ON</span> b.department <span class="hljs-operator">=</span> a.department
+<span class="hljs-keyword">WHERE</span> a.department <span class="hljs-operator">=</span> <span class="hljs-string">&#x27;Engineering&#x27;</span>
+<span class="hljs-keyword">ORDER</span> <span class="hljs-keyword">BY</span> a.id, b.id;</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>reviewer       | author
+---------------+---------------
+Mei Chen       | Mei Chen
+Mei Chen       | Arjun Nair
+Mei Chen       | Sara Lindqvist
+Mei Chen       | Tariq Aziz
+Arjun Nair     | Mei Chen
+Arjun Nair     | Arjun Nair
+Arjun Nair     | Sara Lindqvist
+Arjun Nair     | Tariq Aziz
+Sara Lindqvist | Mei Chen
+Sara Lindqvist | Arjun Nair
+Sara Lindqvist | Sara Lindqvist
+Sara Lindqvist | Tariq Aziz
+Tariq Aziz     | Mei Chen
+Tariq Aziz     | Arjun Nair
+Tariq Aziz     | Sara Lindqvist
+Tariq Aziz     | Tariq Aziz
+(16 rows)</pre></div>
+<p>Sixteen rows for four people — four squared. Every engineer is paired with
+every engineer including themselves, and every real pair appears twice.</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">SQL</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-sql"><span class="hljs-keyword">SELECT</span> <span class="hljs-built_in">COUNT</span>(<span class="hljs-operator">*</span>) <span class="hljs-keyword">AS</span> rows_returned,
+       (<span class="hljs-keyword">SELECT</span> <span class="hljs-built_in">COUNT</span>(<span class="hljs-operator">*</span>) <span class="hljs-keyword">FROM</span> employees <span class="hljs-keyword">WHERE</span> department <span class="hljs-operator">=</span> <span class="hljs-string">&#x27;Engineering&#x27;</span>) <span class="hljs-keyword">AS</span> engineers
+<span class="hljs-keyword">FROM</span> employees <span class="hljs-keyword">AS</span> a
+<span class="hljs-keyword">JOIN</span> employees <span class="hljs-keyword">AS</span> b <span class="hljs-keyword">ON</span> b.department <span class="hljs-operator">=</span> a.department
+<span class="hljs-keyword">WHERE</span> a.department <span class="hljs-operator">=</span> <span class="hljs-string">&#x27;Engineering&#x27;</span>;</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>rows_returned | engineers
+--------------+----------
+16            | 4
+(1 row)</pre></div>
+<p>A join with no comparison between the two sides is a Cartesian product inside
+each group. That is the default, and every version below is a way of cutting
+it down.</p>
+<h2 id="the-not-equals-attempt">The not-equals attempt</h2>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">SQL</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-sql"><span class="hljs-keyword">SELECT</span> a.name <span class="hljs-keyword">AS</span> reviewer, b.name <span class="hljs-keyword">AS</span> author
+<span class="hljs-keyword">FROM</span> employees <span class="hljs-keyword">AS</span> a
+<span class="hljs-keyword">JOIN</span> employees <span class="hljs-keyword">AS</span> b
+  <span class="hljs-keyword">ON</span> b.department <span class="hljs-operator">=</span> a.department
+ <span class="hljs-keyword">AND</span> b.id <span class="hljs-operator">&lt;&gt;</span> a.id
+<span class="hljs-keyword">WHERE</span> a.department <span class="hljs-operator">=</span> <span class="hljs-string">&#x27;Engineering&#x27;</span>
+<span class="hljs-keyword">ORDER</span> <span class="hljs-keyword">BY</span> a.id, b.id;</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>reviewer       | author
+---------------+---------------
+Mei Chen       | Arjun Nair
+Mei Chen       | Sara Lindqvist
+Mei Chen       | Tariq Aziz
+Arjun Nair     | Mei Chen
+Arjun Nair     | Sara Lindqvist
+Arjun Nair     | Tariq Aziz
+Sara Lindqvist | Mei Chen
+Sara Lindqvist | Arjun Nair
+Sara Lindqvist | Tariq Aziz
+Tariq Aziz     | Mei Chen
+Tariq Aziz     | Arjun Nair
+Tariq Aziz     | Sara Lindqvist
+(12 rows)</pre></div>
+<p>Twelve rows. The self-pairs are gone, and each real pair is still there
+twice: Mei with Arjun, and Arjun with Mei.</p>
+<p>For a rota that is six sessions reported as twelve. <code>&lt;&gt;</code> removes the
+diagonal and keeps both triangles.</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">text</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-text">         Mei  Arjun  Sara  Tariq
+  Mei     ·     B      B     B      &lt;&gt;  keeps both triangles  (12)
+  Arjun   A     ·      B     B      &lt;   keeps only B          (6)
+  Sara    A     A      ·     B      ·   is the diagonal, removed by both
+  Tariq   A     A      A     ·</code></pre></figure>
+<h2 id="the-answer">The answer</h2>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">SQL</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-sql"><span class="hljs-keyword">SELECT</span> a.department,
+       a.name <span class="hljs-keyword">AS</span> first_reviewer,
+       b.name <span class="hljs-keyword">AS</span> second_reviewer
+<span class="hljs-keyword">FROM</span> employees <span class="hljs-keyword">AS</span> a
+<span class="hljs-keyword">JOIN</span> employees <span class="hljs-keyword">AS</span> b
+  <span class="hljs-keyword">ON</span> b.department <span class="hljs-operator">=</span> a.department
+ <span class="hljs-keyword">AND</span> b.id <span class="hljs-operator">&gt;</span> a.id
+<span class="hljs-keyword">ORDER</span> <span class="hljs-keyword">BY</span> a.department, a.id, b.id;</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>department  | first_reviewer | second_reviewer
+------------+----------------+----------------
+Engineering | Mei Chen       | Arjun Nair
+Engineering | Mei Chen       | Sara Lindqvist
+Engineering | Mei Chen       | Tariq Aziz
+Engineering | Arjun Nair     | Sara Lindqvist
+Engineering | Arjun Nair     | Tariq Aziz
+Engineering | Sara Lindqvist | Tariq Aziz
+Sales       | Paul Mensah    | Ines Costa
+Sales       | Paul Mensah    | Jon Alvarez
+Sales       | Ines Costa     | Jon Alvarez
+Support     | Nia Mwangi     | Leo Fischer
+(10 rows)</pre></div>
+<p>Ten sessions for the whole company: six in Engineering, three in Sales, one
+in Support. Executive contributes nothing, because Dana has nobody to be
+paired with. No error and no placeholder row — just absence.</p>
+<p><code>b.id &gt; a.id</code> does two jobs with one operator. Rejecting <code>b.id = a.id</code> removes
+the self-pairs. Rejecting one direction of every pair removes the
+duplication. A single strict inequality is the whole fix.</p>
+<div class="table-wrap"><table><thead>
+<tr>
+<th>Condition</th>
+<th>Self-pairs</th>
+<th>Each pair</th>
+<th>Rows for 4 people</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>none</td>
+<td>kept</td>
+<td>twice</td>
+<td>16</td>
+</tr>
+<tr>
+<td><code>b.id &lt;&gt; a.id</code></td>
+<td>removed</td>
+<td>twice</td>
+<td>12</td>
+</tr>
+<tr>
+<td><code>b.id &gt; a.id</code></td>
+<td>removed</td>
+<td>once</td>
+<td>6</td>
+</tr>
+</tbody>
+</table></div><div class="callout callout--tip">
+<p class="callout__label">Tip</p>
+<p><code>&lt;</code> and <code>&gt;</code> both work and give the same pairs in the opposite column order.
+Pick one and use it consistently, so the first column always means the same
+thing.</p>
+</div>
+<h2 id="compare-the-key-not-the-name">Compare the key, not the name</h2>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">SQL</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-sql"><span class="hljs-keyword">SELECT</span> a.name <span class="hljs-keyword">AS</span> first_reviewer, b.name <span class="hljs-keyword">AS</span> second_reviewer
+<span class="hljs-keyword">FROM</span> employees <span class="hljs-keyword">AS</span> a
+<span class="hljs-keyword">JOIN</span> employees <span class="hljs-keyword">AS</span> b
+  <span class="hljs-keyword">ON</span> b.department <span class="hljs-operator">=</span> a.department
+ <span class="hljs-keyword">AND</span> b.name <span class="hljs-operator">&gt;</span> a.name
+<span class="hljs-keyword">WHERE</span> a.department <span class="hljs-operator">=</span> <span class="hljs-string">&#x27;Engineering&#x27;</span>
+<span class="hljs-keyword">ORDER</span> <span class="hljs-keyword">BY</span> a.name, b.name;</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>first_reviewer | second_reviewer
+---------------+----------------
+Arjun Nair     | Mei Chen
+Arjun Nair     | Sara Lindqvist
+Arjun Nair     | Tariq Aziz
+Mei Chen       | Sara Lindqvist
+Mei Chen       | Tariq Aziz
+Sara Lindqvist | Tariq Aziz
+(6 rows)</pre></div>
+<p>Six rows, the right answer, and the wrong method. <code>name</code> is not unique. Two
+engineers called Mei Chen would compare equal, so <code>b.name &gt; a.name</code> would be
+false both ways round and the pair would silently vanish.</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">SQL</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-sql"><span class="hljs-keyword">CREATE TABLE</span> reviewers (
+    id         <span class="hljs-type">INTEGER</span> <span class="hljs-keyword">PRIMARY KEY</span>,
+    name       TEXT <span class="hljs-keyword">NOT NULL</span>,
+    department TEXT <span class="hljs-keyword">NOT NULL</span>
+) STRICT;
+
+<span class="hljs-keyword">INSERT INTO</span> reviewers (id, name, department) <span class="hljs-keyword">VALUES</span>
+    (<span class="hljs-number">1</span>, <span class="hljs-string">&#x27;Mei Chen&#x27;</span>,   <span class="hljs-string">&#x27;Engineering&#x27;</span>),
+    (<span class="hljs-number">2</span>, <span class="hljs-string">&#x27;Mei Chen&#x27;</span>,   <span class="hljs-string">&#x27;Engineering&#x27;</span>),
+    (<span class="hljs-number">3</span>, <span class="hljs-string">&#x27;Arjun Nair&#x27;</span>, <span class="hljs-string">&#x27;Engineering&#x27;</span>);</code></pre></figure>
+<p>Two different people, same name — an everyday situation in any company past a
+few hundred staff.</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">SQL</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-sql"><span class="hljs-keyword">SELECT</span> a.name <span class="hljs-keyword">AS</span> first_reviewer, b.name <span class="hljs-keyword">AS</span> second_reviewer
+<span class="hljs-keyword">FROM</span> reviewers <span class="hljs-keyword">AS</span> a
+<span class="hljs-keyword">JOIN</span> reviewers <span class="hljs-keyword">AS</span> b
+  <span class="hljs-keyword">ON</span> b.department <span class="hljs-operator">=</span> a.department <span class="hljs-keyword">AND</span> b.name <span class="hljs-operator">&gt;</span> a.name
+<span class="hljs-keyword">ORDER</span> <span class="hljs-keyword">BY</span> a.name, b.name;</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>first_reviewer | second_reviewer
+---------------+----------------
+Arjun Nair     | Mei Chen
+Arjun Nair     | Mei Chen
+(2 rows)</pre></div>
+<p>Two rows, and they are the same session printed twice: Arjun against each Mei
+Chen, indistinguishable in the output. The pair that is missing is the two Mei
+Chens with each other, because <code>'Mei Chen' &gt; 'Mei Chen'</code> is false in both
+directions.</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">SQL</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-sql"><span class="hljs-keyword">SELECT</span> a.id, a.name <span class="hljs-keyword">AS</span> first_reviewer, b.id, b.name <span class="hljs-keyword">AS</span> second_reviewer
+<span class="hljs-keyword">FROM</span> reviewers <span class="hljs-keyword">AS</span> a
+<span class="hljs-keyword">JOIN</span> reviewers <span class="hljs-keyword">AS</span> b
+  <span class="hljs-keyword">ON</span> b.department <span class="hljs-operator">=</span> a.department <span class="hljs-keyword">AND</span> b.id <span class="hljs-operator">&gt;</span> a.id
+<span class="hljs-keyword">ORDER</span> <span class="hljs-keyword">BY</span> a.id, b.id;</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>id | first_reviewer | id | second_reviewer
+---+----------------+----+----------------
+1  | Mei Chen       | 2  | Mei Chen
+1  | Mei Chen       | 3  | Arjun Nair
+2  | Mei Chen       | 3  | Arjun Nair
+(3 rows)</pre></div>
+<p>Three sessions. The comparison has to be on something unique, and the
+primary key is the thing that is guaranteed to be.</p>
+<h2 id="when-you-do-want-both-directions">When you do want both directions</h2>
+<p>Not every pairing question is symmetric. &quot;Who could review whom&quot; is. &quot;Who
+mentors whom&quot; is not, and a rota with a designated lead has a first and a
+second:</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">SQL</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-sql"><span class="hljs-keyword">SELECT</span> a.name <span class="hljs-keyword">AS</span> lead, b.name <span class="hljs-keyword">AS</span> partner
+<span class="hljs-keyword">FROM</span> employees <span class="hljs-keyword">AS</span> a
+<span class="hljs-keyword">JOIN</span> employees <span class="hljs-keyword">AS</span> b
+  <span class="hljs-keyword">ON</span> b.department <span class="hljs-operator">=</span> a.department <span class="hljs-keyword">AND</span> b.id <span class="hljs-operator">&lt;&gt;</span> a.id
+<span class="hljs-keyword">WHERE</span> a.department <span class="hljs-operator">=</span> <span class="hljs-string">&#x27;Support&#x27;</span>
+<span class="hljs-keyword">ORDER</span> <span class="hljs-keyword">BY</span> a.id, b.id;</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>lead        | partner
+------------+------------
+Nia Mwangi  | Leo Fischer
+Leo Fischer | Nia Mwangi
+(2 rows)</pre></div>
+<p>Two rows for two people, which is correct when the roles differ. <code>&lt;&gt;</code> is not
+a mistake — it is the right operator for ordered pairs and the wrong one for
+unordered pairs.</p>
+<div class="table-wrap"><table><thead>
+<tr>
+<th>You want</th>
+<th>Operator</th>
+<th>Rows for n people in a group</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Unordered pairs</td>
+<td><code>b.id &gt; a.id</code></td>
+<td>n(n−1)/2</td>
+</tr>
+<tr>
+<td>Ordered pairs</td>
+<td><code>b.id &lt;&gt; a.id</code></td>
+<td>n(n−1)</td>
+</tr>
+<tr>
+<td>Every combination including self</td>
+<td>no condition</td>
+<td>n²</td>
+</tr>
+</tbody>
+</table></div><h2 id="the-cost">The cost</h2>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">SQL</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-sql"><span class="hljs-keyword">SELECT</span> department,
+       <span class="hljs-built_in">COUNT</span>(<span class="hljs-operator">*</span>) <span class="hljs-keyword">AS</span> people,
+       <span class="hljs-built_in">COUNT</span>(<span class="hljs-operator">*</span>) <span class="hljs-operator">*</span> (<span class="hljs-built_in">COUNT</span>(<span class="hljs-operator">*</span>) <span class="hljs-operator">-</span> <span class="hljs-number">1</span>) <span class="hljs-operator">/</span> <span class="hljs-number">2</span> <span class="hljs-keyword">AS</span> pairs
+<span class="hljs-keyword">FROM</span> employees
+<span class="hljs-keyword">GROUP</span> <span class="hljs-keyword">BY</span> department
+<span class="hljs-keyword">ORDER</span> <span class="hljs-keyword">BY</span> pairs <span class="hljs-keyword">DESC</span>;</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>department  | people | pairs
+------------+--------+------
+Engineering | 4      | 6
+Sales       | 3      | 3
+Support     | 2      | 1
+Executive   | 1      | 0
+(4 rows)</pre></div>
+<p>Ten pairs across the company, matching the rota above. The arithmetic is the
+part to remember: pairs grow with the square of the group.</p>
+<div class="table-wrap"><table><thead>
+<tr>
+<th>People in a group</th>
+<th>Unordered pairs</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>4</td>
+<td>6</td>
+</tr>
+<tr>
+<td>10</td>
+<td>45</td>
+</tr>
+<tr>
+<td>100</td>
+<td>4,950</td>
+</tr>
+<tr>
+<td>1,000</td>
+<td>499,500</td>
+</tr>
+</tbody>
+</table></div><p>A self join that pairs rows is quadratic in each group, and the partitioning
+column is the only thing keeping it small. Pair the whole company instead of
+each department and the same query produces 45 rows here and 500,000 at a
+thousand staff.</p>
+<h2 id="why-it-works">Why it works</h2>
+<p>A table cannot see its own other rows. A join is how a row reaches another
+row, and a self join is a join where both sides happen to be the same table.</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">text</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-text">employees AS a            employees AS b
+   id 5  Mei      ──┬──▶    id 6  Arjun      b.id &gt; a.id  ✓
+                    ├──▶    id 7  Sara       ✓
+                    └──▶    id 8  Tariq      ✓
+   id 6  Arjun     ─┬──▶    id 7  Sara       ✓
+                    └──▶    id 8  Tariq      ✓
+   id 7  Sara      ────▶    id 8  Tariq      ✓
+   id 8  Tariq     ────▶    (nothing above it)</code></pre></figure>
+<p>Nothing about the second reference makes it a different table. <code>AS a</code> and
+<code>AS b</code> are two cursors over the same rows, and the <code>ON</code> clause decides which
+pairings survive.</p>
+<p>The deduplication is the part worth internalising, and it is not a SQL trick.
+An unordered pair <code>{A, B}</code> has two ordered representations, <code>(A, B)</code> and
+<code>(B, A)</code>. A relational result is a set of ordered rows, so it cannot hold an unordered
+pair directly. It can only hold one <em>chosen</em> representative of each. A strict
+inequality on a totally ordered key is a rule for choosing exactly one, which
+is why it works for ids, dates, or anything else with a total order.</p>
+<p>Put differently: <code>&lt;&gt;</code> says &quot;different&quot;. <code>&lt;</code> says &quot;different, and I have
+picked which one goes first&quot;. The second is strictly more information, and it
+is the information the duplicate row was missing.</p>
+<h2 id="common-mistakes">Common mistakes</h2>
+<div class="table-wrap"><table><thead>
+<tr>
+<th>Mistake</th>
+<th>What happens</th>
+<th>The fix</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>No condition between the two sides</td>
+<td>Every row paired with itself and everything else, n² rows</td>
+<td>Add a comparison</td>
+</tr>
+<tr>
+<td><code>b.id &lt;&gt; a.id</code> for unordered pairs</td>
+<td>Every pair twice, in both orders</td>
+<td><code>b.id &gt; a.id</code></td>
+</tr>
+<tr>
+<td>Comparing a non-unique column</td>
+<td>Equal values are dropped from both directions, so pairs vanish</td>
+<td>Compare the key</td>
+</tr>
+<tr>
+<td>Forgetting the grouping condition</td>
+<td>Pairs across every department, quadratic in the whole table</td>
+<td>Join on the group too</td>
+</tr>
+<tr>
+<td><code>WHERE</code> instead of <code>ON</code> for the group filter</td>
+<td>Works for inner joins, breaks the moment it becomes a <code>LEFT JOIN</code></td>
+<td>Keep join logic in <code>ON</code></td>
+</tr>
+<tr>
+<td>Expecting a row for a one-person group</td>
+<td>Executive has nobody to pair with and returns nothing</td>
+<td>That is correct</td>
+</tr>
+</tbody>
+</table></div><h2 id="practice">Practice</h2>
+<details><summary><strong>Medium.</strong> The rota needs a schedule. Number the sessions within each department and show the salary gap in each pair, so Engineering can avoid pairing the two most senior people first.</summary>
+<p>The pairs come from the self join; the numbering is a window over that
+result, which means the join has to finish first.</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">SQL</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-sql"><span class="hljs-keyword">WITH</span> pairs <span class="hljs-keyword">AS</span> (
+    <span class="hljs-keyword">SELECT</span> a.department,
+           a.id <span class="hljs-keyword">AS</span> a_id, a.name <span class="hljs-keyword">AS</span> first_reviewer, a.salary <span class="hljs-keyword">AS</span> a_salary,
+           b.id <span class="hljs-keyword">AS</span> b_id, b.name <span class="hljs-keyword">AS</span> second_reviewer, b.salary <span class="hljs-keyword">AS</span> b_salary
+    <span class="hljs-keyword">FROM</span> employees <span class="hljs-keyword">AS</span> a
+    <span class="hljs-keyword">JOIN</span> employees <span class="hljs-keyword">AS</span> b
+      <span class="hljs-keyword">ON</span> b.department <span class="hljs-operator">=</span> a.department <span class="hljs-keyword">AND</span> b.id <span class="hljs-operator">&gt;</span> a.id
+)
+<span class="hljs-keyword">SELECT</span> department,
+       <span class="hljs-built_in">ROW_NUMBER</span>() <span class="hljs-keyword">OVER</span> (
+           <span class="hljs-keyword">PARTITION</span> <span class="hljs-keyword">BY</span> department <span class="hljs-keyword">ORDER</span> <span class="hljs-keyword">BY</span> <span class="hljs-built_in">ABS</span>(a_salary <span class="hljs-operator">-</span> b_salary), a_id, b_id
+       ) <span class="hljs-keyword">AS</span> session,
+       first_reviewer, second_reviewer,
+       <span class="hljs-built_in">ABS</span>(a_salary <span class="hljs-operator">-</span> b_salary) <span class="hljs-keyword">AS</span> salary_gap
+<span class="hljs-keyword">FROM</span> pairs
+<span class="hljs-keyword">ORDER</span> <span class="hljs-keyword">BY</span> department, session;</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>department  | session | first_reviewer | second_reviewer | salary_gap
+------------+---------+----------------+-----------------+-----------
+Engineering | 1       | Mei Chen       | Sara Lindqvist  | 12000
+Engineering | 2       | Arjun Nair     | Sara Lindqvist  | 13000
+Engineering | 3       | Arjun Nair     | Tariq Aziz      | 17000
+Engineering | 4       | Mei Chen       | Arjun Nair      | 25000
+Engineering | 5       | Sara Lindqvist | Tariq Aziz      | 30000
+Engineering | 6       | Mei Chen       | Tariq Aziz      | 42000
+Sales       | 1       | Ines Costa     | Jon Alvarez     | 0
+Sales       | 2       | Paul Mensah    | Ines Costa      | 28000
+Sales       | 3       | Paul Mensah    | Jon Alvarez     | 28000
+Support     | 1       | Nia Mwangi     | Leo Fischer     | 0
+(10 rows)</pre></div>
+<p>Engineering's first session pairs the two closest in salary and its last pairs
+the widest gap. Sales has a zero-gap pair, because Ines and Jon are on the
+same figure.</p>
+<p><code>ABS</code> is needed because <code>b.id &gt; a.id</code> says nothing about which salary is
+larger — the ordering is by id, so the difference can come out either sign.
+Sorting on the raw difference would put the most senior-heavy pair first,
+which is the opposite of what was asked.</p>
+<p>The <code>ROW_NUMBER</code> tie-break ends in <code>a_id, b_id</code>, which is unique for a pair.
+Without it, Sales' three pairs could be numbered differently between runs,
+and a rota that renumbers is not a schedule.</p>
+</details>
+<details><summary><strong>Hard.</strong> Pair across departments instead: every engineer with every salesperson, but only where the salary gap is under 10,000, and report who ends up with nobody.</summary>
+<p>Cross-department pairing drops the shared-group condition, so the inequality
+no longer protects anything — the two sides are different populations and
+there is no duplication to remove. What replaces it is a filter on each side.</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">SQL</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-sql"><span class="hljs-keyword">WITH</span> eng <span class="hljs-keyword">AS</span> (<span class="hljs-keyword">SELECT</span> id, name, salary <span class="hljs-keyword">FROM</span> employees <span class="hljs-keyword">WHERE</span> department <span class="hljs-operator">=</span> <span class="hljs-string">&#x27;Engineering&#x27;</span>),
+     sal <span class="hljs-keyword">AS</span> (<span class="hljs-keyword">SELECT</span> id, name, salary <span class="hljs-keyword">FROM</span> employees <span class="hljs-keyword">WHERE</span> department <span class="hljs-operator">=</span> <span class="hljs-string">&#x27;Sales&#x27;</span>)
+<span class="hljs-keyword">SELECT</span> eng.name <span class="hljs-keyword">AS</span> engineer, sal.name <span class="hljs-keyword">AS</span> salesperson,
+       <span class="hljs-built_in">ABS</span>(eng.salary <span class="hljs-operator">-</span> sal.salary) <span class="hljs-keyword">AS</span> gap
+<span class="hljs-keyword">FROM</span> eng
+<span class="hljs-keyword">JOIN</span> sal <span class="hljs-keyword">ON</span> <span class="hljs-built_in">ABS</span>(eng.salary <span class="hljs-operator">-</span> sal.salary) <span class="hljs-operator">&lt;</span> <span class="hljs-number">10000</span>
+<span class="hljs-keyword">ORDER</span> <span class="hljs-keyword">BY</span> gap, eng.id, sal.id;</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>engineer       | salesperson | gap
+---------------+-------------+-----
+Arjun Nair     | Paul Mensah | 5000
+Tariq Aziz     | Ines Costa  | 6000
+Tariq Aziz     | Jon Alvarez | 6000
+Sara Lindqvist | Paul Mensah | 8000
+(4 rows)</pre></div>
+<p>Four pairs out of the twelve combinations. Note that <code>b.id &gt; a.id</code> would be
+wrong here. Mei is id 5 and Paul is id 2, so it would drop a legitimate pair
+for a reason unrelated to the question.</p>
+<p>Finding who was left out needs the pairing <code>LEFT JOIN</code>ed back onto the people:</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">SQL</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-sql"><span class="hljs-keyword">WITH</span> eng <span class="hljs-keyword">AS</span> (<span class="hljs-keyword">SELECT</span> id, name, salary <span class="hljs-keyword">FROM</span> employees <span class="hljs-keyword">WHERE</span> department <span class="hljs-operator">=</span> <span class="hljs-string">&#x27;Engineering&#x27;</span>),
+     sal <span class="hljs-keyword">AS</span> (<span class="hljs-keyword">SELECT</span> id, name, salary <span class="hljs-keyword">FROM</span> employees <span class="hljs-keyword">WHERE</span> department <span class="hljs-operator">=</span> <span class="hljs-string">&#x27;Sales&#x27;</span>)
+<span class="hljs-keyword">SELECT</span> eng.name <span class="hljs-keyword">AS</span> engineer,
+       <span class="hljs-built_in">COUNT</span>(sal.id) <span class="hljs-keyword">AS</span> possible_partners,
+       group_concat(sal.name, <span class="hljs-string">&#x27;, &#x27;</span>) <span class="hljs-keyword">AS</span> partners
+<span class="hljs-keyword">FROM</span> eng
+<span class="hljs-keyword">LEFT</span> <span class="hljs-keyword">JOIN</span> sal <span class="hljs-keyword">ON</span> <span class="hljs-built_in">ABS</span>(eng.salary <span class="hljs-operator">-</span> sal.salary) <span class="hljs-operator">&lt;</span> <span class="hljs-number">10000</span>
+<span class="hljs-keyword">GROUP</span> <span class="hljs-keyword">BY</span> eng.id, eng.name
+<span class="hljs-keyword">ORDER</span> <span class="hljs-keyword">BY</span> possible_partners, eng.id;</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>engineer       | possible_partners | partners
+---------------+-------------------+------------------------
+Mei Chen       | 0                 | NULL
+Arjun Nair     | 1                 | Paul Mensah
+Sara Lindqvist | 1                 | Paul Mensah
+Tariq Aziz     | 2                 | Ines Costa, Jon Alvarez
+(4 rows)</pre></div>
+<p>Mei Chen has nobody. The nearest salesperson is Paul, 20,000 below her, which
+is outside the limit. She appears in the result with a zero and a blank rather
+than vanishing from it.</p>
+<p><code>COUNT(sal.id)</code> rather than <code>COUNT(*)</code> is what makes that zero a zero. After a
+<code>LEFT JOIN</code>, Mei still produces one row, and <code>COUNT(*)</code> would count it and
+report that she has one partner.</p>
+<p>A join condition that is an expression rather than an equality cannot use an
+index on either side. The database evaluates <code>ABS(...)</code> for every
+combination, so this is a nested loop over the full product of the two
+groups. For four engineers and three salespeople that is twelve evaluations.
+For two populations of ten thousand it is a hundred million, and the fix is
+to range-join on a bucketed column rather than on a function of both sides.</p>
+</details>
+<div class="callout callout--keypoints">
+<p class="callout__label">Key points</p>
+<ul>
+<li>A self join is one table under two names; the <code>ON</code> clause decides the pairing.</li>
+<li>No comparison gives n² rows, including every row paired with itself.</li>
+<li><code>&lt;&gt;</code> gives ordered pairs — each unordered pair twice.</li>
+<li>A strict inequality on a unique key gives each unordered pair exactly once.</li>
+<li>Compare the primary key, not a name: equal non-key values drop pairs silently.</li>
+<li>Pairing is quadratic per group, so the grouping column is a cost control.</li>
+</ul>
+</div></div>
+<section class="faq"><h2 id="questions-people-ask">Questions people ask</h2><details class="faq__item"><summary>Why does my self join return each pair twice?</summary><p>Because &lt;&gt; admits both (A, B) and (B, A). A strict inequality such as a.id &lt; b.id admits only one of the two, which is what an unordered pair means.</p></details><details class="faq__item"><summary>Why do I get rows where both sides are the same person?</summary><p>A join with no comparison matches every row against every row in its group, including itself. Any of &lt;, &gt; or &lt;&gt; removes those.</p></details><details class="faq__item"><summary>Should I compare ids or names?</summary><p>Ids. Names are not unique, so two people with the same name would be dropped by a name comparison and kept by an id comparison.</p></details><details class="faq__item"><summary>How expensive is this?</summary><p>Quadratic in the size of each group. Ten people in a group is 45 pairs; a thousand is close to half a million, so pair-building needs a bound on group size.</p></details></section>
+<aside class="ad ad--end ad--house" data-ad-placement="end"><span class="ad__mark">From our tools</span><a class="ad__house" href="https://image.thetoolcove.com/" rel="noopener"><span class="ad__tile" aria-hidden="true">IMG</span><span class="ad__text"><span class="ad__title">Convert HEIC, WebP and PNG</span><span class="ad__blurb">Drag a photo in, pick a format, download it.</span></span><span class="ad__cta" aria-hidden="true">Open</span></a></aside>
+<div class="trust"><p class="trust__who">Written by <strong>Vasanth M</strong> · checked against SQLite 3</p><p class="trust__date">Last reviewed <time datetime="2026-12-25">25 December 2026</time></p><a class="trust__report" href="mailto:vasanthm996@gmail.com?subject=Correction%3A%20Pairing%20rows%20with%20a%20self%20join">Report an error on this page</a></div>
+<nav class="pn-row" aria-label="Lesson navigation"><a class="pn pn--prev" href="/sql/customers-with-no-orders/"><span>← Previous</span><strong>Customers with no orders</strong></a><a class="pn pn--next" href="/sql/percentage-of-total/"><span>Next lesson →</span><strong>Percentage of total</strong></a></nav></main>
+<aside class="rail"><div class="railbox"><h2 class="railbox__title">On this page</h2><nav class="toc"><a class="toc__link" href="#the-problem">The problem</a><a class="toc__link" href="#the-data">The data</a><a class="toc__link" href="#the-naive-join">The naive join</a><a class="toc__link" href="#the-not-equals-attempt">The not-equals attempt</a><a class="toc__link" href="#the-answer">The answer</a><a class="toc__link" href="#compare-the-key-not-the-name">Compare the key, not the name</a><a class="toc__link" href="#when-you-do-want-both-directions">When you do want both directions</a><a class="toc__link" href="#the-cost">The cost</a><a class="toc__link" href="#why-it-works">Why it works</a><a class="toc__link" href="#common-mistakes">Common mistakes</a><a class="toc__link" href="#practice">Practice</a></nav></div><aside class="ad ad--rail ad--house" data-ad-placement="rail"><span class="ad__mark">From our tools</span><a class="ad__house" href="https://pdf.thetoolcove.com/" rel="noopener"><span class="ad__tile" aria-hidden="true">PDF</span><span class="ad__text"><span class="ad__title">Compress and merge PDFs</span><span class="ad__blurb">Runs in your browser. Nothing is uploaded.</span></span><span class="ad__cta" aria-hidden="true">Open</span></a></aside></aside>
+</div>
+<footer class="site-foot">
+  <nav class="foot-links" aria-label="Site information">
+    <a href="/about/">About</a><a href="/contact/">Contact</a>
+    <a href="/privacy/">Privacy</a><a href="/terms/">Terms</a>
+  </nav>
+  <p class="foot-note">© <span data-year>2026</span> Vasanth M · English only, worldwide · every example run before publishing</p>
+</footer>
+<script src="/assets/js/year.046f87a0.js" defer></script>
+<script src="/assets/js/app.a444d18c.js" defer></script>
+<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"Person","@id":"https://programming-learning-hub.pages.dev/#publisher","name":"Vasanth M","url":"https://programming-learning-hub.pages.dev/","description":"Vasanth M writes and reviews every page on Learn Hub."},{"@type":"WebSite","@id":"https://programming-learning-hub.pages.dev/#website","name":"Learn Hub","url":"https://programming-learning-hub.pages.dev/","description":"Programming, SQL, system design, DevOps and interview practice. Every page explains why it works, runs in your browser, and shows when it was last checked.","publisher":{"@id":"https://programming-learning-hub.pages.dev/#publisher"},"inLanguage":"en"},{"@type":"ImageObject","@id":"https://programming-learning-hub.pages.dev/sql/self-join-pairs/#primaryimage","url":"https://programming-learning-hub.pages.dev/assets/og-image.png","contentUrl":"https://programming-learning-hub.pages.dev/assets/og-image.png","width":1200,"height":630,"caption":"Pairing rows with a self join"},{"@type":"WebPage","@id":"https://programming-learning-hub.pages.dev/sql/self-join-pairs/#webpage","url":"https://programming-learning-hub.pages.dev/sql/self-join-pairs/","name":"Pairing rows with a self join","description":"Building a review rota where everyone is paired once, why not-equals gives you each pair twice, and the comparison that halves the result correctly.","isPartOf":{"@id":"https://programming-learning-hub.pages.dev/#website"},"primaryImageOfPage":{"@id":"https://programming-learning-hub.pages.dev/sql/self-join-pairs/#primaryimage"},"image":{"@id":"https://programming-learning-hub.pages.dev/sql/self-join-pairs/#primaryimage"},"inLanguage":"en","dateModified":"2026-12-25","breadcrumb":{"@id":"https://programming-learning-hub.pages.dev/sql/self-join-pairs/#breadcrumb"}},{"@type":"BreadcrumbList","@id":"https://programming-learning-hub.pages.dev/sql/self-join-pairs/#breadcrumb","itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":"https://programming-learning-hub.pages.dev/"},{"@type":"ListItem","position":2,"name":"Learn SQL, in order","item":"https://programming-learning-hub.pages.dev/sql/"},{"@type":"ListItem","position":3,"name":"Pairing rows with a self join","item":"https://programming-learning-hub.pages.dev/sql/self-join-pairs/"}]},{"@type":"FAQPage","@id":"https://programming-learning-hub.pages.dev/sql/self-join-pairs/#faq","mainEntityOfPage":{"@id":"https://programming-learning-hub.pages.dev/sql/self-join-pairs/#webpage"},"inLanguage":"en","mainEntity":[{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/sql/self-join-pairs/#faq-1","name":"Why does my self join return each pair twice?","acceptedAnswer":{"@type":"Answer","text":"Because <> admits both (A, B) and (B, A). A strict inequality such as a.id < b.id admits only one of the two, which is what an unordered pair means."}},{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/sql/self-join-pairs/#faq-2","name":"Why do I get rows where both sides are the same person?","acceptedAnswer":{"@type":"Answer","text":"A join with no comparison matches every row against every row in its group, including itself. Any of <, > or <> removes those."}},{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/sql/self-join-pairs/#faq-3","name":"Should I compare ids or names?","acceptedAnswer":{"@type":"Answer","text":"Ids. Names are not unique, so two people with the same name would be dropped by a name comparison and kept by an id comparison."}},{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/sql/self-join-pairs/#faq-4","name":"How expensive is this?","acceptedAnswer":{"@type":"Answer","text":"Quadratic in the size of each group. Ten people in a group is 45 pairs; a thousand is close to half a million, so pair-building needs a bound on group size."}}]}]}</script>
+</body>
+</html>

@@ -1,0 +1,367 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Cancellation and async streams in C# · Learn Hub</title>
+    <meta name="description" content="Stopping async work with a CancellationToken, producing values over time with await foreach, and the Channel type that is C#&#39;s answer to a Go channel." />
+    <link rel="canonical" href="https://programming-learning-hub.pages.dev/csharp/cancellation-and-streams/" />
+    <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1" />
+    <meta property="og:type" content="article" />
+    <meta property="og:title" content="Cancellation and async streams in C#" />
+    <meta property="og:description" content="Stopping async work with a CancellationToken, producing values over time with await foreach, and the Channel type that is C#&#39;s answer to a Go channel." />
+    <meta property="og:url" content="https://programming-learning-hub.pages.dev/csharp/cancellation-and-streams/" />
+    <meta property="og:site_name" content="Learn Hub" />
+    <meta property="og:image" content="https://programming-learning-hub.pages.dev/assets/og-image.png" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:image" content="https://programming-learning-hub.pages.dev/assets/og-image.png" />
+    <link rel="icon" href="/assets/favicon.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="/assets/icon/apple-touch-icon.png" />
+    <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#0f1216" media="(prefers-color-scheme: dark)" />
+    <link rel="stylesheet" href="/assets/css/app.ece6fca0.css" />
+    <script src="/assets/js/theme.7c9479cf.js"></script>
+</head>
+<body class="page--lesson">
+<a class="skip" href="#main">Skip to content</a>
+<header class="site-head">
+  <a class="brand" href="/"><svg class="brand__mark" viewBox="0 0 64 64" width="26" height="26" aria-hidden="true" focusable="false"><rect width="64" height="64" rx="12" fill="currentColor"/><path d="M16 20 L26 32 L16 44" fill="none" stroke="var(--paper)" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/><rect x="32" y="38" width="18" height="6" rx="3" fill="var(--paper)"/><rect x="12" y="52" width="40" height="4" rx="2" fill="var(--accent)"/></svg><span class="brand__word">learn<span>hub</span></span></a>
+  <nav class="nav" aria-label="Sections"><a class="nav__link" href="/cpp/">C++</a><a class="nav__link is-current" href="/csharp/" aria-current="page">C#</a><a class="nav__link" href="/css/">CSS</a><a class="nav__link" href="/devops/">DevOps</a><a class="nav__link" href="/go/">Go</a><a class="nav__link" href="/html/">HTML</a><a class="nav__link" href="/java/">Java</a><a class="nav__link" href="/javascript/">JavaScript</a><a class="nav__link" href="/k6/">K6</a><a class="nav__link" href="/lld/">LLD</a><a class="nav__link" href="/nextjs/">Next.js</a><a class="nav__link" href="/numpy/">NumPy</a><a class="nav__link" href="/python/">Python</a><a class="nav__link" href="/react/">React</a><a class="nav__link" href="/rust/">Rust</a><a class="nav__link" href="/sql/">SQL</a><a class="nav__link" href="/typescript/">TypeScript</a></nav>
+  <button class="theme-toggle" type="button" data-theme-toggle aria-label="Switch theme">◐</button>
+</header>
+<div class="shell">
+<aside class="side" aria-label="In this track"><a class="side__track" href="/csharp/">Learn C#, in order</a><p class="side__count" data-progress-for="csharp">45 lessons</p><div class="side__bar"><i data-progress-bar="csharp"></i></div><h3 class="side__block">A · Getting started</h3><ul class="side__list"><li><a href="/csharp/what-csharp-is/" data-lesson="/csharp/what-csharp-is/">What C# is, and where it runs</a></li><li><a href="/csharp/install-and-first-program/" data-lesson="/csharp/install-and-first-program/">Install .NET and run your first program</a></li><li><a href="/csharp/variables/" data-lesson="/csharp/variables/">Variables in C#</a></li><li><a href="/csharp/data-types/" data-lesson="/csharp/data-types/">C# data types</a></li><li><a href="/csharp/printing-and-input/" data-lesson="/csharp/printing-and-input/">Printing and reading input in C#</a></li><li><a href="/csharp/operators/" data-lesson="/csharp/operators/">C# operators</a></li><li><a href="/csharp/comments-and-style/" data-lesson="/csharp/comments-and-style/">Comments and style in C#</a></li><li><a href="/csharp/type-conversion/" data-lesson="/csharp/type-conversion/">Type conversion in C#</a></li></ul><h3 class="side__block">B · Control flow</h3><ul class="side__list"><li><a href="/csharp/if-else/" data-lesson="/csharp/if-else/">if, else if and else in C#</a></li><li><a href="/csharp/while-loops/" data-lesson="/csharp/while-loops/">while and do-while loops in C#</a></li><li><a href="/csharp/for-loops/" data-lesson="/csharp/for-loops/">for and foreach loops in C#</a></li><li><a href="/csharp/break-and-continue/" data-lesson="/csharp/break-and-continue/">break and continue in C#</a></li><li><a href="/csharp/nested-loops/" data-lesson="/csharp/nested-loops/">Nested loops in C#</a></li><li><a href="/csharp/switch/" data-lesson="/csharp/switch/">switch statements and switch expressions in C#</a></li></ul><h3 class="side__block">C · Data structures</h3><ul class="side__list"><li><a href="/csharp/strings/" data-lesson="/csharp/strings/">Strings in C#</a></li><li><a href="/csharp/arrays-and-lists/" data-lesson="/csharp/arrays-and-lists/">Arrays and List in C#</a></li><li><a href="/csharp/tuples-and-records/" data-lesson="/csharp/tuples-and-records/">Tuples and records in C#</a></li><li><a href="/csharp/dictionaries/" data-lesson="/csharp/dictionaries/">Dictionary in C#</a></li><li><a href="/csharp/sets/" data-lesson="/csharp/sets/">HashSet in C#</a></li><li><a href="/csharp/indexing-and-ranges/" data-lesson="/csharp/indexing-and-ranges/">Indexing and ranges in C#</a></li><li><a href="/csharp/looping-over-collections/" data-lesson="/csharp/looping-over-collections/">Looping over collections in C#</a></li><li><a href="/csharp/copy-vs-reference/" data-lesson="/csharp/copy-vs-reference/">Value types vs reference types in C#</a></li></ul><h3 class="side__block">D · Methods</h3><ul class="side__list"><li><a href="/csharp/defining-methods/" data-lesson="/csharp/defining-methods/">Defining and calling methods in C#</a></li><li><a href="/csharp/parameters-and-defaults/" data-lesson="/csharp/parameters-and-defaults/">Parameters, defaults and named arguments in C#</a></li><li><a href="/csharp/return-values/" data-lesson="/csharp/return-values/">Return values, out and tuples in C#</a></li><li><a href="/csharp/scope/" data-lesson="/csharp/scope/">Scope in C#</a></li><li><a href="/csharp/variable-arguments/" data-lesson="/csharp/variable-arguments/">params and variable arguments in C#</a></li><li><a href="/csharp/lambdas/" data-lesson="/csharp/lambdas/">Lambdas and delegates in C#</a></li><li><a href="/csharp/recursion/" data-lesson="/csharp/recursion/">Recursion in C#</a></li></ul><h3 class="side__block">E · Errors and files</h3><ul class="side__list"><li><a href="/csharp/try-catch/" data-lesson="/csharp/try-catch/">try, catch and finally in C#</a></li><li><a href="/csharp/throwing-exceptions/" data-lesson="/csharp/throwing-exceptions/">Throwing exceptions in C#</a></li><li><a href="/csharp/reading-and-writing-files/" data-lesson="/csharp/reading-and-writing-files/">Reading and writing files in C#</a></li><li><a href="/csharp/using-and-disposal/" data-lesson="/csharp/using-and-disposal/">using and IDisposable in C#</a></li><li><a href="/csharp/how-to-debug/" data-lesson="/csharp/how-to-debug/">How to debug C#, and how to read a stack trace</a></li></ul><h3 class="side__block">F · Classes and objects</h3><ul class="side__list"><li><a href="/csharp/classes-and-objects/" data-lesson="/csharp/classes-and-objects/">Classes and objects in C#</a></li><li><a href="/csharp/fields-and-properties/" data-lesson="/csharp/fields-and-properties/">Fields, properties and access in C#</a></li><li><a href="/csharp/constructors/" data-lesson="/csharp/constructors/">Constructors and object initialisers in C#</a></li><li><a href="/csharp/inheritance/" data-lesson="/csharp/inheritance/">Inheritance and virtual methods in C#</a></li><li><a href="/csharp/interfaces/" data-lesson="/csharp/interfaces/">Interfaces in C#</a></li><li><a href="/csharp/equality-and-printing/" data-lesson="/csharp/equality-and-printing/">Equality, GetHashCode and ToString in C#</a></li></ul><h3 class="side__block">G · Real code</h3><ul class="side__list"><li><a href="/csharp/namespaces-and-using/" data-lesson="/csharp/namespaces-and-using/">Namespaces and using in C#</a></li><li><a href="/csharp/projects-and-nuget/" data-lesson="/csharp/projects-and-nuget/">Projects, the SDK and NuGet in C#</a></li><li><a href="/csharp/async-and-await/" data-lesson="/csharp/async-and-await/">async and await in C#</a></li><li class="is-current"><a href="/csharp/cancellation-and-streams/" data-lesson="/csharp/cancellation-and-streams/">Cancellation and async streams in C#</a></li><li><a href="/csharp/build-a-project/" data-lesson="/csharp/build-a-project/">Build a small C# project end to end</a></li></ul></aside>
+<main class="main" id="main"><nav class="crumb" aria-label="Breadcrumb"><a href="/">Home</a><span class="crumb__sep" aria-hidden="true">›</span><a href="/csharp/">Learn C#, in order</a><span class="crumb__sep" aria-hidden="true">›</span><span aria-current="page">Cancellation and async streams in C#</span></nav><h1>Cancellation and async streams in C#</h1>
+<p class="meta"><span class="badge badge--ok">✓ code tested</span><span class="badge badge--ver">.NET 9</span><span class="meta__date">Last reviewed <time datetime="2026-12-27">27 December 2026</time></span></p>
+<div class="answer"><h2 class="answer__label" id="short-answer">Short answer</h2><p>A CancellationToken is a request to stop that the work itself has to honour, usually by passing it down or calling ThrowIfCancellationRequested. An async stream returns many values over time and is consumed with await foreach.</p></div>
+<div class="prose"><p>Two problems this lesson solves: stopping async work that is already running, and
+returning more than one value from it.</p>
+<h2 id="a-token-is-a-request-not-a-command">A token is a request, not a command</h2>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">Program.cs</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-csharp"><span class="hljs-keyword">using</span> <span class="hljs-keyword">var</span> cts = <span class="hljs-keyword">new</span> CancellationTokenSource();
+
+<span class="hljs-keyword">try</span>
+{
+    <span class="hljs-keyword">await</span> WorkAsync(cts, <span class="hljs-number">3</span>);
+}
+<span class="hljs-keyword">catch</span> (OperationCanceledException ex)
+{
+    Console.WriteLine(<span class="hljs-string">$&quot;caught <span class="hljs-subst">{ex.GetType().Name}</span>&quot;</span>);
+}
+
+<span class="hljs-function"><span class="hljs-keyword">static</span> <span class="hljs-keyword">async</span> Task <span class="hljs-title">WorkAsync</span>(<span class="hljs-params">CancellationTokenSource cts, <span class="hljs-built_in">int</span> cancelAt</span>)</span>
+{
+    <span class="hljs-keyword">for</span> (<span class="hljs-keyword">var</span> i = <span class="hljs-number">1</span>; i &lt;= <span class="hljs-number">5</span>; i++)
+    {
+        cts.Token.ThrowIfCancellationRequested();
+        Console.WriteLine(<span class="hljs-string">$&quot;  step <span class="hljs-subst">{i}</span>&quot;</span>);
+
+        <span class="hljs-keyword">if</span> (i == cancelAt)
+        {
+            Console.WriteLine(<span class="hljs-string">&quot;  requesting cancellation&quot;</span>);
+            cts.Cancel();
+        }
+
+        <span class="hljs-keyword">await</span> Task.Delay(<span class="hljs-number">10</span>, CancellationToken.None);
+    }
+}</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>  step 1
+  step 2
+  step 3
+  requesting cancellation
+caught OperationCanceledException</pre></div>
+<aside class="ad ad--mid ad--house" data-ad-placement="mid"><span class="ad__mark">From our tools</span><a class="ad__house" href="https://bgremover.thetoolcove.com/" rel="noopener"><span class="ad__tile" aria-hidden="true">CUT</span><span class="ad__text"><span class="ad__title">Remove a background</span><span class="ad__blurb">Runs on your machine, so the photo never leaves.</span></span><span class="ad__cta" aria-hidden="true">Open</span></a></aside>
+
+<p>Five steps were asked for and three ran. <code>cts.Cancel()</code> did not stop anything by itself —
+it set a flag, and the <strong>next</strong> <code>ThrowIfCancellationRequested()</code> is what ended the loop.</p>
+<p>That is the whole model. A <code>CancellationTokenSource</code> holds the switch, the
+<code>CancellationToken</code> it hands out is read-only, and cooperation is the caller's
+responsibility.</p>
+<div class="callout callout--warning">
+<p class="callout__label">Watch out</p>
+<p>A method that accepts a <code>CancellationToken</code> and never looks at it is worse than one that
+does not accept it at all — the signature promises something the body does not do.</p>
+</div>
+<h2 id="passing-it-down-instead">Passing it down instead</h2>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">Program.cs</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-csharp"><span class="hljs-keyword">using</span> <span class="hljs-keyword">var</span> cts = <span class="hljs-keyword">new</span> CancellationTokenSource();
+cts.Cancel();
+
+<span class="hljs-keyword">try</span>
+{
+    <span class="hljs-keyword">await</span> Task.Delay(<span class="hljs-number">1000</span>, cts.Token);
+}
+<span class="hljs-keyword">catch</span> (OperationCanceledException ex)
+{
+    Console.WriteLine(<span class="hljs-string">$&quot;type:            <span class="hljs-subst">{ex.GetType().Name}</span>&quot;</span>);
+    Console.WriteLine(<span class="hljs-string">$&quot;is Operation...: <span class="hljs-subst">{ex <span class="hljs-keyword">is</span> OperationCanceledException}</span>&quot;</span>);
+    Console.WriteLine(<span class="hljs-string">$&quot;token matches:   <span class="hljs-subst">{ex.CancellationToken == cts.Token}</span>&quot;</span>);
+}
+
+Console.WriteLine(<span class="hljs-string">$&quot;IsCancellationRequested: <span class="hljs-subst">{cts.Token.IsCancellationRequested}</span>&quot;</span>);</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>type:            TaskCanceledException
+is Operation...: True
+token matches:   True
+IsCancellationRequested: True</pre></div>
+<p>Most of the time you do not check the token yourself — you <strong>pass it on</strong>, and the
+framework method does the checking. <code>Task.Delay(1000, cts.Token)</code> returned immediately
+because the token was already cancelled.</p>
+<p>Note the type: <code>TaskCanceledException</code>, which <strong>derives from</strong>
+<code>OperationCanceledException</code>. Catch the base type and you handle both. The exception also
+carries the token that caused it, so you can tell your own cancellation from someone
+else's.</p>
+<div class="callout callout--tip">
+<p class="callout__label">Tip</p>
+<p><code>CancellationTokenSource</code> has a constructor taking a timeout, and <code>CancelAfter</code>. Both are
+how you turn &quot;give up after 30 seconds&quot; into a token, without writing any timing code.</p>
+</div>
+<h2 id="returning-values-over-time">Returning values over time</h2>
+<p>A normal method returns once. An <strong>async stream</strong> returns many values, and can await
+between them:</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">Program.cs</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-csharp"><span class="hljs-keyword">await</span> <span class="hljs-keyword">foreach</span> (<span class="hljs-function"><span class="hljs-keyword">var</span> line <span class="hljs-keyword">in</span> <span class="hljs-title">ReadLinesAsync</span>())</span>
+{
+    Console.WriteLine(line);
+}
+
+<span class="hljs-function"><span class="hljs-keyword">static</span> <span class="hljs-keyword">async</span> IAsyncEnumerable&lt;<span class="hljs-built_in">string</span>&gt; <span class="hljs-title">ReadLinesAsync</span>()</span>
+{
+    <span class="hljs-keyword">for</span> (<span class="hljs-keyword">var</span> i = <span class="hljs-number">1</span>; i &lt;= <span class="hljs-number">3</span>; i++)
+    {
+        <span class="hljs-keyword">await</span> Task.Delay(<span class="hljs-number">10</span>);
+        <span class="hljs-keyword">yield</span> <span class="hljs-keyword">return</span> <span class="hljs-string">$&quot;  line <span class="hljs-subst">{i}</span>&quot;</span>;
+    }
+}</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>  line 1
+  line 2
+  line 3</pre></div>
+<p>Three new things, all small. The return type is <code>IAsyncEnumerable&lt;T&gt;</code>, the method
+contains both <code>await</code> and <code>yield return</code>, and the caller writes <code>await foreach</code>.</p>
+<p>The point is that each value can cost a round trip. A paged API, a file read line by line,
+a query streaming rows — the consumer gets the first item without waiting for the last.</p>
+<h2 id="cancelling-a-stream">Cancelling a stream</h2>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">Program.cs</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-csharp"><span class="hljs-keyword">using</span> System.Runtime.CompilerServices;
+
+<span class="hljs-keyword">using</span> <span class="hljs-keyword">var</span> cts = <span class="hljs-keyword">new</span> CancellationTokenSource();
+
+<span class="hljs-keyword">try</span>
+{
+    <span class="hljs-keyword">await</span> <span class="hljs-keyword">foreach</span> (<span class="hljs-function"><span class="hljs-keyword">var</span> line <span class="hljs-keyword">in</span> <span class="hljs-title">CountAsync</span>().<span class="hljs-title">WithCancellation</span>(<span class="hljs-params">cts.Token</span>))</span>
+    {
+        Console.WriteLine(line);
+
+        <span class="hljs-keyword">if</span> (line.EndsWith(<span class="hljs-string">&quot;2&quot;</span>))
+        {
+            cts.Cancel();
+        }
+    }
+}
+<span class="hljs-keyword">catch</span> (OperationCanceledException)
+{
+    Console.WriteLine(<span class="hljs-string">&quot;  stream cancelled&quot;</span>);
+}
+
+<span class="hljs-function"><span class="hljs-keyword">static</span> <span class="hljs-keyword">async</span> IAsyncEnumerable&lt;<span class="hljs-built_in">string</span>&gt; <span class="hljs-title">CountAsync</span>(<span class="hljs-params">
+    [EnumeratorCancellation] CancellationToken token = <span class="hljs-literal">default</span></span>)</span>
+{
+    <span class="hljs-keyword">for</span> (<span class="hljs-keyword">var</span> i = <span class="hljs-number">1</span>; i &lt;= <span class="hljs-number">5</span>; i++)
+    {
+        <span class="hljs-keyword">await</span> Task.Delay(<span class="hljs-number">10</span>, token);
+        <span class="hljs-keyword">yield</span> <span class="hljs-keyword">return</span> <span class="hljs-string">$&quot;  line <span class="hljs-subst">{i}</span>&quot;</span>;
+    }
+}</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>  line 1
+  line 2
+  stream cancelled</pre></div>
+<p><code>WithCancellation</code> hands the token to the iterator, and <code>[EnumeratorCancellation]</code> is
+what marks the parameter it should arrive in. Without that attribute the token is
+silently ignored — the code compiles and the stream runs to completion.</p>
+<p>Two lines were consumed out of five, and the <code>await Task.Delay(10, token)</code> inside the
+iterator is what noticed.</p>
+<h2 id="channels">Channels</h2>
+<p><code>System.Threading.Channels</code> is a queue connecting a producer to a consumer, and it is
+close enough to a Go channel to be worth the comparison:</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">Program.cs</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-csharp"><span class="hljs-keyword">using</span> System.Threading.Channels;
+
+<span class="hljs-keyword">var</span> channel = Channel.CreateUnbounded&lt;<span class="hljs-built_in">string</span>&gt;();
+
+<span class="hljs-keyword">var</span> producer = Task.Run(<span class="hljs-keyword">async</span> () =&gt;
+{
+    <span class="hljs-keyword">foreach</span> (<span class="hljs-keyword">var</span> item <span class="hljs-keyword">in</span> <span class="hljs-keyword">new</span>[] { <span class="hljs-string">&quot;a&quot;</span>, <span class="hljs-string">&quot;b&quot;</span>, <span class="hljs-string">&quot;c&quot;</span> })
+    {
+        <span class="hljs-keyword">await</span> channel.Writer.WriteAsync(item);
+    }
+    channel.Writer.Complete();
+});
+
+<span class="hljs-keyword">await</span> <span class="hljs-keyword">foreach</span> (<span class="hljs-keyword">var</span> item <span class="hljs-keyword">in</span> channel.Reader.ReadAllAsync())
+{
+    Console.WriteLine(<span class="hljs-string">$&quot;  received <span class="hljs-subst">{item}</span>&quot;</span>);
+}
+
+<span class="hljs-keyword">await</span> producer;
+Console.WriteLine(<span class="hljs-string">&quot;channel closed&quot;</span>);</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>  received a
+  received b
+  received c
+channel closed</pre></div>
+<p>A producer writes, a consumer reads with <code>await foreach</code>, and the order is first in,
+first out.</p>
+<p><code>channel.Writer.Complete()</code> is the important line. It is what ends the <code>await foreach</code> —
+without it the consumer waits for an item that never arrives and the program hangs, with
+no error and no exception. That is the same mistake as a Go channel nobody closes, and it
+is why <code>Complete()</code> belongs in a <code>finally</code> in real code.</p>
+<div class="callout callout--tip">
+<p class="callout__label">Tip</p>
+<p><code>CreateBounded&lt;T&gt;(capacity)</code> gives you back-pressure: once the queue is full,
+<code>WriteAsync</code> suspends until the consumer catches up. That is usually what you want for a
+real pipeline, because an unbounded queue facing a fast producer is a memory leak with
+extra steps.</p>
+</div>
+<h2 id="why-it-works">Why it works</h2>
+<p>A <code>CancellationToken</code> is a <strong>struct</strong> wrapping a reference to the source's internal state.
+Copying one is free, which is why it is passed by value everywhere, and all copies see the
+same flag because they share that state. <code>Cancel()</code> sets the flag and then runs every
+callback registered through <code>Register</code>, which is how a framework method waiting on a
+socket learns to abort.</p>
+<p>Nothing about it can interrupt running code. There is no mechanism in .NET to safely stop
+a thread mid-instruction — <code>Thread.Abort</code> tried and was removed, because terminating code
+at an arbitrary point leaves locks held and invariants broken. Cooperative cancellation is
+the only safe design, and the cost is that every layer must take part.</p>
+<p>An async stream is the two compiler transformations from earlier lessons applied at once.
+<code>yield return</code> makes a state machine that pauses between values; <code>async</code> makes one that
+pauses at awaits. <code>IAsyncEnumerable&lt;T&gt;</code> is the result of fusing them: <code>MoveNextAsync</code>
+returns a <code>ValueTask&lt;bool&gt;</code>, so advancing the sequence is itself awaitable.</p>
+<p><code>Channel&lt;T&gt;</code> is a lock-free queue plus the awaiter machinery. <code>ReadAllAsync</code> is an async
+stream over it, which is why <code>await foreach</code> works on it with no adapter. A bounded
+channel's <code>WriteAsync</code> returns a <code>ValueTask</code> that completes when space appears — the
+suspension is the back-pressure.</p>
+<p>The Go comparison is close, and the differences are instructive. A Go channel is a
+language feature with its own syntax, <code>&lt;-</code>, and <code>select</code> for waiting on several at once; a
+C# <code>Channel&lt;T&gt;</code> is an ordinary library type, and the equivalent of <code>select</code> is
+<code>Task.WhenAny</code>. Go channels are <strong>unbuffered by default</strong>, so a send blocks until a
+receive is ready — a rendezvous rather than a queue — while
+<code>Channel.CreateUnbounded&lt;T&gt;()</code> never blocks the writer at all. The failure modes mirror
+each other exactly: forget to close a Go channel and the range loop blocks forever;
+forget <code>Complete()</code> and <code>await foreach</code> does the same.</p>
+<h2 id="common-mistakes">Common mistakes</h2>
+<div class="table-wrap"><table><thead>
+<tr>
+<th>Mistake</th>
+<th>What happens</th>
+<th>The fix</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Accepting a token and ignoring it</td>
+<td>The signature lies</td>
+<td>Pass it on, or check it</td>
+</tr>
+<tr>
+<td>Catching <code>TaskCanceledException</code> only</td>
+<td>Misses other cancellations</td>
+<td>Catch <code>OperationCanceledException</code></td>
+</tr>
+<tr>
+<td>Forgetting <code>[EnumeratorCancellation]</code></td>
+<td>The token is silently ignored</td>
+<td>Add the attribute</td>
+</tr>
+<tr>
+<td>Forgetting <code>Writer.Complete()</code></td>
+<td>The consumer hangs forever</td>
+<td><code>Complete()</code> in a <code>finally</code></td>
+</tr>
+<tr>
+<td>An unbounded channel with a fast producer</td>
+<td>Memory grows without limit</td>
+<td><code>CreateBounded</code></td>
+</tr>
+</tbody>
+</table></div><h2 id="practice">Practice</h2>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">Program.cs</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-csharp"><span class="hljs-keyword">using</span> <span class="hljs-keyword">var</span> cts = <span class="hljs-keyword">new</span> CancellationTokenSource();
+cts.Cancel();
+
+Console.WriteLine(<span class="hljs-string">$&quot;requested: <span class="hljs-subst">{cts.Token.IsCancellationRequested}</span>&quot;</span>);
+
+<span class="hljs-keyword">await</span> NoisyAsync(cts.Token);
+
+Console.WriteLine(<span class="hljs-string">&quot;finished anyway&quot;</span>);
+
+<span class="hljs-function"><span class="hljs-keyword">static</span> <span class="hljs-keyword">async</span> Task <span class="hljs-title">NoisyAsync</span>(<span class="hljs-params">CancellationToken token</span>)</span>
+{
+    <span class="hljs-keyword">for</span> (<span class="hljs-keyword">var</span> i = <span class="hljs-number">1</span>; i &lt;= <span class="hljs-number">3</span>; i++)
+    {
+        Console.WriteLine(<span class="hljs-string">$&quot;  step <span class="hljs-subst">{i}</span>&quot;</span>);
+        <span class="hljs-keyword">await</span> Task.Delay(<span class="hljs-number">10</span>);
+    }
+}</code></pre></figure>
+<details><summary>The token is cancelled before the call. Why do all three steps run?</summary>
+<figure class="code"><figcaption class="code__bar"><span class="code__name"></span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-">requested: True
+  step 1
+  step 2
+  step 3
+finished anyway</code></pre></figure>
+<p>Because <code>NoisyAsync</code> never looks at the token. It accepts one, and the body neither calls
+<code>ThrowIfCancellationRequested()</code> nor passes it to <code>Task.Delay</code>.</p>
+<p>This is the single most common cancellation bug, and nothing reports it — the code
+compiles, the signature looks correct, and a reviewer scanning the parameter list would
+assume it works.</p>
+<p>Passing the token to <code>Task.Delay(10, token)</code> is enough to fix this one.</p>
+</details>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">Program.cs</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-csharp"><span class="hljs-keyword">using</span> System.Threading.Channels;
+
+<span class="hljs-keyword">var</span> channel = Channel.CreateUnbounded&lt;<span class="hljs-built_in">int</span>&gt;();
+
+<span class="hljs-keyword">for</span> (<span class="hljs-keyword">var</span> i = <span class="hljs-number">1</span>; i &lt;= <span class="hljs-number">3</span>; i++)
+{
+    <span class="hljs-keyword">await</span> channel.Writer.WriteAsync(i);
+}
+
+channel.Writer.Complete();
+
+<span class="hljs-keyword">var</span> total = <span class="hljs-number">0</span>;
+<span class="hljs-keyword">await</span> <span class="hljs-keyword">foreach</span> (<span class="hljs-keyword">var</span> n <span class="hljs-keyword">in</span> channel.Reader.ReadAllAsync())
+{
+    total += n;
+}
+
+Console.WriteLine(<span class="hljs-string">$&quot;total <span class="hljs-subst">{total}</span>&quot;</span>);
+Console.WriteLine(<span class="hljs-string">$&quot;can write now? <span class="hljs-subst">{channel.Writer.TryWrite(<span class="hljs-number">4</span>)}</span>&quot;</span>);</code></pre></figure>
+<details><summary>Why does writing before reading work here, and what does the last line print?</summary>
+<figure class="code"><figcaption class="code__bar"><span class="code__name"></span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-">total 6
+can write now? False</code></pre></figure>
+<p>An unbounded channel never makes the writer wait, so all three writes completed with no
+consumer present at all. The items simply sat in the queue.</p>
+<p>That is also the warning: with no bound, a producer that outruns its consumer grows the
+queue until memory runs out. A bounded channel would have suspended the fourth write.</p>
+<p><code>TryWrite</code> returns <code>False</code> because the writer is <strong>completed</strong>. Completion is permanent —
+<code>WriteAsync</code> after it throws <code>ChannelClosedException</code>, and <code>TryWrite</code> reports failure
+rather than throwing.</p>
+</details>
+<div class="callout callout--keypoints">
+<p class="callout__label">Key points</p>
+<ul>
+<li>Cancellation is <strong>cooperative</strong> — a token is a flag, not an interrupt.</li>
+<li>Pass the token down; the framework method usually does the checking for you.</li>
+<li>Catch <code>OperationCanceledException</code>, the base type of <code>TaskCanceledException</code>.</li>
+<li><code>IAsyncEnumerable&lt;T&gt;</code> plus <code>await foreach</code> returns values over time.</li>
+<li>A <code>Channel&lt;T&gt;</code> needs <code>Writer.Complete()</code>, or the consumer waits forever.</li>
+</ul>
+</div></div>
+<section class="faq"><h2 id="questions-people-ask">Questions people ask</h2><details class="faq__item"><summary>Does cancelling a token stop the work?</summary><p>No. It sets a flag and runs callbacks. The work stops only if it checks the token or passes it to something that does, which is why a token you accept and ignore is worse than none.</p></details><details class="faq__item"><summary>Should I catch TaskCanceledException or OperationCanceledException?</summary><p>The second. TaskCanceledException derives from it, so catching the base type handles both, and which one you get depends on what was cancelled rather than on anything you control.</p></details><details class="faq__item"><summary>What is the difference between IEnumerable and IAsyncEnumerable?</summary><p>Each step of an async stream can await. A normal iterator must produce its next value synchronously, so reading from a network a page at a time needs the async version.</p></details><details class="faq__item"><summary>Is a Channel the same as a Go channel?</summary><p>Very nearly. Both are a thread-safe queue with a producer, a consumer and a completion signal. The differences are that a C# Channel is unbounded by default and that its writer must be completed explicitly.</p></details></section>
+<aside class="ad ad--end ad--house" data-ad-placement="end"><span class="ad__mark">From our tools</span><a class="ad__house" href="https://text.thetoolcove.com/" rel="noopener"><span class="ad__tile" aria-hidden="true">TXT</span><span class="ad__text"><span class="ad__title">Text and copywriting toolkit</span><span class="ad__blurb">Case, counts, slugs and cleanup in one place.</span></span><span class="ad__cta" aria-hidden="true">Open</span></a></aside>
+<div class="trust"><p class="trust__who">Written by <strong>Vasanth M</strong> · checked against .NET 9</p><p class="trust__date">Last reviewed <time datetime="2026-12-27">27 December 2026</time></p><a class="trust__report" href="mailto:vasanthm996@gmail.com?subject=Correction%3A%20Cancellation%20and%20async%20streams%20in%20C%23">Report an error on this page</a></div>
+<nav class="pn-row" aria-label="Lesson navigation"><a class="pn pn--prev" href="/csharp/async-and-await/"><span>← Previous</span><strong>async and await in C#</strong></a><a class="pn pn--next" href="/csharp/build-a-project/"><span>Next lesson →</span><strong>Build a small C# project end to end</strong></a></nav></main>
+<aside class="rail"><div class="railbox"><h2 class="railbox__title">On this page</h2><nav class="toc"><a class="toc__link" href="#a-token-is-a-request-not-a-command">A token is a request, not a command</a><a class="toc__link" href="#passing-it-down-instead">Passing it down instead</a><a class="toc__link" href="#returning-values-over-time">Returning values over time</a><a class="toc__link" href="#cancelling-a-stream">Cancelling a stream</a><a class="toc__link" href="#channels">Channels</a><a class="toc__link" href="#why-it-works">Why it works</a><a class="toc__link" href="#common-mistakes">Common mistakes</a><a class="toc__link" href="#practice">Practice</a></nav></div><aside class="ad ad--rail ad--house" data-ad-placement="rail"><span class="ad__mark">From our tools</span><a class="ad__house" href="https://social.thetoolcove.com/" rel="noopener"><span class="ad__tile" aria-hidden="true">CROP</span><span class="ad__text"><span class="ad__title">Aspect ratio and crop sizes</span><span class="ad__blurb">Every platform, current sizes, one table.</span></span><span class="ad__cta" aria-hidden="true">Open</span></a></aside></aside>
+</div>
+<footer class="site-foot">
+  <nav class="foot-links" aria-label="Site information">
+    <a href="/about/">About</a><a href="/contact/">Contact</a>
+    <a href="/privacy/">Privacy</a><a href="/terms/">Terms</a>
+  </nav>
+  <p class="foot-note">© <span data-year>2026</span> Vasanth M · English only, worldwide · every example run before publishing</p>
+</footer>
+<script src="/assets/js/year.046f87a0.js" defer></script>
+<script src="/assets/js/app.a444d18c.js" defer></script>
+<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"Person","@id":"https://programming-learning-hub.pages.dev/#publisher","name":"Vasanth M","url":"https://programming-learning-hub.pages.dev/","description":"Vasanth M writes and reviews every page on Learn Hub."},{"@type":"WebSite","@id":"https://programming-learning-hub.pages.dev/#website","name":"Learn Hub","url":"https://programming-learning-hub.pages.dev/","description":"Programming, SQL, system design, DevOps and interview practice. Every page explains why it works, runs in your browser, and shows when it was last checked.","publisher":{"@id":"https://programming-learning-hub.pages.dev/#publisher"},"inLanguage":"en"},{"@type":"ImageObject","@id":"https://programming-learning-hub.pages.dev/csharp/cancellation-and-streams/#primaryimage","url":"https://programming-learning-hub.pages.dev/assets/og-image.png","contentUrl":"https://programming-learning-hub.pages.dev/assets/og-image.png","width":1200,"height":630,"caption":"Cancellation and async streams in C#"},{"@type":"WebPage","@id":"https://programming-learning-hub.pages.dev/csharp/cancellation-and-streams/#webpage","url":"https://programming-learning-hub.pages.dev/csharp/cancellation-and-streams/","name":"Cancellation and async streams in C#","description":"Stopping async work with a CancellationToken, producing values over time with await foreach, and the Channel type that is C#'s answer to a Go channel.","isPartOf":{"@id":"https://programming-learning-hub.pages.dev/#website"},"primaryImageOfPage":{"@id":"https://programming-learning-hub.pages.dev/csharp/cancellation-and-streams/#primaryimage"},"image":{"@id":"https://programming-learning-hub.pages.dev/csharp/cancellation-and-streams/#primaryimage"},"inLanguage":"en","dateModified":"2026-12-27","breadcrumb":{"@id":"https://programming-learning-hub.pages.dev/csharp/cancellation-and-streams/#breadcrumb"}},{"@type":"BreadcrumbList","@id":"https://programming-learning-hub.pages.dev/csharp/cancellation-and-streams/#breadcrumb","itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":"https://programming-learning-hub.pages.dev/"},{"@type":"ListItem","position":2,"name":"Learn C#, in order","item":"https://programming-learning-hub.pages.dev/csharp/"},{"@type":"ListItem","position":3,"name":"Cancellation and async streams in C#","item":"https://programming-learning-hub.pages.dev/csharp/cancellation-and-streams/"}]},{"@type":"FAQPage","@id":"https://programming-learning-hub.pages.dev/csharp/cancellation-and-streams/#faq","mainEntityOfPage":{"@id":"https://programming-learning-hub.pages.dev/csharp/cancellation-and-streams/#webpage"},"inLanguage":"en","mainEntity":[{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/csharp/cancellation-and-streams/#faq-1","name":"Does cancelling a token stop the work?","acceptedAnswer":{"@type":"Answer","text":"No. It sets a flag and runs callbacks. The work stops only if it checks the token or passes it to something that does, which is why a token you accept and ignore is worse than none."}},{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/csharp/cancellation-and-streams/#faq-2","name":"Should I catch TaskCanceledException or OperationCanceledException?","acceptedAnswer":{"@type":"Answer","text":"The second. TaskCanceledException derives from it, so catching the base type handles both, and which one you get depends on what was cancelled rather than on anything you control."}},{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/csharp/cancellation-and-streams/#faq-3","name":"What is the difference between IEnumerable and IAsyncEnumerable?","acceptedAnswer":{"@type":"Answer","text":"Each step of an async stream can await. A normal iterator must produce its next value synchronously, so reading from a network a page at a time needs the async version."}},{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/csharp/cancellation-and-streams/#faq-4","name":"Is a Channel the same as a Go channel?","acceptedAnswer":{"@type":"Answer","text":"Very nearly. Both are a thread-safe queue with a producer, a consumer and a completion signal. The differences are that a C# Channel is unbounded by default and that its writer must be completed explicitly."}}]}]}</script>
+</body>
+</html>

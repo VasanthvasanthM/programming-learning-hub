@@ -1,0 +1,390 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Docker layers and the build cache — with examples · Learn Hub</title>
+    <meta name="description" content="Why one instruction order rebuilds in two seconds and another takes two minutes. How the layer cache works, what busts it, and how to read a build log." />
+    <link rel="canonical" href="https://programming-learning-hub.pages.dev/devops/layers-and-build-cache/" />
+    <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1" />
+    <meta property="og:type" content="article" />
+    <meta property="og:title" content="Docker layers and the build cache — with examples" />
+    <meta property="og:description" content="Why one instruction order rebuilds in two seconds and another takes two minutes. How the layer cache works, what busts it, and how to read a build log." />
+    <meta property="og:url" content="https://programming-learning-hub.pages.dev/devops/layers-and-build-cache/" />
+    <meta property="og:site_name" content="Learn Hub" />
+    <meta property="og:image" content="https://programming-learning-hub.pages.dev/assets/og-image.png" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:image" content="https://programming-learning-hub.pages.dev/assets/og-image.png" />
+    <link rel="icon" href="/assets/favicon.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="/assets/icon/apple-touch-icon.png" />
+    <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#0f1216" media="(prefers-color-scheme: dark)" />
+    <link rel="stylesheet" href="/assets/css/app.ece6fca0.css" />
+    <script src="/assets/js/theme.7c9479cf.js"></script>
+</head>
+<body class="page--lesson">
+<a class="skip" href="#main">Skip to content</a>
+<header class="site-head">
+  <a class="brand" href="/"><svg class="brand__mark" viewBox="0 0 64 64" width="26" height="26" aria-hidden="true" focusable="false"><rect width="64" height="64" rx="12" fill="currentColor"/><path d="M16 20 L26 32 L16 44" fill="none" stroke="var(--paper)" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/><rect x="32" y="38" width="18" height="6" rx="3" fill="var(--paper)"/><rect x="12" y="52" width="40" height="4" rx="2" fill="var(--accent)"/></svg><span class="brand__word">learn<span>hub</span></span></a>
+  <nav class="nav" aria-label="Sections"><a class="nav__link" href="/cpp/">C++</a><a class="nav__link" href="/csharp/">C#</a><a class="nav__link" href="/css/">CSS</a><a class="nav__link is-current" href="/devops/" aria-current="page">DevOps</a><a class="nav__link" href="/go/">Go</a><a class="nav__link" href="/html/">HTML</a><a class="nav__link" href="/java/">Java</a><a class="nav__link" href="/javascript/">JavaScript</a><a class="nav__link" href="/k6/">K6</a><a class="nav__link" href="/lld/">LLD</a><a class="nav__link" href="/nextjs/">Next.js</a><a class="nav__link" href="/numpy/">NumPy</a><a class="nav__link" href="/python/">Python</a><a class="nav__link" href="/react/">React</a><a class="nav__link" href="/rust/">Rust</a><a class="nav__link" href="/sql/">SQL</a><a class="nav__link" href="/typescript/">TypeScript</a></nav>
+  <button class="theme-toggle" type="button" data-theme-toggle aria-label="Switch theme">◐</button>
+</header>
+<div class="shell">
+<aside class="side" aria-label="In this track"><a class="side__track" href="/devops/">Learn DevOps, in order</a><p class="side__count" data-progress-for="devops">74 lessons</p><div class="side__bar"><i data-progress-bar="devops"></i></div><h3 class="side__block">A · Linux and networking</h3><ul class="side__list"><li><a href="/devops/files-and-permissions/" data-lesson="/devops/files-and-permissions/">Linux files and permissions — commands with examples</a></li><li><a href="/devops/processes-and-signals/" data-lesson="/devops/processes-and-signals/">Linux processes and signals — commands with examples</a></li><li><a href="/devops/ssh-and-keys/" data-lesson="/devops/ssh-and-keys/">SSH and keys — commands with examples</a></li><li><a href="/devops/bash-scripting-basics/" data-lesson="/devops/bash-scripting-basics/">Bash scripting basics — commands with examples</a></li><li><a href="/devops/cron-and-systemd/" data-lesson="/devops/cron-and-systemd/">Cron and systemd — commands with examples</a></li><li><a href="/devops/reading-logs/" data-lesson="/devops/reading-logs/">Reading logs on Linux — commands with examples</a></li><li><a href="/devops/ports-dns-and-curl/" data-lesson="/devops/ports-dns-and-curl/">Ports, DNS and curl — commands with examples</a></li><li><a href="/devops/environment-variables-and-secrets/" data-lesson="/devops/environment-variables-and-secrets/">Environment variables and secrets — commands with examples</a></li></ul><h3 class="side__block">B · Git</h3><ul class="side__list"><li><a href="/devops/commits-and-branches/" data-lesson="/devops/commits-and-branches/">Git commits and branches — commands with examples</a></li><li><a href="/devops/merge-vs-rebase/" data-lesson="/devops/merge-vs-rebase/">Git merge vs rebase — commands with examples</a></li><li><a href="/devops/resolving-conflicts/" data-lesson="/devops/resolving-conflicts/">Resolving Git merge conflicts — commands with examples</a></li><li><a href="/devops/reset-revert-restore/" data-lesson="/devops/reset-revert-restore/">Git reset vs revert vs restore — undo with examples</a></li><li><a href="/devops/pull-request-flow/" data-lesson="/devops/pull-request-flow/">The pull request flow — Git commands with examples</a></li><li><a href="/devops/tags-and-releases/" data-lesson="/devops/tags-and-releases/">Git tags and releases — commands with examples</a></li></ul><h3 class="side__block">C · Docker</h3><ul class="side__list"><li><a href="/devops/image-vs-container/" data-lesson="/devops/image-vs-container/">Docker image vs container — commands with examples</a></li><li><a href="/devops/writing-a-dockerfile/" data-lesson="/devops/writing-a-dockerfile/">Writing a Dockerfile — instructions with examples</a></li><li class="is-current"><a href="/devops/layers-and-build-cache/" data-lesson="/devops/layers-and-build-cache/">Docker layers and the build cache — with examples</a></li><li><a href="/devops/volumes-and-persistence/" data-lesson="/devops/volumes-and-persistence/">Docker volumes and persistence — commands with examples</a></li><li><a href="/devops/networks-and-port-mapping/" data-lesson="/devops/networks-and-port-mapping/">Docker networks and port mapping — commands with examples</a></li><li><a href="/devops/docker-compose/" data-lesson="/devops/docker-compose/">Docker Compose — commands and file reference with examples</a></li><li><a href="/devops/multi-stage-builds/" data-lesson="/devops/multi-stage-builds/">Docker multi-stage builds — with examples</a></li><li><a href="/devops/shrinking-an-image/" data-lesson="/devops/shrinking-an-image/">Shrinking a Docker image — techniques with examples</a></li><li><a href="/devops/containers-vs-virtual-machines/" data-lesson="/devops/containers-vs-virtual-machines/">Containers vs virtual machines — the real difference</a></li></ul><h3 class="side__block">D · CI/CD</h3><ul class="side__list"><li><a href="/devops/what-ci-actually-is/" data-lesson="/devops/what-ci-actually-is/">What continuous integration actually is</a></li><li><a href="/devops/first-github-actions-workflow/" data-lesson="/devops/first-github-actions-workflow/">A first GitHub Actions workflow — with examples</a></li><li><a href="/devops/build-test-deploy/" data-lesson="/devops/build-test-deploy/">Build, test and deploy — chaining jobs with examples</a></li><li><a href="/devops/secrets-in-ci/" data-lesson="/devops/secrets-in-ci/">Secrets in CI — commands and examples</a></li><li><a href="/devops/caching-dependencies-in-ci/" data-lesson="/devops/caching-dependencies-in-ci/">Caching dependencies in CI — with examples</a></li><li><a href="/devops/matrix-builds/" data-lesson="/devops/matrix-builds/">Matrix builds in GitHub Actions — with examples</a></li><li><a href="/devops/green-pipeline-nothing-ran/" data-lesson="/devops/green-pipeline-nothing-ran/">Why a green pipeline can mean nothing ran</a></li></ul><h3 class="side__block">E · Kubernetes</h3><ul class="side__list"><li><a href="/devops/why-kubernetes-and-when-not-to/" data-lesson="/devops/why-kubernetes-and-when-not-to/">Why Kubernetes, and when not to use it</a></li><li><a href="/devops/pods/" data-lesson="/devops/pods/">Kubernetes pods — manifest and commands with examples</a></li><li><a href="/devops/deployments-and-replicas/" data-lesson="/devops/deployments-and-replicas/">Kubernetes deployments and replicas — with examples</a></li><li><a href="/devops/services/" data-lesson="/devops/services/">Kubernetes services — manifest and commands with examples</a></li><li><a href="/devops/ingress/" data-lesson="/devops/ingress/">Kubernetes ingress — manifest and commands with examples</a></li><li><a href="/devops/configmaps-and-secrets/" data-lesson="/devops/configmaps-and-secrets/">Kubernetes ConfigMaps and Secrets — with examples</a></li><li><a href="/devops/liveness-and-readiness-probes/" data-lesson="/devops/liveness-and-readiness-probes/">Kubernetes liveness and readiness probes — with examples</a></li><li><a href="/devops/autoscaling/" data-lesson="/devops/autoscaling/">Kubernetes autoscaling — HPA manifest and commands</a></li><li><a href="/devops/init-containers-and-sidecars/" data-lesson="/devops/init-containers-and-sidecars/">Kubernetes init containers and sidecars — with examples</a></li><li><a href="/devops/taints-tolerations-and-node-selection/" data-lesson="/devops/taints-tolerations-and-node-selection/">Kubernetes taints, tolerations and node selection</a></li><li><a href="/devops/persistent-volumes-and-claims/" data-lesson="/devops/persistent-volumes-and-claims/">Kubernetes persistent volumes and claims — with examples</a></li><li><a href="/devops/jobs-and-cronjobs/" data-lesson="/devops/jobs-and-cronjobs/">Kubernetes Jobs and CronJobs — manifest and commands</a></li><li><a href="/devops/statefulsets-and-daemonsets/" data-lesson="/devops/statefulsets-and-daemonsets/">Kubernetes StatefulSets and DaemonSets — with examples</a></li><li><a href="/devops/namespaces-quotas-and-rbac/" data-lesson="/devops/namespaces-quotas-and-rbac/">Kubernetes namespaces, quotas and RBAC — with examples</a></li></ul><h3 class="side__block">F · Helm</h3><ul class="side__list"><li><a href="/devops/what-helm-is/" data-lesson="/devops/what-helm-is/">What Helm is — charts, releases and commands</a></li><li><a href="/devops/chart-structure-and-values/" data-lesson="/devops/chart-structure-and-values/">Helm chart structure and values — with examples</a></li><li><a href="/devops/writing-helm-templates/" data-lesson="/devops/writing-helm-templates/">Writing Helm templates — functions and examples</a></li><li><a href="/devops/helm-named-templates/" data-lesson="/devops/helm-named-templates/">Helm named templates and helpers — with examples</a></li><li><a href="/devops/helm-control-flow/" data-lesson="/devops/helm-control-flow/">Helm control flow — if, range and with, with examples</a></li><li><a href="/devops/helm-upgrades-and-rollbacks/" data-lesson="/devops/helm-upgrades-and-rollbacks/">Helm upgrades and rollbacks — commands with examples</a></li><li><a href="/devops/helm-dependencies-and-subcharts/" data-lesson="/devops/helm-dependencies-and-subcharts/">Helm dependencies and subcharts — with examples</a></li><li><a href="/devops/helm-hooks-and-debugging/" data-lesson="/devops/helm-hooks-and-debugging/">Helm hooks and debugging — commands with examples</a></li></ul><h3 class="side__block">G · Terraform</h3><ul class="side__list"><li><a href="/devops/why-infrastructure-as-code/" data-lesson="/devops/why-infrastructure-as-code/">Why infrastructure as code</a></li><li><a href="/devops/terraform-basics/" data-lesson="/devops/terraform-basics/">Terraform basics — commands with examples</a></li><li><a href="/devops/terraform-variables-and-outputs/" data-lesson="/devops/terraform-variables-and-outputs/">Terraform variables, outputs and expressions</a></li><li><a href="/devops/terraform-count-for-each-lifecycle/" data-lesson="/devops/terraform-count-for-each-lifecycle/">Terraform count, for_each and lifecycle</a></li><li><a href="/devops/terraform-state-and-locking/" data-lesson="/devops/terraform-state-and-locking/">Terraform state files and locking</a></li><li><a href="/devops/terraform-modules-and-reuse/" data-lesson="/devops/terraform-modules-and-reuse/">Terraform modules and reuse — with examples</a></li></ul><h3 class="side__block">H · Jenkins</h3><ul class="side__list"><li><a href="/devops/what-jenkins-is/" data-lesson="/devops/what-jenkins-is/">What Jenkins is — controller, agents and executors</a></li><li><a href="/devops/your-first-jenkinsfile/" data-lesson="/devops/your-first-jenkinsfile/">Your first Jenkinsfile — declarative pipeline basics</a></li><li><a href="/devops/jenkins-agents-and-labels/" data-lesson="/devops/jenkins-agents-and-labels/">Jenkins agents, labels and workspaces — with examples</a></li><li><a href="/devops/jenkins-stages-parallel-and-when/" data-lesson="/devops/jenkins-stages-parallel-and-when/">Jenkins parallel stages and when conditions</a></li><li><a href="/devops/jenkins-credentials/" data-lesson="/devops/jenkins-credentials/">Credentials in Jenkins — withCredentials and masking</a></li><li><a href="/devops/jenkins-post-and-build-result/" data-lesson="/devops/jenkins-post-and-build-result/">Jenkins post, retry, timeout and build result</a></li><li><a href="/devops/jenkins-triggers-and-cron/" data-lesson="/devops/jenkins-triggers-and-cron/">Jenkins triggers — webhooks, polling and the H in cron</a></li><li><a href="/devops/jenkins-shared-libraries/" data-lesson="/devops/jenkins-shared-libraries/">Jenkins shared libraries — reusing pipeline code</a></li></ul><h3 class="side__block">I · Ansible</h3><ul class="side__list"><li><a href="/devops/what-ansible-is/" data-lesson="/devops/what-ansible-is/">What Ansible is, and how the inventory picks hosts</a></li><li><a href="/devops/your-first-ansible-playbook/" data-lesson="/devops/your-first-ansible-playbook/">Your first Ansible playbook, and what idempotence means</a></li><li><a href="/devops/ansible-modules-you-actually-use/" data-lesson="/devops/ansible-modules-you-actually-use/">The Ansible modules you actually use</a></li><li><a href="/devops/ansible-variables-and-precedence/" data-lesson="/devops/ansible-variables-and-precedence/">Ansible variables and the precedence ladder</a></li><li><a href="/devops/ansible-facts-and-templates/" data-lesson="/devops/ansible-facts-and-templates/">Ansible facts and templates — with examples</a></li><li><a href="/devops/ansible-loops-conditions-handlers/" data-lesson="/devops/ansible-loops-conditions-handlers/">Ansible loops, conditions and handlers</a></li><li><a href="/devops/ansible-roles-and-reuse/" data-lesson="/devops/ansible-roles-and-reuse/">Ansible roles and reuse — structure and variables</a></li><li><a href="/devops/ansible-rolling-updates/" data-lesson="/devops/ansible-rolling-updates/">Ansible rolling updates — serial, forks and failure</a></li></ul></aside>
+<main class="main" id="main"><nav class="crumb" aria-label="Breadcrumb"><a href="/">Home</a><span class="crumb__sep" aria-hidden="true">›</span><a href="/devops/">Learn DevOps, in order</a><span class="crumb__sep" aria-hidden="true">›</span><span aria-current="page">Docker layers and the build cache — with examples</span></nav><h1>Docker layers and the build cache — with examples</h1>
+<p class="meta"><span class="meta__date">Last reviewed <time datetime="2026-12-27">27 December 2026</time></span></p>
+<div class="answer"><h2 class="answer__label" id="short-answer">Short answer</h2><p>Each Dockerfile instruction becomes a layer, and Docker reuses a cached layer when its inputs have not changed. Once one layer is rebuilt, every layer below it is rebuilt too. So put the things that rarely change at the top and your source code at the bottom.</p></div>
+<div class="prose"><p>Every instruction in a Dockerfile produces a layer. Docker reuses a layer when
+nothing it depends on has changed, and this is what makes the difference between
+a two-second rebuild and a two-minute one.</p>
+<p>The rule has only two parts, and the second is the one people miss:</p>
+<ol>
+<li>A layer is reused when its <strong>inputs are unchanged</strong>.</li>
+<li>Once one layer is rebuilt, <strong>every layer below it is rebuilt too</strong>.</li>
+</ol>
+<div class="callout callout--note">
+<p class="callout__label">Note</p>
+<p>Nothing on this page can be run here, so there is no captured output. The Docker
+daemon on this machine stopped partway through writing these lessons.</p>
+<p>A <code>docker build</code> is not byte-stable in any case. Its progress lines carry
+per-step durations and a build-session id that differ on every run.</p>
+<p>The tables below are worked examples, and the commands are transcripts.</p>
+</div>
+<p>On this page you will learn how to:</p>
+<ul>
+<li>read <code>CACHED</code> in a build log and find exactly where the cache stopped</li>
+<li>know what busts each kind of layer — and what does not</li>
+<li>see why <code>RUN apt-get update</code> is reused forever</li>
+<li>keep the cache on a CI runner that starts from nothing</li>
+</ul>
+<div class="callout callout--syntax">
+<p class="callout__label">Syntax</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">bash</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-bash">docker build <span class="hljs-attr">-t</span> &lt;name&gt; .                       <span class="hljs-comment"># uses the cache</span>
+docker build <span class="hljs-attr">--no-cache</span> <span class="hljs-attr">-t</span> &lt;name&gt; .            <span class="hljs-comment"># reuses nothing</span>
+docker build <span class="hljs-attr">--cache-from</span> &lt;image&gt; <span class="hljs-attr">-t</span> &lt;name&gt; .  <span class="hljs-comment"># look in a pulled image</span></code></pre></figure>
+<p>The cache is a chain: once one layer rebuilds, everything below it rebuilds too.</p>
+</div>
+<h2 id="the-commands-at-a-glance">The commands at a glance</h2>
+<div class="table-wrap"><table><thead>
+<tr>
+<th>Command</th>
+<th>What it does</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>docker build -t &lt;name&gt; .</code></td>
+<td>Build an image, using the cache</td>
+</tr>
+<tr>
+<td><code>docker build --no-cache -t &lt;name&gt; .</code></td>
+<td>Build without reusing anything</td>
+</tr>
+<tr>
+<td><code>docker build --progress=plain .</code></td>
+<td>Show full output rather than a tidy summary</td>
+</tr>
+<tr>
+<td><code>docker history &lt;image&gt;</code></td>
+<td>List the layers and what each one added</td>
+</tr>
+<tr>
+<td><code>docker system df</code></td>
+<td>How much disk the build cache is using</td>
+</tr>
+<tr>
+<td><code>docker builder prune</code></td>
+<td>Delete the build cache</td>
+</tr>
+</tbody>
+</table></div><h2 id="reading-a-build-log">Reading a build log</h2>
+<p><strong>What it does.</strong> The build log tells you exactly which layers were reused. The
+word to look for is <code>CACHED</code>.</p>
+<p>First build, nothing cached:</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">bash</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-bash">$ docker build <span class="hljs-attr">-t</span> shop-api:1.0 .
+[+] Building 12.4s (11/11) FINISHED
+ =&gt; [1/5] FROM docker.io/library/node:20-slim                     0.0s
+ =&gt; [2/5] WORKDIR /app                                            0.1s
+ =&gt; [3/5] COPY package.json package-lock.json ./                  0.0s
+ =&gt; [4/5] RUN npm ci <span class="hljs-attr">--omit</span>=dev                                   9.8s
+ =&gt; [5/5] COPY . .                                                0.1s
+ =&gt; exporting to image                                            1.0s</code></pre></figure>
+<aside class="ad ad--mid ad--house" data-ad-placement="mid"><span class="ad__mark">From our tools</span><a class="ad__house" href="https://text.thetoolcove.com/" rel="noopener"><span class="ad__tile" aria-hidden="true">TXT</span><span class="ad__text"><span class="ad__title">Text and copywriting toolkit</span><span class="ad__blurb">Case, counts, slugs and cleanup in one place.</span></span><span class="ad__cta" aria-hidden="true">Open</span></a></aside>
+
+<p>Now edit one line of <code>server.js</code> and build again:</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">bash</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-bash">$ docker build <span class="hljs-attr">-t</span> shop-api:1.1 .
+[+] Building 1.6s (11/11) FINISHED
+ =&gt; CACHED [1/5] FROM docker.io/library/node:20-slim               0.0s
+ =&gt; CACHED [2/5] WORKDIR /app                                      0.0s
+ =&gt; CACHED [3/5] COPY package.json package-lock.json ./            0.0s
+ =&gt; CACHED [4/5] RUN npm ci <span class="hljs-attr">--omit</span>=dev                             0.0s
+ =&gt; [5/5] COPY . .                                                0.1s
+ =&gt; exporting to image                                            1.2s</code></pre></figure>
+<div class="callout callout--note">
+<p class="callout__label">Note</p>
+<p>12.4 seconds became 1.6. The expensive <code>npm ci</code> was reused because its inputs —
+the two package files — did not change. Only the final <code>COPY</code> ran.</p>
+</div>
+<p>Now change <code>package.json</code> instead:</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">bash</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-bash">$ docker build <span class="hljs-attr">-t</span> shop-api:1.2 .
+[+] Building 11.9s (11/11) FINISHED
+ =&gt; CACHED [1/5] FROM docker.io/library/node:20-slim               0.0s
+ =&gt; CACHED [2/5] WORKDIR /app                                      0.0s
+ =&gt; [3/5] COPY package.json package-lock.json ./                   0.0s
+ =&gt; [4/5] RUN npm ci <span class="hljs-attr">--omit</span>=dev                                    9.6s
+ =&gt; [5/5] COPY . .                                                 0.1s</code></pre></figure>
+<div class="callout callout--warning">
+<p class="callout__label">Watch out</p>
+<p>The <code>CACHED</code> labels stop at step 3. Everything from there down rebuilt —
+including step 4, whose own instruction text never changed. That is rule two:
+the cache is a chain, not a set of independent entries.</p>
+</div>
+<h2 id="what-busts-a-layer">What busts a layer</h2>
+<div class="table-wrap"><table><thead>
+<tr>
+<th>Instruction</th>
+<th>Rebuilt when</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>FROM</code></td>
+<td>The base image changes, or you pull a newer one</td>
+</tr>
+<tr>
+<td><code>COPY</code> / <code>ADD</code></td>
+<td>The <strong>contents</strong> of the copied files change</td>
+</tr>
+<tr>
+<td><code>RUN</code></td>
+<td>The instruction <strong>text</strong> changes</td>
+</tr>
+<tr>
+<td><code>ENV</code> / <code>ARG</code></td>
+<td>The value changes</td>
+</tr>
+<tr>
+<td>anything</td>
+<td>An earlier layer was rebuilt</td>
+</tr>
+</tbody>
+</table></div><p>Two of those are worth dwelling on.</p>
+<div class="callout callout--note">
+<p class="callout__label">Note</p>
+<p><code>COPY</code> hashes contents, not timestamps. Touching a file without editing it does
+not bust the cache, which is why a fresh <code>git clone</code> on a CI runner still hits
+the cache — even though every file has a brand-new modified time.</p>
+</div>
+<p><code>RUN</code> compares the text only. Docker does not know what your command does. So
+this line is reused forever, however old the package index becomes:</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">bash</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-bash">RUN apt-get update</code></pre></figure>
+<p>and so is this, long after the branch has moved on:</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">bash</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-bash">RUN git <span class="hljs-built_in">clone</span> https://github.com/example/tool.git</code></pre></figure>
+<p>Docker sees an unchanged string and reuses the layer.</p>
+<div class="callout callout--warning">
+<p class="callout__label">Watch out</p>
+<p>The cache is not wrong — it is doing exactly what you asked. The instruction is
+the thing that was wrong. For anything that fetches from the network, either pin
+a version in the command text so the text changes when the version does, or
+accept that you will need <code>--no-cache</code> occasionally.</p>
+</div>
+<h2 id="why-it-works-the-cache-is-a-chain">Why it works — the cache is a chain</h2>
+<p>Here is the cost of getting the order wrong, worked out. Two Dockerfiles, the
+same application, and the everyday case of editing one source file:</p>
+<p>The walk-through below is a worked example rather than captured output, for the
+reason given at the top of the page:</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">text</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-text">COPY . . first:
+  CACHED  FROM node:20-slim              0.0s
+  CACHED  WORKDIR /app                   0.0s
+  REBUILD COPY . .                       0.1s
+  REBUILD RUN npm ci --omit=dev          9.8s
+           total                          9.9s
+
+package.json first:
+  CACHED  FROM node:20-slim              0.0s
+  CACHED  WORKDIR /app                   0.0s
+  CACHED  COPY package.json ./           0.0s
+  CACHED  RUN npm ci --omit=dev          0.0s
+  REBUILD COPY . .                       0.1s
+           total                          0.1s
+
+one source edit costs 9.9s the wrong way and 0.1s the right way
+at 30 builds a day that is 5 minutes wasted daily, 20 hours a year</code></pre></figure>
+<p>Two lines swapped, and a ten-second wait becomes a tenth of a second. The
+annual figure is the one worth showing a sceptical colleague.</p>
+<div class="callout callout--note">
+<p class="callout__label">Note</p>
+<p>Note what the model does <strong>not</strong> do: it never checks whether <code>npm ci</code> itself
+changed. It did not. It rebuilt because the layer above it did, and that is the
+entire lesson.</p>
+</div>
+<h2 id="docker-history-see-the-layers">docker history — see the layers</h2>
+<p><strong>What it does.</strong> Lists the layers in an image, newest first, with the size each
+one added.</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">bash</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-bash">$ docker <span class="hljs-built_in">history</span> shop-api:1.0
+IMAGE          CREATED         CREATED BY                                      SIZE
+d4e5f6a7b8c9   2 minutes ago   CMD [<span class="hljs-string">&quot;node&quot;</span> <span class="hljs-string">&quot;server.js&quot;</span>]                        0B
+&lt;missing&gt;      2 minutes ago   USER node                                       0B
+&lt;missing&gt;      2 minutes ago   EXPOSE map[8080/tcp:{}]                         0B
+&lt;missing&gt;      2 minutes ago   ENV NODE_ENV=production                         0B
+&lt;missing&gt;      2 minutes ago   COPY . . <span class="hljs-comment"># buildkit                             1.8MB</span>
+&lt;missing&gt;      2 minutes ago   RUN npm ci <span class="hljs-attr">--omit</span>=dev <span class="hljs-comment"># buildkit                12.4MB</span>
+&lt;missing&gt;      2 minutes ago   COPY package.json package-lock.json ./          2.1kB
+&lt;missing&gt;      2 minutes ago   WORKDIR /app                                    0B
+&lt;missing&gt;      2 weeks ago     /bin/sh <span class="hljs-attr">-c</span> <span class="hljs-comment">#(nop) CMD [&quot;node&quot;]                  0B</span>
+&lt;missing&gt;      2 weeks ago     /bin/sh <span class="hljs-attr">-c</span> <span class="hljs-comment">#(nop) ADD file:... in /             198MB</span></code></pre></figure>
+<p>Three things to read from it:</p>
+<div class="table-wrap"><table><thead>
+<tr>
+<th>In the output</th>
+<th>What it means</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>ENV</code>, <code>EXPOSE</code>, <code>USER</code>, <code>CMD</code>, <code>WORKDIR</code> at <code>0B</code></td>
+<td>Metadata costs nothing, so there is no space to save by combining them</td>
+</tr>
+<tr>
+<td><code>&lt;missing&gt;</code> in the IMAGE column</td>
+<td>Normal — only the final image gets an ID; intermediate layers are referenced by content</td>
+</tr>
+<tr>
+<td><code>ADD file:... in /</code> at 198 MB</td>
+<td>The base image dominates the 212 MB total, so shrinking has to start there</td>
+</tr>
+</tbody>
+</table></div><p><code>docker history</code> is also how a secret is found: every instruction's text is
+recorded, so an <code>ENV</code> or <code>ARG</code> that held a token is readable by anyone with the
+image.</p>
+<h2 id="keeping-the-cache-in-ci">Keeping the cache in CI</h2>
+<p><strong>The problem.</strong> A CI runner is usually a fresh machine with no previous layers,
+so every build is a first build and nothing is ever cached.</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">bash</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-bash">$ docker build <span class="hljs-attr">-t</span> shop-api:<span class="hljs-variable">$GIT_SHA</span> .
+[+] Building 94.2s (11/11) FINISHED</code></pre></figure>
+<p><strong>The fix</strong> is to give the builder somewhere to look. Pull the last image and
+tell Docker it may be used as a cache source:</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">bash</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-bash">$ docker pull registry.example.com/shop-api:cache || <span class="hljs-literal">true</span>
+$ docker build \
+    <span class="hljs-attr">--cache-from</span> registry.example.com/shop-api:cache \
+    <span class="hljs-attr">--tag</span> registry.example.com/shop-api:<span class="hljs-variable">$GIT_SHA</span> \
+    <span class="hljs-attr">--tag</span> registry.example.com/shop-api:cache \
+    .
+[+] Building 14.8s (11/11) FINISHED</code></pre></figure>
+<div class="callout callout--tip">
+<p class="callout__label">Tip</p>
+<p>The <code>|| true</code> matters: on the very first run there is no cache image, and the
+pull must be allowed to fail without failing the build.</p>
+</div>
+<h2 id="real-world-scenarios">Real-world scenarios</h2>
+<p><strong>&quot;The build takes two minutes for a one-character change.&quot;</strong></p>
+<p>Read the log and find where <code>CACHED</code> stops. Whatever is at that line is what you
+edited, and everything below it is being rebuilt. Almost always the answer is a
+<code>COPY . .</code> sitting above the dependency install. Move it down.</p>
+<p><strong>&quot;I updated a system package but the container still has the old one.&quot;</strong></p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">bash</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-bash">RUN apt-get update
+RUN apt-get install <span class="hljs-attr">-y</span> curl</code></pre></figure>
+<p>Both lines are unchanged text, so both layers are reused and you keep getting
+whatever the index said on the day they were first built. Combine them into one
+<code>RUN</code>, and when you genuinely need fresh packages, <code>--no-cache</code>.</p>
+<p><strong>&quot;The build works locally and fails in CI with a missing dependency.&quot;</strong></p>
+<p>Your local build reused a cached layer from before the dependency was removed
+from <code>package.json</code>; CI built from nothing and got the truth. Reproduce it with
+<code>docker build --no-cache</code>, which is also the right thing to run before any
+release build.</p>
+<p><strong>&quot;<code>docker system df</code> says the build cache is 18 GB.&quot;</strong></p>
+<p>That is normal after a few months and is safe to delete:</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">bash</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-bash">$ docker builder prune <span class="hljs-attr">--filter</span> <span class="hljs-keyword">until</span>=168h
+Total reclaimed space: 11.3GB</code></pre></figure>
+<p>The filter keeps anything used in the last week, so your everyday rebuilds stay
+fast while the old entries go. Plain <code>docker builder prune</code> removes everything
+and makes the next build slow.</p>
+<h2 id="common-mistakes">Common mistakes</h2>
+<div class="table-wrap"><table><thead>
+<tr>
+<th>Mistake</th>
+<th>What happens</th>
+<th>The fix</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>COPY . .</code> above the install step</td>
+<td>Every source edit reinstalls every dependency — the most expensive Dockerfile mistake</td>
+<td>Copy the lock file, install, then <code>COPY . .</code></td>
+</tr>
+<tr>
+<td>Expecting <code>RUN</code> to notice the world changed</td>
+<td>Docker compares the command text, so <code>apt-get update</code> and <code>git clone</code> are reused forever</td>
+<td>Pin a version in the text, or use <code>--no-cache</code> deliberately</td>
+</tr>
+<tr>
+<td>Separate <code>apt-get update</code> and <code>install</code></td>
+<td>You install from an index cached months ago</td>
+<td>Chain them in one <code>RUN</code></td>
+</tr>
+<tr>
+<td><code>--no-cache</code> by habit</td>
+<td>Every build becomes a first build</td>
+<td>Use it when you suspect staleness, and before a release build</td>
+</tr>
+<tr>
+<td>Combining <code>ENV</code>, <code>EXPOSE</code> and <code>USER</code> to save layers</td>
+<td>They are <code>0B</code>, so nothing is saved and it reads worse</td>
+<td>Leave them on separate lines</td>
+</tr>
+<tr>
+<td>Assuming CI has your cache</td>
+<td>A fresh runner has nothing and every build is cold</td>
+<td><code>docker pull ...:cache || true</code> then <code>--cache-from</code></td>
+</tr>
+</tbody>
+</table></div><h2 id="practice">Practice</h2>
+<p>Your Dockerfile is below, and the only thing you changed was a line in
+<code>src/handlers.js</code>. Which steps rebuild, and how long will it take if <code>npm ci</code>
+takes 30 seconds and <code>npm run build</code> takes 20?</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">bash</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-bash">FROM node:20-slim
+WORKDIR /app
+COPY package.json package-lock.json ./
+RUN npm ci
+COPY . .
+RUN npm run build
+CMD [<span class="hljs-string">&quot;node&quot;</span>, <span class="hljs-string">&quot;dist/server.js&quot;</span>]</code></pre></figure>
+<p><code>FROM</code>, <code>WORKDIR</code>, the first <code>COPY</code> and <code>npm ci</code> are all cached, because none of
+their inputs changed. <code>COPY . .</code> rebuilds because a copied file changed, and
+<code>npm run build</code> rebuilds because the layer above it did — so about <strong>20
+seconds</strong>, not 50.</p>
+<p>That is the correct order and there is nothing to fix. The thing to notice is
+<em>why</em> <code>npm run build</code> reruns: not because you changed it, but because it sits
+below something that changed. Which is also the reason you cannot cache your way
+out of a slow build step that depends on your source — only out of ones that do
+not.</p>
+<div class="callout callout--keypoints">
+<p class="callout__label">Key points</p>
+<ul>
+<li>A layer is reused when its inputs are unchanged, and <strong>everything below a rebuilt layer rebuilds too</strong>.</li>
+<li><code>COPY</code> hashes file contents, not timestamps — which is why a fresh <code>git clone</code> on CI still hits the cache.</li>
+<li><code>RUN</code> compares only the instruction text, so <code>apt-get update</code> and <code>git clone</code> are reused forever.</li>
+<li><code>ENV</code>, <code>EXPOSE</code>, <code>USER</code>, <code>WORKDIR</code> and <code>CMD</code> are all <code>0B</code>; there is nothing to save by combining them.</li>
+<li>The base image usually dominates the size, so that is where shrinking has to start.</li>
+<li>A fresh CI runner has no cache. Pull a cache image and pass <code>--cache-from</code>, with <code>|| true</code> on the first run.</li>
+</ul>
+</div></div>
+<section class="faq"><h2 id="questions-people-ask">Questions people ask</h2><details class="faq__item"><summary>What makes Docker rebuild a layer instead of using the cache?</summary><p>For RUN, any change to the instruction text. For COPY and ADD, any change to the contents of the files being copied. And for every instruction, any earlier layer having been rebuilt, because the cache is a chain.</p></details><details class="faq__item"><summary>Why does editing one source file reinstall all my dependencies?</summary><p>Because COPY . . sits above the install step, so copying the changed file invalidates that layer, and everything below it rebuilds. Copy the dependency list first and install from it, then copy the rest of the code.</p></details><details class="faq__item"><summary>Does a COPY layer depend on file timestamps?</summary><p>No, Docker hashes the file contents and permissions, not the modified time. Touching a file without changing it does not bust the cache, which is why a fresh git clone still hits the cache.</p></details><details class="faq__item"><summary>How do I force a rebuild without the cache?</summary><p>Use docker build --no-cache. Do that when you suspect a stale layer, such as an apt index or a git clone baked into a RUN, but not routinely, because it throws away the speed the cache exists to give you.</p></details><details class="faq__item"><summary>Why does the build cache miss on my CI runner but not locally?</summary><p>Because a fresh runner has no previous layers to reuse. Either persist the cache between runs or pull the last image and build with --cache-from so the earlier layers are available.</p></details></section>
+<aside class="ad ad--end ad--house" data-ad-placement="end"><span class="ad__mark">From our tools</span><a class="ad__house" href="https://qr.thetoolcove.com/" rel="noopener"><span class="ad__tile" aria-hidden="true">QR</span><span class="ad__text"><span class="ad__title">QR and barcode generator</span><span class="ad__blurb">Links, Wi-Fi and contact cards. PNG or SVG out.</span></span><span class="ad__cta" aria-hidden="true">Open</span></a></aside>
+<div class="trust"><p class="trust__who">Written by <strong>Vasanth M</strong></p><p class="trust__date">Last reviewed <time datetime="2026-12-27">27 December 2026</time></p><a class="trust__report" href="mailto:vasanthm996@gmail.com?subject=Correction%3A%20Docker%20layers%20and%20the%20build%20cache%20%E2%80%94%20with%20examples">Report an error on this page</a></div>
+<nav class="pn-row" aria-label="Lesson navigation"><a class="pn pn--prev" href="/devops/writing-a-dockerfile/"><span>← Previous</span><strong>Writing a Dockerfile — instructions with examples</strong></a><a class="pn pn--next" href="/devops/volumes-and-persistence/"><span>Next lesson →</span><strong>Docker volumes and persistence — commands with examples</strong></a></nav></main>
+<aside class="rail"><div class="railbox"><h2 class="railbox__title">On this page</h2><nav class="toc"><a class="toc__link" href="#the-commands-at-a-glance">The commands at a glance</a><a class="toc__link" href="#reading-a-build-log">Reading a build log</a><a class="toc__link" href="#what-busts-a-layer">What busts a layer</a><a class="toc__link" href="#why-it-works-the-cache-is-a-chain">Why it works — the cache is a chain</a><a class="toc__link" href="#docker-history-see-the-layers">docker history — see the layers</a><a class="toc__link" href="#keeping-the-cache-in-ci">Keeping the cache in CI</a><a class="toc__link" href="#real-world-scenarios">Real-world scenarios</a><a class="toc__link" href="#common-mistakes">Common mistakes</a><a class="toc__link" href="#practice">Practice</a></nav></div><aside class="ad ad--rail ad--house" data-ad-placement="rail"><span class="ad__mark">From our tools</span><a class="ad__house" href="https://pdf.thetoolcove.com/" rel="noopener"><span class="ad__tile" aria-hidden="true">PDF</span><span class="ad__text"><span class="ad__title">Compress and merge PDFs</span><span class="ad__blurb">Runs in your browser. Nothing is uploaded.</span></span><span class="ad__cta" aria-hidden="true">Open</span></a></aside></aside>
+</div>
+<footer class="site-foot">
+  <nav class="foot-links" aria-label="Site information">
+    <a href="/about/">About</a><a href="/contact/">Contact</a>
+    <a href="/privacy/">Privacy</a><a href="/terms/">Terms</a>
+  </nav>
+  <p class="foot-note">© <span data-year>2026</span> Vasanth M · English only, worldwide · every example run before publishing</p>
+</footer>
+<script src="/assets/js/year.046f87a0.js" defer></script>
+<script src="/assets/js/app.a444d18c.js" defer></script>
+<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"Person","@id":"https://programming-learning-hub.pages.dev/#publisher","name":"Vasanth M","url":"https://programming-learning-hub.pages.dev/","description":"Vasanth M writes and reviews every page on Learn Hub."},{"@type":"WebSite","@id":"https://programming-learning-hub.pages.dev/#website","name":"Learn Hub","url":"https://programming-learning-hub.pages.dev/","description":"Programming, SQL, system design, DevOps and interview practice. Every page explains why it works, runs in your browser, and shows when it was last checked.","publisher":{"@id":"https://programming-learning-hub.pages.dev/#publisher"},"inLanguage":"en"},{"@type":"ImageObject","@id":"https://programming-learning-hub.pages.dev/devops/layers-and-build-cache/#primaryimage","url":"https://programming-learning-hub.pages.dev/assets/og-image.png","contentUrl":"https://programming-learning-hub.pages.dev/assets/og-image.png","width":1200,"height":630,"caption":"Docker layers and the build cache — with examples"},{"@type":"WebPage","@id":"https://programming-learning-hub.pages.dev/devops/layers-and-build-cache/#webpage","url":"https://programming-learning-hub.pages.dev/devops/layers-and-build-cache/","name":"Docker layers and the build cache — with examples","description":"Why one instruction order rebuilds in two seconds and another takes two minutes. How the layer cache works, what busts it, and how to read a build log.","isPartOf":{"@id":"https://programming-learning-hub.pages.dev/#website"},"primaryImageOfPage":{"@id":"https://programming-learning-hub.pages.dev/devops/layers-and-build-cache/#primaryimage"},"image":{"@id":"https://programming-learning-hub.pages.dev/devops/layers-and-build-cache/#primaryimage"},"inLanguage":"en","dateModified":"2026-12-27","breadcrumb":{"@id":"https://programming-learning-hub.pages.dev/devops/layers-and-build-cache/#breadcrumb"}},{"@type":"BreadcrumbList","@id":"https://programming-learning-hub.pages.dev/devops/layers-and-build-cache/#breadcrumb","itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":"https://programming-learning-hub.pages.dev/"},{"@type":"ListItem","position":2,"name":"Learn DevOps, in order","item":"https://programming-learning-hub.pages.dev/devops/"},{"@type":"ListItem","position":3,"name":"Docker layers and the build cache — with examples","item":"https://programming-learning-hub.pages.dev/devops/layers-and-build-cache/"}]},{"@type":"FAQPage","@id":"https://programming-learning-hub.pages.dev/devops/layers-and-build-cache/#faq","mainEntityOfPage":{"@id":"https://programming-learning-hub.pages.dev/devops/layers-and-build-cache/#webpage"},"inLanguage":"en","mainEntity":[{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/devops/layers-and-build-cache/#faq-1","name":"What makes Docker rebuild a layer instead of using the cache?","acceptedAnswer":{"@type":"Answer","text":"For RUN, any change to the instruction text. For COPY and ADD, any change to the contents of the files being copied. And for every instruction, any earlier layer having been rebuilt, because the cache is a chain."}},{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/devops/layers-and-build-cache/#faq-2","name":"Why does editing one source file reinstall all my dependencies?","acceptedAnswer":{"@type":"Answer","text":"Because COPY . . sits above the install step, so copying the changed file invalidates that layer, and everything below it rebuilds. Copy the dependency list first and install from it, then copy the rest of the code."}},{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/devops/layers-and-build-cache/#faq-3","name":"Does a COPY layer depend on file timestamps?","acceptedAnswer":{"@type":"Answer","text":"No, Docker hashes the file contents and permissions, not the modified time. Touching a file without changing it does not bust the cache, which is why a fresh git clone still hits the cache."}},{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/devops/layers-and-build-cache/#faq-4","name":"How do I force a rebuild without the cache?","acceptedAnswer":{"@type":"Answer","text":"Use docker build --no-cache. Do that when you suspect a stale layer, such as an apt index or a git clone baked into a RUN, but not routinely, because it throws away the speed the cache exists to give you."}},{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/devops/layers-and-build-cache/#faq-5","name":"Why does the build cache miss on my CI runner but not locally?","acceptedAnswer":{"@type":"Answer","text":"Because a fresh runner has no previous layers to reuse. Either persist the cache between runs or pull the last image and build with --cache-from so the earlier layers are available."}}]}]}</script>
+</body>
+</html>

@@ -1,0 +1,251 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>What the event loop really does · Learn Hub</title>
+    <meta name="description" content="The call stack, the microtask queue and the macrotask queue, shown by printing the order — and why a slow loop freezes the page." />
+    <link rel="canonical" href="https://programming-learning-hub.pages.dev/javascript/explained/what-the-event-loop-does/" />
+    <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1" />
+    <meta property="og:type" content="article" />
+    <meta property="og:title" content="What the event loop really does" />
+    <meta property="og:description" content="The call stack, the microtask queue and the macrotask queue, shown by printing the order — and why a slow loop freezes the page." />
+    <meta property="og:url" content="https://programming-learning-hub.pages.dev/javascript/explained/what-the-event-loop-does/" />
+    <meta property="og:site_name" content="Learn Hub" />
+    <meta property="og:image" content="https://programming-learning-hub.pages.dev/assets/og-image.png" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:image" content="https://programming-learning-hub.pages.dev/assets/og-image.png" />
+    <link rel="icon" href="/assets/favicon.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="/assets/icon/apple-touch-icon.png" />
+    <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#0f1216" media="(prefers-color-scheme: dark)" />
+    <link rel="stylesheet" href="/assets/css/app.ece6fca0.css" />
+    <script src="/assets/js/theme.7c9479cf.js"></script>
+</head>
+<body class="page--concept">
+<a class="skip" href="#main">Skip to content</a>
+<header class="site-head">
+  <a class="brand" href="/"><svg class="brand__mark" viewBox="0 0 64 64" width="26" height="26" aria-hidden="true" focusable="false"><rect width="64" height="64" rx="12" fill="currentColor"/><path d="M16 20 L26 32 L16 44" fill="none" stroke="var(--paper)" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/><rect x="32" y="38" width="18" height="6" rx="3" fill="var(--paper)"/><rect x="12" y="52" width="40" height="4" rx="2" fill="var(--accent)"/></svg><span class="brand__word">learn<span>hub</span></span></a>
+  <nav class="nav" aria-label="Sections"><a class="nav__link" href="/cpp/">C++</a><a class="nav__link" href="/csharp/">C#</a><a class="nav__link" href="/css/">CSS</a><a class="nav__link" href="/devops/">DevOps</a><a class="nav__link" href="/go/">Go</a><a class="nav__link" href="/html/">HTML</a><a class="nav__link" href="/java/">Java</a><a class="nav__link is-current" href="/javascript/" aria-current="page">JavaScript</a><a class="nav__link" href="/k6/">K6</a><a class="nav__link" href="/lld/">LLD</a><a class="nav__link" href="/nextjs/">Next.js</a><a class="nav__link" href="/numpy/">NumPy</a><a class="nav__link" href="/python/">Python</a><a class="nav__link" href="/react/">React</a><a class="nav__link" href="/rust/">Rust</a><a class="nav__link" href="/sql/">SQL</a><a class="nav__link" href="/typescript/">TypeScript</a></nav>
+  <button class="theme-toggle" type="button" data-theme-toggle aria-label="Switch theme">◐</button>
+</header>
+<div class="shell">
+<aside class="side" aria-label="In this track"><a class="side__track" href="/javascript/">Learn JavaScript, in order</a><p class="side__count" data-progress-for="javascript">45 lessons</p><div class="side__bar"><i data-progress-bar="javascript"></i></div><h3 class="side__block">A · Getting started</h3><ul class="side__list"><li><a href="/javascript/what-javascript-is/" data-lesson="/javascript/what-javascript-is/">What JavaScript is, and where it runs</a></li><li><a href="/javascript/running-javascript/" data-lesson="/javascript/running-javascript/">Running JavaScript</a></li><li><a href="/javascript/variables/" data-lesson="/javascript/variables/">Variables: let, const and var</a></li><li><a href="/javascript/data-types/" data-lesson="/javascript/data-types/">JavaScript data types</a></li><li><a href="/javascript/output-and-input/" data-lesson="/javascript/output-and-input/">Output and input</a></li><li><a href="/javascript/operators/" data-lesson="/javascript/operators/">JavaScript operators</a></li><li><a href="/javascript/comments-and-style/" data-lesson="/javascript/comments-and-style/">Comments, semicolons and style</a></li><li><a href="/javascript/type-conversion/" data-lesson="/javascript/type-conversion/">Type conversion and coercion</a></li></ul><h3 class="side__block">B · Control flow</h3><ul class="side__list"><li><a href="/javascript/if-else/" data-lesson="/javascript/if-else/">if, else if and else</a></li><li><a href="/javascript/while-loops/" data-lesson="/javascript/while-loops/">while and do...while</a></li><li><a href="/javascript/for-loops/" data-lesson="/javascript/for-loops/">for loops</a></li><li><a href="/javascript/break-and-continue/" data-lesson="/javascript/break-and-continue/">break and continue</a></li><li><a href="/javascript/nested-loops/" data-lesson="/javascript/nested-loops/">Nested loops</a></li><li><a href="/javascript/switch/" data-lesson="/javascript/switch/">switch</a></li></ul><h3 class="side__block">C · Data structures</h3><ul class="side__list"><li><a href="/javascript/strings/" data-lesson="/javascript/strings/">JavaScript strings</a></li><li><a href="/javascript/arrays/" data-lesson="/javascript/arrays/">JavaScript arrays</a></li><li><a href="/javascript/array-methods/" data-lesson="/javascript/array-methods/">map, filter and reduce</a></li><li><a href="/javascript/objects/" data-lesson="/javascript/objects/">JavaScript objects</a></li><li><a href="/javascript/destructuring/" data-lesson="/javascript/destructuring/">Destructuring</a></li><li><a href="/javascript/spread-and-rest/" data-lesson="/javascript/spread-and-rest/">Spread and rest</a></li><li><a href="/javascript/map-and-set/" data-lesson="/javascript/map-and-set/">Map and Set</a></li><li><a href="/javascript/copy-vs-reference/" data-lesson="/javascript/copy-vs-reference/">Copy vs reference</a></li></ul><h3 class="side__block">D · Functions</h3><ul class="side__list"><li><a href="/javascript/defining-functions/" data-lesson="/javascript/defining-functions/">Defining functions</a></li><li><a href="/javascript/parameters-and-defaults/" data-lesson="/javascript/parameters-and-defaults/">Parameters and defaults</a></li><li><a href="/javascript/return-values/" data-lesson="/javascript/return-values/">Return values</a></li><li><a href="/javascript/scope-and-hoisting/" data-lesson="/javascript/scope-and-hoisting/">Scope and hoisting</a></li><li><a href="/javascript/arrow-functions/" data-lesson="/javascript/arrow-functions/">Arrow functions</a></li><li><a href="/javascript/closures/" data-lesson="/javascript/closures/">Closures</a></li><li><a href="/javascript/this-keyword/" data-lesson="/javascript/this-keyword/">this</a></li></ul><h3 class="side__block">E · Errors and async</h3><ul class="side__list"><li><a href="/javascript/try-catch/" data-lesson="/javascript/try-catch/">try, catch and finally</a></li><li><a href="/javascript/throwing-errors/" data-lesson="/javascript/throwing-errors/">Throwing errors</a></li><li><a href="/javascript/callbacks/" data-lesson="/javascript/callbacks/">Callbacks</a></li><li><a href="/javascript/promises/" data-lesson="/javascript/promises/">Promises</a></li><li><a href="/javascript/async-await/" data-lesson="/javascript/async-await/">async and await</a></li><li><a href="/javascript/fetch-and-json/" data-lesson="/javascript/fetch-and-json/">fetch and JSON</a></li><li><a href="/javascript/event-loop/" data-lesson="/javascript/event-loop/">The event loop</a></li></ul><h3 class="side__block">F · Objects and classes</h3><ul class="side__list"><li><a href="/javascript/property-access/" data-lesson="/javascript/property-access/">Reading properties safely</a></li><li><a href="/javascript/classes/" data-lesson="/javascript/classes/">Classes</a></li><li><a href="/javascript/prototypes-and-inheritance/" data-lesson="/javascript/prototypes-and-inheritance/">Prototypes and inheritance</a></li><li><a href="/javascript/getters-setters-static/" data-lesson="/javascript/getters-setters-static/">Getters, setters and static members</a></li><li><a href="/javascript/json/" data-lesson="/javascript/json/">JSON</a></li><li><a href="/javascript/equality/" data-lesson="/javascript/equality/">Equality and comparison</a></li></ul><h3 class="side__block">G · In the browser</h3><ul class="side__list"><li><a href="/javascript/dom-and-events/" data-lesson="/javascript/dom-and-events/">The DOM and events</a></li><li><a href="/javascript/modules-and-npm/" data-lesson="/javascript/modules-and-npm/">Modules and npm</a></li><li><a href="/javascript/build-a-project/" data-lesson="/javascript/build-a-project/">Build one small project</a></li></ul></aside>
+<main class="main" id="main"><nav class="crumb" aria-label="Breadcrumb"><a href="/">Home</a><span class="crumb__sep" aria-hidden="true">›</span><a href="/javascript/">Learn JavaScript, in order</a><span class="crumb__sep" aria-hidden="true">›</span><span>Explained</span><span class="crumb__sep" aria-hidden="true">›</span><span aria-current="page">What the event loop really does</span></nav><h1>What the event loop really does</h1>
+<p class="meta"><span class="badge badge--ok">✓ code tested</span><span class="badge badge--ver">Node 24 / ES2024</span><span class="meta__date">Last reviewed <time datetime="2026-12-20">20 December 2026</time></span></p>
+<div class="answer"><h2 class="answer__label" id="short-answer">Short answer</h2><p>JavaScript runs one piece of code at a time to completion, then drains every pending promise callback, then takes one timer or event. Nothing interrupts anything, which is why a long loop freezes everything.</p></div>
+<div class="prose"><figure class="code"><figcaption class="code__bar"><span class="code__name">order.js</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-javascript"><span class="hljs-variable language_">console</span>.<span class="hljs-title function_">log</span>(<span class="hljs-string">&quot;1 synchronous&quot;</span>);
+
+<span class="hljs-built_in">setTimeout</span>(<span class="hljs-function">() =&gt;</span> <span class="hljs-variable language_">console</span>.<span class="hljs-title function_">log</span>(<span class="hljs-string">&quot;4 timer&quot;</span>), <span class="hljs-number">0</span>);
+
+<span class="hljs-title class_">Promise</span>.<span class="hljs-title function_">resolve</span>().<span class="hljs-title function_">then</span>(<span class="hljs-function">() =&gt;</span> <span class="hljs-variable language_">console</span>.<span class="hljs-title function_">log</span>(<span class="hljs-string">&quot;3 promise&quot;</span>));
+
+<span class="hljs-variable language_">console</span>.<span class="hljs-title function_">log</span>(<span class="hljs-string">&quot;2 synchronous&quot;</span>);</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>1 synchronous
+2 synchronous
+3 promise
+4 timer</pre></div>
+<aside class="ad ad--mid ad--house" data-ad-placement="mid"><span class="ad__mark">From our tools</span><a class="ad__house" href="https://rental.thetoolcove.com/" rel="noopener"><span class="ad__tile" aria-hidden="true">ROI</span><span class="ad__text"><span class="ad__title">Rental yield calculator</span><span class="ad__blurb">Gross and net yield, and the break-even rent.</span></span><span class="ad__cta" aria-hidden="true">Open</span></a></aside>
+
+<p>The code was written in the order 1, timer, promise, 2. It ran in the order
+1, 2, promise, timer. Three rules explain that, and they explain everything
+else on this page.</p>
+<p><strong>One turn of the loop</strong></p>
+<ol>
+<li>Run the current code to completion. Nothing interrupts it.</li>
+<li>Drain <strong>every</strong> microtask (promise callbacks).</li>
+<li>Take <strong>one</strong> task (a timer, an event, I/O).</li>
+<li>Render, if it is time.</li>
+</ol>
+<div class="table-wrap"><table><thead>
+<tr>
+<th>Queue</th>
+<th>Examples</th>
+<th>When</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Microtasks</td>
+<td><code>.then</code>, <code>await</code>, <code>queueMicrotask</code></td>
+<td>All of them, before anything else</td>
+</tr>
+<tr>
+<td>Tasks</td>
+<td><code>setTimeout</code>, clicks, I/O</td>
+<td>One per turn</td>
+</tr>
+</tbody>
+</table></div><h2 id="the-three-rules">The three rules</h2>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">text</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-text">1. Run the current script to completion. Nothing interrupts it.
+2. Drain the ENTIRE microtask queue  (promise callbacks, queueMicrotask).
+3. Take ONE macrotask            (timer, I/O, event) — then go back to 2.</code></pre></figure>
+<p>That is the loop. The word &quot;loop&quot; is steps 2 and 3 repeating forever.</p>
+<h2 id="microtasks-beat-macrotasks-always">Microtasks beat macrotasks, always</h2>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">JavaScript</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-javascript"><span class="hljs-built_in">setTimeout</span>(<span class="hljs-function">() =&gt;</span> <span class="hljs-variable language_">console</span>.<span class="hljs-title function_">log</span>(<span class="hljs-string">&quot;macrotask 1&quot;</span>), <span class="hljs-number">0</span>);
+<span class="hljs-built_in">setTimeout</span>(<span class="hljs-function">() =&gt;</span> <span class="hljs-variable language_">console</span>.<span class="hljs-title function_">log</span>(<span class="hljs-string">&quot;macrotask 2&quot;</span>), <span class="hljs-number">0</span>);
+
+<span class="hljs-title class_">Promise</span>.<span class="hljs-title function_">resolve</span>().<span class="hljs-title function_">then</span>(<span class="hljs-function">() =&gt;</span> <span class="hljs-variable language_">console</span>.<span class="hljs-title function_">log</span>(<span class="hljs-string">&quot;  microtask 1&quot;</span>));
+<span class="hljs-title class_">Promise</span>.<span class="hljs-title function_">resolve</span>().<span class="hljs-title function_">then</span>(<span class="hljs-function">() =&gt;</span> <span class="hljs-variable language_">console</span>.<span class="hljs-title function_">log</span>(<span class="hljs-string">&quot;  microtask 2&quot;</span>));
+
+<span class="hljs-title function_">queueMicrotask</span>(<span class="hljs-function">() =&gt;</span> <span class="hljs-variable language_">console</span>.<span class="hljs-title function_">log</span>(<span class="hljs-string">&quot;  microtask 3&quot;</span>));
+
+<span class="hljs-variable language_">console</span>.<span class="hljs-title function_">log</span>(<span class="hljs-string">&quot;synchronous&quot;</span>);</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>synchronous
+  microtask 1
+  microtask 2
+  microtask 3
+macrotask 1
+macrotask 2</pre></div>
+<p>Three microtasks queued after two macrotasks, and all three still ran first.
+The loop will not touch a timer while any promise callback is pending.</p>
+<h2 id="microtasks-can-starve-the-loop">Microtasks can starve the loop</h2>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">JavaScript</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-javascript"><span class="hljs-keyword">let</span> count = <span class="hljs-number">0</span>;
+
+<span class="hljs-keyword">const</span> <span class="hljs-title function_">spawn</span> = (<span class="hljs-params"></span>) =&gt; {
+  count += <span class="hljs-number">1</span>;
+  <span class="hljs-keyword">if</span> (count &lt; <span class="hljs-number">5</span>) <span class="hljs-title class_">Promise</span>.<span class="hljs-title function_">resolve</span>().<span class="hljs-title function_">then</span>(spawn);
+};
+
+<span class="hljs-built_in">setTimeout</span>(<span class="hljs-function">() =&gt;</span> <span class="hljs-variable language_">console</span>.<span class="hljs-title function_">log</span>(<span class="hljs-string">&quot;the timer finally ran, after&quot;</span>, count, <span class="hljs-string">&quot;microtasks&quot;</span>), <span class="hljs-number">0</span>);
+<span class="hljs-title class_">Promise</span>.<span class="hljs-title function_">resolve</span>().<span class="hljs-title function_">then</span>(spawn);
+
+<span class="hljs-variable language_">console</span>.<span class="hljs-title function_">log</span>(<span class="hljs-string">&quot;synchronous done&quot;</span>);</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>synchronous done
+the timer finally ran, after 5 microtasks</pre></div>
+<p>Each microtask queued another, and the loop drained all of them before
+reaching the timer. With <code>count &lt; 5</code> that is harmless. Without a limit, the
+timer never runs at all — the page is frozen and the profiler shows idle CPU.</p>
+<h2 id="await-is-a-microtask">await is a microtask</h2>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">JavaScript</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-javascript"><span class="hljs-keyword">const</span> <span class="hljs-title function_">run</span> = <span class="hljs-keyword">async</span> (<span class="hljs-params"></span>) =&gt; {
+  <span class="hljs-variable language_">console</span>.<span class="hljs-title function_">log</span>(<span class="hljs-string">&quot;2 inside async, before await&quot;</span>);
+  <span class="hljs-keyword">await</span> <span class="hljs-literal">null</span>;
+  <span class="hljs-variable language_">console</span>.<span class="hljs-title function_">log</span>(<span class="hljs-string">&quot;4 after await&quot;</span>);
+};
+
+<span class="hljs-variable language_">console</span>.<span class="hljs-title function_">log</span>(<span class="hljs-string">&quot;1 start&quot;</span>);
+<span class="hljs-title function_">run</span>();
+<span class="hljs-variable language_">console</span>.<span class="hljs-title function_">log</span>(<span class="hljs-string">&quot;3 after calling run&quot;</span>);
+
+<span class="hljs-keyword">await</span> <span class="hljs-keyword">new</span> <span class="hljs-title class_">Promise</span>(<span class="hljs-function">(<span class="hljs-params">resolve</span>) =&gt;</span> <span class="hljs-built_in">setTimeout</span>(resolve, <span class="hljs-number">0</span>));
+<span class="hljs-variable language_">console</span>.<span class="hljs-title function_">log</span>(<span class="hljs-string">&quot;5 after a timer&quot;</span>);</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>1 start
+2 inside async, before await
+3 after calling run
+4 after await
+5 after a timer</pre></div>
+<p>An <code>async</code> function runs <strong>synchronously</strong> until its first <code>await</code>. That is
+why line 2 appears before line 3. Everything after the <code>await</code> is scheduled as
+a microtask, which is why line 4 beats the timer.</p>
+<p><code>await null</code> is enough to cause this — there is no promise to wait for, and
+the suspension still happens.</p>
+<h2 id="where-the-ordering-is-not-dependable">Where the ordering is not dependable</h2>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">JavaScript</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-javascript">process.<span class="hljs-title function_">nextTick</span>(<span class="hljs-function">() =&gt;</span> <span class="hljs-variable language_">console</span>.<span class="hljs-title function_">log</span>(<span class="hljs-string">&quot;nextTick&quot;</span>));
+<span class="hljs-title class_">Promise</span>.<span class="hljs-title function_">resolve</span>().<span class="hljs-title function_">then</span>(<span class="hljs-function">() =&gt;</span> <span class="hljs-variable language_">console</span>.<span class="hljs-title function_">log</span>(<span class="hljs-string">&quot;promise&quot;</span>));</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>promise
+nextTick</pre></div>
+<p>That output is the opposite of what almost every article about the Node event
+loop says. The usual claim is that <code>process.nextTick</code> always runs before
+promise callbacks; on Node 24 this example prints <code>promise</code> first.</p>
+<p>Node has its own <code>nextTick</code> queue alongside the promise queue, and the order
+in which the two are drained is a Node implementation detail that has changed
+between versions. It is not a language guarantee, and <code>process.nextTick</code> does
+not exist in browsers at all.</p>
+<p>The practical rule: <strong>the order of two different microtask sources is not
+something to build on.</strong> Within one source — two <code>.then</code> callbacks, two
+<code>await</code>s — the order is guaranteed and you can rely on it.</p>
+<h2 id="why-a-long-loop-freezes-the-page">Why a long loop freezes the page</h2>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">JavaScript</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-javascript"><span class="hljs-keyword">const</span> start = <span class="hljs-title class_">Date</span>.<span class="hljs-title function_">now</span>();
+
+<span class="hljs-built_in">setTimeout</span>(<span class="hljs-function">() =&gt;</span> {
+  <span class="hljs-variable language_">console</span>.<span class="hljs-title function_">log</span>(<span class="hljs-string">&quot;timer was delayed by the loop:&quot;</span>, <span class="hljs-title class_">Date</span>.<span class="hljs-title function_">now</span>() - start &gt;= <span class="hljs-number">50</span>);
+}, <span class="hljs-number">0</span>);
+
+<span class="hljs-keyword">while</span> (<span class="hljs-title class_">Date</span>.<span class="hljs-title function_">now</span>() - start &lt; <span class="hljs-number">50</span>) {
+  <span class="hljs-comment">// a synchronous loop, standing in for heavy work</span>
+}
+
+<span class="hljs-variable language_">console</span>.<span class="hljs-title function_">log</span>(<span class="hljs-string">&quot;blocking work finished&quot;</span>);</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>blocking work finished
+timer was delayed by the loop: true</pre></div>
+<p>The timer was due immediately and ran fifty milliseconds late, because rule 1
+says the current code finishes first. In a browser that is fifty milliseconds
+in which nothing scrolls, no button responds and no animation advances.</p>
+<p><code>setTimeout(fn, 0)</code> does not mean &quot;in zero milliseconds&quot;. It means &quot;as soon
+as the stack is empty and the microtasks are drained, at the earliest&quot;.</p>
+<h2 id="breaking-up-work">Breaking up work</h2>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">JavaScript</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-javascript"><span class="hljs-keyword">const</span> <span class="hljs-title function_">chunk</span> = (<span class="hljs-params">items, size</span>) =&gt; {
+  <span class="hljs-keyword">const</span> out = [];
+  <span class="hljs-keyword">for</span> (<span class="hljs-keyword">let</span> i = <span class="hljs-number">0</span>; i &lt; items.<span class="hljs-property">length</span>; i += size) out.<span class="hljs-title function_">push</span>(items.<span class="hljs-title function_">slice</span>(i, i + size));
+  <span class="hljs-keyword">return</span> out;
+};
+
+<span class="hljs-keyword">const</span> <span class="hljs-title function_">process</span> = <span class="hljs-keyword">async</span> (<span class="hljs-params">items</span>) =&gt; {
+  <span class="hljs-keyword">let</span> total = <span class="hljs-number">0</span>;
+  <span class="hljs-keyword">for</span> (<span class="hljs-keyword">const</span> batch <span class="hljs-keyword">of</span> <span class="hljs-title function_">chunk</span>(items, <span class="hljs-number">100</span>)) {
+    total += batch.<span class="hljs-title function_">reduce</span>(<span class="hljs-function">(<span class="hljs-params">a, b</span>) =&gt;</span> a + b, <span class="hljs-number">0</span>);
+    <span class="hljs-keyword">await</span> <span class="hljs-keyword">new</span> <span class="hljs-title class_">Promise</span>(<span class="hljs-function">(<span class="hljs-params">resolve</span>) =&gt;</span> <span class="hljs-built_in">setTimeout</span>(resolve, <span class="hljs-number">0</span>));  <span class="hljs-comment">// yield</span>
+  }
+  <span class="hljs-keyword">return</span> total;
+};
+
+<span class="hljs-variable language_">console</span>.<span class="hljs-title function_">log</span>(<span class="hljs-keyword">await</span> <span class="hljs-title function_">process</span>([...<span class="hljs-title class_">Array</span>(<span class="hljs-number">500</span>).<span class="hljs-title function_">keys</span>()]));</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>124750</pre></div>
+<p>Each <code>await</code> on a timer ends the current task and lets the loop take
+everything else that is waiting — a click, a repaint, a network callback.
+In a browser this is the difference between a frozen tab and a responsive
+one. For genuinely heavy work, a Web Worker is the real answer, because it
+runs on another thread entirely.</p>
+<h2 id="timers-are-a-floor-not-a-promise">Timers are a floor, not a promise</h2>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">JavaScript</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-javascript"><span class="hljs-keyword">const</span> start = <span class="hljs-title class_">Date</span>.<span class="hljs-title function_">now</span>();
+<span class="hljs-keyword">await</span> <span class="hljs-keyword">new</span> <span class="hljs-title class_">Promise</span>(<span class="hljs-function">(<span class="hljs-params">resolve</span>) =&gt;</span> <span class="hljs-built_in">setTimeout</span>(resolve, <span class="hljs-number">10</span>));
+<span class="hljs-variable language_">console</span>.<span class="hljs-title function_">log</span>(<span class="hljs-string">&quot;waited at least 10ms:&quot;</span>, <span class="hljs-title class_">Date</span>.<span class="hljs-title function_">now</span>() - start &gt;= <span class="hljs-number">10</span>);
+
+<span class="hljs-keyword">const</span> order = [];
+<span class="hljs-built_in">setTimeout</span>(<span class="hljs-function">() =&gt;</span> order.<span class="hljs-title function_">push</span>(<span class="hljs-string">&quot;100ms&quot;</span>), <span class="hljs-number">100</span>);
+<span class="hljs-built_in">setTimeout</span>(<span class="hljs-function">() =&gt;</span> order.<span class="hljs-title function_">push</span>(<span class="hljs-string">&quot;0ms&quot;</span>), <span class="hljs-number">0</span>);
+<span class="hljs-keyword">await</span> <span class="hljs-keyword">new</span> <span class="hljs-title class_">Promise</span>(<span class="hljs-function">(<span class="hljs-params">resolve</span>) =&gt;</span> <span class="hljs-built_in">setTimeout</span>(resolve, <span class="hljs-number">150</span>));
+<span class="hljs-variable language_">console</span>.<span class="hljs-title function_">log</span>(order);</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>waited at least 10ms: true
+[ &#39;0ms&#39;, &#39;100ms&#39; ]</pre></div>
+<p>A timer fires <strong>no earlier</strong> than its delay and possibly much later. Nested
+timers in browsers are also clamped to about four milliseconds after a few
+levels, so a chain of <code>setTimeout(fn, 0)</code> is slower than it looks.</p>
+<h2 id="the-mental-model">The mental model</h2>
+<p>Keep these four in order and almost every surprise resolves:</p>
+<ol>
+<li><strong>Synchronous code first</strong>, all of it, with nothing interleaved.</li>
+<li><strong>All microtasks next</strong> — every <code>.then</code>, every resumption after <code>await</code>.</li>
+<li><strong>One macrotask</strong> — a timer, a click, a network response.</li>
+<li><strong>Back to step 2.</strong></li>
+</ol>
+<p>If something ran later than you expected, ask which of those three buckets it
+was in. That is almost always the whole answer.</p>
+<div class="callout callout--keypoints">
+<p class="callout__label">Key points</p>
+<ul>
+<li>One thread runs your code, the rendering and the events.</li>
+<li>Current code always runs to completion — nothing pre-empts it.</li>
+<li>Microtasks drain completely before the next task, so promises beat timers.</li>
+<li><code>setTimeout(fn, 0)</code> means &quot;after the stack and all microtasks&quot;, not &quot;now&quot;.</li>
+<li>A long synchronous loop is what freezes a page; <code>await</code> never does.</li>
+</ul>
+</div></div>
+<section class="faq"><h2 id="questions-people-ask">Questions people ask</h2><details class="faq__item"><summary>Is JavaScript single-threaded?</summary><p>Your code is. The runtime has other threads for timers, network and file work, but only one of them ever runs your JavaScript, so you never need a lock.</p></details><details class="faq__item"><summary>Why does setTimeout with 0 not run immediately?</summary><p>Because it joins the timer queue, which is only checked after the current code and every pending promise callback have finished.</p></details><details class="faq__item"><summary>What is the difference between a microtask and a macrotask?</summary><p>Microtasks are promise callbacks and queueMicrotask. The loop drains all of them before taking a single macrotask such as a timer, so microtasks always go first.</p></details><details class="faq__item"><summary>Does async/await change the order?</summary><p>No. await is promise callbacks with nicer syntax, so everything after an await is a microtask.</p></details></section>
+<section class="related"><h2 id="related">Read next</h2><div class="chips"><a class="chip" href="/javascript/explained/callback-vs-promise-vs-async-await/">Callback vs promise vs async/await</a><a class="chip" href="/javascript/explained/what-a-closure-is/">What a closure actually is</a></div></section>
+<aside class="ad ad--end ad--house" data-ad-placement="end"><span class="ad__mark">From our tools</span><a class="ad__house" href="https://emi.thetoolcove.com/" rel="noopener"><span class="ad__tile" aria-hidden="true">EMI</span><span class="ad__text"><span class="ad__title">Loan and EMI planner</span><span class="ad__blurb">See what an extra payment actually saves.</span></span><span class="ad__cta" aria-hidden="true">Open</span></a></aside>
+<div class="trust"><p class="trust__who">Written by <strong>Vasanth M</strong> · checked against Node 24 / ES2024</p><p class="trust__date">Last reviewed <time datetime="2026-12-20">20 December 2026</time></p><a class="trust__report" href="mailto:vasanthm996@gmail.com?subject=Correction%3A%20What%20the%20event%20loop%20really%20does">Report an error on this page</a></div></main>
+<aside class="rail"><div class="railbox"><h2 class="railbox__title">On this page</h2><nav class="toc"><a class="toc__link" href="#the-three-rules">The three rules</a><a class="toc__link" href="#microtasks-beat-macrotasks-always">Microtasks beat macrotasks, always</a><a class="toc__link" href="#microtasks-can-starve-the-loop">Microtasks can starve the loop</a><a class="toc__link" href="#await-is-a-microtask">await is a microtask</a><a class="toc__link" href="#where-the-ordering-is-not-dependable">Where the ordering is not dependable</a><a class="toc__link" href="#why-a-long-loop-freezes-the-page">Why a long loop freezes the page</a><a class="toc__link" href="#breaking-up-work">Breaking up work</a><a class="toc__link" href="#timers-are-a-floor-not-a-promise">Timers are a floor, not a promise</a><a class="toc__link" href="#the-mental-model">The mental model</a></nav></div><aside class="ad ad--rail ad--house" data-ad-placement="rail"><span class="ad__mark">From our tools</span><a class="ad__house" href="https://gst.thetoolcove.com/" rel="noopener"><span class="ad__tile" aria-hidden="true">GST</span><span class="ad__text"><span class="ad__title">GST and sales-tax calculator</span><span class="ad__blurb">Add it, strip it, or work back to the margin.</span></span><span class="ad__cta" aria-hidden="true">Open</span></a></aside></aside>
+</div>
+<footer class="site-foot">
+  <nav class="foot-links" aria-label="Site information">
+    <a href="/about/">About</a><a href="/contact/">Contact</a>
+    <a href="/privacy/">Privacy</a><a href="/terms/">Terms</a>
+  </nav>
+  <p class="foot-note">© <span data-year>2026</span> Vasanth M · English only, worldwide · every example run before publishing</p>
+</footer>
+<script src="/assets/js/year.046f87a0.js" defer></script>
+<script src="/assets/js/app.a444d18c.js" defer></script>
+<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"Person","@id":"https://programming-learning-hub.pages.dev/#publisher","name":"Vasanth M","url":"https://programming-learning-hub.pages.dev/","description":"Vasanth M writes and reviews every page on Learn Hub."},{"@type":"WebSite","@id":"https://programming-learning-hub.pages.dev/#website","name":"Learn Hub","url":"https://programming-learning-hub.pages.dev/","description":"Programming, SQL, system design, DevOps and interview practice. Every page explains why it works, runs in your browser, and shows when it was last checked.","publisher":{"@id":"https://programming-learning-hub.pages.dev/#publisher"},"inLanguage":"en"},{"@type":"ImageObject","@id":"https://programming-learning-hub.pages.dev/javascript/explained/what-the-event-loop-does/#primaryimage","url":"https://programming-learning-hub.pages.dev/assets/og-image.png","contentUrl":"https://programming-learning-hub.pages.dev/assets/og-image.png","width":1200,"height":630,"caption":"What the event loop really does"},{"@type":"WebPage","@id":"https://programming-learning-hub.pages.dev/javascript/explained/what-the-event-loop-does/#webpage","url":"https://programming-learning-hub.pages.dev/javascript/explained/what-the-event-loop-does/","name":"What the event loop really does","description":"The call stack, the microtask queue and the macrotask queue, shown by printing the order — and why a slow loop freezes the page.","isPartOf":{"@id":"https://programming-learning-hub.pages.dev/#website"},"primaryImageOfPage":{"@id":"https://programming-learning-hub.pages.dev/javascript/explained/what-the-event-loop-does/#primaryimage"},"image":{"@id":"https://programming-learning-hub.pages.dev/javascript/explained/what-the-event-loop-does/#primaryimage"},"inLanguage":"en","dateModified":"2026-12-20","breadcrumb":{"@id":"https://programming-learning-hub.pages.dev/javascript/explained/what-the-event-loop-does/#breadcrumb"}},{"@type":"BreadcrumbList","@id":"https://programming-learning-hub.pages.dev/javascript/explained/what-the-event-loop-does/#breadcrumb","itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":"https://programming-learning-hub.pages.dev/"},{"@type":"ListItem","position":2,"name":"Learn JavaScript, in order","item":"https://programming-learning-hub.pages.dev/javascript/"},{"@type":"ListItem","position":3,"name":"Explained","item":"https://programming-learning-hub.pages.dev/javascript/explained/"},{"@type":"ListItem","position":4,"name":"What the event loop really does","item":"https://programming-learning-hub.pages.dev/javascript/explained/what-the-event-loop-does/"}]},{"@type":"FAQPage","@id":"https://programming-learning-hub.pages.dev/javascript/explained/what-the-event-loop-does/#faq","mainEntityOfPage":{"@id":"https://programming-learning-hub.pages.dev/javascript/explained/what-the-event-loop-does/#webpage"},"inLanguage":"en","mainEntity":[{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/javascript/explained/what-the-event-loop-does/#faq-1","name":"Is JavaScript single-threaded?","acceptedAnswer":{"@type":"Answer","text":"Your code is. The runtime has other threads for timers, network and file work, but only one of them ever runs your JavaScript, so you never need a lock."}},{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/javascript/explained/what-the-event-loop-does/#faq-2","name":"Why does setTimeout with 0 not run immediately?","acceptedAnswer":{"@type":"Answer","text":"Because it joins the timer queue, which is only checked after the current code and every pending promise callback have finished."}},{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/javascript/explained/what-the-event-loop-does/#faq-3","name":"What is the difference between a microtask and a macrotask?","acceptedAnswer":{"@type":"Answer","text":"Microtasks are promise callbacks and queueMicrotask. The loop drains all of them before taking a single macrotask such as a timer, so microtasks always go first."}},{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/javascript/explained/what-the-event-loop-does/#faq-4","name":"Does async/await change the order?","acceptedAnswer":{"@type":"Answer","text":"No. await is promise callbacks with nicer syntax, so everything after an await is a microtask."}}]}]}</script>
+</body>
+</html>

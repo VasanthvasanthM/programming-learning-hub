@@ -1,0 +1,265 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>params and variable arguments in C# · Learn Hub</title>
+    <meta name="description" content="Taking any number of arguments with params, passing an array instead, and why params allocates where an overload would not." />
+    <link rel="canonical" href="https://programming-learning-hub.pages.dev/csharp/variable-arguments/" />
+    <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1" />
+    <meta property="og:type" content="article" />
+    <meta property="og:title" content="params and variable arguments in C#" />
+    <meta property="og:description" content="Taking any number of arguments with params, passing an array instead, and why params allocates where an overload would not." />
+    <meta property="og:url" content="https://programming-learning-hub.pages.dev/csharp/variable-arguments/" />
+    <meta property="og:site_name" content="Learn Hub" />
+    <meta property="og:image" content="https://programming-learning-hub.pages.dev/assets/og-image.png" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:image" content="https://programming-learning-hub.pages.dev/assets/og-image.png" />
+    <link rel="icon" href="/assets/favicon.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="/assets/icon/apple-touch-icon.png" />
+    <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#0f1216" media="(prefers-color-scheme: dark)" />
+    <link rel="stylesheet" href="/assets/css/app.ece6fca0.css" />
+    <script src="/assets/js/theme.7c9479cf.js"></script>
+</head>
+<body class="page--lesson">
+<a class="skip" href="#main">Skip to content</a>
+<header class="site-head">
+  <a class="brand" href="/"><svg class="brand__mark" viewBox="0 0 64 64" width="26" height="26" aria-hidden="true" focusable="false"><rect width="64" height="64" rx="12" fill="currentColor"/><path d="M16 20 L26 32 L16 44" fill="none" stroke="var(--paper)" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/><rect x="32" y="38" width="18" height="6" rx="3" fill="var(--paper)"/><rect x="12" y="52" width="40" height="4" rx="2" fill="var(--accent)"/></svg><span class="brand__word">learn<span>hub</span></span></a>
+  <nav class="nav" aria-label="Sections"><a class="nav__link" href="/cpp/">C++</a><a class="nav__link is-current" href="/csharp/" aria-current="page">C#</a><a class="nav__link" href="/css/">CSS</a><a class="nav__link" href="/devops/">DevOps</a><a class="nav__link" href="/go/">Go</a><a class="nav__link" href="/html/">HTML</a><a class="nav__link" href="/java/">Java</a><a class="nav__link" href="/javascript/">JavaScript</a><a class="nav__link" href="/k6/">K6</a><a class="nav__link" href="/lld/">LLD</a><a class="nav__link" href="/nextjs/">Next.js</a><a class="nav__link" href="/numpy/">NumPy</a><a class="nav__link" href="/python/">Python</a><a class="nav__link" href="/react/">React</a><a class="nav__link" href="/rust/">Rust</a><a class="nav__link" href="/sql/">SQL</a><a class="nav__link" href="/typescript/">TypeScript</a></nav>
+  <button class="theme-toggle" type="button" data-theme-toggle aria-label="Switch theme">◐</button>
+</header>
+<div class="shell">
+<aside class="side" aria-label="In this track"><a class="side__track" href="/csharp/">Learn C#, in order</a><p class="side__count" data-progress-for="csharp">45 lessons</p><div class="side__bar"><i data-progress-bar="csharp"></i></div><h3 class="side__block">A · Getting started</h3><ul class="side__list"><li><a href="/csharp/what-csharp-is/" data-lesson="/csharp/what-csharp-is/">What C# is, and where it runs</a></li><li><a href="/csharp/install-and-first-program/" data-lesson="/csharp/install-and-first-program/">Install .NET and run your first program</a></li><li><a href="/csharp/variables/" data-lesson="/csharp/variables/">Variables in C#</a></li><li><a href="/csharp/data-types/" data-lesson="/csharp/data-types/">C# data types</a></li><li><a href="/csharp/printing-and-input/" data-lesson="/csharp/printing-and-input/">Printing and reading input in C#</a></li><li><a href="/csharp/operators/" data-lesson="/csharp/operators/">C# operators</a></li><li><a href="/csharp/comments-and-style/" data-lesson="/csharp/comments-and-style/">Comments and style in C#</a></li><li><a href="/csharp/type-conversion/" data-lesson="/csharp/type-conversion/">Type conversion in C#</a></li></ul><h3 class="side__block">B · Control flow</h3><ul class="side__list"><li><a href="/csharp/if-else/" data-lesson="/csharp/if-else/">if, else if and else in C#</a></li><li><a href="/csharp/while-loops/" data-lesson="/csharp/while-loops/">while and do-while loops in C#</a></li><li><a href="/csharp/for-loops/" data-lesson="/csharp/for-loops/">for and foreach loops in C#</a></li><li><a href="/csharp/break-and-continue/" data-lesson="/csharp/break-and-continue/">break and continue in C#</a></li><li><a href="/csharp/nested-loops/" data-lesson="/csharp/nested-loops/">Nested loops in C#</a></li><li><a href="/csharp/switch/" data-lesson="/csharp/switch/">switch statements and switch expressions in C#</a></li></ul><h3 class="side__block">C · Data structures</h3><ul class="side__list"><li><a href="/csharp/strings/" data-lesson="/csharp/strings/">Strings in C#</a></li><li><a href="/csharp/arrays-and-lists/" data-lesson="/csharp/arrays-and-lists/">Arrays and List in C#</a></li><li><a href="/csharp/tuples-and-records/" data-lesson="/csharp/tuples-and-records/">Tuples and records in C#</a></li><li><a href="/csharp/dictionaries/" data-lesson="/csharp/dictionaries/">Dictionary in C#</a></li><li><a href="/csharp/sets/" data-lesson="/csharp/sets/">HashSet in C#</a></li><li><a href="/csharp/indexing-and-ranges/" data-lesson="/csharp/indexing-and-ranges/">Indexing and ranges in C#</a></li><li><a href="/csharp/looping-over-collections/" data-lesson="/csharp/looping-over-collections/">Looping over collections in C#</a></li><li><a href="/csharp/copy-vs-reference/" data-lesson="/csharp/copy-vs-reference/">Value types vs reference types in C#</a></li></ul><h3 class="side__block">D · Methods</h3><ul class="side__list"><li><a href="/csharp/defining-methods/" data-lesson="/csharp/defining-methods/">Defining and calling methods in C#</a></li><li><a href="/csharp/parameters-and-defaults/" data-lesson="/csharp/parameters-and-defaults/">Parameters, defaults and named arguments in C#</a></li><li><a href="/csharp/return-values/" data-lesson="/csharp/return-values/">Return values, out and tuples in C#</a></li><li><a href="/csharp/scope/" data-lesson="/csharp/scope/">Scope in C#</a></li><li class="is-current"><a href="/csharp/variable-arguments/" data-lesson="/csharp/variable-arguments/">params and variable arguments in C#</a></li><li><a href="/csharp/lambdas/" data-lesson="/csharp/lambdas/">Lambdas and delegates in C#</a></li><li><a href="/csharp/recursion/" data-lesson="/csharp/recursion/">Recursion in C#</a></li></ul><h3 class="side__block">E · Errors and files</h3><ul class="side__list"><li><a href="/csharp/try-catch/" data-lesson="/csharp/try-catch/">try, catch and finally in C#</a></li><li><a href="/csharp/throwing-exceptions/" data-lesson="/csharp/throwing-exceptions/">Throwing exceptions in C#</a></li><li><a href="/csharp/reading-and-writing-files/" data-lesson="/csharp/reading-and-writing-files/">Reading and writing files in C#</a></li><li><a href="/csharp/using-and-disposal/" data-lesson="/csharp/using-and-disposal/">using and IDisposable in C#</a></li><li><a href="/csharp/how-to-debug/" data-lesson="/csharp/how-to-debug/">How to debug C#, and how to read a stack trace</a></li></ul><h3 class="side__block">F · Classes and objects</h3><ul class="side__list"><li><a href="/csharp/classes-and-objects/" data-lesson="/csharp/classes-and-objects/">Classes and objects in C#</a></li><li><a href="/csharp/fields-and-properties/" data-lesson="/csharp/fields-and-properties/">Fields, properties and access in C#</a></li><li><a href="/csharp/constructors/" data-lesson="/csharp/constructors/">Constructors and object initialisers in C#</a></li><li><a href="/csharp/inheritance/" data-lesson="/csharp/inheritance/">Inheritance and virtual methods in C#</a></li><li><a href="/csharp/interfaces/" data-lesson="/csharp/interfaces/">Interfaces in C#</a></li><li><a href="/csharp/equality-and-printing/" data-lesson="/csharp/equality-and-printing/">Equality, GetHashCode and ToString in C#</a></li></ul><h3 class="side__block">G · Real code</h3><ul class="side__list"><li><a href="/csharp/namespaces-and-using/" data-lesson="/csharp/namespaces-and-using/">Namespaces and using in C#</a></li><li><a href="/csharp/projects-and-nuget/" data-lesson="/csharp/projects-and-nuget/">Projects, the SDK and NuGet in C#</a></li><li><a href="/csharp/async-and-await/" data-lesson="/csharp/async-and-await/">async and await in C#</a></li><li><a href="/csharp/cancellation-and-streams/" data-lesson="/csharp/cancellation-and-streams/">Cancellation and async streams in C#</a></li><li><a href="/csharp/build-a-project/" data-lesson="/csharp/build-a-project/">Build a small C# project end to end</a></li></ul></aside>
+<main class="main" id="main"><nav class="crumb" aria-label="Breadcrumb"><a href="/">Home</a><span class="crumb__sep" aria-hidden="true">›</span><a href="/csharp/">Learn C#, in order</a><span class="crumb__sep" aria-hidden="true">›</span><span aria-current="page">params and variable arguments in C#</span></nav><h1>params and variable arguments in C#</h1>
+<p class="meta"><span class="badge badge--ok">✓ code tested</span><span class="badge badge--ver">.NET 9</span><span class="meta__date">Last reviewed <time datetime="2026-12-26">26 December 2026</time></span></p>
+<div class="answer"><h2 class="answer__label" id="short-answer">Short answer</h2><p>Put params before the last parameter&#39;s array type and callers may pass any number of arguments, or an array directly. It allocates an array on every call that passes loose values, which is why hot paths add fixed overloads alongside it.</p></div>
+<div class="prose"><p><code>params</code> before the last parameter lets callers pass any number of arguments.</p>
+<div class="callout callout--syntax">
+<p class="callout__label">Syntax</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">csharp</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-csharp"><span class="hljs-function"><span class="hljs-built_in">int</span> <span class="hljs-title">Sum</span>(<span class="hljs-params"><span class="hljs-keyword">params</span> <span class="hljs-built_in">int</span>[] numbers</span>)</span> { }   <span class="hljs-comment">// declare</span>
+Sum(<span class="hljs-number">1</span>, <span class="hljs-number">2</span>, <span class="hljs-number">3</span>);                       <span class="hljs-comment">// loose values</span>
+Sum(existingArray);                 <span class="hljs-comment">// an array directly</span>
+Sum();                              <span class="hljs-comment">// legal — an EMPTY array</span></code></pre></figure>
+</div>
+<h2 id="any-number-of-arguments">Any number of arguments</h2>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">Program.cs</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-csharp">Console.WriteLine(Sum());
+Console.WriteLine(Sum(<span class="hljs-number">1</span>));
+Console.WriteLine(Sum(<span class="hljs-number">1</span>, <span class="hljs-number">2</span>, <span class="hljs-number">3</span>));
+
+<span class="hljs-keyword">var</span> values = <span class="hljs-keyword">new</span>[] { <span class="hljs-number">4</span>, <span class="hljs-number">5</span>, <span class="hljs-number">6</span> };
+Console.WriteLine(Sum(values));
+
+<span class="hljs-function"><span class="hljs-built_in">int</span> <span class="hljs-title">Sum</span>(<span class="hljs-params"><span class="hljs-keyword">params</span> <span class="hljs-built_in">int</span>[] numbers</span>)</span>
+{
+    Console.Write(<span class="hljs-string">$&quot;[<span class="hljs-subst">{numbers.Length}</span> args] &quot;</span>);
+    <span class="hljs-keyword">return</span> numbers.Sum();
+}</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>[0 args] 0
+[1 args] 1
+[3 args] 6
+[3 args] 15</pre></div>
+<aside class="ad ad--mid ad--house" data-ad-placement="mid"><span class="ad__mark">From our tools</span><a class="ad__house" href="https://guess.thetoolcove.com/" rel="noopener"><span class="ad__tile" aria-hidden="true">PRICE</span><span class="ad__text"><span class="ad__title">Price Guessr</span><span class="ad__blurb">Guess the price. Harder than it sounds.</span></span><span class="ad__cta" aria-hidden="true">Open</span></a></aside>
+
+<p>With no arguments <code>numbers</code> is an <strong>empty array</strong>, not null — so <code>Length</code> is 0 and
+<code>Sum()</code> returns 0 with no special case.</p>
+<p>That is friendlier than Go, where a variadic parameter with no arguments is a <code>nil</code>
+slice. Both work with <code>len</code> and iteration, but C#'s cannot be null-dereferenced.</p>
+<h2 id="with-a-fixed-parameter-first">With a fixed parameter first</h2>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">Program.cs</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-csharp">Console.WriteLine(Join(<span class="hljs-string">&quot;-&quot;</span>, <span class="hljs-string">&quot;a&quot;</span>, <span class="hljs-string">&quot;b&quot;</span>, <span class="hljs-string">&quot;c&quot;</span>));
+Console.WriteLine(Join(<span class="hljs-string">&quot;-&quot;</span>));
+Console.WriteLine(Format(<span class="hljs-string">&quot;{0} and {1}&quot;</span>, <span class="hljs-string">&quot;this&quot;</span>, <span class="hljs-string">&quot;that&quot;</span>));
+
+<span class="hljs-function"><span class="hljs-built_in">string</span> <span class="hljs-title">Join</span>(<span class="hljs-params"><span class="hljs-built_in">string</span> separator, <span class="hljs-keyword">params</span> <span class="hljs-built_in">string</span>[] parts</span>)</span> =&gt; <span class="hljs-built_in">string</span>.Join(separator, parts);
+<span class="hljs-function"><span class="hljs-built_in">string</span> <span class="hljs-title">Format</span>(<span class="hljs-params"><span class="hljs-built_in">string</span> template, <span class="hljs-keyword">params</span> <span class="hljs-built_in">object</span>[] <span class="hljs-keyword">args</span></span>)</span> =&gt; <span class="hljs-built_in">string</span>.Format(template, <span class="hljs-keyword">args</span>);</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>a-b-c
+
+this and that</pre></div>
+<p>Fixed parameters come first, <code>params</code> last. <code>Join(&quot;-&quot;)</code> produced an empty line, since
+there were no parts.</p>
+<p><code>string.Format</code> is the standard library's own use of the pattern, which is why it takes
+any number of values.</p>
+<h2 id="passing-an-array-does-not-copy">Passing an array does not copy</h2>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">Program.cs</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-csharp"><span class="hljs-keyword">var</span> values = <span class="hljs-keyword">new</span>[] { <span class="hljs-number">1</span>, <span class="hljs-number">2</span>, <span class="hljs-number">3</span> };
+
+Zero(values);
+Console.WriteLine(<span class="hljs-string">$&quot;after passing the array:    <span class="hljs-subst">{<span class="hljs-built_in">string</span>.Join(<span class="hljs-string">&quot;,&quot;</span>, values)}</span>&quot;</span>);
+
+<span class="hljs-keyword">var</span> other = <span class="hljs-keyword">new</span>[] { <span class="hljs-number">1</span>, <span class="hljs-number">2</span>, <span class="hljs-number">3</span> };
+Zero(other[<span class="hljs-number">0</span>], other[<span class="hljs-number">1</span>], other[<span class="hljs-number">2</span>]);
+Console.WriteLine(<span class="hljs-string">$&quot;after passing loose values: <span class="hljs-subst">{<span class="hljs-built_in">string</span>.Join(<span class="hljs-string">&quot;,&quot;</span>, other)}</span>&quot;</span>);
+
+<span class="hljs-function"><span class="hljs-keyword">void</span> <span class="hljs-title">Zero</span>(<span class="hljs-params"><span class="hljs-keyword">params</span> <span class="hljs-built_in">int</span>[] numbers</span>)</span>
+{
+    <span class="hljs-keyword">for</span> (<span class="hljs-built_in">int</span> i = <span class="hljs-number">0</span>; i &lt; numbers.Length; i++)
+    {
+        numbers[i] = <span class="hljs-number">0</span>;
+    }
+}</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>after passing the array:    0,0,0
+after passing loose values: 1,2,3</pre></div>
+<p>Two calls to the same method, two different outcomes.</p>
+<p><code>Zero(values)</code> passed <strong>the caller's array</strong>, so writing to <code>numbers[i]</code> wrote to
+<code>values</code>. Passing the elements individually made the compiler build a fresh array, which
+the method scribbled on harmlessly.</p>
+<div class="callout callout--warning">
+<p class="callout__label">Watch out</p>
+<p><code>f(array)</code> does not copy. If the method might modify its <code>params</code> parameter, pass
+<code>array.ToArray()</code> — or do not modify it, which is the better habit.</p>
+</div>
+<p>Go has exactly the same trap with <code>f(slice...)</code>, for exactly the same reason.</p>
+<h2 id="the-allocation">The allocation</h2>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">Program.cs</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-csharp">Console.WriteLine(Count(<span class="hljs-number">1</span>, <span class="hljs-number">2</span>, <span class="hljs-number">3</span>));
+Console.WriteLine(Count());
+
+<span class="hljs-keyword">var</span> reused = <span class="hljs-keyword">new</span> <span class="hljs-built_in">int</span>[] { <span class="hljs-number">1</span>, <span class="hljs-number">2</span>, <span class="hljs-number">3</span> };
+Console.WriteLine(Count(reused));
+
+<span class="hljs-function"><span class="hljs-built_in">int</span> <span class="hljs-title">Count</span>(<span class="hljs-params"><span class="hljs-keyword">params</span> <span class="hljs-built_in">int</span>[] numbers</span>)</span> =&gt; numbers.Length;</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>3
+0
+3</pre></div>
+<p>Every call passing loose values <strong>allocates an array</strong>. For <code>Count(1, 2, 3)</code> that is a
+three-element array created, used and discarded.</p>
+<p>In ordinary code this does not matter. In a logging method called a million times it
+does, which is why the standard library pairs <code>params</code> with fixed overloads:</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">Program.cs</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-csharp">Console.WriteLine(Log(<span class="hljs-string">&quot;one&quot;</span>));
+Console.WriteLine(Log(<span class="hljs-string">&quot;one&quot;</span>, <span class="hljs-string">&quot;two&quot;</span>));
+Console.WriteLine(Log(<span class="hljs-string">&quot;one&quot;</span>, <span class="hljs-string">&quot;two&quot;</span>, <span class="hljs-string">&quot;three&quot;</span>));
+
+<span class="hljs-function"><span class="hljs-built_in">string</span> <span class="hljs-title">Log</span>(<span class="hljs-params"><span class="hljs-keyword">params</span> <span class="hljs-built_in">string</span>[] parts</span>)</span> =&gt; parts.Length <span class="hljs-keyword">switch</span>
+{
+    <span class="hljs-number">1</span> =&gt; Logger.Write(parts[<span class="hljs-number">0</span>]),
+    <span class="hljs-number">2</span> =&gt; Logger.Write(parts[<span class="hljs-number">0</span>], parts[<span class="hljs-number">1</span>]),
+    _ =&gt; Logger.Write(parts)
+};
+
+<span class="hljs-keyword">static</span> <span class="hljs-keyword">class</span> <span class="hljs-title">Logger</span>
+{
+    <span class="hljs-function"><span class="hljs-keyword">public</span> <span class="hljs-keyword">static</span> <span class="hljs-built_in">string</span> <span class="hljs-title">Write</span>(<span class="hljs-params"><span class="hljs-built_in">string</span> a</span>)</span> =&gt; <span class="hljs-string">$&quot;1: <span class="hljs-subst">{a}</span>&quot;</span>;
+    <span class="hljs-function"><span class="hljs-keyword">public</span> <span class="hljs-keyword">static</span> <span class="hljs-built_in">string</span> <span class="hljs-title">Write</span>(<span class="hljs-params"><span class="hljs-built_in">string</span> a, <span class="hljs-built_in">string</span> b</span>)</span> =&gt; <span class="hljs-string">$&quot;2: <span class="hljs-subst">{a}</span>,<span class="hljs-subst">{b}</span>&quot;</span>;
+    <span class="hljs-function"><span class="hljs-keyword">public</span> <span class="hljs-keyword">static</span> <span class="hljs-built_in">string</span> <span class="hljs-title">Write</span>(<span class="hljs-params"><span class="hljs-keyword">params</span> <span class="hljs-built_in">string</span>[] all</span>)</span> =&gt; <span class="hljs-string">$&quot;n: <span class="hljs-subst">{<span class="hljs-built_in">string</span>.Join(<span class="hljs-string">&quot;,&quot;</span>, all)}</span>&quot;</span>;
+}</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>1: one
+2: one,two
+n: one,two,three</pre></div>
+<p>The one- and two-argument overloads are chosen by the compiler with <strong>no array at all</strong>.
+Only the third call allocates.</p>
+<p><code>Console.WriteLine</code> and <code>string.Format</code> both do this — several fixed overloads, then a
+<code>params</code> fallback.</p>
+<h2 id="why-it-works">Why it works</h2>
+<p><code>params</code> is a compiler feature, not a runtime one. The method really takes an array, and
+the compiler rewrites</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name"></span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-">Sum(1, 2, 3)</code></pre></figure>
+<p>into</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name"></span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-">Sum(new int[] { 1, 2, 3 })</code></pre></figure>
+<p>That rewrite explains everything on this page:</p>
+<ul>
+<li><strong>No arguments gives an empty array</strong>, because the compiler writes <code>new int[0]</code>.</li>
+<li><strong>Passing an array passes it directly</strong>, because it is already the right type — there
+is nothing to build, and nothing to copy.</li>
+<li><strong>Loose values allocate</strong>, because an array has to be created to hold them.</li>
+<li><strong>It must be last</strong>, because the rewrite has to know where the array's contents end.</li>
+</ul>
+<p>Since C# 13 <code>params</code> also works with <code>Span&lt;T&gt;</code> and other collection types, which lets
+the compiler use stack space instead of the heap and removes the allocation. <code>params T[]</code> remains what you will meet in existing code.</p>
+<p>One consequence worth knowing: because the method's real signature takes an array, a
+caller in another language — or reflection — can call it with an array and never know
+<code>params</code> existed.</p>
+<h2 id="common-mistakes">Common mistakes</h2>
+<div class="table-wrap"><table><thead>
+<tr>
+<th>Mistake</th>
+<th>What happens</th>
+<th>The fix</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>params</code> not on the last parameter</td>
+<td><code>CS0231</code>, a compile error</td>
+<td>Put it last</td>
+</tr>
+<tr>
+<td>Modifying the <code>params</code> array</td>
+<td>Changes the caller's array when one was passed</td>
+<td>Do not modify it</td>
+</tr>
+<tr>
+<td><code>params</code> in a hot path</td>
+<td>An allocation per call</td>
+<td>Add fixed overloads</td>
+</tr>
+<tr>
+<td>Expecting <code>null</code> with no arguments</td>
+<td>It is an <strong>empty</strong> array</td>
+<td>Check <code>Length</code></td>
+</tr>
+<tr>
+<td>Two <code>params</code> parameters</td>
+<td>Not allowed</td>
+<td>One, and last</td>
+</tr>
+</tbody>
+</table></div><h2 id="practice">Practice</h2>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">Program.cs</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-csharp">Console.WriteLine(Describe());
+Console.WriteLine(Describe(<span class="hljs-string">&quot;a&quot;</span>));
+Console.WriteLine(Describe(<span class="hljs-keyword">new</span> <span class="hljs-built_in">string</span>[<span class="hljs-number">0</span>]));
+
+<span class="hljs-function"><span class="hljs-built_in">string</span> <span class="hljs-title">Describe</span>(<span class="hljs-params"><span class="hljs-keyword">params</span> <span class="hljs-built_in">string</span>[] items</span>)</span>
+    =&gt; items.Length == <span class="hljs-number">0</span> ? <span class="hljs-string">&quot;nothing&quot;</span> : <span class="hljs-built_in">string</span>.Join(<span class="hljs-string">&quot;+&quot;</span>, items);</code></pre></figure>
+<details><summary>What do the first and third calls have in common?</summary>
+<figure class="code"><figcaption class="code__bar"><span class="code__name"></span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-">nothing
+a
+nothing</code></pre></figure>
+<p>Both produce an empty array — the first because the compiler writes <code>new string[0]</code>,
+the third because the caller passed one explicitly. The method cannot tell them apart,
+and does not need to.</p>
+<p>Note there is no <code>null</code> case to handle, which is the practical benefit of <code>params</code>
+giving an empty array rather than Go's <code>nil</code> slice.</p>
+</details>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">Program.cs</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-csharp"><span class="hljs-keyword">var</span> numbers = <span class="hljs-keyword">new</span>[] { <span class="hljs-number">3</span>, <span class="hljs-number">1</span>, <span class="hljs-number">2</span> };
+
+Console.WriteLine(First(numbers));
+Console.WriteLine(<span class="hljs-built_in">string</span>.Join(<span class="hljs-string">&quot;,&quot;</span>, numbers));
+
+<span class="hljs-function"><span class="hljs-built_in">int</span> <span class="hljs-title">First</span>(<span class="hljs-params"><span class="hljs-keyword">params</span> <span class="hljs-built_in">int</span>[] values</span>)</span>
+{
+    Array.Sort(values);
+    <span class="hljs-keyword">return</span> values[<span class="hljs-number">0</span>];
+}</code></pre></figure>
+<details><summary>Why did the caller's array change?</summary>
+<p>It prints <code>1</code> then <code>1,2,3</code>.</p>
+<p><code>First(numbers)</code> passed the caller's array directly — no copy — so <code>Array.Sort</code> sorted
+<code>numbers</code> itself.</p>
+<p>A method taking <code>params</code> should treat it as read-only, or copy it first with
+<code>values.ToArray()</code>. This is the same hazard as Go's <code>f(slice...)</code>.</p>
+</details>
+<div class="callout callout--keypoints">
+<p class="callout__label">Key points</p>
+<ul>
+<li><code>params</code> goes on the <strong>last</strong> parameter and there can be only one.</li>
+<li>No arguments gives an <strong>empty array</strong>, never null.</li>
+<li>Passing an array passes it directly — the method can modify the caller's data.</li>
+<li>Loose values allocate an array per call; fixed overloads avoid it.</li>
+<li>Since C# 13, <code>params</code> works with spans and avoids the heap entirely.</li>
+</ul>
+</div></div>
+<section class="faq"><h2 id="questions-people-ask">Questions people ask</h2><details class="faq__item"><summary>Where must params go?</summary><p>On the last parameter only, and there can be just one. Anything after it could never be matched, since params swallows every remaining argument.</p></details><details class="faq__item"><summary>What arrives when nothing is passed?</summary><p>An empty array, not null — so Length is 0 and foreach does nothing. That is friendlier than Go, where the equivalent is a nil slice.</p></details><details class="faq__item"><summary>Does passing an array avoid the allocation?</summary><p>Yes. f(array) passes the existing array with no copy, while f(1, 2, 3) allocates a new one. That is also why the callee can modify the caller&#39;s array in the first case.</p></details><details class="faq__item"><summary>Can params take something other than an array?</summary><p>Since C# 13, yes — params can be used with spans and other collection types, which avoids the heap allocation entirely. params T[] is still what you will see in most code.</p></details></section>
+<aside class="ad ad--end ad--house" data-ad-placement="end"><span class="ad__mark">From our tools</span><a class="ad__house" href="https://media.thetoolcove.com/" rel="noopener"><span class="ad__tile" aria-hidden="true">AV</span><span class="ad__text"><span class="ad__title">Audio and video studio</span><span class="ad__blurb">Trim, convert and compress without an upload.</span></span><span class="ad__cta" aria-hidden="true">Open</span></a></aside>
+<div class="trust"><p class="trust__who">Written by <strong>Vasanth M</strong> · checked against .NET 9</p><p class="trust__date">Last reviewed <time datetime="2026-12-26">26 December 2026</time></p><a class="trust__report" href="mailto:vasanthm996@gmail.com?subject=Correction%3A%20params%20and%20variable%20arguments%20in%20C%23">Report an error on this page</a></div>
+<nav class="pn-row" aria-label="Lesson navigation"><a class="pn pn--prev" href="/csharp/scope/"><span>← Previous</span><strong>Scope in C#</strong></a><a class="pn pn--next" href="/csharp/lambdas/"><span>Next lesson →</span><strong>Lambdas and delegates in C#</strong></a></nav></main>
+<aside class="rail"><div class="railbox"><h2 class="railbox__title">On this page</h2><nav class="toc"><a class="toc__link" href="#any-number-of-arguments">Any number of arguments</a><a class="toc__link" href="#with-a-fixed-parameter-first">With a fixed parameter first</a><a class="toc__link" href="#passing-an-array-does-not-copy">Passing an array does not copy</a><a class="toc__link" href="#the-allocation">The allocation</a><a class="toc__link" href="#why-it-works">Why it works</a><a class="toc__link" href="#common-mistakes">Common mistakes</a><a class="toc__link" href="#practice">Practice</a></nav></div><aside class="ad ad--rail ad--house" data-ad-placement="rail"><span class="ad__mark">From our tools</span><a class="ad__house" href="https://guess.thetoolcove.com/" rel="noopener"><span class="ad__tile" aria-hidden="true">PRICE</span><span class="ad__text"><span class="ad__title">Price Guessr</span><span class="ad__blurb">Guess the price. Harder than it sounds.</span></span><span class="ad__cta" aria-hidden="true">Open</span></a></aside></aside>
+</div>
+<footer class="site-foot">
+  <nav class="foot-links" aria-label="Site information">
+    <a href="/about/">About</a><a href="/contact/">Contact</a>
+    <a href="/privacy/">Privacy</a><a href="/terms/">Terms</a>
+  </nav>
+  <p class="foot-note">© <span data-year>2026</span> Vasanth M · English only, worldwide · every example run before publishing</p>
+</footer>
+<script src="/assets/js/year.046f87a0.js" defer></script>
+<script src="/assets/js/app.a444d18c.js" defer></script>
+<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"Person","@id":"https://programming-learning-hub.pages.dev/#publisher","name":"Vasanth M","url":"https://programming-learning-hub.pages.dev/","description":"Vasanth M writes and reviews every page on Learn Hub."},{"@type":"WebSite","@id":"https://programming-learning-hub.pages.dev/#website","name":"Learn Hub","url":"https://programming-learning-hub.pages.dev/","description":"Programming, SQL, system design, DevOps and interview practice. Every page explains why it works, runs in your browser, and shows when it was last checked.","publisher":{"@id":"https://programming-learning-hub.pages.dev/#publisher"},"inLanguage":"en"},{"@type":"ImageObject","@id":"https://programming-learning-hub.pages.dev/csharp/variable-arguments/#primaryimage","url":"https://programming-learning-hub.pages.dev/assets/og-image.png","contentUrl":"https://programming-learning-hub.pages.dev/assets/og-image.png","width":1200,"height":630,"caption":"params and variable arguments in C#"},{"@type":"WebPage","@id":"https://programming-learning-hub.pages.dev/csharp/variable-arguments/#webpage","url":"https://programming-learning-hub.pages.dev/csharp/variable-arguments/","name":"params and variable arguments in C#","description":"Taking any number of arguments with params, passing an array instead, and why params allocates where an overload would not.","isPartOf":{"@id":"https://programming-learning-hub.pages.dev/#website"},"primaryImageOfPage":{"@id":"https://programming-learning-hub.pages.dev/csharp/variable-arguments/#primaryimage"},"image":{"@id":"https://programming-learning-hub.pages.dev/csharp/variable-arguments/#primaryimage"},"inLanguage":"en","dateModified":"2026-12-26","breadcrumb":{"@id":"https://programming-learning-hub.pages.dev/csharp/variable-arguments/#breadcrumb"}},{"@type":"BreadcrumbList","@id":"https://programming-learning-hub.pages.dev/csharp/variable-arguments/#breadcrumb","itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":"https://programming-learning-hub.pages.dev/"},{"@type":"ListItem","position":2,"name":"Learn C#, in order","item":"https://programming-learning-hub.pages.dev/csharp/"},{"@type":"ListItem","position":3,"name":"params and variable arguments in C#","item":"https://programming-learning-hub.pages.dev/csharp/variable-arguments/"}]},{"@type":"FAQPage","@id":"https://programming-learning-hub.pages.dev/csharp/variable-arguments/#faq","mainEntityOfPage":{"@id":"https://programming-learning-hub.pages.dev/csharp/variable-arguments/#webpage"},"inLanguage":"en","mainEntity":[{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/csharp/variable-arguments/#faq-1","name":"Where must params go?","acceptedAnswer":{"@type":"Answer","text":"On the last parameter only, and there can be just one. Anything after it could never be matched, since params swallows every remaining argument."}},{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/csharp/variable-arguments/#faq-2","name":"What arrives when nothing is passed?","acceptedAnswer":{"@type":"Answer","text":"An empty array, not null — so Length is 0 and foreach does nothing. That is friendlier than Go, where the equivalent is a nil slice."}},{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/csharp/variable-arguments/#faq-3","name":"Does passing an array avoid the allocation?","acceptedAnswer":{"@type":"Answer","text":"Yes. f(array) passes the existing array with no copy, while f(1, 2, 3) allocates a new one. That is also why the callee can modify the caller's array in the first case."}},{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/csharp/variable-arguments/#faq-4","name":"Can params take something other than an array?","acceptedAnswer":{"@type":"Answer","text":"Since C# 13, yes — params can be used with spans and other collection types, which avoids the heap allocation entirely. params T[] is still what you will see in most code."}}]}]}</script>
+</body>
+</html>

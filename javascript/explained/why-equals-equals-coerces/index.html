@@ -1,0 +1,251 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Why == coerces in JavaScript · Learn Hub</title>
+    <meta name="description" content="The actual algorithm behind loose equality, run step by step, and why it makes an empty array equal to false but not to another empty array." />
+    <link rel="canonical" href="https://programming-learning-hub.pages.dev/javascript/explained/why-equals-equals-coerces/" />
+    <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1" />
+    <meta property="og:type" content="article" />
+    <meta property="og:title" content="Why == coerces in JavaScript" />
+    <meta property="og:description" content="The actual algorithm behind loose equality, run step by step, and why it makes an empty array equal to false but not to another empty array." />
+    <meta property="og:url" content="https://programming-learning-hub.pages.dev/javascript/explained/why-equals-equals-coerces/" />
+    <meta property="og:site_name" content="Learn Hub" />
+    <meta property="og:image" content="https://programming-learning-hub.pages.dev/assets/og-image.png" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:image" content="https://programming-learning-hub.pages.dev/assets/og-image.png" />
+    <link rel="icon" href="/assets/favicon.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="/assets/icon/apple-touch-icon.png" />
+    <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#0f1216" media="(prefers-color-scheme: dark)" />
+    <link rel="stylesheet" href="/assets/css/app.ece6fca0.css" />
+    <script src="/assets/js/theme.7c9479cf.js"></script>
+</head>
+<body class="page--concept">
+<a class="skip" href="#main">Skip to content</a>
+<header class="site-head">
+  <a class="brand" href="/"><svg class="brand__mark" viewBox="0 0 64 64" width="26" height="26" aria-hidden="true" focusable="false"><rect width="64" height="64" rx="12" fill="currentColor"/><path d="M16 20 L26 32 L16 44" fill="none" stroke="var(--paper)" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/><rect x="32" y="38" width="18" height="6" rx="3" fill="var(--paper)"/><rect x="12" y="52" width="40" height="4" rx="2" fill="var(--accent)"/></svg><span class="brand__word">learn<span>hub</span></span></a>
+  <nav class="nav" aria-label="Sections"><a class="nav__link" href="/cpp/">C++</a><a class="nav__link" href="/csharp/">C#</a><a class="nav__link" href="/css/">CSS</a><a class="nav__link" href="/devops/">DevOps</a><a class="nav__link" href="/go/">Go</a><a class="nav__link" href="/html/">HTML</a><a class="nav__link" href="/java/">Java</a><a class="nav__link is-current" href="/javascript/" aria-current="page">JavaScript</a><a class="nav__link" href="/k6/">K6</a><a class="nav__link" href="/lld/">LLD</a><a class="nav__link" href="/nextjs/">Next.js</a><a class="nav__link" href="/numpy/">NumPy</a><a class="nav__link" href="/python/">Python</a><a class="nav__link" href="/react/">React</a><a class="nav__link" href="/rust/">Rust</a><a class="nav__link" href="/sql/">SQL</a><a class="nav__link" href="/typescript/">TypeScript</a></nav>
+  <button class="theme-toggle" type="button" data-theme-toggle aria-label="Switch theme">◐</button>
+</header>
+<div class="shell">
+<aside class="side" aria-label="In this track"><a class="side__track" href="/javascript/">Learn JavaScript, in order</a><p class="side__count" data-progress-for="javascript">45 lessons</p><div class="side__bar"><i data-progress-bar="javascript"></i></div><h3 class="side__block">A · Getting started</h3><ul class="side__list"><li><a href="/javascript/what-javascript-is/" data-lesson="/javascript/what-javascript-is/">What JavaScript is, and where it runs</a></li><li><a href="/javascript/running-javascript/" data-lesson="/javascript/running-javascript/">Running JavaScript</a></li><li><a href="/javascript/variables/" data-lesson="/javascript/variables/">Variables: let, const and var</a></li><li><a href="/javascript/data-types/" data-lesson="/javascript/data-types/">JavaScript data types</a></li><li><a href="/javascript/output-and-input/" data-lesson="/javascript/output-and-input/">Output and input</a></li><li><a href="/javascript/operators/" data-lesson="/javascript/operators/">JavaScript operators</a></li><li><a href="/javascript/comments-and-style/" data-lesson="/javascript/comments-and-style/">Comments, semicolons and style</a></li><li><a href="/javascript/type-conversion/" data-lesson="/javascript/type-conversion/">Type conversion and coercion</a></li></ul><h3 class="side__block">B · Control flow</h3><ul class="side__list"><li><a href="/javascript/if-else/" data-lesson="/javascript/if-else/">if, else if and else</a></li><li><a href="/javascript/while-loops/" data-lesson="/javascript/while-loops/">while and do...while</a></li><li><a href="/javascript/for-loops/" data-lesson="/javascript/for-loops/">for loops</a></li><li><a href="/javascript/break-and-continue/" data-lesson="/javascript/break-and-continue/">break and continue</a></li><li><a href="/javascript/nested-loops/" data-lesson="/javascript/nested-loops/">Nested loops</a></li><li><a href="/javascript/switch/" data-lesson="/javascript/switch/">switch</a></li></ul><h3 class="side__block">C · Data structures</h3><ul class="side__list"><li><a href="/javascript/strings/" data-lesson="/javascript/strings/">JavaScript strings</a></li><li><a href="/javascript/arrays/" data-lesson="/javascript/arrays/">JavaScript arrays</a></li><li><a href="/javascript/array-methods/" data-lesson="/javascript/array-methods/">map, filter and reduce</a></li><li><a href="/javascript/objects/" data-lesson="/javascript/objects/">JavaScript objects</a></li><li><a href="/javascript/destructuring/" data-lesson="/javascript/destructuring/">Destructuring</a></li><li><a href="/javascript/spread-and-rest/" data-lesson="/javascript/spread-and-rest/">Spread and rest</a></li><li><a href="/javascript/map-and-set/" data-lesson="/javascript/map-and-set/">Map and Set</a></li><li><a href="/javascript/copy-vs-reference/" data-lesson="/javascript/copy-vs-reference/">Copy vs reference</a></li></ul><h3 class="side__block">D · Functions</h3><ul class="side__list"><li><a href="/javascript/defining-functions/" data-lesson="/javascript/defining-functions/">Defining functions</a></li><li><a href="/javascript/parameters-and-defaults/" data-lesson="/javascript/parameters-and-defaults/">Parameters and defaults</a></li><li><a href="/javascript/return-values/" data-lesson="/javascript/return-values/">Return values</a></li><li><a href="/javascript/scope-and-hoisting/" data-lesson="/javascript/scope-and-hoisting/">Scope and hoisting</a></li><li><a href="/javascript/arrow-functions/" data-lesson="/javascript/arrow-functions/">Arrow functions</a></li><li><a href="/javascript/closures/" data-lesson="/javascript/closures/">Closures</a></li><li><a href="/javascript/this-keyword/" data-lesson="/javascript/this-keyword/">this</a></li></ul><h3 class="side__block">E · Errors and async</h3><ul class="side__list"><li><a href="/javascript/try-catch/" data-lesson="/javascript/try-catch/">try, catch and finally</a></li><li><a href="/javascript/throwing-errors/" data-lesson="/javascript/throwing-errors/">Throwing errors</a></li><li><a href="/javascript/callbacks/" data-lesson="/javascript/callbacks/">Callbacks</a></li><li><a href="/javascript/promises/" data-lesson="/javascript/promises/">Promises</a></li><li><a href="/javascript/async-await/" data-lesson="/javascript/async-await/">async and await</a></li><li><a href="/javascript/fetch-and-json/" data-lesson="/javascript/fetch-and-json/">fetch and JSON</a></li><li><a href="/javascript/event-loop/" data-lesson="/javascript/event-loop/">The event loop</a></li></ul><h3 class="side__block">F · Objects and classes</h3><ul class="side__list"><li><a href="/javascript/property-access/" data-lesson="/javascript/property-access/">Reading properties safely</a></li><li><a href="/javascript/classes/" data-lesson="/javascript/classes/">Classes</a></li><li><a href="/javascript/prototypes-and-inheritance/" data-lesson="/javascript/prototypes-and-inheritance/">Prototypes and inheritance</a></li><li><a href="/javascript/getters-setters-static/" data-lesson="/javascript/getters-setters-static/">Getters, setters and static members</a></li><li><a href="/javascript/json/" data-lesson="/javascript/json/">JSON</a></li><li><a href="/javascript/equality/" data-lesson="/javascript/equality/">Equality and comparison</a></li></ul><h3 class="side__block">G · In the browser</h3><ul class="side__list"><li><a href="/javascript/dom-and-events/" data-lesson="/javascript/dom-and-events/">The DOM and events</a></li><li><a href="/javascript/modules-and-npm/" data-lesson="/javascript/modules-and-npm/">Modules and npm</a></li><li><a href="/javascript/build-a-project/" data-lesson="/javascript/build-a-project/">Build one small project</a></li></ul></aside>
+<main class="main" id="main"><nav class="crumb" aria-label="Breadcrumb"><a href="/">Home</a><span class="crumb__sep" aria-hidden="true">›</span><a href="/javascript/">Learn JavaScript, in order</a><span class="crumb__sep" aria-hidden="true">›</span><span>Explained</span><span class="crumb__sep" aria-hidden="true">›</span><span aria-current="page">Why == coerces in JavaScript</span></nav><h1>Why == coerces in JavaScript</h1>
+<p class="meta"><span class="badge badge--ok">✓ code tested</span><span class="badge badge--ver">Node 24 / ES2024</span><span class="meta__date">Last reviewed <time datetime="2026-12-20">20 December 2026</time></span></p>
+<div class="answer"><h2 class="answer__label" id="short-answer">Short answer</h2><p>When the two sides have different types, == converts them to a common type and compares the results. The conversions are specified exactly, and the result is an operator that is not transitive.</p></div>
+<div class="prose"><figure class="code"><figcaption class="code__bar"><span class="code__name">loose.js</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-javascript"><span class="hljs-variable language_">console</span>.<span class="hljs-title function_">log</span>(<span class="hljs-number">0</span> == <span class="hljs-string">&quot;&quot;</span>);
+<span class="hljs-variable language_">console</span>.<span class="hljs-title function_">log</span>(<span class="hljs-number">0</span> == <span class="hljs-string">&quot;0&quot;</span>);
+<span class="hljs-variable language_">console</span>.<span class="hljs-title function_">log</span>(<span class="hljs-string">&quot;&quot;</span> == <span class="hljs-string">&quot;0&quot;</span>);</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>true
+true
+false</pre></div>
+<aside class="ad ad--mid ad--house" data-ad-placement="mid"><span class="ad__mark">From our tools</span><a class="ad__house" href="https://fba.thetoolcove.com/" rel="noopener"><span class="ad__tile" aria-hidden="true">FBA</span><span class="ad__text"><span class="ad__title">Marketplace margin calculator</span><span class="ad__blurb">Fees, shipping and the number you keep.</span></span><span class="ad__cta" aria-hidden="true">Open</span></a></aside>
+
+<p>Two things are each equal to a third, and not to each other. That is enough to
+show <code>==</code> is not an equality relation in the mathematical sense.</p>
+<p><strong>The rules, in order</strong></p>
+<div class="table-wrap"><table><thead>
+<tr>
+<th>Comparison</th>
+<th>What <code>==</code> does</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>null == undefined</code></td>
+<td><code>true</code>, and nothing else equals either</td>
+</tr>
+<tr>
+<td>number vs string</td>
+<td>Converts the <strong>string</strong> to a number</td>
+</tr>
+<tr>
+<td>boolean vs anything</td>
+<td>Converts the <strong>boolean</strong> to a number first</td>
+</tr>
+<tr>
+<td>object vs primitive</td>
+<td>Converts the object to a primitive, then retries</td>
+</tr>
+<tr>
+<td>Same types</td>
+<td>Behaves exactly like <code>===</code></td>
+</tr>
+</tbody>
+</table></div><p>Four rules — but you have to remember all four, every time you read a <code>==</code>.</p>
+<h2 id="the-algorithm-in-the-order-it-runs">The algorithm, in the order it runs</h2>
+<p>When the types already match, <code>==</code> behaves exactly like <code>===</code>. When they do
+not, the specification applies these rules in order:</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">text</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-text">1. null == undefined        -&gt; true. No other value matches either of them.
+2. number == string         -&gt; convert the string to a number
+3. boolean on either side   -&gt; convert the boolean to a number
+4. object == primitive      -&gt; convert the object to a primitive
+5. anything else            -&gt; false</code></pre></figure>
+<p>Every surprise below is one of those five lines.</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">JavaScript</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-javascript"><span class="hljs-keyword">const</span> pairs = [
+  [<span class="hljs-string">&quot;null == undefined&quot;</span>, <span class="hljs-literal">null</span> == <span class="hljs-literal">undefined</span>],
+  [<span class="hljs-string">&quot;null == 0&quot;</span>, <span class="hljs-literal">null</span> == <span class="hljs-number">0</span>],
+  [<span class="hljs-string">&quot;1 == &#x27;1&#x27;&quot;</span>, <span class="hljs-number">1</span> == <span class="hljs-string">&quot;1&quot;</span>],
+  [<span class="hljs-string">&quot;true == 1&quot;</span>, <span class="hljs-literal">true</span> == <span class="hljs-number">1</span>],
+  [<span class="hljs-string">&quot;true == &#x27;1&#x27;&quot;</span>, <span class="hljs-literal">true</span> == <span class="hljs-string">&quot;1&quot;</span>],
+  [<span class="hljs-string">&quot;true == 2&quot;</span>, <span class="hljs-literal">true</span> == <span class="hljs-number">2</span>],
+  [<span class="hljs-string">&quot;[] == 0&quot;</span>, [] == <span class="hljs-number">0</span>],
+  [<span class="hljs-string">&quot;[1] == 1&quot;</span>, [<span class="hljs-number">1</span>] == <span class="hljs-number">1</span>],
+  [<span class="hljs-string">&quot;[1,2] == &#x27;1,2&#x27;&quot;</span>, [<span class="hljs-number">1</span>, <span class="hljs-number">2</span>] == <span class="hljs-string">&quot;1,2&quot;</span>],
+  [<span class="hljs-string">&quot;{} == &#x27;[object Object]&#x27;&quot;</span>, {} == <span class="hljs-string">&quot;[object Object]&quot;</span>],
+];
+
+<span class="hljs-keyword">for</span> (<span class="hljs-keyword">const</span> [label, result] <span class="hljs-keyword">of</span> pairs) {
+  <span class="hljs-variable language_">console</span>.<span class="hljs-title function_">log</span>(<span class="hljs-string">`<span class="hljs-subst">${label.padEnd(<span class="hljs-number">26</span>)}</span> <span class="hljs-subst">${result}</span>`</span>);
+}</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>null == undefined          true
+null == 0                  false
+1 == &#39;1&#39;                   true
+true == 1                  true
+true == &#39;1&#39;                true
+true == 2                  false
+[] == 0                    true
+[1] == 1                   true
+[1,2] == &#39;1,2&#39;             true
+{} == &#39;[object Object]&#39;    true</pre></div>
+<p><code>true == 2</code> being <code>false</code> is the clearest evidence that <code>==</code> is not asking
+&quot;is this truthy&quot;. <code>true</code> becomes the number <code>1</code>, and <code>1 == 2</code> is false — even
+though <code>2</code> is truthy.</p>
+<h2 id="objects-become-primitives-first">Objects become primitives first</h2>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">JavaScript</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-javascript"><span class="hljs-variable language_">console</span>.<span class="hljs-title function_">log</span>(<span class="hljs-title class_">JSON</span>.<span class="hljs-title function_">stringify</span>(<span class="hljs-title class_">String</span>([])), <span class="hljs-title class_">JSON</span>.<span class="hljs-title function_">stringify</span>(<span class="hljs-title class_">String</span>([<span class="hljs-number">1</span>])), <span class="hljs-title class_">JSON</span>.<span class="hljs-title function_">stringify</span>(<span class="hljs-title class_">String</span>([<span class="hljs-number">1</span>, <span class="hljs-number">2</span>])));
+<span class="hljs-variable language_">console</span>.<span class="hljs-title function_">log</span>(<span class="hljs-title class_">JSON</span>.<span class="hljs-title function_">stringify</span>(<span class="hljs-title class_">String</span>({})));
+
+<span class="hljs-variable language_">console</span>.<span class="hljs-title function_">log</span>(<span class="hljs-title class_">Number</span>([]), <span class="hljs-title class_">Number</span>([<span class="hljs-number">1</span>]), <span class="hljs-title class_">Number</span>([<span class="hljs-number">1</span>, <span class="hljs-number">2</span>]));
+<span class="hljs-variable language_">console</span>.<span class="hljs-title function_">log</span>(<span class="hljs-title class_">Number</span>(<span class="hljs-string">&quot;&quot;</span>), <span class="hljs-title class_">Number</span>(<span class="hljs-string">&quot;0&quot;</span>), <span class="hljs-title class_">Number</span>(<span class="hljs-string">&quot; &quot;</span>));</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>&quot;&quot; &quot;1&quot; &quot;1,2&quot;
+&quot;[object Object]&quot;
+0 1 NaN
+0 0 0</pre></div>
+<p><code>[]</code> turns into the <strong>empty string</strong>, which turns into <code>0</code>. That single chain
+explains <code>[] == 0</code>, <code>[] == false</code> and <code>[] == &quot;&quot;</code>, all of which are true.</p>
+<p><code>[1,2]</code> becomes <code>&quot;1,2&quot;</code>, which is <code>NaN</code> as a number — so it equals the string
+but not any number.</p>
+<h2 id="the-famous-one">The famous one</h2>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">JavaScript</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-javascript"><span class="hljs-variable language_">console</span>.<span class="hljs-title function_">log</span>(<span class="hljs-string">&quot;[] == false:&quot;</span>, [] == <span class="hljs-literal">false</span>);
+<span class="hljs-variable language_">console</span>.<span class="hljs-title function_">log</span>(<span class="hljs-string">&quot;Boolean([]):&quot;</span>, <span class="hljs-title class_">Boolean</span>([]));
+
+<span class="hljs-keyword">if</span> ([]) {
+  <span class="hljs-variable language_">console</span>.<span class="hljs-title function_">log</span>(<span class="hljs-string">&quot;  the if branch runs&quot;</span>);
+}
+<span class="hljs-keyword">if</span> ([] == <span class="hljs-literal">false</span>) {
+  <span class="hljs-variable language_">console</span>.<span class="hljs-title function_">log</span>(<span class="hljs-string">&quot;  and so does the == false branch&quot;</span>);
+}</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>[] == false: true
+Boolean([]): true
+  the if branch runs
+  and so does the == false branch</pre></div>
+<p>Both branches run, and they are not contradicting each other — they are
+answering different questions.</p>
+<p><code>if ([])</code> asks &quot;is this truthy&quot;, and every object is truthy, including an
+empty array. <code>[] == false</code> does something else entirely: it converts <strong>both
+sides to numbers</strong> and compares <code>0 == 0</code>. Neither side was ever asked whether
+it was truthy.</p>
+<h2 id="null-is-a-special-case-on-purpose">null is a special case on purpose</h2>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">JavaScript</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-javascript"><span class="hljs-variable language_">console</span>.<span class="hljs-title function_">log</span>(<span class="hljs-string">&quot;null == undefined:&quot;</span>, <span class="hljs-literal">null</span> == <span class="hljs-literal">undefined</span>);
+<span class="hljs-variable language_">console</span>.<span class="hljs-title function_">log</span>(<span class="hljs-string">&quot;null == 0:        &quot;</span>, <span class="hljs-literal">null</span> == <span class="hljs-number">0</span>);
+<span class="hljs-variable language_">console</span>.<span class="hljs-title function_">log</span>(<span class="hljs-string">&quot;null == false:    &quot;</span>, <span class="hljs-literal">null</span> == <span class="hljs-literal">false</span>);
+<span class="hljs-variable language_">console</span>.<span class="hljs-title function_">log</span>(<span class="hljs-string">&quot;null == &#x27;&#x27;:       &quot;</span>, <span class="hljs-literal">null</span> == <span class="hljs-string">&quot;&quot;</span>);
+<span class="hljs-variable language_">console</span>.<span class="hljs-title function_">log</span>(<span class="hljs-string">&quot;null &gt;= 0:        &quot;</span>, <span class="hljs-literal">null</span> &gt;= <span class="hljs-number">0</span>);
+<span class="hljs-variable language_">console</span>.<span class="hljs-title function_">log</span>(<span class="hljs-string">&quot;null &gt; 0:         &quot;</span>, <span class="hljs-literal">null</span> &gt; <span class="hljs-number">0</span>);</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>null == undefined: true
+null == 0:         false
+null == false:     false
+null == &#39;&#39;:        false
+null &gt;= 0:         true
+null &gt; 0:          false</pre></div>
+<p><code>null</code> equals only <code>undefined</code> and itself under <code>==</code>. Rule 1 fires and stops
+before any conversion happens.</p>
+<p>But <code>null &gt;= 0</code> is <code>true</code>, because <strong>relational</strong> operators are not <code>==</code>.
+They convert to numbers with no special case for null, so <code>null</code> becomes <code>0</code>.
+That is how <code>null</code> ends up &quot;greater than or equal to zero&quot; while not being
+&quot;equal to zero&quot;. There is nothing to learn from it except never to compare
+<code>null</code> with <code>&lt;</code> or <code>&gt;</code>.</p>
+<h2 id="nan-equals-nothing-including-itself">NaN equals nothing, including itself</h2>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">JavaScript</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-javascript"><span class="hljs-variable language_">console</span>.<span class="hljs-title function_">log</span>(<span class="hljs-title class_">NaN</span> == <span class="hljs-title class_">NaN</span>, <span class="hljs-title class_">NaN</span> === <span class="hljs-title class_">NaN</span>);
+<span class="hljs-variable language_">console</span>.<span class="hljs-title function_">log</span>(<span class="hljs-title class_">Number</span>.<span class="hljs-built_in">isNaN</span>(<span class="hljs-title class_">NaN</span>), <span class="hljs-title class_">Object</span>.<span class="hljs-title function_">is</span>(<span class="hljs-title class_">NaN</span>, <span class="hljs-title class_">NaN</span>));
+<span class="hljs-variable language_">console</span>.<span class="hljs-title function_">log</span>([<span class="hljs-title class_">NaN</span>].<span class="hljs-title function_">includes</span>(<span class="hljs-title class_">NaN</span>), [<span class="hljs-title class_">NaN</span>].<span class="hljs-title function_">indexOf</span>(<span class="hljs-title class_">NaN</span>));</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>false false
+true true
+true -1</pre></div>
+<p><code>includes</code> finds it and <code>indexOf</code> does not, because they use different
+equality algorithms — SameValueZero and strict equality respectively.</p>
+<h2 id="the-one-good-use-of">The one good use of ==</h2>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">JavaScript</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-javascript"><span class="hljs-keyword">const</span> <span class="hljs-title function_">check</span> = (<span class="hljs-params">value</span>) =&gt; (value == <span class="hljs-literal">null</span> ? <span class="hljs-string">&quot;nullish&quot;</span> : <span class="hljs-string">&quot;has a value&quot;</span>);
+
+<span class="hljs-keyword">const</span> samples = [
+  [<span class="hljs-string">&quot;null&quot;</span>, <span class="hljs-literal">null</span>],
+  [<span class="hljs-string">&quot;undefined&quot;</span>, <span class="hljs-literal">undefined</span>],
+  [<span class="hljs-string">&quot;0&quot;</span>, <span class="hljs-number">0</span>],
+  [<span class="hljs-string">&#x27;&quot;&quot;&#x27;</span>, <span class="hljs-string">&quot;&quot;</span>],
+  [<span class="hljs-string">&quot;false&quot;</span>, <span class="hljs-literal">false</span>],
+  [<span class="hljs-string">&quot;NaN&quot;</span>, <span class="hljs-title class_">NaN</span>],
+  [<span class="hljs-string">&quot;[]&quot;</span>, []],
+];
+
+<span class="hljs-keyword">for</span> (<span class="hljs-keyword">const</span> [label, value] <span class="hljs-keyword">of</span> samples) {
+  <span class="hljs-variable language_">console</span>.<span class="hljs-title function_">log</span>(label.<span class="hljs-title function_">padEnd</span>(<span class="hljs-number">10</span>), <span class="hljs-title function_">check</span>(value));
+}</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>null       nullish
+undefined  nullish
+0          has a value
+&quot;&quot;         has a value
+false      has a value
+NaN        has a value
+[]         has a value</pre></div>
+<p><code>value == null</code> matches exactly <code>null</code> and <code>undefined</code> and nothing else. It is
+shorter than <code>value === null || value === undefined</code>, every JavaScript reader
+recognises it, and it is the only <code>==</code> worth writing on purpose.</p>
+<h2 id="what-to-do-instead">What to do instead</h2>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">JavaScript</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-javascript"><span class="hljs-keyword">const</span> input = <span class="hljs-string">&quot;42&quot;</span>;
+
+<span class="hljs-variable language_">console</span>.<span class="hljs-title function_">log</span>(input === <span class="hljs-number">42</span>);
+<span class="hljs-variable language_">console</span>.<span class="hljs-title function_">log</span>(<span class="hljs-title class_">Number</span>(input) === <span class="hljs-number">42</span>);
+<span class="hljs-variable language_">console</span>.<span class="hljs-title function_">log</span>(input === <span class="hljs-title class_">String</span>(<span class="hljs-number">42</span>));
+
+<span class="hljs-variable language_">console</span>.<span class="hljs-title function_">log</span>(<span class="hljs-title class_">Number</span>(<span class="hljs-string">&quot;42abc&quot;</span>), <span class="hljs-title class_">Number</span>(<span class="hljs-string">&quot;&quot;</span>), <span class="hljs-title class_">Number</span>(<span class="hljs-literal">null</span>), <span class="hljs-title class_">Number</span>(<span class="hljs-literal">undefined</span>));
+<span class="hljs-variable language_">console</span>.<span class="hljs-title function_">log</span>(<span class="hljs-title class_">Number</span>.<span class="hljs-built_in">parseInt</span>(<span class="hljs-string">&quot;42abc&quot;</span>, <span class="hljs-number">10</span>));</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>false
+true
+true
+NaN 0 0 NaN
+42</pre></div>
+<p>Convert explicitly, then compare strictly. The conversion becomes visible in
+the code and you choose which direction it goes — which is the whole
+difference between a readable comparison and a surprising one.</p>
+<p>Note <code>Number(&quot;42abc&quot;)</code> is <code>NaN</code> while <code>parseInt(&quot;42abc&quot;, 10)</code> is <code>42</code>.
+<code>Number</code> demands the whole string be a number; <code>parseInt</code> reads as far as it
+can and stops. Pick deliberately.</p>
+<div class="callout callout--keypoints">
+<p class="callout__label">Key points</p>
+<ul>
+<li><code>==</code> converts both sides to a common type using an exactly specified algorithm.</li>
+<li>It is not random, but it is four rules you must hold in your head to read the code.</li>
+<li><code>&quot;&quot; == 0</code>, <code>&quot;0&quot; == false</code> and <code>[] == &quot;&quot;</code> are all <code>true</code> as a consequence.</li>
+<li><code>null == undefined</code> is the only genuinely useful case.</li>
+<li><code>===</code> costs nothing and removes the whole question.</li>
+</ul>
+</div></div>
+<section class="faq"><h2 id="questions-people-ask">Questions people ask</h2><details class="faq__item"><summary>Is == always wrong?</summary><p>No. `value == null` is a deliberate idiom that matches exactly null and undefined. Everywhere else prefer ===.</p></details><details class="faq__item"><summary>Why is [] == false true?</summary><p>Both sides are converted to numbers. An empty array becomes the empty string and then 0; false becomes 0. So 0 == 0.</p></details><details class="faq__item"><summary>What does &quot;not transitive&quot; mean here?</summary><p>That a == b and b == c does not imply a == c. &quot;0&quot; == 0 and 0 == &quot;&quot; are both true, but &quot;0&quot; == &quot;&quot; is false.</p></details><details class="faq__item"><summary>Does the same coercion happen in a switch?</summary><p>No. switch uses strict equality, so a string case never matches a number. That difference catches people who rely on == elsewhere.</p></details></section>
+<section class="related"><h2 id="related">Read next</h2><div class="chips"><a class="chip" href="/javascript/explained/equals-equals-vs-strict-equals/">== vs === in JavaScript</a><a class="chip" href="/javascript/explained/why-typeof-null-is-object/">Why typeof null is &quot;object&quot;</a></div></section>
+<aside class="ad ad--end ad--house" data-ad-placement="end"><span class="ad__mark">From our tools</span><a class="ad__house" href="https://walink.thetoolcove.com/" rel="noopener"><span class="ad__tile" aria-hidden="true">CHAT</span><span class="ad__text"><span class="ad__title">WhatsApp link builder</span><span class="ad__blurb">A click-to-chat link with the message ready.</span></span><span class="ad__cta" aria-hidden="true">Open</span></a></aside>
+<div class="trust"><p class="trust__who">Written by <strong>Vasanth M</strong> · checked against Node 24 / ES2024</p><p class="trust__date">Last reviewed <time datetime="2026-12-20">20 December 2026</time></p><a class="trust__report" href="mailto:vasanthm996@gmail.com?subject=Correction%3A%20Why%20%3D%3D%20coerces%20in%20JavaScript">Report an error on this page</a></div></main>
+<aside class="rail"><div class="railbox"><h2 class="railbox__title">On this page</h2><nav class="toc"><a class="toc__link" href="#the-algorithm-in-the-order-it-runs">The algorithm, in the order it runs</a><a class="toc__link" href="#objects-become-primitives-first">Objects become primitives first</a><a class="toc__link" href="#the-famous-one">The famous one</a><a class="toc__link" href="#null-is-a-special-case-on-purpose">null is a special case on purpose</a><a class="toc__link" href="#nan-equals-nothing-including-itself">NaN equals nothing, including itself</a><a class="toc__link" href="#the-one-good-use-of">The one good use of ==</a><a class="toc__link" href="#what-to-do-instead">What to do instead</a></nav></div><aside class="ad ad--rail ad--house" data-ad-placement="rail"><span class="ad__mark">From our tools</span><a class="ad__house" href="https://pdf.thetoolcove.com/" rel="noopener"><span class="ad__tile" aria-hidden="true">PDF</span><span class="ad__text"><span class="ad__title">Compress and merge PDFs</span><span class="ad__blurb">Runs in your browser. Nothing is uploaded.</span></span><span class="ad__cta" aria-hidden="true">Open</span></a></aside></aside>
+</div>
+<footer class="site-foot">
+  <nav class="foot-links" aria-label="Site information">
+    <a href="/about/">About</a><a href="/contact/">Contact</a>
+    <a href="/privacy/">Privacy</a><a href="/terms/">Terms</a>
+  </nav>
+  <p class="foot-note">© <span data-year>2026</span> Vasanth M · English only, worldwide · every example run before publishing</p>
+</footer>
+<script src="/assets/js/year.046f87a0.js" defer></script>
+<script src="/assets/js/app.a444d18c.js" defer></script>
+<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"Person","@id":"https://programming-learning-hub.pages.dev/#publisher","name":"Vasanth M","url":"https://programming-learning-hub.pages.dev/","description":"Vasanth M writes and reviews every page on Learn Hub."},{"@type":"WebSite","@id":"https://programming-learning-hub.pages.dev/#website","name":"Learn Hub","url":"https://programming-learning-hub.pages.dev/","description":"Programming, SQL, system design, DevOps and interview practice. Every page explains why it works, runs in your browser, and shows when it was last checked.","publisher":{"@id":"https://programming-learning-hub.pages.dev/#publisher"},"inLanguage":"en"},{"@type":"ImageObject","@id":"https://programming-learning-hub.pages.dev/javascript/explained/why-equals-equals-coerces/#primaryimage","url":"https://programming-learning-hub.pages.dev/assets/og-image.png","contentUrl":"https://programming-learning-hub.pages.dev/assets/og-image.png","width":1200,"height":630,"caption":"Why == coerces in JavaScript"},{"@type":"WebPage","@id":"https://programming-learning-hub.pages.dev/javascript/explained/why-equals-equals-coerces/#webpage","url":"https://programming-learning-hub.pages.dev/javascript/explained/why-equals-equals-coerces/","name":"Why == coerces in JavaScript","description":"The actual algorithm behind loose equality, run step by step, and why it makes an empty array equal to false but not to another empty array.","isPartOf":{"@id":"https://programming-learning-hub.pages.dev/#website"},"primaryImageOfPage":{"@id":"https://programming-learning-hub.pages.dev/javascript/explained/why-equals-equals-coerces/#primaryimage"},"image":{"@id":"https://programming-learning-hub.pages.dev/javascript/explained/why-equals-equals-coerces/#primaryimage"},"inLanguage":"en","dateModified":"2026-12-20","breadcrumb":{"@id":"https://programming-learning-hub.pages.dev/javascript/explained/why-equals-equals-coerces/#breadcrumb"}},{"@type":"BreadcrumbList","@id":"https://programming-learning-hub.pages.dev/javascript/explained/why-equals-equals-coerces/#breadcrumb","itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":"https://programming-learning-hub.pages.dev/"},{"@type":"ListItem","position":2,"name":"Learn JavaScript, in order","item":"https://programming-learning-hub.pages.dev/javascript/"},{"@type":"ListItem","position":3,"name":"Explained","item":"https://programming-learning-hub.pages.dev/javascript/explained/"},{"@type":"ListItem","position":4,"name":"Why == coerces in JavaScript","item":"https://programming-learning-hub.pages.dev/javascript/explained/why-equals-equals-coerces/"}]},{"@type":"FAQPage","@id":"https://programming-learning-hub.pages.dev/javascript/explained/why-equals-equals-coerces/#faq","mainEntityOfPage":{"@id":"https://programming-learning-hub.pages.dev/javascript/explained/why-equals-equals-coerces/#webpage"},"inLanguage":"en","mainEntity":[{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/javascript/explained/why-equals-equals-coerces/#faq-1","name":"Is == always wrong?","acceptedAnswer":{"@type":"Answer","text":"No. `value == null` is a deliberate idiom that matches exactly null and undefined. Everywhere else prefer ===."}},{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/javascript/explained/why-equals-equals-coerces/#faq-2","name":"Why is [] == false true?","acceptedAnswer":{"@type":"Answer","text":"Both sides are converted to numbers. An empty array becomes the empty string and then 0; false becomes 0. So 0 == 0."}},{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/javascript/explained/why-equals-equals-coerces/#faq-3","name":"What does \"not transitive\" mean here?","acceptedAnswer":{"@type":"Answer","text":"That a == b and b == c does not imply a == c. \"0\" == 0 and 0 == \"\" are both true, but \"0\" == \"\" is false."}},{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/javascript/explained/why-equals-equals-coerces/#faq-4","name":"Does the same coercion happen in a switch?","acceptedAnswer":{"@type":"Answer","text":"No. switch uses strict equality, so a string case never matches a number. That difference catches people who rely on == elsewhere."}}]}]}</script>
+</body>
+</html>

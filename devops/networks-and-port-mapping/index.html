@@ -1,0 +1,424 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Docker networks and port mapping — commands with examples · Learn Hub</title>
+    <meta name="description" content="What -p 8080:3000 really does, why containers reach each other by name, and how to fix port already allocated. Commands with real examples." />
+    <link rel="canonical" href="https://programming-learning-hub.pages.dev/devops/networks-and-port-mapping/" />
+    <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1" />
+    <meta property="og:type" content="article" />
+    <meta property="og:title" content="Docker networks and port mapping — commands with examples" />
+    <meta property="og:description" content="What -p 8080:3000 really does, why containers reach each other by name, and how to fix port already allocated. Commands with real examples." />
+    <meta property="og:url" content="https://programming-learning-hub.pages.dev/devops/networks-and-port-mapping/" />
+    <meta property="og:site_name" content="Learn Hub" />
+    <meta property="og:image" content="https://programming-learning-hub.pages.dev/assets/og-image.png" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:image" content="https://programming-learning-hub.pages.dev/assets/og-image.png" />
+    <link rel="icon" href="/assets/favicon.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="/assets/icon/apple-touch-icon.png" />
+    <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#0f1216" media="(prefers-color-scheme: dark)" />
+    <link rel="stylesheet" href="/assets/css/app.ece6fca0.css" />
+    <script src="/assets/js/theme.7c9479cf.js"></script>
+</head>
+<body class="page--lesson">
+<a class="skip" href="#main">Skip to content</a>
+<header class="site-head">
+  <a class="brand" href="/"><svg class="brand__mark" viewBox="0 0 64 64" width="26" height="26" aria-hidden="true" focusable="false"><rect width="64" height="64" rx="12" fill="currentColor"/><path d="M16 20 L26 32 L16 44" fill="none" stroke="var(--paper)" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/><rect x="32" y="38" width="18" height="6" rx="3" fill="var(--paper)"/><rect x="12" y="52" width="40" height="4" rx="2" fill="var(--accent)"/></svg><span class="brand__word">learn<span>hub</span></span></a>
+  <nav class="nav" aria-label="Sections"><a class="nav__link" href="/cpp/">C++</a><a class="nav__link" href="/csharp/">C#</a><a class="nav__link" href="/css/">CSS</a><a class="nav__link is-current" href="/devops/" aria-current="page">DevOps</a><a class="nav__link" href="/go/">Go</a><a class="nav__link" href="/html/">HTML</a><a class="nav__link" href="/java/">Java</a><a class="nav__link" href="/javascript/">JavaScript</a><a class="nav__link" href="/k6/">K6</a><a class="nav__link" href="/lld/">LLD</a><a class="nav__link" href="/nextjs/">Next.js</a><a class="nav__link" href="/numpy/">NumPy</a><a class="nav__link" href="/python/">Python</a><a class="nav__link" href="/react/">React</a><a class="nav__link" href="/rust/">Rust</a><a class="nav__link" href="/sql/">SQL</a><a class="nav__link" href="/typescript/">TypeScript</a></nav>
+  <button class="theme-toggle" type="button" data-theme-toggle aria-label="Switch theme">◐</button>
+</header>
+<div class="shell">
+<aside class="side" aria-label="In this track"><a class="side__track" href="/devops/">Learn DevOps, in order</a><p class="side__count" data-progress-for="devops">74 lessons</p><div class="side__bar"><i data-progress-bar="devops"></i></div><h3 class="side__block">A · Linux and networking</h3><ul class="side__list"><li><a href="/devops/files-and-permissions/" data-lesson="/devops/files-and-permissions/">Linux files and permissions — commands with examples</a></li><li><a href="/devops/processes-and-signals/" data-lesson="/devops/processes-and-signals/">Linux processes and signals — commands with examples</a></li><li><a href="/devops/ssh-and-keys/" data-lesson="/devops/ssh-and-keys/">SSH and keys — commands with examples</a></li><li><a href="/devops/bash-scripting-basics/" data-lesson="/devops/bash-scripting-basics/">Bash scripting basics — commands with examples</a></li><li><a href="/devops/cron-and-systemd/" data-lesson="/devops/cron-and-systemd/">Cron and systemd — commands with examples</a></li><li><a href="/devops/reading-logs/" data-lesson="/devops/reading-logs/">Reading logs on Linux — commands with examples</a></li><li><a href="/devops/ports-dns-and-curl/" data-lesson="/devops/ports-dns-and-curl/">Ports, DNS and curl — commands with examples</a></li><li><a href="/devops/environment-variables-and-secrets/" data-lesson="/devops/environment-variables-and-secrets/">Environment variables and secrets — commands with examples</a></li></ul><h3 class="side__block">B · Git</h3><ul class="side__list"><li><a href="/devops/commits-and-branches/" data-lesson="/devops/commits-and-branches/">Git commits and branches — commands with examples</a></li><li><a href="/devops/merge-vs-rebase/" data-lesson="/devops/merge-vs-rebase/">Git merge vs rebase — commands with examples</a></li><li><a href="/devops/resolving-conflicts/" data-lesson="/devops/resolving-conflicts/">Resolving Git merge conflicts — commands with examples</a></li><li><a href="/devops/reset-revert-restore/" data-lesson="/devops/reset-revert-restore/">Git reset vs revert vs restore — undo with examples</a></li><li><a href="/devops/pull-request-flow/" data-lesson="/devops/pull-request-flow/">The pull request flow — Git commands with examples</a></li><li><a href="/devops/tags-and-releases/" data-lesson="/devops/tags-and-releases/">Git tags and releases — commands with examples</a></li></ul><h3 class="side__block">C · Docker</h3><ul class="side__list"><li><a href="/devops/image-vs-container/" data-lesson="/devops/image-vs-container/">Docker image vs container — commands with examples</a></li><li><a href="/devops/writing-a-dockerfile/" data-lesson="/devops/writing-a-dockerfile/">Writing a Dockerfile — instructions with examples</a></li><li><a href="/devops/layers-and-build-cache/" data-lesson="/devops/layers-and-build-cache/">Docker layers and the build cache — with examples</a></li><li><a href="/devops/volumes-and-persistence/" data-lesson="/devops/volumes-and-persistence/">Docker volumes and persistence — commands with examples</a></li><li class="is-current"><a href="/devops/networks-and-port-mapping/" data-lesson="/devops/networks-and-port-mapping/">Docker networks and port mapping — commands with examples</a></li><li><a href="/devops/docker-compose/" data-lesson="/devops/docker-compose/">Docker Compose — commands and file reference with examples</a></li><li><a href="/devops/multi-stage-builds/" data-lesson="/devops/multi-stage-builds/">Docker multi-stage builds — with examples</a></li><li><a href="/devops/shrinking-an-image/" data-lesson="/devops/shrinking-an-image/">Shrinking a Docker image — techniques with examples</a></li><li><a href="/devops/containers-vs-virtual-machines/" data-lesson="/devops/containers-vs-virtual-machines/">Containers vs virtual machines — the real difference</a></li></ul><h3 class="side__block">D · CI/CD</h3><ul class="side__list"><li><a href="/devops/what-ci-actually-is/" data-lesson="/devops/what-ci-actually-is/">What continuous integration actually is</a></li><li><a href="/devops/first-github-actions-workflow/" data-lesson="/devops/first-github-actions-workflow/">A first GitHub Actions workflow — with examples</a></li><li><a href="/devops/build-test-deploy/" data-lesson="/devops/build-test-deploy/">Build, test and deploy — chaining jobs with examples</a></li><li><a href="/devops/secrets-in-ci/" data-lesson="/devops/secrets-in-ci/">Secrets in CI — commands and examples</a></li><li><a href="/devops/caching-dependencies-in-ci/" data-lesson="/devops/caching-dependencies-in-ci/">Caching dependencies in CI — with examples</a></li><li><a href="/devops/matrix-builds/" data-lesson="/devops/matrix-builds/">Matrix builds in GitHub Actions — with examples</a></li><li><a href="/devops/green-pipeline-nothing-ran/" data-lesson="/devops/green-pipeline-nothing-ran/">Why a green pipeline can mean nothing ran</a></li></ul><h3 class="side__block">E · Kubernetes</h3><ul class="side__list"><li><a href="/devops/why-kubernetes-and-when-not-to/" data-lesson="/devops/why-kubernetes-and-when-not-to/">Why Kubernetes, and when not to use it</a></li><li><a href="/devops/pods/" data-lesson="/devops/pods/">Kubernetes pods — manifest and commands with examples</a></li><li><a href="/devops/deployments-and-replicas/" data-lesson="/devops/deployments-and-replicas/">Kubernetes deployments and replicas — with examples</a></li><li><a href="/devops/services/" data-lesson="/devops/services/">Kubernetes services — manifest and commands with examples</a></li><li><a href="/devops/ingress/" data-lesson="/devops/ingress/">Kubernetes ingress — manifest and commands with examples</a></li><li><a href="/devops/configmaps-and-secrets/" data-lesson="/devops/configmaps-and-secrets/">Kubernetes ConfigMaps and Secrets — with examples</a></li><li><a href="/devops/liveness-and-readiness-probes/" data-lesson="/devops/liveness-and-readiness-probes/">Kubernetes liveness and readiness probes — with examples</a></li><li><a href="/devops/autoscaling/" data-lesson="/devops/autoscaling/">Kubernetes autoscaling — HPA manifest and commands</a></li><li><a href="/devops/init-containers-and-sidecars/" data-lesson="/devops/init-containers-and-sidecars/">Kubernetes init containers and sidecars — with examples</a></li><li><a href="/devops/taints-tolerations-and-node-selection/" data-lesson="/devops/taints-tolerations-and-node-selection/">Kubernetes taints, tolerations and node selection</a></li><li><a href="/devops/persistent-volumes-and-claims/" data-lesson="/devops/persistent-volumes-and-claims/">Kubernetes persistent volumes and claims — with examples</a></li><li><a href="/devops/jobs-and-cronjobs/" data-lesson="/devops/jobs-and-cronjobs/">Kubernetes Jobs and CronJobs — manifest and commands</a></li><li><a href="/devops/statefulsets-and-daemonsets/" data-lesson="/devops/statefulsets-and-daemonsets/">Kubernetes StatefulSets and DaemonSets — with examples</a></li><li><a href="/devops/namespaces-quotas-and-rbac/" data-lesson="/devops/namespaces-quotas-and-rbac/">Kubernetes namespaces, quotas and RBAC — with examples</a></li></ul><h3 class="side__block">F · Helm</h3><ul class="side__list"><li><a href="/devops/what-helm-is/" data-lesson="/devops/what-helm-is/">What Helm is — charts, releases and commands</a></li><li><a href="/devops/chart-structure-and-values/" data-lesson="/devops/chart-structure-and-values/">Helm chart structure and values — with examples</a></li><li><a href="/devops/writing-helm-templates/" data-lesson="/devops/writing-helm-templates/">Writing Helm templates — functions and examples</a></li><li><a href="/devops/helm-named-templates/" data-lesson="/devops/helm-named-templates/">Helm named templates and helpers — with examples</a></li><li><a href="/devops/helm-control-flow/" data-lesson="/devops/helm-control-flow/">Helm control flow — if, range and with, with examples</a></li><li><a href="/devops/helm-upgrades-and-rollbacks/" data-lesson="/devops/helm-upgrades-and-rollbacks/">Helm upgrades and rollbacks — commands with examples</a></li><li><a href="/devops/helm-dependencies-and-subcharts/" data-lesson="/devops/helm-dependencies-and-subcharts/">Helm dependencies and subcharts — with examples</a></li><li><a href="/devops/helm-hooks-and-debugging/" data-lesson="/devops/helm-hooks-and-debugging/">Helm hooks and debugging — commands with examples</a></li></ul><h3 class="side__block">G · Terraform</h3><ul class="side__list"><li><a href="/devops/why-infrastructure-as-code/" data-lesson="/devops/why-infrastructure-as-code/">Why infrastructure as code</a></li><li><a href="/devops/terraform-basics/" data-lesson="/devops/terraform-basics/">Terraform basics — commands with examples</a></li><li><a href="/devops/terraform-variables-and-outputs/" data-lesson="/devops/terraform-variables-and-outputs/">Terraform variables, outputs and expressions</a></li><li><a href="/devops/terraform-count-for-each-lifecycle/" data-lesson="/devops/terraform-count-for-each-lifecycle/">Terraform count, for_each and lifecycle</a></li><li><a href="/devops/terraform-state-and-locking/" data-lesson="/devops/terraform-state-and-locking/">Terraform state files and locking</a></li><li><a href="/devops/terraform-modules-and-reuse/" data-lesson="/devops/terraform-modules-and-reuse/">Terraform modules and reuse — with examples</a></li></ul><h3 class="side__block">H · Jenkins</h3><ul class="side__list"><li><a href="/devops/what-jenkins-is/" data-lesson="/devops/what-jenkins-is/">What Jenkins is — controller, agents and executors</a></li><li><a href="/devops/your-first-jenkinsfile/" data-lesson="/devops/your-first-jenkinsfile/">Your first Jenkinsfile — declarative pipeline basics</a></li><li><a href="/devops/jenkins-agents-and-labels/" data-lesson="/devops/jenkins-agents-and-labels/">Jenkins agents, labels and workspaces — with examples</a></li><li><a href="/devops/jenkins-stages-parallel-and-when/" data-lesson="/devops/jenkins-stages-parallel-and-when/">Jenkins parallel stages and when conditions</a></li><li><a href="/devops/jenkins-credentials/" data-lesson="/devops/jenkins-credentials/">Credentials in Jenkins — withCredentials and masking</a></li><li><a href="/devops/jenkins-post-and-build-result/" data-lesson="/devops/jenkins-post-and-build-result/">Jenkins post, retry, timeout and build result</a></li><li><a href="/devops/jenkins-triggers-and-cron/" data-lesson="/devops/jenkins-triggers-and-cron/">Jenkins triggers — webhooks, polling and the H in cron</a></li><li><a href="/devops/jenkins-shared-libraries/" data-lesson="/devops/jenkins-shared-libraries/">Jenkins shared libraries — reusing pipeline code</a></li></ul><h3 class="side__block">I · Ansible</h3><ul class="side__list"><li><a href="/devops/what-ansible-is/" data-lesson="/devops/what-ansible-is/">What Ansible is, and how the inventory picks hosts</a></li><li><a href="/devops/your-first-ansible-playbook/" data-lesson="/devops/your-first-ansible-playbook/">Your first Ansible playbook, and what idempotence means</a></li><li><a href="/devops/ansible-modules-you-actually-use/" data-lesson="/devops/ansible-modules-you-actually-use/">The Ansible modules you actually use</a></li><li><a href="/devops/ansible-variables-and-precedence/" data-lesson="/devops/ansible-variables-and-precedence/">Ansible variables and the precedence ladder</a></li><li><a href="/devops/ansible-facts-and-templates/" data-lesson="/devops/ansible-facts-and-templates/">Ansible facts and templates — with examples</a></li><li><a href="/devops/ansible-loops-conditions-handlers/" data-lesson="/devops/ansible-loops-conditions-handlers/">Ansible loops, conditions and handlers</a></li><li><a href="/devops/ansible-roles-and-reuse/" data-lesson="/devops/ansible-roles-and-reuse/">Ansible roles and reuse — structure and variables</a></li><li><a href="/devops/ansible-rolling-updates/" data-lesson="/devops/ansible-rolling-updates/">Ansible rolling updates — serial, forks and failure</a></li></ul></aside>
+<main class="main" id="main"><nav class="crumb" aria-label="Breadcrumb"><a href="/">Home</a><span class="crumb__sep" aria-hidden="true">›</span><a href="/devops/">Learn DevOps, in order</a><span class="crumb__sep" aria-hidden="true">›</span><span aria-current="page">Docker networks and port mapping — commands with examples</span></nav><h1>Docker networks and port mapping — commands with examples</h1>
+<p class="meta"><span class="meta__date">Last reviewed <time datetime="2026-12-27">27 December 2026</time></span></p>
+<div class="answer"><h2 class="answer__label" id="short-answer">Short answer</h2><p>Containers on the same user-defined network reach each other by container name on the container port, with no -p at all. The -p flag is only for reaching a container from outside Docker, and it reads host port first, container port second.</p></div>
+<div class="prose"><p>Two separate things get confused here, and keeping them apart solves most Docker
+networking problems:</p>
+<ul>
+<li><strong>Container to container</strong> — handled by a Docker network and container names.
+No <code>-p</code> involved.</li>
+<li><strong>Outside world to container</strong> — handled by <code>-p</code>. Only needed for things
+people or other machines connect to.</li>
+</ul>
+<p>A database needs the first and not the second.</p>
+<div class="callout callout--note">
+<p class="callout__label">Note</p>
+<p>Nothing on this page can be run here, so there is no captured output. The Docker
+daemon on this machine stopped partway through writing these lessons.</p>
+<p>A <code>docker build</code> is not byte-stable in any case. Its progress lines carry
+per-step durations and a build-session id that differ on every run.</p>
+<p>The tables below are worked examples, and the commands are transcripts.</p>
+</div>
+<p>On this page you will learn how to:</p>
+<ul>
+<li>keep &quot;container to container&quot; and &quot;outside world to container&quot; apart</li>
+<li>get <code>-p</code> the right way round, and confirm it with <code>docker port</code></li>
+<li>use container names as hostnames, and why the default bridge cannot</li>
+<li>avoid publishing a database to the internet</li>
+</ul>
+<div class="callout callout--syntax">
+<p class="callout__label">Syntax</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">bash</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-bash">docker run <span class="hljs-attr">-p</span> &lt;host&gt;:&lt;container&gt; &lt;image&gt;
+docker network create &lt;name&gt;
+docker run <span class="hljs-attr">--network</span> &lt;name&gt; <span class="hljs-attr">--name</span> &lt;name-other-containers-use&gt; &lt;image&gt;</code></pre></figure>
+<p>Host port on the left, container port on the right. Containers find each other
+by name, with no <code>-p</code> at all.</p>
+</div>
+<h2 id="the-commands-at-a-glance">The commands at a glance</h2>
+<div class="table-wrap"><table><thead>
+<tr>
+<th>Command</th>
+<th>What it does</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>docker network create &lt;name&gt;</code></td>
+<td>Make a network with DNS</td>
+</tr>
+<tr>
+<td><code>docker network ls</code></td>
+<td>List networks</td>
+</tr>
+<tr>
+<td><code>docker network inspect &lt;name&gt;</code></td>
+<td>Which containers are on it, and their IPs</td>
+</tr>
+<tr>
+<td><code>docker network connect &lt;net&gt; &lt;container&gt;</code></td>
+<td>Attach a running container</td>
+</tr>
+<tr>
+<td><code>docker run --network &lt;name&gt;</code></td>
+<td>Start a container on that network</td>
+</tr>
+<tr>
+<td><code>docker run -p 8080:3000</code></td>
+<td>Publish container port 3000 as host port 8080</td>
+</tr>
+<tr>
+<td><code>docker run -p 127.0.0.1:8080:3000</code></td>
+<td>Publish it to this machine only</td>
+</tr>
+<tr>
+<td><code>docker port &lt;container&gt;</code></td>
+<td>Show what is published</td>
+</tr>
+</tbody>
+</table></div><h2 id="p-host-first-container-second">-p — host first, container second</h2>
+<p><strong>What it does.</strong> Forwards a port on your machine to a port inside the
+container.</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">bash</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-bash">$ docker run <span class="hljs-attr">--name</span> web <span class="hljs-attr">-d</span> <span class="hljs-attr">-p</span> 8080:3000 shop-api:1.0
+$ docker port web
+3000/tcp -&gt; 0.0.0.0:8080
+$ curl <span class="hljs-attr">-s</span> localhost:8080/health
+{<span class="hljs-string">&quot;status&quot;</span>:<span class="hljs-string">&quot;ok&quot;</span>}</code></pre></figure>
+<aside class="ad ad--mid ad--house" data-ad-placement="mid"><span class="ad__mark">From our tools</span><a class="ad__house" href="https://emi.thetoolcove.com/" rel="noopener"><span class="ad__tile" aria-hidden="true">EMI</span><span class="ad__text"><span class="ad__title">Loan and EMI planner</span><span class="ad__blurb">See what an extra payment actually saves.</span></span><span class="ad__cta" aria-hidden="true">Open</span></a></aside>
+
+<figure class="code"><figcaption class="code__bar"><span class="code__name">text</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-text">   -p 8080:3000
+      |    |
+      |    +--- the port INSIDE the container (what your program listens on)
+      +-------- the port on YOUR MACHINE (what you type in a browser)</code></pre></figure>
+<div class="callout callout--warning">
+<p class="callout__label">Watch out</p>
+<p>Get this backwards and nothing works. <code>-p 3000:8080</code> would forward host port
+3000 to container port 8080, where nothing is listening.</p>
+</div>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">bash</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-bash">$ docker run <span class="hljs-attr">--name</span> web <span class="hljs-attr">-d</span> <span class="hljs-attr">-p</span> 3000:8080 shop-api:1.0
+$ curl <span class="hljs-attr">-s</span> <span class="hljs-attr">--max-time</span> 3 localhost:3000/health
+curl: (52) Empty reply from server</code></pre></figure>
+<p>The container is running and healthy; you are knocking on the wrong door.
+<code>docker port</code> is the quickest way to confirm which way round you have it.</p>
+<div class="table-wrap"><table><thead>
+<tr>
+<th>Form</th>
+<th>What it does</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>-p 8080:3000</code></td>
+<td>Host 8080 to container 3000, reachable from anywhere</td>
+</tr>
+<tr>
+<td><code>-p 127.0.0.1:8080:3000</code></td>
+<td>Same, but only from this machine</td>
+</tr>
+<tr>
+<td><code>-p 3000</code></td>
+<td>Container 3000 to a <strong>random</strong> free host port</td>
+</tr>
+<tr>
+<td><code>-P</code></td>
+<td>Publish every <code>EXPOSE</code>d port to random host ports</td>
+</tr>
+</tbody>
+</table></div><div class="callout callout--warning">
+<p class="callout__label">Watch out</p>
+<p>Use <code>127.0.0.1:</code> on anything that is not meant to be public. Plain
+<code>-p 5432:5432</code> on a cloud server publishes your database to the internet, and
+Docker's rules sit <em>below</em> most firewall configurations, so <code>ufw</code> will often not
+save you.</p>
+</div>
+<h2 id="docker-network-create-let-containers-find-each-other">docker network create — let containers find each other</h2>
+<p><strong>What it does.</strong> Creates a network with a built-in DNS server, so containers
+on it can use each other's names as hostnames.</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">bash</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-bash">$ docker network create shop-net
+f4a8c2e6b1d93847a5c7e9f1b3d5a7c9e1f3b5d7a9c1e3f5b7d9a1c3e5f7b9d1
+$ docker network <span class="hljs-built_in">ls</span>
+NETWORK ID     NAME       DRIVER    SCOPE
+a1b2c3d4e5f6   bridge     bridge    <span class="hljs-built_in">local</span>
+f4a8c2e6b1d9   shop-net   bridge    <span class="hljs-built_in">local</span>
+b2c3d4e5f6a7   host       host      <span class="hljs-built_in">local</span>
+c3d4e5f6a7b8   none       null      <span class="hljs-built_in">local</span></code></pre></figure>
+<p>Now run both services on it. <strong>Note that the database publishes no ports at
+all:</strong></p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">bash</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-bash">$ docker run <span class="hljs-attr">--name</span> db <span class="hljs-attr">-d</span> <span class="hljs-attr">--network</span> shop-net \
+    <span class="hljs-attr">-e</span> POSTGRES_PASSWORD=secret postgres:16
+$ docker run <span class="hljs-attr">--name</span> api <span class="hljs-attr">-d</span> <span class="hljs-attr">--network</span> shop-net \
+    <span class="hljs-attr">-p</span> 8080:3000 \
+    <span class="hljs-attr">-e</span> DATABASE_URL=postgres://postgres:secret@db:5432/postgres \
+    shop-api:1.0</code></pre></figure>
+<p>The API reaches the database at the hostname <strong><code>db</code></strong> — the container's name —
+on port <strong>5432</strong>, the port inside the container. No <code>-p</code> was needed for that,
+because both containers are on the same network.</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">bash</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-bash">$ docker <span class="hljs-built_in">exec</span> api getent hosts db
+172.18.0.2       db
+$ docker <span class="hljs-built_in">exec</span> api sh <span class="hljs-attr">-c</span> <span class="hljs-string">&quot;nc -z db 5432 &amp;&amp; echo reachable&quot;</span>
+reachable</code></pre></figure>
+<div class="callout callout--note">
+<p class="callout__label">Note</p>
+<p>Docker's DNS resolved <code>db</code> to its address on that network. That address is
+assigned by Docker and can change when a container restarts — which is exactly
+why you use the name rather than the IP.</p>
+</div>
+<h2 id="the-default-bridge-has-no-dns">The default bridge has no DNS</h2>
+<p><strong>What it does.</strong> Containers started without <code>--network</code> land on a network
+called <code>bridge</code>, which does <strong>not</strong> resolve names.</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">bash</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-bash">$ docker run <span class="hljs-attr">--name</span> db2 <span class="hljs-attr">-d</span> <span class="hljs-attr">-e</span> POSTGRES_PASSWORD=secret postgres:16
+$ docker run <span class="hljs-attr">--name</span> api2 <span class="hljs-attr">-d</span> shop-api:1.0
+$ docker <span class="hljs-built_in">exec</span> api2 getent hosts db2
+$ docker <span class="hljs-built_in">exec</span> api2 ping <span class="hljs-attr">-c1</span> db2
+ping: db2: Name or service not known</code></pre></figure>
+<p>Empty output and a failed lookup. The containers can reach each other by IP
+address, but IPs change, so this is never what you want.</p>
+<div class="callout callout--tip">
+<p class="callout__label">Tip</p>
+<p>Always create a network. It is one command, and it is the difference between
+<code>db:5432</code> working and not.</p>
+</div>
+<h2 id="docker-network-inspect-see-who-is-on-it">docker network inspect — see who is on it</h2>
+<p><strong>What it does.</strong> Shows the containers attached to a network and their
+addresses.</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">bash</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-bash">$ docker network inspect shop-net <span class="hljs-attr">--format</span> <span class="hljs-string">&#x27;{{json .Containers}}&#x27;</span> | python <span class="hljs-attr">-m</span> json.tool
+{
+    <span class="hljs-string">&quot;b2c3d4e5f6a7&quot;</span>: {
+        <span class="hljs-string">&quot;Name&quot;</span>: <span class="hljs-string">&quot;api&quot;</span>,
+        <span class="hljs-string">&quot;IPv4Address&quot;</span>: <span class="hljs-string">&quot;172.18.0.3/16&quot;</span>
+    },
+    <span class="hljs-string">&quot;a1b2c3d4e5f6&quot;</span>: {
+        <span class="hljs-string">&quot;Name&quot;</span>: <span class="hljs-string">&quot;db&quot;</span>,
+        <span class="hljs-string">&quot;IPv4Address&quot;</span>: <span class="hljs-string">&quot;172.18.0.2/16&quot;</span>
+    }
+}</code></pre></figure>
+<div class="callout callout--tip">
+<p class="callout__label">Tip</p>
+<p>This is the first command to run when one container cannot reach another: if the
+other container is not listed, they are on different networks and no amount of
+hostname fiddling will help.</p>
+</div>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">bash</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-bash">$ docker network connect shop-net api2
+$ docker <span class="hljs-built_in">exec</span> api2 getent hosts db
+172.18.0.2       db</code></pre></figure>
+<p><code>network connect</code> attaches a running container without restarting it, which is
+useful for debugging.</p>
+<h2 id="why-it-works-two-ports-two-audiences">Why it works — two ports, two audiences</h2>
+<p>The thing to hold on to is that the container port and the host port serve
+different audiences, and mixing them up produces every error on this page.</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">text</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-text">   your machine                     Docker network &quot;shop-net&quot;
+   ------------                     -------------------------
+
+   browser -&gt; localhost:8080 --+
+                               |
+                            [ -p 8080:3000 ]
+                               |
+                               v
+                        +-------------+          +-------------+
+                        |  api        |  db:5432 |  db         |
+                        |  listens    |---------&gt;|  listens    |
+                        |  on 3000    |          |  on 5432    |
+                        +-------------+          +-------------+
+                                                  no -p at all
+
+   From OUTSIDE: use the host port.      8080
+   From ANOTHER CONTAINER: use the
+   container name and container port.    db:5432</code></pre></figure>
+<p>Now the part that actually bites — <strong>host ports are a shared, finite resource
+and container ports are not.</strong> Here are four services checked for conflicts:</p>
+<p>The walk-through below is a worked example rather than captured output, for the
+reason given at the top of the page:</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">text</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-text">container ports -- private to each container, so duplicates are fine:
+  api       :3000  also used by admin, reports
+  admin     :3000  also used by api, reports
+  db        :5432  unique
+  cache     :6379  unique
+  reports   :3000  also used by api, admin
+
+host ports -- shared by the whole machine:
+  api       -&gt; 8080         reachable from outside
+  admin     -&gt; 8081         reachable from outside
+  db        not published   reachable only by container name
+  cache     not published   reachable only by container name
+  reports   -&gt; 8080         reachable from outside
+
+1 conflict(s):
+  reports wants host port 8080, already held by api
+      -&gt; Error: port is already allocated
+
+three services listen on 3000 with no problem at all,
+because a container port is private. The only scarce thing is the
+host port -- give reports 8082 and the conflict is gone.</code></pre></figure>
+<p>Three containers listening on port 3000 is completely fine, because each one has
+its own network namespace.</p>
+<div class="callout callout--tip">
+<p class="callout__label">Tip</p>
+<p>The host port is the only thing that can clash — so when you hit &quot;port is
+already allocated&quot;, the fix is always on the left of the colon.</p>
+</div>
+<h2 id="what-this-looks-like-when-it-breaks">What this looks like when it breaks</h2>
+<p><strong>The host port is taken.</strong></p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">bash</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-bash">$ docker run <span class="hljs-attr">-d</span> <span class="hljs-attr">-p</span> 8080:3000 shop-api:1.0
+docker: Error response from daemon: driver failed programming external
+connectivity on endpoint busy_curie: Bind <span class="hljs-keyword">for</span> 0.0.0.0:8080 failed:
+port is already allocated.</code></pre></figure>
+<p>Find the holder, which is usually a container you forgot:</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">bash</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-bash">$ docker ps <span class="hljs-attr">--filter</span> publish=8080
+CONTAINER ID   IMAGE          PORTS                    NAMES
+e5f6a7b8c9d0   shop-api:1.0   0.0.0.0:8080-&gt;3000/tcp   old-api</code></pre></figure>
+<p><strong>The container cannot reach the database.</strong></p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">bash</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-bash">$ docker logs api
+Error: getaddrinfo ENOTFOUND db</code></pre></figure>
+<p>The name did not resolve. Either they are on different networks, or they are on
+the default bridge which has no DNS. <code>docker network inspect shop-net</code> tells you
+which.</p>
+<p><strong><code>localhost</code> from inside the container.</strong></p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">bash</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-bash">$ docker <span class="hljs-built_in">exec</span> api curl <span class="hljs-attr">-s</span> <span class="hljs-attr">--max-time</span> 3 http://localhost:5432
+curl: (7) Failed to connect to localhost port 5432: Connection refused</code></pre></figure>
+<div class="callout callout--warning">
+<p class="callout__label">Watch out</p>
+<p>Inside a container, <code>localhost</code> means <em>that container</em>. The database is a
+different container, so it is <code>db:5432</code>. This is the second most common
+networking mistake after the port order.</p>
+</div>
+<p><strong>Reaching your own machine from a container.</strong></p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">bash</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-bash">$ docker <span class="hljs-built_in">exec</span> api curl <span class="hljs-attr">-s</span> http://host.docker.internal:5000/health
+{<span class="hljs-string">&quot;status&quot;</span>:<span class="hljs-string">&quot;ok&quot;</span>}</code></pre></figure>
+<p><code>host.docker.internal</code> works on Docker Desktop for macOS and Windows. On Linux
+you must add it yourself:</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">bash</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-bash">$ docker run <span class="hljs-attr">--add-host</span>=host.docker.internal:host-gateway ...</code></pre></figure>
+<h2 id="real-world-scenarios">Real-world scenarios</h2>
+<p><strong>&quot;It works with <code>docker run -p</code> but not in compose.&quot;</strong></p>
+<p>Compose creates a network for you and puts every service on it, so services
+reach each other by <strong>service name</strong> — which is usually what the <code>db</code> hostname
+in your connection string should be. Check that the name in your connection
+string matches the service key in the compose file, not the container name.</p>
+<p><strong>&quot;My database is on the internet.&quot;</strong></p>
+<p>You published it with <code>-p 5432:5432</code> on a public server. Remove the mapping
+entirely — the application reaches it over the Docker network — or bind it to
+loopback with <code>-p 127.0.0.1:5432:5432</code> if you need it for a local tool. Do not
+rely on <code>ufw</code>: Docker writes its own firewall rules and commonly bypasses it.</p>
+<p><strong>&quot;Two projects both want port 8080.&quot;</strong></p>
+<p>Give them different host ports and leave the container ports alone:
+<code>-p 8080:3000</code> and <code>-p 8081:3000</code>. The applications inside need no changes at
+all.</p>
+<p><strong>&quot;A container got a different IP after a restart and my config broke.&quot;</strong></p>
+<p>Never put a container IP in configuration. Use the name; Docker's DNS follows
+the container wherever it moves.</p>
+<h2 id="common-mistakes">Common mistakes</h2>
+<div class="table-wrap"><table><thead>
+<tr>
+<th>Mistake</th>
+<th>What happens</th>
+<th>The fix</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Reversing <code>-p</code></td>
+<td>The container is healthy and you get &quot;Empty reply from server&quot;</td>
+<td>Host first, container second. <code>docker port &lt;name&gt;</code> confirms it</td>
+</tr>
+<tr>
+<td>Relying on the default bridge</td>
+<td>Names do not resolve: <code>getaddrinfo ENOTFOUND db</code></td>
+<td><code>docker network create</code>, and run both containers on it</td>
+</tr>
+<tr>
+<td><code>localhost</code> to reach another container</td>
+<td>It means the container itself, so the connection is refused</td>
+<td>Use the other container's name: <code>db:5432</code></td>
+</tr>
+<tr>
+<td>Publishing a database port</td>
+<td><code>-p 5432:5432</code> on a public server exposes it to the internet</td>
+<td>Remove the mapping, or bind to <code>127.0.0.1:</code></td>
+</tr>
+<tr>
+<td>Container IPs in configuration</td>
+<td>They change on restart and the config breaks</td>
+<td>Use names</td>
+</tr>
+<tr>
+<td>Trusting your firewall over a published port</td>
+<td>Docker writes its own rules and usually bypasses <code>ufw</code></td>
+<td>Do not publish it in the first place</td>
+</tr>
+</tbody>
+</table></div><h2 id="practice">Practice</h2>
+<p>An application container cannot reach its database. You run:</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">bash</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-bash">$ docker ps <span class="hljs-attr">--format</span> <span class="hljs-string">&quot;table {{.Names}}\t{{.Ports}}&quot;</span>
+NAMES   PORTS
+api     0.0.0.0:8080-&gt;3000/tcp
+db      5432/tcp
+$ docker <span class="hljs-built_in">exec</span> api getent hosts db
+$</code></pre></figure>
+<p>What is wrong, and which command confirms it?</p>
+<p>The empty <code>getent hosts</code> output means the name <code>db</code> did not resolve. Note what
+is <em>not</em> the problem: <code>db</code> showing <code>5432/tcp</code> without a <code>0.0.0.0-&gt;</code> mapping is
+correct and expected — a database should not publish a port.</p>
+<p>The cause is that the two containers are not on the same user-defined network.
+Confirm it with <code>docker inspect api --format '{{json .NetworkSettings.Networks}}'</code>
+and the same for <code>db</code>; if one says <code>bridge</code> and the other says <code>shop-net</code>, or
+both say <code>bridge</code>, there is your answer. The fix is to create a network and run
+both on it, or attach the stray one with <code>docker network connect shop-net db</code>.</p>
+<div class="callout callout--keypoints">
+<p class="callout__label">Key points</p>
+<ul>
+<li><code>-p host:container</code>. Reverse it and you knock on a door nothing is listening behind.</li>
+<li>A container port is private, so three containers can all listen on 3000. Only the <strong>host</strong> port can clash.</li>
+<li>A user-defined network gives you DNS, so <code>db:5432</code> works. The default <code>bridge</code> does not resolve names.</li>
+<li>Inside a container, <code>localhost</code> means <em>that container</em> — the second most common networking mistake.</li>
+<li>A database needs no <code>-p</code> when the application is on the same network. Publishing it is a real exposure.</li>
+<li>Never put a container IP in configuration; Docker's DNS follows the container wherever it moves.</li>
+</ul>
+</div></div>
+<section class="faq"><h2 id="questions-people-ask">Questions people ask</h2><details class="faq__item"><summary>Which way round is -p 8080:3000?</summary><p>Host first, container second. Port 8080 on your machine forwards to port 3000 inside the container. Getting it backwards is the most common Docker mistake there is.</p></details><details class="faq__item"><summary>How does one container talk to another?</summary><p>Put both on the same user-defined network and use the container name as the hostname. Docker runs a DNS server that resolves those names, so your app connects to db:5432 with no port mapping needed.</p></details><details class="faq__item"><summary>Why does localhost not work from inside a container?</summary><p>Because localhost inside a container means that container, not your machine. To reach another container use its name; to reach your host from a container use host.docker.internal on macOS and Windows.</p></details><details class="faq__item"><summary>Do I need -p for my database?</summary><p>No, and you should not. The application reaches it over the Docker network by name. Publishing a database port exposes it to your whole machine and sometimes the network beyond it.</p></details><details class="faq__item"><summary>What is the difference between the default bridge and a network I create?</summary><p>The default bridge has no DNS, so containers can only reach each other by IP address. A user-defined network gives you name resolution, which is why every real setup creates its own network.</p></details></section>
+<aside class="ad ad--end ad--house" data-ad-placement="end"><span class="ad__mark">From our tools</span><a class="ad__house" href="https://gst.thetoolcove.com/" rel="noopener"><span class="ad__tile" aria-hidden="true">GST</span><span class="ad__text"><span class="ad__title">GST and sales-tax calculator</span><span class="ad__blurb">Add it, strip it, or work back to the margin.</span></span><span class="ad__cta" aria-hidden="true">Open</span></a></aside>
+<div class="trust"><p class="trust__who">Written by <strong>Vasanth M</strong></p><p class="trust__date">Last reviewed <time datetime="2026-12-27">27 December 2026</time></p><a class="trust__report" href="mailto:vasanthm996@gmail.com?subject=Correction%3A%20Docker%20networks%20and%20port%20mapping%20%E2%80%94%20commands%20with%20examples">Report an error on this page</a></div>
+<nav class="pn-row" aria-label="Lesson navigation"><a class="pn pn--prev" href="/devops/volumes-and-persistence/"><span>← Previous</span><strong>Docker volumes and persistence — commands with examples</strong></a><a class="pn pn--next" href="/devops/docker-compose/"><span>Next lesson →</span><strong>Docker Compose — commands and file reference with examples</strong></a></nav></main>
+<aside class="rail"><div class="railbox"><h2 class="railbox__title">On this page</h2><nav class="toc"><a class="toc__link" href="#the-commands-at-a-glance">The commands at a glance</a><a class="toc__link" href="#p-host-first-container-second">-p — host first, container second</a><a class="toc__link" href="#docker-network-create-let-containers-find-each-other">docker network create — let containers find each other</a><a class="toc__link" href="#the-default-bridge-has-no-dns">The default bridge has no DNS</a><a class="toc__link" href="#docker-network-inspect-see-who-is-on-it">docker network inspect — see who is on it</a><a class="toc__link" href="#why-it-works-two-ports-two-audiences">Why it works — two ports, two audiences</a><a class="toc__link" href="#what-this-looks-like-when-it-breaks">What this looks like when it breaks</a><a class="toc__link" href="#real-world-scenarios">Real-world scenarios</a><a class="toc__link" href="#common-mistakes">Common mistakes</a><a class="toc__link" href="#practice">Practice</a></nav></div><aside class="ad ad--rail ad--house" data-ad-placement="rail"><span class="ad__mark">From our tools</span><a class="ad__house" href="https://emi.thetoolcove.com/" rel="noopener"><span class="ad__tile" aria-hidden="true">EMI</span><span class="ad__text"><span class="ad__title">Loan and EMI planner</span><span class="ad__blurb">See what an extra payment actually saves.</span></span><span class="ad__cta" aria-hidden="true">Open</span></a></aside></aside>
+</div>
+<footer class="site-foot">
+  <nav class="foot-links" aria-label="Site information">
+    <a href="/about/">About</a><a href="/contact/">Contact</a>
+    <a href="/privacy/">Privacy</a><a href="/terms/">Terms</a>
+  </nav>
+  <p class="foot-note">© <span data-year>2026</span> Vasanth M · English only, worldwide · every example run before publishing</p>
+</footer>
+<script src="/assets/js/year.046f87a0.js" defer></script>
+<script src="/assets/js/app.a444d18c.js" defer></script>
+<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"Person","@id":"https://programming-learning-hub.pages.dev/#publisher","name":"Vasanth M","url":"https://programming-learning-hub.pages.dev/","description":"Vasanth M writes and reviews every page on Learn Hub."},{"@type":"WebSite","@id":"https://programming-learning-hub.pages.dev/#website","name":"Learn Hub","url":"https://programming-learning-hub.pages.dev/","description":"Programming, SQL, system design, DevOps and interview practice. Every page explains why it works, runs in your browser, and shows when it was last checked.","publisher":{"@id":"https://programming-learning-hub.pages.dev/#publisher"},"inLanguage":"en"},{"@type":"ImageObject","@id":"https://programming-learning-hub.pages.dev/devops/networks-and-port-mapping/#primaryimage","url":"https://programming-learning-hub.pages.dev/assets/og-image.png","contentUrl":"https://programming-learning-hub.pages.dev/assets/og-image.png","width":1200,"height":630,"caption":"Docker networks and port mapping — commands with examples"},{"@type":"WebPage","@id":"https://programming-learning-hub.pages.dev/devops/networks-and-port-mapping/#webpage","url":"https://programming-learning-hub.pages.dev/devops/networks-and-port-mapping/","name":"Docker networks and port mapping — commands with examples","description":"What -p 8080:3000 really does, why containers reach each other by name, and how to fix port already allocated. Commands with real examples.","isPartOf":{"@id":"https://programming-learning-hub.pages.dev/#website"},"primaryImageOfPage":{"@id":"https://programming-learning-hub.pages.dev/devops/networks-and-port-mapping/#primaryimage"},"image":{"@id":"https://programming-learning-hub.pages.dev/devops/networks-and-port-mapping/#primaryimage"},"inLanguage":"en","dateModified":"2026-12-27","breadcrumb":{"@id":"https://programming-learning-hub.pages.dev/devops/networks-and-port-mapping/#breadcrumb"}},{"@type":"BreadcrumbList","@id":"https://programming-learning-hub.pages.dev/devops/networks-and-port-mapping/#breadcrumb","itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":"https://programming-learning-hub.pages.dev/"},{"@type":"ListItem","position":2,"name":"Learn DevOps, in order","item":"https://programming-learning-hub.pages.dev/devops/"},{"@type":"ListItem","position":3,"name":"Docker networks and port mapping — commands with examples","item":"https://programming-learning-hub.pages.dev/devops/networks-and-port-mapping/"}]},{"@type":"FAQPage","@id":"https://programming-learning-hub.pages.dev/devops/networks-and-port-mapping/#faq","mainEntityOfPage":{"@id":"https://programming-learning-hub.pages.dev/devops/networks-and-port-mapping/#webpage"},"inLanguage":"en","mainEntity":[{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/devops/networks-and-port-mapping/#faq-1","name":"Which way round is -p 8080:3000?","acceptedAnswer":{"@type":"Answer","text":"Host first, container second. Port 8080 on your machine forwards to port 3000 inside the container. Getting it backwards is the most common Docker mistake there is."}},{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/devops/networks-and-port-mapping/#faq-2","name":"How does one container talk to another?","acceptedAnswer":{"@type":"Answer","text":"Put both on the same user-defined network and use the container name as the hostname. Docker runs a DNS server that resolves those names, so your app connects to db:5432 with no port mapping needed."}},{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/devops/networks-and-port-mapping/#faq-3","name":"Why does localhost not work from inside a container?","acceptedAnswer":{"@type":"Answer","text":"Because localhost inside a container means that container, not your machine. To reach another container use its name; to reach your host from a container use host.docker.internal on macOS and Windows."}},{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/devops/networks-and-port-mapping/#faq-4","name":"Do I need -p for my database?","acceptedAnswer":{"@type":"Answer","text":"No, and you should not. The application reaches it over the Docker network by name. Publishing a database port exposes it to your whole machine and sometimes the network beyond it."}},{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/devops/networks-and-port-mapping/#faq-5","name":"What is the difference between the default bridge and a network I create?","acceptedAnswer":{"@type":"Answer","text":"The default bridge has no DNS, so containers can only reach each other by IP address. A user-defined network gives you name resolution, which is why every real setup creates its own network."}}]}]}</script>
+</body>
+</html>

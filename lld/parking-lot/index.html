@@ -1,0 +1,606 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Design a parking lot · Learn Hub</title>
+    <meta name="description" content="The classic opener. Clarifying questions, the entities, why spot allocation must not be a scan, and the race two cars cause over the last space." />
+    <link rel="canonical" href="https://programming-learning-hub.pages.dev/lld/parking-lot/" />
+    <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1" />
+    <meta property="og:type" content="article" />
+    <meta property="og:title" content="Design a parking lot" />
+    <meta property="og:description" content="The classic opener. Clarifying questions, the entities, why spot allocation must not be a scan, and the race two cars cause over the last space." />
+    <meta property="og:url" content="https://programming-learning-hub.pages.dev/lld/parking-lot/" />
+    <meta property="og:site_name" content="Learn Hub" />
+    <meta property="og:image" content="https://programming-learning-hub.pages.dev/assets/og-image.png" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:image" content="https://programming-learning-hub.pages.dev/assets/og-image.png" />
+    <link rel="icon" href="/assets/favicon.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="/assets/icon/apple-touch-icon.png" />
+    <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#0f1216" media="(prefers-color-scheme: dark)" />
+    <link rel="stylesheet" href="/assets/css/app.ece6fca0.css" />
+    <script src="/assets/js/theme.7c9479cf.js"></script>
+</head>
+<body class="page--lesson">
+<a class="skip" href="#main">Skip to content</a>
+<header class="site-head">
+  <a class="brand" href="/"><svg class="brand__mark" viewBox="0 0 64 64" width="26" height="26" aria-hidden="true" focusable="false"><rect width="64" height="64" rx="12" fill="currentColor"/><path d="M16 20 L26 32 L16 44" fill="none" stroke="var(--paper)" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/><rect x="32" y="38" width="18" height="6" rx="3" fill="var(--paper)"/><rect x="12" y="52" width="40" height="4" rx="2" fill="var(--accent)"/></svg><span class="brand__word">learn<span>hub</span></span></a>
+  <nav class="nav" aria-label="Sections"><a class="nav__link" href="/cpp/">C++</a><a class="nav__link" href="/csharp/">C#</a><a class="nav__link" href="/css/">CSS</a><a class="nav__link" href="/devops/">DevOps</a><a class="nav__link" href="/go/">Go</a><a class="nav__link" href="/html/">HTML</a><a class="nav__link" href="/java/">Java</a><a class="nav__link" href="/javascript/">JavaScript</a><a class="nav__link" href="/k6/">K6</a><a class="nav__link is-current" href="/lld/" aria-current="page">LLD</a><a class="nav__link" href="/nextjs/">Next.js</a><a class="nav__link" href="/numpy/">NumPy</a><a class="nav__link" href="/python/">Python</a><a class="nav__link" href="/react/">React</a><a class="nav__link" href="/rust/">Rust</a><a class="nav__link" href="/sql/">SQL</a><a class="nav__link" href="/typescript/">TypeScript</a></nav>
+  <button class="theme-toggle" type="button" data-theme-toggle aria-label="Switch theme">◐</button>
+</header>
+<div class="shell">
+<aside class="side" aria-label="In this track"><a class="side__track" href="/lld/">Low-level design, in order</a><p class="side__count" data-progress-for="lld">43 lessons</p><div class="side__bar"><i data-progress-bar="lld"></i></div><h3 class="side__block">Principles</h3><ul class="side__list"><li><a href="/lld/single-responsibility/" data-lesson="/lld/single-responsibility/">Single responsibility: one reason to change</a></li><li><a href="/lld/open-closed/" data-lesson="/lld/open-closed/">Open for extension, closed for modification</a></li><li><a href="/lld/liskov-substitution/" data-lesson="/lld/liskov-substitution/">Liskov substitution: when a subclass lies</a></li><li><a href="/lld/interface-segregation/" data-lesson="/lld/interface-segregation/">Interface segregation: methods a client cannot use</a></li><li><a href="/lld/dependency-inversion/" data-lesson="/lld/dependency-inversion/">Dependency inversion: who owns the interface</a></li><li><a href="/lld/dry-kiss-yagni/" data-lesson="/lld/dry-kiss-yagni/">DRY, KISS and YAGNI, and when each one is wrong</a></li><li><a href="/lld/composition-over-inheritance/" data-lesson="/lld/composition-over-inheritance/">Composition over inheritance, and when to still inherit</a></li><li><a href="/lld/coupling-and-cohesion/" data-lesson="/lld/coupling-and-cohesion/">Coupling and cohesion, measured not felt</a></li><li><a href="/lld/reading-a-class-diagram/" data-lesson="/lld/reading-a-class-diagram/">Reading a class diagram, and drawing one fast</a></li><li><a href="/lld/sequence-diagrams/" data-lesson="/lld/sequence-diagrams/">Sequence diagrams: proving the objects can talk</a></li></ul><h3 class="side__block">Patterns</h3><ul class="side__list"><li><a href="/lld/strategy/" data-lesson="/lld/strategy/">Strategy: swapping an algorithm at run time</a></li><li><a href="/lld/factory-method/" data-lesson="/lld/factory-method/">Factory method: letting a subclass choose the class</a></li><li><a href="/lld/abstract-factory/" data-lesson="/lld/abstract-factory/">Abstract factory: families that must match</a></li><li><a href="/lld/builder/" data-lesson="/lld/builder/">Builder: assembling something with many parts</a></li><li><a href="/lld/singleton/" data-lesson="/lld/singleton/">Singleton, and why interviewers dislike it</a></li><li><a href="/lld/observer/" data-lesson="/lld/observer/">Observer: telling others without knowing who</a></li><li><a href="/lld/decorator/" data-lesson="/lld/decorator/">Decorator: adding behaviour by wrapping</a></li><li><a href="/lld/adapter/" data-lesson="/lld/adapter/">Adapter: making a foreign interface fit</a></li><li><a href="/lld/facade/" data-lesson="/lld/facade/">Facade: one door into a complicated subsystem</a></li><li><a href="/lld/command/" data-lesson="/lld/command/">Command: a request you can store, queue and undo</a></li><li><a href="/lld/state/" data-lesson="/lld/state/">State: when behaviour depends on the state</a></li><li><a href="/lld/template-method/" data-lesson="/lld/template-method/">Template method: an algorithm with holes in it</a></li><li><a href="/lld/chain-of-responsibility/" data-lesson="/lld/chain-of-responsibility/">Chain of responsibility: pass it on until handled</a></li><li><a href="/lld/proxy/" data-lesson="/lld/proxy/">Proxy: standing in for the real object</a></li><li><a href="/lld/repository/" data-lesson="/lld/repository/">Repository: a collection that hides a database</a></li><li><a href="/lld/dependency-injection/" data-lesson="/lld/dependency-injection/">Dependency injection: three ways to pass a collaborator</a></li><li><a href="/lld/null-object/" data-lesson="/lld/null-object/">Null object: a do-nothing that removes the checks</a></li><li><a href="/lld/iterator/" data-lesson="/lld/iterator/">Iterator: walking a collection without exposing it</a></li></ul><h3 class="side__block">Design problems</h3><ul class="side__list"><li class="is-current"><a href="/lld/parking-lot/" data-lesson="/lld/parking-lot/">Design a parking lot</a></li><li><a href="/lld/elevator-bank/" data-lesson="/lld/elevator-bank/">Design an elevator bank</a></li><li><a href="/lld/atm/" data-lesson="/lld/atm/">Design an ATM</a></li><li><a href="/lld/vending-machine/" data-lesson="/lld/vending-machine/">Design a vending machine</a></li><li><a href="/lld/library/" data-lesson="/lld/library/">Design a library system</a></li><li><a href="/lld/movie-ticket-booking/" data-lesson="/lld/movie-ticket-booking/">Design movie ticket booking</a></li><li><a href="/lld/expense-splitting/" data-lesson="/lld/expense-splitting/">Design an expense splitting app</a></li><li><a href="/lld/tic-tac-toe/" data-lesson="/lld/tic-tac-toe/">Design tic-tac-toe</a></li><li><a href="/lld/chess/" data-lesson="/lld/chess/">Design chess</a></li><li><a href="/lld/snakes-and-ladders/" data-lesson="/lld/snakes-and-ladders/">Design snakes and ladders</a></li><li><a href="/lld/food-ordering/" data-lesson="/lld/food-ordering/">Design a food ordering system</a></li><li><a href="/lld/car-rental/" data-lesson="/lld/car-rental/">Design a car rental system</a></li><li><a href="/lld/hotel-booking/" data-lesson="/lld/hotel-booking/">Design a hotel booking system</a></li><li><a href="/lld/lru-cache/" data-lesson="/lld/lru-cache/">Design an LRU cache</a></li><li><a href="/lld/key-value-store/" data-lesson="/lld/key-value-store/">Design an in-memory key-value store</a></li></ul></aside>
+<main class="main" id="main"><nav class="crumb" aria-label="Breadcrumb"><a href="/">Home</a><span class="crumb__sep" aria-hidden="true">›</span><a href="/lld/">Low-level design, in order</a><span class="crumb__sep" aria-hidden="true">›</span><span aria-current="page">Design a parking lot</span></nav><h1>Design a parking lot</h1>
+<p class="meta"><span class="badge badge--ok">✓ code tested</span><span class="badge badge--ver">Python 3.13</span><span class="meta__date">Last reviewed <time datetime="2026-12-20">20 December 2026</time></span></p>
+<div class="answer"><h2 class="answer__label" id="short-answer">Short answer</h2><p>A parking lot is a spot-allocation problem wearing a domain costume. The decisions that are graded are how a free spot is found without scanning, how a small vehicle is kept out of a large bay, and what happens when two cars claim the last space at once.</p></div>
+<div class="prose"><p>A parking lot is a spot-allocation problem wearing a domain costume. Almost
+nothing is graded except how a free spot is found, how a small vehicle is kept
+out of a large bay, and what happens when two cars claim the last space.</p>
+<p>On this page you will learn:</p>
+<ul>
+<li>the five questions to ask before drawing a single class</li>
+<li>why the free list is the design, and a scan is the wrong answer</li>
+<li>where the last-spot race lives, and three repairs in order of seriousness</li>
+<li>what to say when the interviewer adds a second entrance</li>
+</ul>
+<div class="callout callout--syntax">
+<p class="callout__label">Syntax</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">Python</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-python"><span class="hljs-keyword">class</span> <span class="hljs-title class_">Size</span>(<span class="hljs-title class_ inherited__">IntEnum</span>):
+    MOTORCYCLE = <span class="hljs-number">1</span>
+    COMPACT = <span class="hljs-number">2</span>
+    LARGE = <span class="hljs-number">3</span>                      <span class="hljs-comment"># ordered on purpose: a vehicle fits its size or larger</span>
+
+free: <span class="hljs-built_in">dict</span>[Size, <span class="hljs-built_in">list</span>[<span class="hljs-built_in">str</span>]]        <span class="hljs-comment"># a free list PER SIZE, not a flag per spot</span></code></pre></figure>
+<p>Allocation is the whole problem, and that is the data structure that solves it.</p>
+</div>
+<div class="table-wrap"><table><thead>
+<tr>
+<th>What is actually graded</th>
+<th>The answer</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>How a free spot is found</td>
+<td>A free list per size, so a claim is constant time — never a scan</td>
+</tr>
+<tr>
+<td>How a small vehicle is kept out of a large bay</td>
+<td>Always allocate the smallest spot that fits</td>
+</tr>
+<tr>
+<td>What happens when two cars claim the last space</td>
+<td>One lock, or a conditional update — and say which scales where</td>
+</tr>
+<tr>
+<td>Where pricing lives</td>
+<td>Behind an interface, from the first minute</td>
+</tr>
+<tr>
+<td>What <code>park</code> returns when the lot is full</td>
+<td><code>None</code>, not an exception: being full is an expected outcome</td>
+</tr>
+</tbody>
+</table></div><h2 id="clarify-first-design-second">Clarify first, design second</h2>
+<p>The sentence you are given is &quot;design a parking lot&quot;. Starting to draw classes
+from that is the single most common way to lose the interview. Ask these, in
+this order — the answers decide most of the design.</p>
+<div class="table-wrap"><table><thead>
+<tr>
+<th>Ask</th>
+<th>Why it matters</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Are there vehicle sizes?</td>
+<td>It turns allocation from a queue into a fitting problem. This is the question that changes the most code</td>
+</tr>
+<tr>
+<td>Multiple levels, multiple entrances?</td>
+<td>Levels are mostly a label on a spot. Multiple entrances are the real question, because they make the allocator concurrent</td>
+</tr>
+<tr>
+<td>How is the fee computed?</td>
+<td>Per hour, per started hour, daily maximum, free first fifteen minutes, different by size — whatever the answer, it goes behind an interface, because it is the part most likely to change</td>
+</tr>
+<tr>
+<td>Is payment on exit, or at a machine?</td>
+<td>Decides whether a ticket is only a claim on a spot or also a payment token. It affects nothing else, so confirm it and move on</td>
+</tr>
+<tr>
+<td>Who tracks whether a spot is free — a sensor, or the ticket?</td>
+<td>The honest answer is the ticket. Sensors disagree with the database, and reconciliation is a separate problem</td>
+</tr>
+</tbody>
+</table></div><h2 id="entities-and-relationships">Entities and relationships</h2>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">text</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-text">  +--------------+ 1      1..* +-----------+ 1     1..* +----------+
+  |  ParkingLot  |*-----------*|   Level   |*----------*|   Spot   |
+  +--------------+             +-----------+            +----------+
+  | park()       |             | number    |            | id       |
+  | leave()      |             +-----------+            | size     |
+  +--------------+                                      | taken_by |
+        |  *-- 0..*                                     +----------+
+        v                                                   ^ 0..1
+  +--------------+                                          | occupies
+  |   Ticket     |------------------------------------------+
+  +--------------+        +---------------+        +------------------+
+  | id           |        |   Vehicle     |        |  &lt;&lt;Protocol&gt;&gt;    |
+  | plate        |o-- 1   | plate         |        |     FeeRule      |
+  | spot_id      |        | size          |        | fee_cents(stay)  |
+  | issued_at    |        +---------------+        +------------------+
+  +--------------+                                          ^
+                                                            |
+                                                      HourlyFee, DailyCapFee...</code></pre></figure>
+<aside class="ad ad--mid ad--house" data-ad-placement="mid"><span class="ad__mark">From our tools</span><a class="ad__house" href="https://time.thetoolcove.com/" rel="noopener"><span class="ad__tile" aria-hidden="true">TIME</span><span class="ad__text"><span class="ad__title">Time, date and age tools</span><span class="ad__blurb">Differences, timezones and working days.</span></span><span class="ad__cta" aria-hidden="true">Open</span></a></aside>
+
+<p>Two decisions are visible in that drawing and both are deliberate.</p>
+<p><strong><code>Spot</code> holds <code>taken_by</code>, and <code>Ticket</code> holds <code>spot_id</code>.</strong> The spot knows it is
+occupied, and the ticket knows where. One of those is redundant, and keeping both
+is how a real system detects disagreement — but it also means both must change
+together, which is why the claim has to be atomic.</p>
+<p><strong><code>FeeRule</code> is a strategy.</strong> Pricing is the requirement that changes weekly.
+Everything else here changes when the building changes.</p>
+<h2 id="why-it-works-allocation-is-the-whole-problem">Why it works — allocation is the whole problem</h2>
+<p>The lot keeps a free list <strong>per size</strong>, not a flag on each spot, and takes the
+smallest spot that fits:</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">Python</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-python"><span class="hljs-keyword">from</span> dataclasses <span class="hljs-keyword">import</span> dataclass
+<span class="hljs-keyword">from</span> datetime <span class="hljs-keyword">import</span> datetime, timedelta, timezone
+<span class="hljs-keyword">from</span> enum <span class="hljs-keyword">import</span> IntEnum
+<span class="hljs-keyword">from</span> typing <span class="hljs-keyword">import</span> Protocol
+
+
+<span class="hljs-keyword">class</span> <span class="hljs-title class_">Size</span>(<span class="hljs-title class_ inherited__">IntEnum</span>):
+    <span class="hljs-string">&quot;&quot;&quot;Ordered on purpose: a vehicle fits any spot of its size or larger.&quot;&quot;&quot;</span>
+
+    MOTORCYCLE = <span class="hljs-number">1</span>
+    COMPACT = <span class="hljs-number">2</span>
+    LARGE = <span class="hljs-number">3</span>
+
+
+<span class="hljs-meta">@dataclass(<span class="hljs-params">frozen=<span class="hljs-literal">True</span></span>)</span>
+<span class="hljs-keyword">class</span> <span class="hljs-title class_">Vehicle</span>:
+    plate: <span class="hljs-built_in">str</span>
+    size: Size
+
+
+<span class="hljs-meta">@dataclass</span>
+<span class="hljs-keyword">class</span> <span class="hljs-title class_">Spot</span>:
+    <span class="hljs-built_in">id</span>: <span class="hljs-built_in">str</span>
+    level: <span class="hljs-built_in">int</span>
+    size: Size
+    taken_by: <span class="hljs-built_in">str</span> | <span class="hljs-literal">None</span> = <span class="hljs-literal">None</span>
+
+
+<span class="hljs-meta">@dataclass(<span class="hljs-params">frozen=<span class="hljs-literal">True</span></span>)</span>
+<span class="hljs-keyword">class</span> <span class="hljs-title class_">Ticket</span>:
+    <span class="hljs-built_in">id</span>: <span class="hljs-built_in">str</span>
+    plate: <span class="hljs-built_in">str</span>
+    spot_id: <span class="hljs-built_in">str</span>
+    issued_at: datetime
+
+
+<span class="hljs-keyword">class</span> <span class="hljs-title class_">FeeRule</span>(<span class="hljs-title class_ inherited__">Protocol</span>):
+    <span class="hljs-keyword">def</span> <span class="hljs-title function_">fee_cents</span>(<span class="hljs-params">self, stay: timedelta, size: Size</span>) -&gt; <span class="hljs-built_in">int</span>: ...
+
+
+<span class="hljs-meta">@dataclass(<span class="hljs-params">frozen=<span class="hljs-literal">True</span></span>)</span>
+<span class="hljs-keyword">class</span> <span class="hljs-title class_">HourlyFee</span>:
+    first_hour_cents: <span class="hljs-built_in">int</span>
+    per_extra_hour_cents: <span class="hljs-built_in">int</span>
+
+    <span class="hljs-keyword">def</span> <span class="hljs-title function_">fee_cents</span>(<span class="hljs-params">self, stay: timedelta, size: Size</span>) -&gt; <span class="hljs-built_in">int</span>:
+        seconds = <span class="hljs-built_in">int</span>(stay.<span class="hljs-title function_ invoke__">total_seconds</span>())
+        hours = <span class="hljs-built_in">max</span>(<span class="hljs-number">1</span>, (seconds + <span class="hljs-number">3599</span>) // <span class="hljs-number">3600</span>)      <span class="hljs-comment"># every started hour counts</span>
+        <span class="hljs-keyword">return</span> <span class="hljs-variable language_">self</span>.<span class="hljs-property">first_hour_cents</span> + (hours - <span class="hljs-number">1</span>) * <span class="hljs-variable language_">self</span>.<span class="hljs-property">per_extra_hour_cents</span>
+
+
+<span class="hljs-keyword">class</span> <span class="hljs-title class_">ParkingLot</span>:
+    <span class="hljs-keyword">def</span> <span class="hljs-title function_">__init__</span>(<span class="hljs-params">self, spots: <span class="hljs-built_in">list</span>[Spot], fee_rule: FeeRule</span>) -&gt; <span class="hljs-literal">None</span>:
+        <span class="hljs-variable language_">self</span>.<span class="hljs-property">_spots</span> = {spot.<span class="hljs-property">id</span>: spot <span class="hljs-keyword">for</span> spot <span class="hljs-keyword">in</span> spots}
+        <span class="hljs-variable language_">self</span>.<span class="hljs-property">_free</span>: <span class="hljs-built_in">dict</span>[Size, <span class="hljs-built_in">list</span>[<span class="hljs-built_in">str</span>]] = {size: [] <span class="hljs-keyword">for</span> size <span class="hljs-keyword">in</span> Size}
+        <span class="hljs-keyword">for</span> spot <span class="hljs-keyword">in</span> spots:
+            <span class="hljs-variable language_">self</span>.<span class="hljs-property">_fre</span>e[spot.<span class="hljs-property">size</span>].<span class="hljs-title function_ invoke__">append</span>(spot.<span class="hljs-property">id</span>)
+        <span class="hljs-variable language_">self</span>.<span class="hljs-property">_tickets</span>: <span class="hljs-built_in">dict</span>[<span class="hljs-built_in">str</span>, Ticket] = {}
+        <span class="hljs-variable language_">self</span>.<span class="hljs-property">_fee_rule</span> = fee_rule
+        <span class="hljs-variable language_">self</span>.<span class="hljs-property">_issued</span> = <span class="hljs-number">0</span>
+
+    <span class="hljs-keyword">def</span> <span class="hljs-title function_">_claim</span>(<span class="hljs-params">self, size: Size</span>) -&gt; <span class="hljs-built_in">str</span> | <span class="hljs-literal">None</span>:
+        <span class="hljs-string">&quot;&quot;&quot;Smallest spot that fits, so a motorcycle does not block a van.&quot;&quot;&quot;</span>
+        <span class="hljs-keyword">for</span> candidate <span class="hljs-keyword">in</span> Size:                        <span class="hljs-comment"># ascending by definition</span>
+            <span class="hljs-keyword">if</span> candidate &gt;= size <span class="hljs-keyword">and</span> <span class="hljs-variable language_">self</span>.<span class="hljs-property">_fre</span>e[candidate]:
+                <span class="hljs-keyword">return</span> <span class="hljs-variable language_">self</span>.<span class="hljs-property">_fre</span>e[candidate].<span class="hljs-title function_ invoke__">pop</span>()
+        <span class="hljs-keyword">return</span> <span class="hljs-literal">None</span>
+
+    <span class="hljs-keyword">def</span> <span class="hljs-title function_">park</span>(<span class="hljs-params">self, vehicle: Vehicle, now: datetime</span>) -&gt; Ticket | <span class="hljs-literal">None</span>:
+        spot_id = <span class="hljs-variable language_">self</span>.<span class="hljs-title function_ invoke__">_claim</span>(vehicle.<span class="hljs-property">size</span>)
+        <span class="hljs-keyword">if</span> spot_id <span class="hljs-keyword">is</span> <span class="hljs-literal">None</span>:
+            <span class="hljs-keyword">return</span> <span class="hljs-literal">None</span>                               <span class="hljs-comment"># full, for this size</span>
+        <span class="hljs-variable language_">self</span>.<span class="hljs-property">_issued</span> += <span class="hljs-number">1</span>
+        ticket = Ticket(<span class="hljs-string">f&quot;T-<span class="hljs-subst">{self._issued}</span>&quot;</span>, vehicle.<span class="hljs-property">plate</span>, spot_id, now)
+        <span class="hljs-variable language_">self</span>.<span class="hljs-property">_ticket</span>s[ticket.<span class="hljs-property">id</span>] = ticket
+        <span class="hljs-variable language_">self</span>.<span class="hljs-property">_spot</span>s[spot_id].<span class="hljs-property">taken_by</span> = vehicle.<span class="hljs-property">plate</span>
+        <span class="hljs-keyword">return</span> ticket
+
+    <span class="hljs-keyword">def</span> <span class="hljs-title function_">leave</span>(<span class="hljs-params">self, ticket_id: <span class="hljs-built_in">str</span>, now: datetime</span>) -&gt; <span class="hljs-built_in">int</span>:
+        ticket = <span class="hljs-variable language_">self</span>.<span class="hljs-property">_tickets</span>.<span class="hljs-title function_ invoke__">pop</span>(ticket_id)
+        spot = <span class="hljs-variable language_">self</span>.<span class="hljs-property">_spot</span>s[ticket.<span class="hljs-property">spot_id</span>]
+        spot.<span class="hljs-property">taken_by</span> = <span class="hljs-literal">None</span>
+        <span class="hljs-variable language_">self</span>.<span class="hljs-property">_fre</span>e[spot.<span class="hljs-property">size</span>].<span class="hljs-title function_ invoke__">append</span>(spot.<span class="hljs-property">id</span>)
+        <span class="hljs-keyword">return</span> <span class="hljs-variable language_">self</span>.<span class="hljs-property">_fee_rule</span>.<span class="hljs-title function_ invoke__">fee_cents</span>(now - ticket.<span class="hljs-property">issued_at</span>, spot.<span class="hljs-property">size</span>)
+
+    <span class="hljs-keyword">def</span> <span class="hljs-title function_">free_counts</span>(<span class="hljs-params">self</span>) -&gt; <span class="hljs-built_in">dict</span>[<span class="hljs-built_in">str</span>, <span class="hljs-built_in">int</span>]:
+        <span class="hljs-keyword">return</span> {size.<span class="hljs-property">name</span>: <span class="hljs-built_in">len</span>(ids) <span class="hljs-keyword">for</span> size, ids <span class="hljs-keyword">in</span> <span class="hljs-variable language_">self</span>.<span class="hljs-property">_free</span>.<span class="hljs-title function_ invoke__">items</span>()}
+
+
+START = datetime(<span class="hljs-number">2026</span>, <span class="hljs-number">3</span>, <span class="hljs-number">1</span>, <span class="hljs-number">9</span>, <span class="hljs-number">0</span>, tzinfo=timezone.<span class="hljs-property">utc</span>)
+
+lot = ParkingLot(
+    spots=[
+        Spot(<span class="hljs-string">&quot;M1&quot;</span>, <span class="hljs-number">0</span>, Size.<span class="hljs-property">MOTORCYCLE</span>),
+        Spot(<span class="hljs-string">&quot;C1&quot;</span>, <span class="hljs-number">0</span>, Size.<span class="hljs-property">COMPACT</span>),
+        Spot(<span class="hljs-string">&quot;C2&quot;</span>, <span class="hljs-number">0</span>, Size.<span class="hljs-property">COMPACT</span>),
+        Spot(<span class="hljs-string">&quot;L1&quot;</span>, <span class="hljs-number">1</span>, Size.<span class="hljs-property">LARGE</span>),
+    ],
+    fee_rule=HourlyFee(first_hour_cents=<span class="hljs-number">300</span>, per_extra_hour_cents=<span class="hljs-number">200</span>),
+)
+
+<span class="hljs-built_in">print</span>(<span class="hljs-string">&quot;free at open:&quot;</span>, lot.<span class="hljs-title function_ invoke__">free_counts</span>())
+
+bike = lot.<span class="hljs-title function_ invoke__">park</span>(Vehicle(<span class="hljs-string">&quot;BIKE-1&quot;</span>, Size.<span class="hljs-property">MOTORCYCLE</span>), START)
+car = lot.<span class="hljs-title function_ invoke__">park</span>(Vehicle(<span class="hljs-string">&quot;CAR-1&quot;</span>, Size.<span class="hljs-property">COMPACT</span>), START)
+van = lot.<span class="hljs-title function_ invoke__">park</span>(Vehicle(<span class="hljs-string">&quot;VAN-1&quot;</span>, Size.<span class="hljs-property">LARGE</span>), START)
+<span class="hljs-built_in">print</span>(<span class="hljs-string">&quot;bike -&gt;&quot;</span>, bike.<span class="hljs-property">spot_id</span>, <span class="hljs-string">&quot;car -&gt;&quot;</span>, car.<span class="hljs-property">spot_id</span>, <span class="hljs-string">&quot;van -&gt;&quot;</span>, van.<span class="hljs-property">spot_id</span>)
+<span class="hljs-built_in">print</span>(<span class="hljs-string">&quot;free after three:&quot;</span>, lot.<span class="hljs-title function_ invoke__">free_counts</span>())
+
+<span class="hljs-built_in">print</span>(<span class="hljs-string">&quot;a second van:&quot;</span>, lot.<span class="hljs-title function_ invoke__">park</span>(Vehicle(<span class="hljs-string">&quot;VAN-2&quot;</span>, Size.<span class="hljs-property">LARGE</span>), START))
+
+owed = lot.<span class="hljs-title function_ invoke__">leave</span>(car.<span class="hljs-property">id</span>, START + timedelta(hours=<span class="hljs-number">2</span>, minutes=<span class="hljs-number">30</span>))
+<span class="hljs-built_in">print</span>(<span class="hljs-string">&quot;car leaves after 2h30:&quot;</span>, owed, <span class="hljs-string">&quot;cents&quot;</span>)
+<span class="hljs-built_in">print</span>(<span class="hljs-string">&quot;free after the car leaves:&quot;</span>, lot.<span class="hljs-title function_ invoke__">free_counts</span>())</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>free at open: {&#39;MOTORCYCLE&#39;: 1, &#39;COMPACT&#39;: 2, &#39;LARGE&#39;: 1}
+bike -&gt; M1 car -&gt; C2 van -&gt; L1
+free after three: {&#39;MOTORCYCLE&#39;: 0, &#39;COMPACT&#39;: 1, &#39;LARGE&#39;: 0}
+a second van: None
+car leaves after 2h30: 700 cents
+free after the car leaves: {&#39;MOTORCYCLE&#39;: 0, &#39;COMPACT&#39;: 2, &#39;LARGE&#39;: 0}</pre></div>
+<p>Three things in that output are the design being tested.</p>
+<p><strong><code>_claim</code> is constant time.</strong> It checks at most three lists regardless of how
+many thousand spaces exist. The naive version — loop over spots looking for one
+that is free and fits — is linear per arrival, which is the answer most candidates
+give and the first thing an interviewer probes.</p>
+<p><strong>The second van got <code>None</code>, not a compact spot.</strong> Allocation refuses to lie about
+fit. Going the other way, a motorcycle arriving with no motorcycle bays left
+<em>would</em> take a compact one, because <code>candidate &gt;= size</code> allows it — the smallest
+that fits, never smaller.</p>
+<p><strong>2h30 cost three hours.</strong> Every started hour counts, which is what car parks
+actually do, and writing <code>stay.total_seconds() / 3600</code> instead would have charged
+two and a half. That rounding rule belongs in the fee strategy where a product
+manager can change it.</p>
+<h2 id="key-method-signatures">Key method signatures</h2>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">text</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-text">  ParkingLot.park(vehicle: Vehicle, now: datetime) -&gt; Ticket | None
+  ParkingLot.leave(ticket_id: str, now: datetime) -&gt; int          # cents owed
+  ParkingLot.free_counts() -&gt; dict[str, int]                      # the sign at the gate
+  FeeRule.fee_cents(stay: timedelta, size: Size) -&gt; int</code></pre></figure>
+<p><code>park</code> returning <code>None</code> rather than raising is deliberate: the lot being full is
+an expected outcome, not an error, and a gate barrier has to render it as a
+message. Reserve exceptions for a ticket that does not exist.</p>
+<p>Returning cents as an <code>int</code> rather than a float is the money rule from the
+open/closed page, and it is worth saying out loud in an interview.</p>
+<h2 id="concurrency-concerns">Concurrency concerns</h2>
+<p>Two entrances means two threads in <code>park</code> at the same moment. The sequence</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">text</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-text">  thread A: _claim(LARGE) -&gt; sees [&quot;L1&quot;]
+  thread B: _claim(LARGE) -&gt; sees [&quot;L1&quot;]        &lt;-- both passed the check
+  thread A: pop() -&gt; &quot;L1&quot;, issues T-1
+  thread B: pop() -&gt; IndexError, or in a database: a second ticket for L1</code></pre></figure>
+<p>is the last-spot race, and it is the same shape as the singleton race: a check and
+an act that are not one operation. Three repairs, in increasing order of how
+seriously an interviewer takes them:</p>
+<p><strong>One lock around <code>_claim</code> plus the ticket write.</strong> Correct, simple, and fine for
+a single building — a car park does tens of arrivals a minute, not thousands.
+Say this first.</p>
+<p><strong>A conditional update in the database.</strong> <code>UPDATE spots SET taken_by = :plate WHERE id = :id AND taken_by IS NULL</code> and check the affected row count. If it is
+zero, somebody else won; claim another spot. This scales across processes and
+needs no lock you have to remember to take.</p>
+<p><strong>A queue per entrance with one allocator.</strong> Removes contention entirely at the
+cost of a single point of failure. Mention it as the design you would reach for
+only if arrival rates genuinely justified it.</p>
+<p>The detail that distinguishes a good answer: <strong>the free list is a cache of the
+spots table, so it must be rebuilt from the table on start-up, not persisted
+separately.</strong> Two sources of truth that can disagree is how a lot ends up selling
+a space twice after a restart.</p>
+<p>The three repairs, collected:</p>
+<div class="table-wrap"><table><thead>
+<tr>
+<th>Repair</th>
+<th>Scales to</th>
+<th>When to say it</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>One lock around <code>_claim</code> plus the ticket write</td>
+<td>A single building — tens of arrivals a minute, not thousands</td>
+<td>First. It is correct and simple</td>
+</tr>
+<tr>
+<td>A conditional <code>UPDATE ... WHERE taken_by IS NULL</code>, checking the affected row count</td>
+<td>Several application servers, with no lock anyone has to remember to take</td>
+<td>Second. This is the one that scales</td>
+</tr>
+<tr>
+<td>A queue per entrance with one allocator</td>
+<td>Very high arrival rates, at the cost of a single point of failure</td>
+<td>Only if the arrival rate genuinely justifies it</td>
+</tr>
+</tbody>
+</table></div><div class="callout callout--warning">
+<p class="callout__label">Watch out</p>
+<p>The free list is a <strong>cache</strong> of the spots table, so rebuild it from the table on
+start-up rather than persisting it separately. Two sources of truth that can
+disagree is how a lot sells one space twice after a restart.</p>
+</div>
+<h2 id="the-same-design-in-java-with-the-race">The same design in Java, with the race</h2>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">Java</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-java"><span class="hljs-keyword">import</span> java.time.Duration;
+<span class="hljs-keyword">import</span> java.time.Instant;
+<span class="hljs-keyword">import</span> java.util.ArrayDeque;
+<span class="hljs-keyword">import</span> java.util.ArrayList;
+<span class="hljs-keyword">import</span> java.util.Deque;
+<span class="hljs-keyword">import</span> java.util.EnumMap;
+<span class="hljs-keyword">import</span> java.util.HashMap;
+<span class="hljs-keyword">import</span> java.util.List;
+<span class="hljs-keyword">import</span> java.util.Map;
+<span class="hljs-keyword">import</span> java.util.concurrent.CountDownLatch;
+
+<span class="hljs-keyword">public</span> <span class="hljs-keyword">class</span> <span class="hljs-title class_">ParkingLotDemo</span> {
+
+    <span class="hljs-keyword">enum</span> <span class="hljs-title class_">Size</span> { MOTORCYCLE, COMPACT, LARGE }
+
+    <span class="hljs-keyword">record</span> <span class="hljs-title class_">Vehicle</span><span class="hljs-params">(String plate, Size size)</span> {}
+
+    <span class="hljs-keyword">record</span> <span class="hljs-title class_">Ticket</span><span class="hljs-params">(String id, String plate, String spotId, Instant issuedAt)</span> {}
+
+    <span class="hljs-keyword">interface</span> <span class="hljs-title class_">FeeRule</span> {
+        <span class="hljs-type">int</span> <span class="hljs-title function_">feeCents</span><span class="hljs-params">(Duration stay, Size size)</span>;
+    }
+
+    <span class="hljs-keyword">record</span> <span class="hljs-title class_">HourlyFee</span><span class="hljs-params">(<span class="hljs-type">int</span> firstHourCents, <span class="hljs-type">int</span> perExtraHourCents)</span> <span class="hljs-keyword">implements</span> <span class="hljs-title class_">FeeRule</span> {
+        <span class="hljs-keyword">public</span> <span class="hljs-type">int</span> <span class="hljs-title function_">feeCents</span><span class="hljs-params">(Duration stay, Size size)</span> {
+            <span class="hljs-type">long</span> <span class="hljs-variable">hours</span> <span class="hljs-operator">=</span> Math.max(<span class="hljs-number">1</span>, (stay.toSeconds() + <span class="hljs-number">3599</span>) / <span class="hljs-number">3600</span>);
+            <span class="hljs-keyword">return</span> firstHourCents + (<span class="hljs-type">int</span>) (hours - <span class="hljs-number">1</span>) * perExtraHourCents;
+        }
+    }
+
+    <span class="hljs-keyword">static</span> <span class="hljs-keyword">final</span> <span class="hljs-keyword">class</span> <span class="hljs-title class_">ParkingLot</span> {
+        <span class="hljs-keyword">private</span> <span class="hljs-keyword">final</span> <span class="hljs-type">Map</span>&lt;Size, Deque&lt;String&gt;&gt; <span class="hljs-variable">free</span> <span class="hljs-operator">=</span> <span class="hljs-keyword">new</span> <span class="hljs-title class_">EnumMap</span>&lt;&gt;(Size.class);
+        <span class="hljs-keyword">private</span> <span class="hljs-keyword">final</span> <span class="hljs-type">Map</span>&lt;String, Size&gt; <span class="hljs-variable">sizeOf</span> <span class="hljs-operator">=</span> <span class="hljs-keyword">new</span> <span class="hljs-title class_">HashMap</span>&lt;&gt;();
+        <span class="hljs-keyword">private</span> <span class="hljs-keyword">final</span> <span class="hljs-type">Map</span>&lt;String, Ticket&gt; <span class="hljs-variable">tickets</span> <span class="hljs-operator">=</span> <span class="hljs-keyword">new</span> <span class="hljs-title class_">HashMap</span>&lt;&gt;();
+        <span class="hljs-keyword">private</span> <span class="hljs-keyword">final</span> FeeRule feeRule;
+        <span class="hljs-keyword">private</span> <span class="hljs-type">int</span> <span class="hljs-variable">issued</span> <span class="hljs-operator">=</span> <span class="hljs-number">0</span>;
+
+        ParkingLot(Map&lt;Size, List&lt;String&gt;&gt; spots, FeeRule feeRule) {
+            <span class="hljs-built_in">this</span>.feeRule = feeRule;
+            <span class="hljs-keyword">for</span> (Size size : Size.values()) {
+                <span class="hljs-type">List</span>&lt;String&gt; <span class="hljs-variable">ids</span> <span class="hljs-operator">=</span> spots.getOrDefault(size, List.of());
+                free.put(size, <span class="hljs-keyword">new</span> <span class="hljs-title class_">ArrayDeque</span>&lt;&gt;(ids));
+                <span class="hljs-keyword">for</span> (String id : ids) { sizeOf.put(id, size); }
+            }
+        }
+
+        <span class="hljs-keyword">private</span> <span class="hljs-type">String</span> <span class="hljs-title function_">claim</span><span class="hljs-params">(Size size)</span> {
+            <span class="hljs-keyword">for</span> (Size candidate : Size.values()) {
+                <span class="hljs-comment">// pollLast, not pop: ArrayDeque.pop() takes the HEAD while</span>
+                <span class="hljs-comment">// Python list.pop() takes the tail, and a page showing both</span>
+                <span class="hljs-comment">// must not hand the same arrival two different spots.</span>
+                <span class="hljs-keyword">if</span> (candidate.ordinal() &gt;= size.ordinal() &amp;&amp; !free.get(candidate).isEmpty()) {
+                    <span class="hljs-keyword">return</span> free.get(candidate).pollLast();
+                }
+            }
+            <span class="hljs-keyword">return</span> <span class="hljs-literal">null</span>;
+        }
+
+        <span class="hljs-keyword">synchronized</span> <span class="hljs-type">Ticket</span> <span class="hljs-title function_">park</span><span class="hljs-params">(Vehicle vehicle, Instant now)</span> {
+            <span class="hljs-type">String</span> <span class="hljs-variable">spotId</span> <span class="hljs-operator">=</span> claim(vehicle.size());
+            <span class="hljs-keyword">if</span> (spotId == <span class="hljs-literal">null</span>) { <span class="hljs-keyword">return</span> <span class="hljs-literal">null</span>; }
+            issued++;
+            <span class="hljs-type">Ticket</span> <span class="hljs-variable">ticket</span> <span class="hljs-operator">=</span> <span class="hljs-keyword">new</span> <span class="hljs-title class_">Ticket</span>(<span class="hljs-string">&quot;T-&quot;</span> + issued, vehicle.plate(), spotId, now);
+            tickets.put(ticket.id(), ticket);
+            <span class="hljs-keyword">return</span> ticket;
+        }
+
+        <span class="hljs-keyword">synchronized</span> <span class="hljs-type">int</span> <span class="hljs-title function_">leave</span><span class="hljs-params">(String ticketId, Instant now)</span> {
+            <span class="hljs-type">Ticket</span> <span class="hljs-variable">ticket</span> <span class="hljs-operator">=</span> tickets.remove(ticketId);
+            <span class="hljs-type">Size</span> <span class="hljs-variable">size</span> <span class="hljs-operator">=</span> sizeOf.get(ticket.spotId());
+            free.get(size).addLast(ticket.spotId());
+            <span class="hljs-keyword">return</span> feeRule.feeCents(Duration.between(ticket.issuedAt(), now), size);
+        }
+    }
+
+    <span class="hljs-comment">/**
+     * The claim as a database performs it: SELECT a free row, then UPDATE it.
+     * The sleep widens a gap that is real and only microseconds wide in
+     * production. It does not create the bug, it makes it reproducible.
+     */</span>
+    <span class="hljs-keyword">static</span> <span class="hljs-keyword">final</span> <span class="hljs-keyword">class</span> <span class="hljs-title class_">SpotTable</span> {
+        <span class="hljs-keyword">final</span> List&lt;String&gt; spots;
+        <span class="hljs-keyword">private</span> <span class="hljs-keyword">final</span> <span class="hljs-type">Map</span>&lt;String, String&gt; <span class="hljs-variable">takenBy</span> <span class="hljs-operator">=</span> <span class="hljs-keyword">new</span> <span class="hljs-title class_">HashMap</span>&lt;&gt;();
+        <span class="hljs-keyword">private</span> <span class="hljs-keyword">final</span> <span class="hljs-type">boolean</span> locked;
+
+        SpotTable(List&lt;String&gt; spots, <span class="hljs-type">boolean</span> locked) {
+            <span class="hljs-built_in">this</span>.spots = spots;
+            <span class="hljs-built_in">this</span>.locked = locked;
+            <span class="hljs-keyword">for</span> (String spot : spots) { takenBy.put(spot, <span class="hljs-literal">null</span>); }
+        }
+
+        <span class="hljs-type">String</span> <span class="hljs-title function_">claim</span><span class="hljs-params">(String plate)</span> <span class="hljs-keyword">throws</span> InterruptedException {
+            <span class="hljs-keyword">if</span> (locked) {
+                <span class="hljs-keyword">synchronized</span> (<span class="hljs-built_in">this</span>) { <span class="hljs-keyword">return</span> claimUnsafe(plate); }
+            }
+            <span class="hljs-keyword">return</span> claimUnsafe(plate);
+        }
+
+        <span class="hljs-keyword">private</span> <span class="hljs-type">String</span> <span class="hljs-title function_">claimUnsafe</span><span class="hljs-params">(String plate)</span> <span class="hljs-keyword">throws</span> InterruptedException {
+            <span class="hljs-keyword">for</span> (String spot : spots) {
+                <span class="hljs-keyword">if</span> (takenBy.get(spot) == <span class="hljs-literal">null</span>) {   <span class="hljs-comment">// SELECT ... WHERE taken_by IS NULL</span>
+                    Thread.sleep(<span class="hljs-number">20</span>);              <span class="hljs-comment">// &lt;-- the gap between check and act</span>
+                    takenBy.put(spot, plate);      <span class="hljs-comment">// UPDATE spots SET taken_by = ?</span>
+                    <span class="hljs-keyword">return</span> spot;
+                }
+            }
+            <span class="hljs-keyword">return</span> <span class="hljs-literal">null</span>;
+        }
+    }
+
+    <span class="hljs-comment">/** Two vans, one remaining spot, released at the same instant. */</span>
+    <span class="hljs-keyword">static</span> <span class="hljs-type">String</span> <span class="hljs-title function_">raceForTheLastSpot</span><span class="hljs-params">(<span class="hljs-type">boolean</span> locked)</span> <span class="hljs-keyword">throws</span> Exception {
+        <span class="hljs-type">SpotTable</span> <span class="hljs-variable">table</span> <span class="hljs-operator">=</span> <span class="hljs-keyword">new</span> <span class="hljs-title class_">SpotTable</span>(List.of(<span class="hljs-string">&quot;L1&quot;</span>), locked);
+        <span class="hljs-type">List</span>&lt;String&gt; <span class="hljs-variable">handedOut</span> <span class="hljs-operator">=</span> <span class="hljs-keyword">new</span> <span class="hljs-title class_">ArrayList</span>&lt;&gt;();
+        <span class="hljs-type">CountDownLatch</span> <span class="hljs-variable">start</span> <span class="hljs-operator">=</span> <span class="hljs-keyword">new</span> <span class="hljs-title class_">CountDownLatch</span>(<span class="hljs-number">1</span>);
+        <span class="hljs-type">List</span>&lt;Thread&gt; <span class="hljs-variable">threads</span> <span class="hljs-operator">=</span> <span class="hljs-keyword">new</span> <span class="hljs-title class_">ArrayList</span>&lt;&gt;();
+
+        <span class="hljs-keyword">for</span> (<span class="hljs-type">int</span> <span class="hljs-variable">index</span> <span class="hljs-operator">=</span> <span class="hljs-number">0</span>; index &lt; <span class="hljs-number">2</span>; index++) {
+            <span class="hljs-type">String</span> <span class="hljs-variable">plate</span> <span class="hljs-operator">=</span> <span class="hljs-string">&quot;VAN-&quot;</span> + index;
+            <span class="hljs-type">Thread</span> <span class="hljs-variable">thread</span> <span class="hljs-operator">=</span> <span class="hljs-keyword">new</span> <span class="hljs-title class_">Thread</span>(() -&gt; {
+                <span class="hljs-keyword">try</span> {
+                    start.await();
+                    <span class="hljs-type">String</span> <span class="hljs-variable">spot</span> <span class="hljs-operator">=</span> table.claim(plate);
+                    <span class="hljs-keyword">if</span> (spot != <span class="hljs-literal">null</span>) {
+                        <span class="hljs-keyword">synchronized</span> (handedOut) { handedOut.add(spot); }
+                    }
+                } <span class="hljs-keyword">catch</span> (InterruptedException e) {
+                    <span class="hljs-keyword">throw</span> <span class="hljs-keyword">new</span> <span class="hljs-title class_">RuntimeException</span>(e);
+                }
+            });
+            threads.add(thread);
+            thread.start();
+        }
+        start.countDown();
+        <span class="hljs-keyword">for</span> (Thread thread : threads) { thread.join(); }
+        <span class="hljs-keyword">return</span> handedOut.size() + <span class="hljs-string">&quot; van(s) given a spot, for &quot;</span>
+            + table.spots.size() + <span class="hljs-string">&quot; space&quot;</span>;
+    }
+
+    <span class="hljs-keyword">public</span> <span class="hljs-keyword">static</span> <span class="hljs-type">void</span> <span class="hljs-title function_">main</span><span class="hljs-params">(String[] args)</span> <span class="hljs-keyword">throws</span> Exception {
+        <span class="hljs-type">ParkingLot</span> <span class="hljs-variable">lot</span> <span class="hljs-operator">=</span> <span class="hljs-keyword">new</span> <span class="hljs-title class_">ParkingLot</span>(
+            Map.of(Size.MOTORCYCLE, List.of(<span class="hljs-string">&quot;M1&quot;</span>),
+                   Size.COMPACT, List.of(<span class="hljs-string">&quot;C1&quot;</span>, <span class="hljs-string">&quot;C2&quot;</span>),
+                   Size.LARGE, List.of(<span class="hljs-string">&quot;L1&quot;</span>)),
+            <span class="hljs-keyword">new</span> <span class="hljs-title class_">HourlyFee</span>(<span class="hljs-number">300</span>, <span class="hljs-number">200</span>));
+
+        <span class="hljs-type">Instant</span> <span class="hljs-variable">start</span> <span class="hljs-operator">=</span> Instant.parse(<span class="hljs-string">&quot;2026-03-01T09:00:00Z&quot;</span>);
+        <span class="hljs-type">Ticket</span> <span class="hljs-variable">bike</span> <span class="hljs-operator">=</span> lot.park(<span class="hljs-keyword">new</span> <span class="hljs-title class_">Vehicle</span>(<span class="hljs-string">&quot;BIKE-1&quot;</span>, Size.MOTORCYCLE), start);
+        <span class="hljs-type">Ticket</span> <span class="hljs-variable">car</span> <span class="hljs-operator">=</span> lot.park(<span class="hljs-keyword">new</span> <span class="hljs-title class_">Vehicle</span>(<span class="hljs-string">&quot;CAR-1&quot;</span>, Size.COMPACT), start);
+        <span class="hljs-type">Ticket</span> <span class="hljs-variable">van</span> <span class="hljs-operator">=</span> lot.park(<span class="hljs-keyword">new</span> <span class="hljs-title class_">Vehicle</span>(<span class="hljs-string">&quot;VAN-1&quot;</span>, Size.LARGE), start);
+        System.out.println(<span class="hljs-string">&quot;bike -&gt; &quot;</span> + bike.spotId()
+            + <span class="hljs-string">&quot; car -&gt; &quot;</span> + car.spotId() + <span class="hljs-string">&quot; van -&gt; &quot;</span> + van.spotId());
+        System.out.println(<span class="hljs-string">&quot;a second van: &quot;</span> + lot.park(<span class="hljs-keyword">new</span> <span class="hljs-title class_">Vehicle</span>(<span class="hljs-string">&quot;VAN-2&quot;</span>, Size.LARGE), start));
+        System.out.println(<span class="hljs-string">&quot;car leaves after 2h30: &quot;</span>
+            + lot.leave(car.id(), start.plus(Duration.ofMinutes(<span class="hljs-number">150</span>))) + <span class="hljs-string">&quot; cents&quot;</span>);
+
+        System.out.println(<span class="hljs-string">&quot;unsynchronised: &quot;</span> + raceForTheLastSpot(<span class="hljs-literal">false</span>));
+        System.out.println(<span class="hljs-string">&quot;synchronised:   &quot;</span> + raceForTheLastSpot(<span class="hljs-literal">true</span>));
+    }
+}</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>bike -&gt; M1 car -&gt; C2 van -&gt; L1
+a second van: null
+car leaves after 2h30: 700 cents
+unsynchronised: 2 van(s) given a spot, for 1 space
+synchronised:   1 van(s) given a spot, for 1 space</pre></div>
+<p>Two vans given the same space, printed. Both threads ran the equivalent of
+<code>SELECT ... WHERE taken_by IS NULL</code>, both saw <code>L1</code> free, and both then wrote
+their own plate into it, so the lot sold one space twice and the table now
+records only whichever plate wrote last. That is the bug exactly as a
+database-backed implementation produces it, and no amount of care in the
+application code prevents it: the check and the write have to become one
+operation.</p>
+<p>The repair in the demonstration is a <code>synchronized</code> block, which is the
+single-process answer. Across several application servers the lock has to live
+where the data lives, which is the conditional update described above.</p>
+<p>Two smaller Java details worth copying. <code>pollLast()</code> rather than <code>pop()</code>, since
+<code>ArrayDeque.pop()</code> removes from the head while Python's <code>list.pop()</code> removes from
+the tail. And <code>sizeOf</code> as an explicit map rather than inferring a spot's size
+from its identifier, because parsing meaning out of an id string survives right
+up until somebody renames a spot.</p>
+<h2 id="common-mistakes">Common mistakes</h2>
+<div class="table-wrap"><table><thead>
+<tr>
+<th>Mistake</th>
+<th>What happens</th>
+<th>The fix</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Scanning the spots to find a free one</td>
+<td>Linear work on every arrival, constantly, in a lot with thousands of spaces</td>
+<td>A free list per size — and say it is a cache rebuilt from the spots table on start-up</td>
+</tr>
+<tr>
+<td>One <code>Spot</code> class per size</td>
+<td><code>MotorcycleSpot</code>, <code>CompactSpot</code> and <code>LargeSpot</code> add no behaviour and turn the free list into a type switch</td>
+<td>Size is data, not a type</td>
+</tr>
+<tr>
+<td>Pricing inside the lot</td>
+<td>The requirement most likely to change is welded to the thing least likely to</td>
+<td>Put it behind a <code>FeeRule</code> interface from the first minute</td>
+</tr>
+<tr>
+<td>Issuing a ticket without marking the spot</td>
+<td>The next arrival is given the same space</td>
+<td>The ticket and the spot must change together, atomically</td>
+</tr>
+<tr>
+<td>Modelling the barrier, sensor, camera and receipt printer</td>
+<td>None of them change the design, and all of them burn interview time</td>
+<td>Mention they exist, and move on</td>
+</tr>
+<tr>
+<td>Floats for money</td>
+<td><code>2.5 hours * 3.00</code> produces <code>7.499999999999999</code> in front of an interviewer</td>
+<td>Whole cents, as an <code>int</code></td>
+</tr>
+</tbody>
+</table></div><h2 id="the-extension-question">The extension question</h2>
+<p><strong>&quot;Now there are four entrances and four exits. What changes?&quot;</strong></p>
+<p>Nothing in the entities, and that is the first half of the answer — levels and
+entrances are labels, so no class is added. What changes is that <code>park</code> is now
+called concurrently, so the claim must become atomic: one lock for a single
+process, or the conditional <code>UPDATE ... WHERE taken_by IS NULL</code> once there is a
+database and more than one application server.</p>
+<p>Then the part that separates a good answer from a complete one: <strong>the gate sign
+showing free spaces cannot be read under that lock</strong>. If every arrival locks the
+allocator and every display refreshes by locking it too, the displays become the
+contention. Serve counts from a value updated after each claim and accept that it
+is a few seconds stale — a sign that says &quot;7 free&quot; when there are 6 is fine, and
+a lot that stalls at the barrier is not.</p>
+<div class="callout callout--keypoints">
+<p class="callout__label">Key points</p>
+<ul>
+<li>Ask about vehicle sizes first: it decides whether allocation is a queue or a fitting problem.</li>
+<li>Keep a free list per size and take the smallest spot that fits — never scan, and never turn away a van at eighty per cent full.</li>
+<li>Size is data on a spot, not a subclass of it.</li>
+<li>The ticket and the spot must change together, or the lot sells one space twice.</li>
+<li>Fee rules go behind an interface, because pricing is the requirement most likely to change.</li>
+<li>Multiple entrances add no entities and one hard problem: the claim must become atomic, and the gate sign must not be read under that lock.</li>
+</ul>
+</div></div>
+<section class="faq"><h2 id="questions-people-ask">Questions people ask</h2><details class="faq__item"><summary>What should I ask before designing?</summary><p>Whether there are multiple levels and entrances, whether vehicle sizes exist, how pricing works, and whether payment happens on exit or at a machine. The size question matters most, because it decides the allocation algorithm.</p></details><details class="faq__item"><summary>Why not just scan the spots for a free one?</summary><p>Because it is linear in the size of the lot on every arrival, and a lot with several thousand spaces and a busy morning does that scan constantly. Keeping a free list per size makes a claim constant time.</p></details><details class="faq__item"><summary>Should a motorcycle be allowed into a large bay?</summary><p>Yes when nothing smaller is free, no while something smaller is free. Always allocating the smallest spot that fits is one line and it is the difference between filling the lot and turning away vans at eighty per cent capacity.</p></details><details class="faq__item"><summary>What is the usual extension question?</summary><p>Multiple entrances. It turns a single-threaded allocator into a contended one, and the answer has to say where the lock is or how the claim is made atomic.</p></details></section>
+<aside class="ad ad--end ad--house" data-ad-placement="end"><span class="ad__mark">From our tools</span><a class="ad__house" href="https://text.thetoolcove.com/" rel="noopener"><span class="ad__tile" aria-hidden="true">TXT</span><span class="ad__text"><span class="ad__title">Text and copywriting toolkit</span><span class="ad__blurb">Case, counts, slugs and cleanup in one place.</span></span><span class="ad__cta" aria-hidden="true">Open</span></a></aside>
+<div class="trust"><p class="trust__who">Written by <strong>Vasanth M</strong> · checked against Python 3.13</p><p class="trust__date">Last reviewed <time datetime="2026-12-20">20 December 2026</time></p><a class="trust__report" href="mailto:vasanthm996@gmail.com?subject=Correction%3A%20Design%20a%20parking%20lot">Report an error on this page</a></div>
+<nav class="pn-row" aria-label="Lesson navigation"><a class="pn pn--prev" href="/lld/iterator/"><span>← Previous</span><strong>Iterator: walking a collection without exposing it</strong></a><a class="pn pn--next" href="/lld/elevator-bank/"><span>Next lesson →</span><strong>Design an elevator bank</strong></a></nav></main>
+<aside class="rail"><div class="railbox"><h2 class="railbox__title">On this page</h2><nav class="toc"><a class="toc__link" href="#clarify-first-design-second">Clarify first, design second</a><a class="toc__link" href="#entities-and-relationships">Entities and relationships</a><a class="toc__link" href="#why-it-works-allocation-is-the-whole-problem">Why it works — allocation is the whole problem</a><a class="toc__link" href="#key-method-signatures">Key method signatures</a><a class="toc__link" href="#concurrency-concerns">Concurrency concerns</a><a class="toc__link" href="#the-same-design-in-java-with-the-race">The same design in Java, with the race</a><a class="toc__link" href="#common-mistakes">Common mistakes</a><a class="toc__link" href="#the-extension-question">The extension question</a></nav></div><aside class="ad ad--rail ad--house" data-ad-placement="rail"><span class="ad__mark">From our tools</span><a class="ad__house" href="https://walink.thetoolcove.com/" rel="noopener"><span class="ad__tile" aria-hidden="true">CHAT</span><span class="ad__text"><span class="ad__title">WhatsApp link builder</span><span class="ad__blurb">A click-to-chat link with the message ready.</span></span><span class="ad__cta" aria-hidden="true">Open</span></a></aside></aside>
+</div>
+<footer class="site-foot">
+  <nav class="foot-links" aria-label="Site information">
+    <a href="/about/">About</a><a href="/contact/">Contact</a>
+    <a href="/privacy/">Privacy</a><a href="/terms/">Terms</a>
+  </nav>
+  <p class="foot-note">© <span data-year>2026</span> Vasanth M · English only, worldwide · every example run before publishing</p>
+</footer>
+<script src="/assets/js/year.046f87a0.js" defer></script>
+<script src="/assets/js/app.a444d18c.js" defer></script>
+<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"Person","@id":"https://programming-learning-hub.pages.dev/#publisher","name":"Vasanth M","url":"https://programming-learning-hub.pages.dev/","description":"Vasanth M writes and reviews every page on Learn Hub."},{"@type":"WebSite","@id":"https://programming-learning-hub.pages.dev/#website","name":"Learn Hub","url":"https://programming-learning-hub.pages.dev/","description":"Programming, SQL, system design, DevOps and interview practice. Every page explains why it works, runs in your browser, and shows when it was last checked.","publisher":{"@id":"https://programming-learning-hub.pages.dev/#publisher"},"inLanguage":"en"},{"@type":"ImageObject","@id":"https://programming-learning-hub.pages.dev/lld/parking-lot/#primaryimage","url":"https://programming-learning-hub.pages.dev/assets/og-image.png","contentUrl":"https://programming-learning-hub.pages.dev/assets/og-image.png","width":1200,"height":630,"caption":"Design a parking lot"},{"@type":"WebPage","@id":"https://programming-learning-hub.pages.dev/lld/parking-lot/#webpage","url":"https://programming-learning-hub.pages.dev/lld/parking-lot/","name":"Design a parking lot","description":"The classic opener. Clarifying questions, the entities, why spot allocation must not be a scan, and the race two cars cause over the last space.","isPartOf":{"@id":"https://programming-learning-hub.pages.dev/#website"},"primaryImageOfPage":{"@id":"https://programming-learning-hub.pages.dev/lld/parking-lot/#primaryimage"},"image":{"@id":"https://programming-learning-hub.pages.dev/lld/parking-lot/#primaryimage"},"inLanguage":"en","dateModified":"2026-12-20","breadcrumb":{"@id":"https://programming-learning-hub.pages.dev/lld/parking-lot/#breadcrumb"}},{"@type":"BreadcrumbList","@id":"https://programming-learning-hub.pages.dev/lld/parking-lot/#breadcrumb","itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":"https://programming-learning-hub.pages.dev/"},{"@type":"ListItem","position":2,"name":"Low-level design, in order","item":"https://programming-learning-hub.pages.dev/lld/"},{"@type":"ListItem","position":3,"name":"Design a parking lot","item":"https://programming-learning-hub.pages.dev/lld/parking-lot/"}]},{"@type":"FAQPage","@id":"https://programming-learning-hub.pages.dev/lld/parking-lot/#faq","mainEntityOfPage":{"@id":"https://programming-learning-hub.pages.dev/lld/parking-lot/#webpage"},"inLanguage":"en","mainEntity":[{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/lld/parking-lot/#faq-1","name":"What should I ask before designing?","acceptedAnswer":{"@type":"Answer","text":"Whether there are multiple levels and entrances, whether vehicle sizes exist, how pricing works, and whether payment happens on exit or at a machine. The size question matters most, because it decides the allocation algorithm."}},{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/lld/parking-lot/#faq-2","name":"Why not just scan the spots for a free one?","acceptedAnswer":{"@type":"Answer","text":"Because it is linear in the size of the lot on every arrival, and a lot with several thousand spaces and a busy morning does that scan constantly. Keeping a free list per size makes a claim constant time."}},{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/lld/parking-lot/#faq-3","name":"Should a motorcycle be allowed into a large bay?","acceptedAnswer":{"@type":"Answer","text":"Yes when nothing smaller is free, no while something smaller is free. Always allocating the smallest spot that fits is one line and it is the difference between filling the lot and turning away vans at eighty per cent capacity."}},{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/lld/parking-lot/#faq-4","name":"What is the usual extension question?","acceptedAnswer":{"@type":"Answer","text":"Multiple entrances. It turns a single-threaded allocator into a contended one, and the answer has to say where the lock is or how the claim is made atomic."}}]}]}</script>
+</body>
+</html>

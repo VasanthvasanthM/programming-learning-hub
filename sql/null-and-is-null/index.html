@@ -1,0 +1,372 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>NULL and IS NULL · Learn Hub</title>
+    <meta name="description" content="Why = NULL never matches, how three-valued logic changes AND and OR, which aggregates skip nulls, and the four operators that handle them properly." />
+    <link rel="canonical" href="https://programming-learning-hub.pages.dev/sql/null-and-is-null/" />
+    <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1" />
+    <meta property="og:type" content="article" />
+    <meta property="og:title" content="NULL and IS NULL" />
+    <meta property="og:description" content="Why = NULL never matches, how three-valued logic changes AND and OR, which aggregates skip nulls, and the four operators that handle them properly." />
+    <meta property="og:url" content="https://programming-learning-hub.pages.dev/sql/null-and-is-null/" />
+    <meta property="og:site_name" content="Learn Hub" />
+    <meta property="og:image" content="https://programming-learning-hub.pages.dev/assets/og-image.png" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:image" content="https://programming-learning-hub.pages.dev/assets/og-image.png" />
+    <link rel="icon" href="/assets/favicon.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="/assets/icon/apple-touch-icon.png" />
+    <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#0f1216" media="(prefers-color-scheme: dark)" />
+    <link rel="stylesheet" href="/assets/css/app.ece6fca0.css" />
+    <script src="/assets/js/theme.7c9479cf.js"></script>
+</head>
+<body class="page--lesson">
+<a class="skip" href="#main">Skip to content</a>
+<header class="site-head">
+  <a class="brand" href="/"><svg class="brand__mark" viewBox="0 0 64 64" width="26" height="26" aria-hidden="true" focusable="false"><rect width="64" height="64" rx="12" fill="currentColor"/><path d="M16 20 L26 32 L16 44" fill="none" stroke="var(--paper)" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/><rect x="32" y="38" width="18" height="6" rx="3" fill="var(--paper)"/><rect x="12" y="52" width="40" height="4" rx="2" fill="var(--accent)"/></svg><span class="brand__word">learn<span>hub</span></span></a>
+  <nav class="nav" aria-label="Sections"><a class="nav__link" href="/cpp/">C++</a><a class="nav__link" href="/csharp/">C#</a><a class="nav__link" href="/css/">CSS</a><a class="nav__link" href="/devops/">DevOps</a><a class="nav__link" href="/go/">Go</a><a class="nav__link" href="/html/">HTML</a><a class="nav__link" href="/java/">Java</a><a class="nav__link" href="/javascript/">JavaScript</a><a class="nav__link" href="/k6/">K6</a><a class="nav__link" href="/lld/">LLD</a><a class="nav__link" href="/nextjs/">Next.js</a><a class="nav__link" href="/numpy/">NumPy</a><a class="nav__link" href="/python/">Python</a><a class="nav__link" href="/react/">React</a><a class="nav__link" href="/rust/">Rust</a><a class="nav__link is-current" href="/sql/" aria-current="page">SQL</a><a class="nav__link" href="/typescript/">TypeScript</a></nav>
+  <button class="theme-toggle" type="button" data-theme-toggle aria-label="Switch theme">◐</button>
+</header>
+<div class="shell">
+<aside class="side" aria-label="In this track"><a class="side__track" href="/sql/">Learn SQL, in order</a><p class="side__count" data-progress-for="sql">82 lessons</p><div class="side__bar"><i data-progress-bar="sql"></i></div><h3 class="side__block">A · Getting started</h3><ul class="side__list"><li><a href="/sql/what-a-table-is/" data-lesson="/sql/what-a-table-is/">What a table really is</a></li><li><a href="/sql/select/" data-lesson="/sql/select/">SELECT — choosing columns</a></li><li><a href="/sql/where/" data-lesson="/sql/where/">WHERE — choosing rows</a></li><li><a href="/sql/order-by/" data-lesson="/sql/order-by/">ORDER BY — putting rows in order</a></li><li><a href="/sql/limit/" data-lesson="/sql/limit/">LIMIT and OFFSET — taking a few rows</a></li><li><a href="/sql/distinct/" data-lesson="/sql/distinct/">DISTINCT — removing duplicate rows</a></li><li><a href="/sql/aliases/" data-lesson="/sql/aliases/">Aliases — naming columns and tables</a></li></ul><h3 class="side__block">B · Filtering</h3><ul class="side__list"><li><a href="/sql/comparison-operators/" data-lesson="/sql/comparison-operators/">Comparison operators</a></li><li><a href="/sql/in-operator/" data-lesson="/sql/in-operator/">IN and NOT IN</a></li><li><a href="/sql/between/" data-lesson="/sql/between/">BETWEEN — matching a range</a></li><li><a href="/sql/like-and-wildcards/" data-lesson="/sql/like-and-wildcards/">LIKE and wildcards</a></li><li class="is-current"><a href="/sql/null-and-is-null/" data-lesson="/sql/null-and-is-null/">NULL and IS NULL</a></li><li><a href="/sql/case-when/" data-lesson="/sql/case-when/">CASE WHEN — conditions inside a query</a></li></ul><h3 class="side__block">C · Aggregation</h3><ul class="side__list"><li><a href="/sql/aggregate-functions/" data-lesson="/sql/aggregate-functions/">COUNT, SUM, AVG, MIN and MAX</a></li><li><a href="/sql/group-by/" data-lesson="/sql/group-by/">GROUP BY — one row per group</a></li><li><a href="/sql/having/" data-lesson="/sql/having/">HAVING — filtering groups</a></li><li><a href="/sql/where-vs-having/" data-lesson="/sql/where-vs-having/">WHERE vs HAVING</a></li><li><a href="/sql/conditional-counts/" data-lesson="/sql/conditional-counts/">Counting with a condition</a></li></ul><h3 class="side__block">D · Joins</h3><ul class="side__list"><li><a href="/sql/what-a-join-is/" data-lesson="/sql/what-a-join-is/">What a join really is</a></li><li><a href="/sql/inner-join/" data-lesson="/sql/inner-join/">INNER JOIN</a></li><li><a href="/sql/left-join/" data-lesson="/sql/left-join/">LEFT JOIN</a></li><li><a href="/sql/right-and-full-outer-join/" data-lesson="/sql/right-and-full-outer-join/">RIGHT JOIN and FULL OUTER JOIN</a></li><li><a href="/sql/cross-join/" data-lesson="/sql/cross-join/">CROSS JOIN</a></li><li><a href="/sql/self-join/" data-lesson="/sql/self-join/">Self join — joining a table to itself</a></li><li><a href="/sql/joining-three-tables/" data-lesson="/sql/joining-three-tables/">Joining three or more tables</a></li><li><a href="/sql/join-vs-subquery/" data-lesson="/sql/join-vs-subquery/">Join vs subquery</a></li></ul><h3 class="side__block">E · Subqueries and CTEs</h3><ul class="side__list"><li><a href="/sql/scalar-subquery/" data-lesson="/sql/scalar-subquery/">Scalar subqueries</a></li><li><a href="/sql/subquery-in-where/" data-lesson="/sql/subquery-in-where/">Subqueries in WHERE</a></li><li><a href="/sql/correlated-subquery/" data-lesson="/sql/correlated-subquery/">Correlated subqueries</a></li><li><a href="/sql/exists-vs-in/" data-lesson="/sql/exists-vs-in/">EXISTS vs IN</a></li><li><a href="/sql/common-table-expressions/" data-lesson="/sql/common-table-expressions/">Common table expressions (WITH)</a></li><li><a href="/sql/recursive-cte/" data-lesson="/sql/recursive-cte/">Recursive CTEs</a></li></ul><h3 class="side__block">F · Window functions</h3><ul class="side__list"><li><a href="/sql/what-a-window-is/" data-lesson="/sql/what-a-window-is/">What a window function is</a></li><li><a href="/sql/row-number/" data-lesson="/sql/row-number/">ROW_NUMBER</a></li><li><a href="/sql/rank-vs-dense-rank/" data-lesson="/sql/rank-vs-dense-rank/">RANK vs DENSE_RANK</a></li><li><a href="/sql/partition-by/" data-lesson="/sql/partition-by/">PARTITION BY</a></li><li><a href="/sql/lag-and-lead/" data-lesson="/sql/lag-and-lead/">LAG and LEAD</a></li><li><a href="/sql/running-total/" data-lesson="/sql/running-total/">Running totals and the frame clause</a></li><li><a href="/sql/window-vs-group-by/" data-lesson="/sql/window-vs-group-by/">Window functions vs GROUP BY</a></li></ul><h3 class="side__block">G · Changing data</h3><ul class="side__list"><li><a href="/sql/insert/" data-lesson="/sql/insert/">INSERT — adding rows</a></li><li><a href="/sql/update/" data-lesson="/sql/update/">UPDATE — changing rows</a></li><li><a href="/sql/delete/" data-lesson="/sql/delete/">DELETE — removing rows</a></li><li><a href="/sql/upsert/" data-lesson="/sql/upsert/">UPSERT — insert or update</a></li><li><a href="/sql/transactions/" data-lesson="/sql/transactions/">Transactions — BEGIN, COMMIT, ROLLBACK</a></li><li><a href="/sql/acid/" data-lesson="/sql/acid/">ACID — what the guarantees actually mean</a></li></ul><h3 class="side__block">H · Schema and keys</h3><ul class="side__list"><li><a href="/sql/create-table/" data-lesson="/sql/create-table/">CREATE TABLE</a></li><li><a href="/sql/data-types/" data-lesson="/sql/data-types/">Data types — picking the right column</a></li><li><a href="/sql/primary-key/" data-lesson="/sql/primary-key/">Primary keys</a></li><li><a href="/sql/foreign-key/" data-lesson="/sql/foreign-key/">Foreign keys</a></li><li><a href="/sql/unique-and-not-null/" data-lesson="/sql/unique-and-not-null/">UNIQUE and NOT NULL</a></li><li><a href="/sql/indexes/" data-lesson="/sql/indexes/">Indexes</a></li><li><a href="/sql/normalisation/" data-lesson="/sql/normalisation/">Normalisation</a></li><li><a href="/sql/denormalisation/" data-lesson="/sql/denormalisation/">Denormalisation</a></li></ul><h3 class="side__block">I · Performance</h3><ul class="side__list"><li><a href="/sql/reading-explain/" data-lesson="/sql/reading-explain/">Reading EXPLAIN</a></li><li><a href="/sql/when-an-index-is-ignored/" data-lesson="/sql/when-an-index-is-ignored/">When an index is ignored</a></li><li><a href="/sql/n-plus-one/" data-lesson="/sql/n-plus-one/">The N+1 query problem</a></li><li><a href="/sql/select-star/" data-lesson="/sql/select-star/">Why SELECT * is a problem</a></li></ul><h3 class="side__block">J · Interview queries</h3><ul class="side__list"><li><a href="/sql/second-highest-salary/" data-lesson="/sql/second-highest-salary/">Second-highest salary</a></li><li><a href="/sql/nth-highest-salary/" data-lesson="/sql/nth-highest-salary/">Nth-highest salary</a></li><li><a href="/sql/find-duplicates/" data-lesson="/sql/find-duplicates/">Find duplicates</a></li><li><a href="/sql/delete-duplicates/" data-lesson="/sql/delete-duplicates/">Deleting duplicates</a></li><li><a href="/sql/employees-earning-more-than-manager/" data-lesson="/sql/employees-earning-more-than-manager/">Employees earning more than their manager</a></li><li><a href="/sql/department-top-earner/" data-lesson="/sql/department-top-earner/">Department top earner</a></li><li><a href="/sql/running-total-per-group/" data-lesson="/sql/running-total-per-group/">Running total per group</a></li><li><a href="/sql/month-over-month-growth/" data-lesson="/sql/month-over-month-growth/">Month-over-month growth</a></li><li><a href="/sql/gaps-and-islands/" data-lesson="/sql/gaps-and-islands/">Gaps and islands</a></li><li><a href="/sql/consecutive-login-days/" data-lesson="/sql/consecutive-login-days/">Consecutive-day streaks</a></li><li><a href="/sql/pivot-rows-to-columns/" data-lesson="/sql/pivot-rows-to-columns/">Pivoting rows into columns</a></li><li><a href="/sql/median-without-median/" data-lesson="/sql/median-without-median/">Median without a median function</a></li><li><a href="/sql/first-and-last-event/" data-lesson="/sql/first-and-last-event/">First and last event per group</a></li><li><a href="/sql/customers-with-no-orders/" data-lesson="/sql/customers-with-no-orders/">Customers with no orders</a></li><li><a href="/sql/self-join-pairs/" data-lesson="/sql/self-join-pairs/">Pairing rows with a self join</a></li><li><a href="/sql/percentage-of-total/" data-lesson="/sql/percentage-of-total/">Percentage of total</a></li><li><a href="/sql/rank-with-ties/" data-lesson="/sql/rank-with-ties/">Ranking with ties</a></li><li><a href="/sql/date-range-overlap/" data-lesson="/sql/date-range-overlap/">Finding overlapping date ranges</a></li><li><a href="/sql/cumulative-distinct-count/" data-lesson="/sql/cumulative-distinct-count/">Cumulative distinct count</a></li><li><a href="/sql/top-n-per-category/" data-lesson="/sql/top-n-per-category/">Top N per category</a></li><li><a href="/sql/dedupe-by-latest-timestamp/" data-lesson="/sql/dedupe-by-latest-timestamp/">The latest row per key</a></li><li><a href="/sql/funnel-conversion/" data-lesson="/sql/funnel-conversion/">Funnel conversion rates</a></li><li><a href="/sql/hierarchical-manager-chain/" data-lesson="/sql/hierarchical-manager-chain/">Walking a manager chain</a></li><li><a href="/sql/retention-cohort/" data-lesson="/sql/retention-cohort/">Retention cohorts</a></li><li><a href="/sql/sessionising-events-by-gap/" data-lesson="/sql/sessionising-events-by-gap/">Grouping events into sessions</a></li></ul></aside>
+<main class="main" id="main"><nav class="crumb" aria-label="Breadcrumb"><a href="/">Home</a><span class="crumb__sep" aria-hidden="true">›</span><a href="/sql/">Learn SQL, in order</a><span class="crumb__sep" aria-hidden="true">›</span><span aria-current="page">NULL and IS NULL</span></nav><h1>NULL and IS NULL</h1>
+<p class="meta"><span class="badge badge--ok">✓ code tested</span><span class="badge badge--ver">SQLite 3</span><span class="meta__date">Last reviewed <time datetime="2026-12-20">20 December 2026</time></span></p>
+<div class="answer"><h2 class="answer__label" id="short-answer">Short answer</h2><p>Null means &quot;no value recorded&quot;, so any comparison with it is unknown rather than true or false. WHERE keeps only true, which is why a null row fails = and &lt;&gt; alike and why IS NULL is the only test that works.</p></div>
+<div class="prose"><figure class="code"><figcaption class="code__bar"><span class="code__name">SQL</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-sql"><span class="hljs-keyword">SELECT</span> name, country <span class="hljs-keyword">FROM</span> customers <span class="hljs-keyword">WHERE</span> country <span class="hljs-operator">=</span> <span class="hljs-keyword">NULL</span>;</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>name | country
+-----+--------
+(0 rows)</pre></div>
+<aside class="ad ad--mid ad--house" data-ad-placement="mid"><span class="ad__mark">From our tools</span><a class="ad__house" href="https://image.thetoolcove.com/" rel="noopener"><span class="ad__tile" aria-hidden="true">IMG</span><span class="ad__text"><span class="ad__title">Convert HEIC, WebP and PNG</span><span class="ad__blurb">Drag a photo in, pick a format, download it.</span></span><span class="ad__cta" aria-hidden="true">Open</span></a></aside>
+
+<p>Zero rows, and there is definitely a customer with no country. <code>= NULL</code> can
+never match anything — not even a null.</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">SQL</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-sql"><span class="hljs-keyword">SELECT</span> name, country <span class="hljs-keyword">FROM</span> customers <span class="hljs-keyword">WHERE</span> country <span class="hljs-keyword">IS</span> <span class="hljs-keyword">NULL</span>;</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>name       | country
+-----------+--------
+Tom Becker | NULL
+(1 row)</pre></div>
+<p><code>NULL</code> is not a value. It is the <strong>absence</strong> of one, and it makes SQL's logic
+three-valued: <code>TRUE</code>, <code>FALSE</code>, <code>UNKNOWN</code>.</p>
+<div class="table-wrap"><table><thead>
+<tr>
+<th>Expression</th>
+<th>Result</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>NULL = NULL</code></td>
+<td><code>UNKNOWN</code> — never true</td>
+</tr>
+<tr>
+<td><code>NULL &lt;&gt; 'a'</code></td>
+<td><code>UNKNOWN</code> — so the row is dropped</td>
+</tr>
+<tr>
+<td><code>1 + NULL</code></td>
+<td><code>NULL</code></td>
+</tr>
+<tr>
+<td><code>'a' || NULL</code></td>
+<td><code>NULL</code></td>
+</tr>
+<tr>
+<td><code>COUNT(col)</code></td>
+<td>Skips nulls</td>
+</tr>
+<tr>
+<td><code>AVG(col)</code></td>
+<td>Divides by the <strong>non-null</strong> count</td>
+</tr>
+</tbody>
+</table></div><p><strong>The four tools</strong></p>
+<div class="table-wrap"><table><thead>
+<tr>
+<th>Need</th>
+<th>Use</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Is it null?</td>
+<td><code>IS NULL</code> / <code>IS NOT NULL</code></td>
+</tr>
+<tr>
+<td>A substitute value</td>
+<td><code>COALESCE(col, fallback)</code></td>
+</tr>
+<tr>
+<td>Null when two values match</td>
+<td><code>NULLIF(a, b)</code></td>
+</tr>
+<tr>
+<td>Null-safe equality</td>
+<td><code>IS DISTINCT FROM</code></td>
+</tr>
+</tbody>
+</table></div><h2 id="null-is-not-a-value-it-is-the-absence-of-one">Null is not a value, it is the absence of one</h2>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">SQL</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-sql"><span class="hljs-keyword">SELECT</span>
+    <span class="hljs-keyword">NULL</span> <span class="hljs-operator">=</span> <span class="hljs-keyword">NULL</span>      <span class="hljs-keyword">AS</span> null_equals_null,
+    <span class="hljs-keyword">NULL</span> <span class="hljs-operator">&lt;&gt;</span> <span class="hljs-keyword">NULL</span>     <span class="hljs-keyword">AS</span> null_differs,
+    <span class="hljs-keyword">NULL</span> <span class="hljs-keyword">IS</span> <span class="hljs-keyword">NULL</span>     <span class="hljs-keyword">AS</span> is_null,
+    <span class="hljs-keyword">NULL</span> <span class="hljs-operator">=</span> <span class="hljs-number">0</span>         <span class="hljs-keyword">AS</span> equals_zero,
+    <span class="hljs-keyword">NULL</span> <span class="hljs-operator">=</span> <span class="hljs-string">&#x27;&#x27;</span>        <span class="hljs-keyword">AS</span> equals_empty;</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>null_equals_null | null_differs | is_null | equals_zero | equals_empty
+-----------------+--------------+---------+-------------+-------------
+NULL             | NULL         | 1       | NULL        | NULL
+(1 row)</pre></div>
+<p>Every comparison returned <strong>nothing at all</strong> — not <code>0</code>, not <code>1</code>, but null,
+which the runner prints as <code>NULL</code>. Only <code>IS NULL</code> produced a real answer.</p>
+<p>That is the whole rule. A comparison asks &quot;are these two values the same&quot;,
+and when one of them is not a value, there is no honest answer.</p>
+<h2 id="three-valued-logic">Three-valued logic</h2>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">SQL</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-sql"><span class="hljs-keyword">SELECT</span>
+    <span class="hljs-number">1</span> <span class="hljs-keyword">AND</span> <span class="hljs-keyword">NULL</span>      <span class="hljs-keyword">AS</span> true_and_null,
+    <span class="hljs-number">0</span> <span class="hljs-keyword">AND</span> <span class="hljs-keyword">NULL</span>      <span class="hljs-keyword">AS</span> false_and_null,
+    <span class="hljs-number">1</span> <span class="hljs-keyword">OR</span>  <span class="hljs-keyword">NULL</span>      <span class="hljs-keyword">AS</span> true_or_null,
+    <span class="hljs-number">0</span> <span class="hljs-keyword">OR</span>  <span class="hljs-keyword">NULL</span>      <span class="hljs-keyword">AS</span> false_or_null,
+    <span class="hljs-keyword">NOT NULL</span>        <span class="hljs-keyword">AS</span> not_null;</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>true_and_null | false_and_null | true_or_null | false_or_null | not_null
+--------------+----------------+--------------+---------------+---------
+NULL          | 0              | 1            | NULL          | NULL
+(1 row)</pre></div>
+<p>Two of those five resolved. <code>0 AND NULL</code> is <strong>false</strong>, because a false in an
+<code>AND</code> settles it no matter what the other side is. <code>1 OR NULL</code> is <strong>true</strong>,
+for the mirror reason. The rest stay unknown.</p>
+<p>This is why <code>NOT IN</code> empties a result and <code>IN</code> does not — one is an <code>AND</code>
+chain, the other an <code>OR</code> chain.</p>
+<h2 id="nulls-in-arithmetic-and-text">Nulls in arithmetic and text</h2>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">SQL</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-sql"><span class="hljs-keyword">SELECT</span>
+    <span class="hljs-number">5</span> <span class="hljs-operator">+</span> <span class="hljs-keyword">NULL</span>              <span class="hljs-keyword">AS</span> addition,
+    <span class="hljs-number">5</span> <span class="hljs-operator">*</span> <span class="hljs-keyword">NULL</span>              <span class="hljs-keyword">AS</span> multiplication,
+    <span class="hljs-string">&#x27;abc&#x27;</span> <span class="hljs-operator">||</span> <span class="hljs-keyword">NULL</span>         <span class="hljs-keyword">AS</span> concatenation,
+    LENGTH(<span class="hljs-keyword">NULL</span>)          <span class="hljs-keyword">AS</span> length,
+    <span class="hljs-built_in">UPPER</span>(<span class="hljs-keyword">NULL</span>)           <span class="hljs-keyword">AS</span> upper;</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>addition | multiplication | concatenation | length | upper
+---------+----------------+---------------+--------+------
+NULL     | NULL           | NULL          | NULL   | NULL
+(1 row)</pre></div>
+<p>Null propagates. Any arithmetic or string operation involving a null produces
+a null — which means one missing value can turn an entire computed column
+into nulls.</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">SQL</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-sql"><span class="hljs-keyword">SELECT</span>
+    name,
+    country,
+    <span class="hljs-string">&#x27;from &#x27;</span> <span class="hljs-operator">||</span> country                        <span class="hljs-keyword">AS</span> unguarded,
+    <span class="hljs-string">&#x27;from &#x27;</span> <span class="hljs-operator">||</span> <span class="hljs-built_in">COALESCE</span>(country, <span class="hljs-string">&#x27;somewhere&#x27;</span>)  <span class="hljs-keyword">AS</span> guarded
+<span class="hljs-keyword">FROM</span> customers
+<span class="hljs-keyword">WHERE</span> id <span class="hljs-keyword">IN</span> (<span class="hljs-number">5</span>, <span class="hljs-number">6</span>)
+<span class="hljs-keyword">ORDER</span> <span class="hljs-keyword">BY</span> id;</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>name          | country | unguarded   | guarded
+--------------+---------+-------------+---------------
+Mia Johansson | Sweden  | from Sweden | from Sweden
+Tom Becker    | NULL    | NULL        | from somewhere
+(2 rows)</pre></div>
+<h2 id="aggregates-skip-nulls">Aggregates skip nulls</h2>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">SQL</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-sql"><span class="hljs-keyword">SELECT</span>
+    <span class="hljs-built_in">COUNT</span>(<span class="hljs-operator">*</span>)        <span class="hljs-keyword">AS</span> all_rows,
+    <span class="hljs-built_in">COUNT</span>(country)  <span class="hljs-keyword">AS</span> with_country,
+    <span class="hljs-built_in">COUNT</span>(<span class="hljs-keyword">DISTINCT</span> country) <span class="hljs-keyword">AS</span> distinct_countries
+<span class="hljs-keyword">FROM</span> customers;</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>all_rows | with_country | distinct_countries
+---------+--------------+-------------------
+8        | 7            | 7
+(1 row)</pre></div>
+<p><code>COUNT(*)</code> counts rows. <code>COUNT(column)</code> counts <strong>non-null values</strong>. The gap
+between them is the number of nulls, which makes that pair a quick data-
+quality check.</p>
+<p>It matters most for averages:</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">SQL</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-sql"><span class="hljs-keyword">CREATE TABLE</span> scores (
+    id    <span class="hljs-type">INTEGER</span> <span class="hljs-keyword">PRIMARY KEY</span>,
+    pupil TEXT    <span class="hljs-keyword">NOT NULL</span>,
+    mark  <span class="hljs-type">INTEGER</span>
+);
+<span class="hljs-keyword">INSERT INTO</span> scores (id, pupil, mark) <span class="hljs-keyword">VALUES</span>
+    (<span class="hljs-number">1</span>, <span class="hljs-string">&#x27;Ana&#x27;</span>,  <span class="hljs-number">80</span>),
+    (<span class="hljs-number">2</span>, <span class="hljs-string">&#x27;Ravi&#x27;</span>, <span class="hljs-number">60</span>),
+    (<span class="hljs-number">3</span>, <span class="hljs-string">&#x27;Lin&#x27;</span>,  <span class="hljs-keyword">NULL</span>),
+    (<span class="hljs-number">4</span>, <span class="hljs-string">&#x27;Sam&#x27;</span>,  <span class="hljs-number">40</span>);</code></pre></figure>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">SQL</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-sql"><span class="hljs-keyword">SELECT</span>
+    <span class="hljs-built_in">COUNT</span>(<span class="hljs-operator">*</span>)                        <span class="hljs-keyword">AS</span> pupils,
+    <span class="hljs-built_in">COUNT</span>(mark)                     <span class="hljs-keyword">AS</span> sat_the_test,
+    <span class="hljs-built_in">SUM</span>(mark)                       <span class="hljs-keyword">AS</span> total,
+    <span class="hljs-built_in">AVG</span>(mark)                       <span class="hljs-keyword">AS</span> average_of_marks,
+    <span class="hljs-built_in">SUM</span>(mark) <span class="hljs-operator">*</span> <span class="hljs-number">1.0</span> <span class="hljs-operator">/</span> <span class="hljs-built_in">COUNT</span>(<span class="hljs-operator">*</span>)      <span class="hljs-keyword">AS</span> average_per_pupil,
+    <span class="hljs-built_in">AVG</span>(<span class="hljs-built_in">COALESCE</span>(mark, <span class="hljs-number">0</span>))          <span class="hljs-keyword">AS</span> average_counting_absent_as_zero
+<span class="hljs-keyword">FROM</span> scores;</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>pupils | sat_the_test | total | average_of_marks | average_per_pupil | average_counting_absent_as_zero
+-------+--------------+-------+------------------+-------------------+--------------------------------
+4      | 3            | 180   | 60.0             | 45.0              | 45.0
+(1 row)</pre></div>
+<p>Three different &quot;averages&quot; from one table, and they mean three different
+things. <code>AVG(mark)</code> divides by 3 because it ignored Lin; the other two divide
+by 4. Which is correct depends on whether a missing mark means <em>did not sit
+the test</em> or <em>scored nothing</em> — and the database cannot know, which is why it
+refuses to guess.</p>
+<h2 id="the-four-tools">The four tools</h2>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">SQL</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-sql"><span class="hljs-keyword">SELECT</span>
+    name,
+    country,
+    <span class="hljs-built_in">COALESCE</span>(country, <span class="hljs-string">&#x27;unknown&#x27;</span>)       <span class="hljs-keyword">AS</span> coalesced,
+    IFNULL(country, <span class="hljs-string">&#x27;unknown&#x27;</span>)         <span class="hljs-keyword">AS</span> ifnull_sqlite,
+    <span class="hljs-built_in">NULLIF</span>(country, <span class="hljs-string">&#x27;Sweden&#x27;</span>)          <span class="hljs-keyword">AS</span> nullif_sweden,
+    <span class="hljs-keyword">CASE</span> <span class="hljs-keyword">WHEN</span> country <span class="hljs-keyword">IS</span> <span class="hljs-keyword">NULL</span> <span class="hljs-keyword">THEN</span> <span class="hljs-string">&#x27;missing&#x27;</span> <span class="hljs-keyword">ELSE</span> country <span class="hljs-keyword">END</span> <span class="hljs-keyword">AS</span> case_form
+<span class="hljs-keyword">FROM</span> customers
+<span class="hljs-keyword">WHERE</span> id <span class="hljs-keyword">IN</span> (<span class="hljs-number">5</span>, <span class="hljs-number">6</span>)
+<span class="hljs-keyword">ORDER</span> <span class="hljs-keyword">BY</span> id;</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>name          | country | coalesced | ifnull_sqlite | nullif_sweden | case_form
+--------------+---------+-----------+---------------+---------------+----------
+Mia Johansson | Sweden  | Sweden    | Sweden        | NULL          | Sweden
+Tom Becker    | NULL    | unknown   | unknown       | NULL          | missing
+(2 rows)</pre></div>
+<ul>
+<li><strong><code>COALESCE(a, b, c)</code></strong> returns the first non-null argument. Standard,
+works everywhere, takes any number of arguments.</li>
+<li><strong><code>IFNULL(a, b)</code></strong> is the two-argument SQLite and MySQL spelling. Oracle
+calls it <code>NVL</code>, SQL Server <code>ISNULL</code>. Prefer <code>COALESCE</code> for portability.</li>
+<li><strong><code>NULLIF(a, b)</code></strong> returns null when the two are equal — useful for turning
+a sentinel such as <code>''</code> or <code>-1</code> back into a real null.</li>
+<li><strong><code>CASE WHEN … IS NULL</code></strong> when the replacement needs logic.</li>
+</ul>
+<h2 id="is-distinct-from">IS DISTINCT FROM</h2>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">SQL</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-sql"><span class="hljs-keyword">SELECT</span>
+    name,
+    country,
+    country <span class="hljs-keyword">IS</span> <span class="hljs-keyword">NOT</span> <span class="hljs-string">&#x27;Japan&#x27;</span> <span class="hljs-keyword">AS</span> sqlite_is_not
+<span class="hljs-keyword">FROM</span> customers
+<span class="hljs-keyword">WHERE</span> id <span class="hljs-keyword">IN</span> (<span class="hljs-number">6</span>, <span class="hljs-number">7</span>)
+<span class="hljs-keyword">ORDER</span> <span class="hljs-keyword">BY</span> id;</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>name        | country | sqlite_is_not
+------------+---------+--------------
+Tom Becker  | NULL    | 1
+Yuki Tanaka | Japan   | 0
+(2 rows)</pre></div>
+<p>A null-safe inequality: it treats null as a comparable value and returns a
+real true or false. The spellings differ and this is one place they differ a
+lot:</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">text</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-text">standard, PostgreSQL   a IS DISTINCT FROM b
+SQLite                 a IS NOT b
+MySQL                  NOT (a &lt;=&gt; b)
+SQL Server             no equivalent; use EXCEPT or an explicit OR</code></pre></figure>
+<h2 id="nulls-in-keys-and-constraints">Nulls in keys and constraints</h2>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">SQL</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-sql"><span class="hljs-keyword">SELECT</span>
+    <span class="hljs-built_in">COUNT</span>(<span class="hljs-operator">*</span>) <span class="hljs-keyword">AS</span> employees,
+    <span class="hljs-built_in">COUNT</span>(manager_id) <span class="hljs-keyword">AS</span> have_a_manager
+<span class="hljs-keyword">FROM</span> employees;</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>employees | have_a_manager
+----------+---------------
+10        | 9
+(1 row)</pre></div>
+<p>A <code>UNIQUE</code> constraint allows <strong>many</strong> nulls in most databases, because two
+unknowns are not provably equal. A <code>PRIMARY KEY</code> forbids them. A nullable
+foreign key means &quot;this relationship is optional&quot; — exactly what Dana Reed's
+null <code>manager_id</code> says.</p>
+<h2 id="why-it-works">Why it works</h2>
+<p>SQL's logic has three values because its data model admits a third state.</p>
+<p>A column holds either a value or the fact that no value was recorded. Once
+that second state exists, a comparison has three possible outcomes rather
+than two, and every operator has to say what it does with the third. <code>WHERE</code>
+keeps only true. <code>AND</code> and <code>OR</code> follow the table above. Aggregates skip it.
+<code>DISTINCT</code> and <code>GROUP BY</code> treat nulls as equal to each other, because they
+are grouping rather than comparing.</p>
+<p>Those rules are consistent, and they are not intuitive, which is why nulls
+cause more wrong SQL answers than anything else. The deepest fix is not
+remembering the rules — it is <strong>having fewer nullable columns</strong>. Every
+nullable column is a question the schema is refusing to answer, and the cost
+of that refusal is paid in every query that touches it.</p>
+<p>Use <code>NOT NULL</code> by default. Allow null only where &quot;unknown&quot; or &quot;not
+applicable&quot; is a genuine, meaningful state for that fact — a customer who has
+not told you their country, an employee at the top of the tree.</p>
+<h2 id="common-mistakes">Common mistakes</h2>
+<div class="table-wrap"><table><thead>
+<tr>
+<th>Mistake</th>
+<th>What happens</th>
+<th>The fix</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>= NULL</code> or <code>&lt;&gt; NULL</code></td>
+<td>Never match anything</td>
+<td><code>IS NULL</code> / <code>IS NOT NULL</code></td>
+</tr>
+<tr>
+<td><code>NOT IN</code> against a nullable subquery</td>
+<td>Silently returns <strong>nothing</strong></td>
+<td><code>NOT EXISTS</code>, or exclude nulls</td>
+</tr>
+<tr>
+<td>Expecting <code>&lt;&gt;</code> to include nulls</td>
+<td>It does not</td>
+<td><code>OR col IS NULL</code></td>
+</tr>
+<tr>
+<td>Assuming <code>AVG</code> divides by the row count</td>
+<td>It divides by the non-null count</td>
+<td>Decide which you want</td>
+</tr>
+<tr>
+<td><code>''</code> or <code>-1</code> instead of null</td>
+<td>Every query must now know the sentinel, and <code>AVG</code> includes it</td>
+<td>Use null</td>
+</tr>
+<tr>
+<td>Columns nullable by default</td>
+<td>Nulls spread through every later query</td>
+<td>Constrain at the schema</td>
+</tr>
+</tbody>
+</table></div><h2 id="practice">Practice</h2>
+<details><summary>List every customer with a usable country label, and flag which ones were missing.</summary>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">SQL</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-sql"><span class="hljs-keyword">SELECT</span>
+    name,
+    <span class="hljs-built_in">COALESCE</span>(country, <span class="hljs-string">&#x27;not supplied&#x27;</span>) <span class="hljs-keyword">AS</span> country,
+    country <span class="hljs-keyword">IS</span> <span class="hljs-keyword">NULL</span>                   <span class="hljs-keyword">AS</span> was_missing
+<span class="hljs-keyword">FROM</span> customers
+<span class="hljs-keyword">ORDER</span> <span class="hljs-keyword">BY</span> was_missing <span class="hljs-keyword">DESC</span>, name;</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>name          | country      | was_missing
+--------------+--------------+------------
+Tom Becker    | not supplied | 1
+Ana Silva     | Portugal     | 0
+Lin Wei       | Singapore    | 0
+Mia Johansson | Sweden       | 0
+Omar Haddad   | Egypt        | 0
+Ravi Kumar    | India        | 0
+Sam Okafor    | Nigeria      | 0
+Yuki Tanaka   | Japan        | 0
+(8 rows)</pre></div>
+<p><code>country IS NULL</code> is a real boolean, so it can be selected and sorted on —
+which is also the portable trick for controlling where nulls land in an
+<code>ORDER BY</code>.</p>
+</details>
+<div class="callout callout--keypoints">
+<p class="callout__label">Key points</p>
+<ul>
+<li><code>NULL</code> is the absence of a value, so no comparison with it is ever true.</li>
+<li>SQL logic is three-valued, and only <code>TRUE</code> rows survive a <code>WHERE</code>.</li>
+<li>Any arithmetic or concatenation involving null produces null.</li>
+<li>Aggregates skip nulls, which is why <code>AVG</code> and <code>COUNT(col)</code> can surprise you.</li>
+<li><code>NOT IN</code> with a nullable subquery is the classic silent-empty-result bug.</li>
+</ul>
+</div></div>
+<section class="faq"><h2 id="questions-people-ask">Questions people ask</h2><details class="faq__item"><summary>Why does = NULL return nothing?</summary><p>Because comparing with an unknown value gives unknown, and WHERE discards unknown. Use IS NULL, which tests for the absence itself rather than comparing.</p></details><details class="faq__item"><summary>Is null the same as zero or an empty string?</summary><p>No. Zero is a known quantity and an empty string is a known string. Null is the absence of any value, and all three behave differently.</p></details><details class="faq__item"><summary>Do aggregates ignore nulls?</summary><p>Yes, all of them except COUNT(*). SUM, AVG, MIN and MAX skip nulls entirely, which means AVG divides by the count of non-null values.</p></details><details class="faq__item"><summary>Should columns be nullable?</summary><p>Only when &quot;unknown&quot; or &quot;not applicable&quot; is a real state for that fact. Defaulting everything to NOT NULL removes a whole class of bug.</p></details></section>
+<aside class="ad ad--end ad--house" data-ad-placement="end"><span class="ad__mark">From our tools</span><a class="ad__house" href="https://emi.thetoolcove.com/" rel="noopener"><span class="ad__tile" aria-hidden="true">EMI</span><span class="ad__text"><span class="ad__title">Loan and EMI planner</span><span class="ad__blurb">See what an extra payment actually saves.</span></span><span class="ad__cta" aria-hidden="true">Open</span></a></aside>
+<div class="trust"><p class="trust__who">Written by <strong>Vasanth M</strong> · checked against SQLite 3</p><p class="trust__date">Last reviewed <time datetime="2026-12-20">20 December 2026</time></p><a class="trust__report" href="mailto:vasanthm996@gmail.com?subject=Correction%3A%20NULL%20and%20IS%20NULL">Report an error on this page</a></div>
+<nav class="pn-row" aria-label="Lesson navigation"><a class="pn pn--prev" href="/sql/like-and-wildcards/"><span>← Previous</span><strong>LIKE and wildcards</strong></a><a class="pn pn--next" href="/sql/case-when/"><span>Next lesson →</span><strong>CASE WHEN — conditions inside a query</strong></a></nav></main>
+<aside class="rail"><div class="railbox"><h2 class="railbox__title">On this page</h2><nav class="toc"><a class="toc__link" href="#null-is-not-a-value-it-is-the-absence-of-one">Null is not a value, it is the absence of one</a><a class="toc__link" href="#three-valued-logic">Three-valued logic</a><a class="toc__link" href="#nulls-in-arithmetic-and-text">Nulls in arithmetic and text</a><a class="toc__link" href="#aggregates-skip-nulls">Aggregates skip nulls</a><a class="toc__link" href="#the-four-tools">The four tools</a><a class="toc__link" href="#is-distinct-from">IS DISTINCT FROM</a><a class="toc__link" href="#nulls-in-keys-and-constraints">Nulls in keys and constraints</a><a class="toc__link" href="#why-it-works">Why it works</a><a class="toc__link" href="#common-mistakes">Common mistakes</a><a class="toc__link" href="#practice">Practice</a></nav></div><aside class="ad ad--rail ad--house" data-ad-placement="rail"><span class="ad__mark">From our tools</span><a class="ad__house" href="https://rental.thetoolcove.com/" rel="noopener"><span class="ad__tile" aria-hidden="true">ROI</span><span class="ad__text"><span class="ad__title">Rental yield calculator</span><span class="ad__blurb">Gross and net yield, and the break-even rent.</span></span><span class="ad__cta" aria-hidden="true">Open</span></a></aside></aside>
+</div>
+<footer class="site-foot">
+  <nav class="foot-links" aria-label="Site information">
+    <a href="/about/">About</a><a href="/contact/">Contact</a>
+    <a href="/privacy/">Privacy</a><a href="/terms/">Terms</a>
+  </nav>
+  <p class="foot-note">© <span data-year>2026</span> Vasanth M · English only, worldwide · every example run before publishing</p>
+</footer>
+<script src="/assets/js/year.046f87a0.js" defer></script>
+<script src="/assets/js/app.a444d18c.js" defer></script>
+<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"Person","@id":"https://programming-learning-hub.pages.dev/#publisher","name":"Vasanth M","url":"https://programming-learning-hub.pages.dev/","description":"Vasanth M writes and reviews every page on Learn Hub."},{"@type":"WebSite","@id":"https://programming-learning-hub.pages.dev/#website","name":"Learn Hub","url":"https://programming-learning-hub.pages.dev/","description":"Programming, SQL, system design, DevOps and interview practice. Every page explains why it works, runs in your browser, and shows when it was last checked.","publisher":{"@id":"https://programming-learning-hub.pages.dev/#publisher"},"inLanguage":"en"},{"@type":"ImageObject","@id":"https://programming-learning-hub.pages.dev/sql/null-and-is-null/#primaryimage","url":"https://programming-learning-hub.pages.dev/assets/og-image.png","contentUrl":"https://programming-learning-hub.pages.dev/assets/og-image.png","width":1200,"height":630,"caption":"NULL and IS NULL"},{"@type":"WebPage","@id":"https://programming-learning-hub.pages.dev/sql/null-and-is-null/#webpage","url":"https://programming-learning-hub.pages.dev/sql/null-and-is-null/","name":"NULL and IS NULL","description":"Why = NULL never matches, how three-valued logic changes AND and OR, which aggregates skip nulls, and the four operators that handle them properly.","isPartOf":{"@id":"https://programming-learning-hub.pages.dev/#website"},"primaryImageOfPage":{"@id":"https://programming-learning-hub.pages.dev/sql/null-and-is-null/#primaryimage"},"image":{"@id":"https://programming-learning-hub.pages.dev/sql/null-and-is-null/#primaryimage"},"inLanguage":"en","dateModified":"2026-12-20","breadcrumb":{"@id":"https://programming-learning-hub.pages.dev/sql/null-and-is-null/#breadcrumb"}},{"@type":"BreadcrumbList","@id":"https://programming-learning-hub.pages.dev/sql/null-and-is-null/#breadcrumb","itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":"https://programming-learning-hub.pages.dev/"},{"@type":"ListItem","position":2,"name":"Learn SQL, in order","item":"https://programming-learning-hub.pages.dev/sql/"},{"@type":"ListItem","position":3,"name":"NULL and IS NULL","item":"https://programming-learning-hub.pages.dev/sql/null-and-is-null/"}]},{"@type":"FAQPage","@id":"https://programming-learning-hub.pages.dev/sql/null-and-is-null/#faq","mainEntityOfPage":{"@id":"https://programming-learning-hub.pages.dev/sql/null-and-is-null/#webpage"},"inLanguage":"en","mainEntity":[{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/sql/null-and-is-null/#faq-1","name":"Why does = NULL return nothing?","acceptedAnswer":{"@type":"Answer","text":"Because comparing with an unknown value gives unknown, and WHERE discards unknown. Use IS NULL, which tests for the absence itself rather than comparing."}},{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/sql/null-and-is-null/#faq-2","name":"Is null the same as zero or an empty string?","acceptedAnswer":{"@type":"Answer","text":"No. Zero is a known quantity and an empty string is a known string. Null is the absence of any value, and all three behave differently."}},{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/sql/null-and-is-null/#faq-3","name":"Do aggregates ignore nulls?","acceptedAnswer":{"@type":"Answer","text":"Yes, all of them except COUNT(*). SUM, AVG, MIN and MAX skip nulls entirely, which means AVG divides by the count of non-null values."}},{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/sql/null-and-is-null/#faq-4","name":"Should columns be nullable?","acceptedAnswer":{"@type":"Answer","text":"Only when \"unknown\" or \"not applicable\" is a real state for that fact. Defaulting everything to NOT NULL removes a whole class of bug."}}]}]}</script>
+</body>
+</html>

@@ -1,0 +1,424 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Cron and systemd — commands with examples · Learn Hub</title>
+    <meta name="description" content="Schedule a job with crontab, read the five-field schedule, and manage a long-running service with systemctl. The commands you need, with examples." />
+    <link rel="canonical" href="https://programming-learning-hub.pages.dev/devops/cron-and-systemd/" />
+    <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1" />
+    <meta property="og:type" content="article" />
+    <meta property="og:title" content="Cron and systemd — commands with examples" />
+    <meta property="og:description" content="Schedule a job with crontab, read the five-field schedule, and manage a long-running service with systemctl. The commands you need, with examples." />
+    <meta property="og:url" content="https://programming-learning-hub.pages.dev/devops/cron-and-systemd/" />
+    <meta property="og:site_name" content="Learn Hub" />
+    <meta property="og:image" content="https://programming-learning-hub.pages.dev/assets/og-image.png" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:image" content="https://programming-learning-hub.pages.dev/assets/og-image.png" />
+    <link rel="icon" href="/assets/favicon.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="/assets/icon/apple-touch-icon.png" />
+    <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#0f1216" media="(prefers-color-scheme: dark)" />
+    <link rel="stylesheet" href="/assets/css/app.ece6fca0.css" />
+    <script src="/assets/js/theme.7c9479cf.js"></script>
+</head>
+<body class="page--lesson">
+<a class="skip" href="#main">Skip to content</a>
+<header class="site-head">
+  <a class="brand" href="/"><svg class="brand__mark" viewBox="0 0 64 64" width="26" height="26" aria-hidden="true" focusable="false"><rect width="64" height="64" rx="12" fill="currentColor"/><path d="M16 20 L26 32 L16 44" fill="none" stroke="var(--paper)" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/><rect x="32" y="38" width="18" height="6" rx="3" fill="var(--paper)"/><rect x="12" y="52" width="40" height="4" rx="2" fill="var(--accent)"/></svg><span class="brand__word">learn<span>hub</span></span></a>
+  <nav class="nav" aria-label="Sections"><a class="nav__link" href="/cpp/">C++</a><a class="nav__link" href="/csharp/">C#</a><a class="nav__link" href="/css/">CSS</a><a class="nav__link is-current" href="/devops/" aria-current="page">DevOps</a><a class="nav__link" href="/go/">Go</a><a class="nav__link" href="/html/">HTML</a><a class="nav__link" href="/java/">Java</a><a class="nav__link" href="/javascript/">JavaScript</a><a class="nav__link" href="/k6/">K6</a><a class="nav__link" href="/lld/">LLD</a><a class="nav__link" href="/nextjs/">Next.js</a><a class="nav__link" href="/numpy/">NumPy</a><a class="nav__link" href="/python/">Python</a><a class="nav__link" href="/react/">React</a><a class="nav__link" href="/rust/">Rust</a><a class="nav__link" href="/sql/">SQL</a><a class="nav__link" href="/typescript/">TypeScript</a></nav>
+  <button class="theme-toggle" type="button" data-theme-toggle aria-label="Switch theme">◐</button>
+</header>
+<div class="shell">
+<aside class="side" aria-label="In this track"><a class="side__track" href="/devops/">Learn DevOps, in order</a><p class="side__count" data-progress-for="devops">74 lessons</p><div class="side__bar"><i data-progress-bar="devops"></i></div><h3 class="side__block">A · Linux and networking</h3><ul class="side__list"><li><a href="/devops/files-and-permissions/" data-lesson="/devops/files-and-permissions/">Linux files and permissions — commands with examples</a></li><li><a href="/devops/processes-and-signals/" data-lesson="/devops/processes-and-signals/">Linux processes and signals — commands with examples</a></li><li><a href="/devops/ssh-and-keys/" data-lesson="/devops/ssh-and-keys/">SSH and keys — commands with examples</a></li><li><a href="/devops/bash-scripting-basics/" data-lesson="/devops/bash-scripting-basics/">Bash scripting basics — commands with examples</a></li><li class="is-current"><a href="/devops/cron-and-systemd/" data-lesson="/devops/cron-and-systemd/">Cron and systemd — commands with examples</a></li><li><a href="/devops/reading-logs/" data-lesson="/devops/reading-logs/">Reading logs on Linux — commands with examples</a></li><li><a href="/devops/ports-dns-and-curl/" data-lesson="/devops/ports-dns-and-curl/">Ports, DNS and curl — commands with examples</a></li><li><a href="/devops/environment-variables-and-secrets/" data-lesson="/devops/environment-variables-and-secrets/">Environment variables and secrets — commands with examples</a></li></ul><h3 class="side__block">B · Git</h3><ul class="side__list"><li><a href="/devops/commits-and-branches/" data-lesson="/devops/commits-and-branches/">Git commits and branches — commands with examples</a></li><li><a href="/devops/merge-vs-rebase/" data-lesson="/devops/merge-vs-rebase/">Git merge vs rebase — commands with examples</a></li><li><a href="/devops/resolving-conflicts/" data-lesson="/devops/resolving-conflicts/">Resolving Git merge conflicts — commands with examples</a></li><li><a href="/devops/reset-revert-restore/" data-lesson="/devops/reset-revert-restore/">Git reset vs revert vs restore — undo with examples</a></li><li><a href="/devops/pull-request-flow/" data-lesson="/devops/pull-request-flow/">The pull request flow — Git commands with examples</a></li><li><a href="/devops/tags-and-releases/" data-lesson="/devops/tags-and-releases/">Git tags and releases — commands with examples</a></li></ul><h3 class="side__block">C · Docker</h3><ul class="side__list"><li><a href="/devops/image-vs-container/" data-lesson="/devops/image-vs-container/">Docker image vs container — commands with examples</a></li><li><a href="/devops/writing-a-dockerfile/" data-lesson="/devops/writing-a-dockerfile/">Writing a Dockerfile — instructions with examples</a></li><li><a href="/devops/layers-and-build-cache/" data-lesson="/devops/layers-and-build-cache/">Docker layers and the build cache — with examples</a></li><li><a href="/devops/volumes-and-persistence/" data-lesson="/devops/volumes-and-persistence/">Docker volumes and persistence — commands with examples</a></li><li><a href="/devops/networks-and-port-mapping/" data-lesson="/devops/networks-and-port-mapping/">Docker networks and port mapping — commands with examples</a></li><li><a href="/devops/docker-compose/" data-lesson="/devops/docker-compose/">Docker Compose — commands and file reference with examples</a></li><li><a href="/devops/multi-stage-builds/" data-lesson="/devops/multi-stage-builds/">Docker multi-stage builds — with examples</a></li><li><a href="/devops/shrinking-an-image/" data-lesson="/devops/shrinking-an-image/">Shrinking a Docker image — techniques with examples</a></li><li><a href="/devops/containers-vs-virtual-machines/" data-lesson="/devops/containers-vs-virtual-machines/">Containers vs virtual machines — the real difference</a></li></ul><h3 class="side__block">D · CI/CD</h3><ul class="side__list"><li><a href="/devops/what-ci-actually-is/" data-lesson="/devops/what-ci-actually-is/">What continuous integration actually is</a></li><li><a href="/devops/first-github-actions-workflow/" data-lesson="/devops/first-github-actions-workflow/">A first GitHub Actions workflow — with examples</a></li><li><a href="/devops/build-test-deploy/" data-lesson="/devops/build-test-deploy/">Build, test and deploy — chaining jobs with examples</a></li><li><a href="/devops/secrets-in-ci/" data-lesson="/devops/secrets-in-ci/">Secrets in CI — commands and examples</a></li><li><a href="/devops/caching-dependencies-in-ci/" data-lesson="/devops/caching-dependencies-in-ci/">Caching dependencies in CI — with examples</a></li><li><a href="/devops/matrix-builds/" data-lesson="/devops/matrix-builds/">Matrix builds in GitHub Actions — with examples</a></li><li><a href="/devops/green-pipeline-nothing-ran/" data-lesson="/devops/green-pipeline-nothing-ran/">Why a green pipeline can mean nothing ran</a></li></ul><h3 class="side__block">E · Kubernetes</h3><ul class="side__list"><li><a href="/devops/why-kubernetes-and-when-not-to/" data-lesson="/devops/why-kubernetes-and-when-not-to/">Why Kubernetes, and when not to use it</a></li><li><a href="/devops/pods/" data-lesson="/devops/pods/">Kubernetes pods — manifest and commands with examples</a></li><li><a href="/devops/deployments-and-replicas/" data-lesson="/devops/deployments-and-replicas/">Kubernetes deployments and replicas — with examples</a></li><li><a href="/devops/services/" data-lesson="/devops/services/">Kubernetes services — manifest and commands with examples</a></li><li><a href="/devops/ingress/" data-lesson="/devops/ingress/">Kubernetes ingress — manifest and commands with examples</a></li><li><a href="/devops/configmaps-and-secrets/" data-lesson="/devops/configmaps-and-secrets/">Kubernetes ConfigMaps and Secrets — with examples</a></li><li><a href="/devops/liveness-and-readiness-probes/" data-lesson="/devops/liveness-and-readiness-probes/">Kubernetes liveness and readiness probes — with examples</a></li><li><a href="/devops/autoscaling/" data-lesson="/devops/autoscaling/">Kubernetes autoscaling — HPA manifest and commands</a></li><li><a href="/devops/init-containers-and-sidecars/" data-lesson="/devops/init-containers-and-sidecars/">Kubernetes init containers and sidecars — with examples</a></li><li><a href="/devops/taints-tolerations-and-node-selection/" data-lesson="/devops/taints-tolerations-and-node-selection/">Kubernetes taints, tolerations and node selection</a></li><li><a href="/devops/persistent-volumes-and-claims/" data-lesson="/devops/persistent-volumes-and-claims/">Kubernetes persistent volumes and claims — with examples</a></li><li><a href="/devops/jobs-and-cronjobs/" data-lesson="/devops/jobs-and-cronjobs/">Kubernetes Jobs and CronJobs — manifest and commands</a></li><li><a href="/devops/statefulsets-and-daemonsets/" data-lesson="/devops/statefulsets-and-daemonsets/">Kubernetes StatefulSets and DaemonSets — with examples</a></li><li><a href="/devops/namespaces-quotas-and-rbac/" data-lesson="/devops/namespaces-quotas-and-rbac/">Kubernetes namespaces, quotas and RBAC — with examples</a></li></ul><h3 class="side__block">F · Helm</h3><ul class="side__list"><li><a href="/devops/what-helm-is/" data-lesson="/devops/what-helm-is/">What Helm is — charts, releases and commands</a></li><li><a href="/devops/chart-structure-and-values/" data-lesson="/devops/chart-structure-and-values/">Helm chart structure and values — with examples</a></li><li><a href="/devops/writing-helm-templates/" data-lesson="/devops/writing-helm-templates/">Writing Helm templates — functions and examples</a></li><li><a href="/devops/helm-named-templates/" data-lesson="/devops/helm-named-templates/">Helm named templates and helpers — with examples</a></li><li><a href="/devops/helm-control-flow/" data-lesson="/devops/helm-control-flow/">Helm control flow — if, range and with, with examples</a></li><li><a href="/devops/helm-upgrades-and-rollbacks/" data-lesson="/devops/helm-upgrades-and-rollbacks/">Helm upgrades and rollbacks — commands with examples</a></li><li><a href="/devops/helm-dependencies-and-subcharts/" data-lesson="/devops/helm-dependencies-and-subcharts/">Helm dependencies and subcharts — with examples</a></li><li><a href="/devops/helm-hooks-and-debugging/" data-lesson="/devops/helm-hooks-and-debugging/">Helm hooks and debugging — commands with examples</a></li></ul><h3 class="side__block">G · Terraform</h3><ul class="side__list"><li><a href="/devops/why-infrastructure-as-code/" data-lesson="/devops/why-infrastructure-as-code/">Why infrastructure as code</a></li><li><a href="/devops/terraform-basics/" data-lesson="/devops/terraform-basics/">Terraform basics — commands with examples</a></li><li><a href="/devops/terraform-variables-and-outputs/" data-lesson="/devops/terraform-variables-and-outputs/">Terraform variables, outputs and expressions</a></li><li><a href="/devops/terraform-count-for-each-lifecycle/" data-lesson="/devops/terraform-count-for-each-lifecycle/">Terraform count, for_each and lifecycle</a></li><li><a href="/devops/terraform-state-and-locking/" data-lesson="/devops/terraform-state-and-locking/">Terraform state files and locking</a></li><li><a href="/devops/terraform-modules-and-reuse/" data-lesson="/devops/terraform-modules-and-reuse/">Terraform modules and reuse — with examples</a></li></ul><h3 class="side__block">H · Jenkins</h3><ul class="side__list"><li><a href="/devops/what-jenkins-is/" data-lesson="/devops/what-jenkins-is/">What Jenkins is — controller, agents and executors</a></li><li><a href="/devops/your-first-jenkinsfile/" data-lesson="/devops/your-first-jenkinsfile/">Your first Jenkinsfile — declarative pipeline basics</a></li><li><a href="/devops/jenkins-agents-and-labels/" data-lesson="/devops/jenkins-agents-and-labels/">Jenkins agents, labels and workspaces — with examples</a></li><li><a href="/devops/jenkins-stages-parallel-and-when/" data-lesson="/devops/jenkins-stages-parallel-and-when/">Jenkins parallel stages and when conditions</a></li><li><a href="/devops/jenkins-credentials/" data-lesson="/devops/jenkins-credentials/">Credentials in Jenkins — withCredentials and masking</a></li><li><a href="/devops/jenkins-post-and-build-result/" data-lesson="/devops/jenkins-post-and-build-result/">Jenkins post, retry, timeout and build result</a></li><li><a href="/devops/jenkins-triggers-and-cron/" data-lesson="/devops/jenkins-triggers-and-cron/">Jenkins triggers — webhooks, polling and the H in cron</a></li><li><a href="/devops/jenkins-shared-libraries/" data-lesson="/devops/jenkins-shared-libraries/">Jenkins shared libraries — reusing pipeline code</a></li></ul><h3 class="side__block">I · Ansible</h3><ul class="side__list"><li><a href="/devops/what-ansible-is/" data-lesson="/devops/what-ansible-is/">What Ansible is, and how the inventory picks hosts</a></li><li><a href="/devops/your-first-ansible-playbook/" data-lesson="/devops/your-first-ansible-playbook/">Your first Ansible playbook, and what idempotence means</a></li><li><a href="/devops/ansible-modules-you-actually-use/" data-lesson="/devops/ansible-modules-you-actually-use/">The Ansible modules you actually use</a></li><li><a href="/devops/ansible-variables-and-precedence/" data-lesson="/devops/ansible-variables-and-precedence/">Ansible variables and the precedence ladder</a></li><li><a href="/devops/ansible-facts-and-templates/" data-lesson="/devops/ansible-facts-and-templates/">Ansible facts and templates — with examples</a></li><li><a href="/devops/ansible-loops-conditions-handlers/" data-lesson="/devops/ansible-loops-conditions-handlers/">Ansible loops, conditions and handlers</a></li><li><a href="/devops/ansible-roles-and-reuse/" data-lesson="/devops/ansible-roles-and-reuse/">Ansible roles and reuse — structure and variables</a></li><li><a href="/devops/ansible-rolling-updates/" data-lesson="/devops/ansible-rolling-updates/">Ansible rolling updates — serial, forks and failure</a></li></ul></aside>
+<main class="main" id="main"><nav class="crumb" aria-label="Breadcrumb"><a href="/">Home</a><span class="crumb__sep" aria-hidden="true">›</span><a href="/devops/">Learn DevOps, in order</a><span class="crumb__sep" aria-hidden="true">›</span><span aria-current="page">Cron and systemd — commands with examples</span></nav><h1>Cron and systemd — commands with examples</h1>
+<p class="meta"><span class="meta__date">Last reviewed <time datetime="2026-12-27">27 December 2026</time></span></p>
+<div class="answer"><h2 class="answer__label" id="short-answer">Short answer</h2><p>Use cron for a job that runs on a schedule and systemd for a program that should always be running. crontab -e edits your schedule, and systemctl start, stop, status and enable manage a service. Cron runs with almost no environment, which is why cron jobs fail when the same command works in your shell.</p></div>
+<div class="prose"><p>Two tools, two jobs. <strong>Cron</strong> runs something on a schedule. <strong>systemd</strong> keeps
+something running and restarts it when it dies. Most servers use both.</p>
+<div class="callout callout--note">
+<p class="callout__label">Note</p>
+<p>There is no captured output on this page. The machine these lessons were written
+on runs Windows, so <code>ps</code>, <code>/proc</code>, file modes, <code>systemctl</code> and the network are
+not Linux's and would not match what you see.</p>
+<p>The tables below are worked examples, and the commands are transcripts. The
+pages whose examples are pure shell — <code>set -e</code>, log processing, exit codes — do
+carry real captured output.</p>
+</div>
+<p>On this page you will learn how to:</p>
+<ul>
+<li>read and write the five crontab fields</li>
+<li>avoid the day-of-month / day-of-week trap</li>
+<li>reproduce cron's near-empty environment before the job fails at night</li>
+<li>start, enable and inspect a systemd service, and read its logs</li>
+</ul>
+<div class="callout callout--syntax">
+<p class="callout__label">Syntax</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">text</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-text"># m  h  dom mon dow  command
+  30 2  *   *   *    /usr/local/bin/backup.sh</code></pre></figure>
+<p>Five fields, then the command. Always an absolute path.</p>
+</div>
+<h2 id="the-commands-at-a-glance">The commands at a glance</h2>
+<div class="table-wrap"><table><thead>
+<tr>
+<th>Command</th>
+<th>What it does</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>crontab -e</code></td>
+<td>Edit your scheduled jobs</td>
+</tr>
+<tr>
+<td><code>crontab -l</code></td>
+<td>List them</td>
+</tr>
+<tr>
+<td><code>systemctl status &lt;name&gt;</code></td>
+<td>Is this service running, and what did it last say?</td>
+</tr>
+<tr>
+<td><code>systemctl start</code> / <code>stop</code> / <code>restart</code></td>
+<td>Control it now</td>
+</tr>
+<tr>
+<td><code>systemctl enable</code> / <code>disable</code></td>
+<td>Control whether it starts at boot</td>
+</tr>
+<tr>
+<td><code>journalctl -u &lt;name&gt;</code></td>
+<td>Read a service's logs</td>
+</tr>
+</tbody>
+</table></div><h2 id="crontab-e-schedule-a-job">crontab -e — schedule a job</h2>
+<p><strong>What it does.</strong> Opens your personal schedule in an editor. Each line is one
+job.</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">bash</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-bash">$ crontab <span class="hljs-attr">-e</span></code></pre></figure>
+<aside class="ad ad--mid ad--house" data-ad-placement="mid"><span class="ad__mark">From our tools</span><a class="ad__house" href="https://fba.thetoolcove.com/" rel="noopener"><span class="ad__tile" aria-hidden="true">FBA</span><span class="ad__text"><span class="ad__title">Marketplace margin calculator</span><span class="ad__blurb">Fees, shipping and the number you keep.</span></span><span class="ad__cta" aria-hidden="true">Open</span></a></aside>
+
+<figure class="code"><figcaption class="code__bar"><span class="code__name">text</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-text"># m   h  dom mon dow  command
+  30  2  *   *   *    /usr/local/bin/backup.sh
+  */5 *  *   *   *    /usr/local/bin/health-check.sh
+  0   9  *   *   1    /usr/local/bin/weekly-report.sh</code></pre></figure>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">bash</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-bash">$ crontab <span class="hljs-attr">-l</span>
+30 2 * * * /usr/local/bin/backup.sh
+*/5 * * * * /usr/local/bin/health-check.sh
+0 9 * * 1 /usr/local/bin/weekly-report.sh</code></pre></figure>
+<p>Those three read as: a backup at 02:30 every day, a health check every five
+minutes, and a report at 09:00 every Monday.</p>
+<h2 id="reading-the-five-fields">Reading the five fields</h2>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">text</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-text">  *  *  *  *  *   command
+  |  |  |  |  |
+  |  |  |  |  +--  day of week   0-6, Sunday is 0
+  |  |  |  +-----  month         1-12
+  |  |  +--------  day of month  1-31
+  |  +-----------  hour          0-23
+  +--------------  minute        0-59</code></pre></figure>
+<p>Four symbols cover everything you will write:</p>
+<div class="table-wrap"><table><thead>
+<tr>
+<th>Symbol</th>
+<th>Meaning</th>
+<th>Example</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>*</code></td>
+<td>Every value</td>
+<td>Five stars is every minute</td>
+</tr>
+<tr>
+<td><code>*/n</code></td>
+<td>Every n</td>
+<td><code>*/15</code> in minutes is at :00 :15 :30 :45</td>
+</tr>
+<tr>
+<td><code>a,b</code></td>
+<td>These values</td>
+<td><code>0,30</code> is on the hour and half past</td>
+</tr>
+<tr>
+<td><code>a-b</code></td>
+<td>A range</td>
+<td><code>1-5</code> in day-of-week is Monday to Friday</td>
+</tr>
+</tbody>
+</table></div><div class="callout callout--warning">
+<p class="callout__label">Watch out</p>
+<p>Day-of-week is <code>0</code> for Sunday, and <em>day of month</em> and <em>day of week</em> are ORed
+rather than ANDed: set both and the job runs when <strong>either</strong> matches, not both.</p>
+</div>
+<p>Here is a small parser you can read the rules off, checking a few schedules
+against one real moment in time:</p>
+<p>The walk-through below is a worked example rather than captured output, for the
+reason given at the top of the page:</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">text</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-text">does each schedule run at 02:30 on Sunday 1 March 2026?
+
+  30 2 * * *     YES  02:30 every day
+  */5 * * * *    YES  every five minutes
+  0 9 * * 1      no   09:00 on Mondays
+  30 2 * * 0     YES  02:30 on Sundays
+  30 2 1 * *     YES  02:30 on the 1st of the month
+  30 2 1 * 1     YES  02:30 on the 1st OR on Mondays (the OR trap)</code></pre></figure>
+<p>Look at the last one. <code>30 2 1 * 1</code> reads like &quot;02:30 on the first Monday&quot;, and
+it is not — it fires on the 1st of <em>every</em> month <strong>and</strong> on <em>every</em> Monday,
+which is roughly five times more often than intended.</p>
+<div class="callout callout--tip">
+<p class="callout__label">Tip</p>
+<p>For &quot;the first Monday&quot;, leave one day field as <code>*</code> and check the date inside
+the script.</p>
+</div>
+<h2 id="why-it-works-cron-gives-you-almost-no-environment">Why it works — cron gives you almost no environment</h2>
+<p>This is the single most common cron problem, and it is not about scheduling at
+all. Cron does not run your shell profile, so the environment your job gets is
+nearly empty.</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">bash</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-bash">$ <span class="hljs-built_in">echo</span> <span class="hljs-variable">$PATH</span>
+/home/ada/.local/bin:/usr/local/bin:/usr/bin:/bin:/usr/local/go/bin</code></pre></figure>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">text</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-text"># what the same command sees from cron
+PATH=/usr/bin:/bin
+HOME=/home/ada
+SHELL=/bin/sh</code></pre></figure>
+<p>So this line works perfectly when you type it and silently fails every night:</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">text</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-text">30 2 * * * backup.sh</code></pre></figure>
+<p><code>backup.sh</code> is not on cron's <code>PATH</code>, there is no terminal to print the error to,
+and the mail that would have told you is usually not configured. The job appears
+to do nothing at all.</p>
+<p><strong>The fix is three habits:</strong></p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">text</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-text">PATH=/usr/local/bin:/usr/bin:/bin
+MAILTO=ada@example.com
+
+30 2 * * * /usr/local/bin/backup.sh &gt;&gt; /var/log/backup.log 2&gt;&amp;1</code></pre></figure>
+<ol>
+<li><strong>Absolute paths</strong> for the script and for anything it calls.</li>
+<li><strong>Redirect the output</strong>, with <code>2&gt;&amp;1</code> so errors go to the same file. Without
+this you have no idea what happened.</li>
+<li><strong>Set what you need</strong> at the top of the crontab rather than assuming it.
+<code>MAILTO</code> sends you any output, which turns a silent failure into a message.</li>
+</ol>
+<p><strong>Test a cron job the way cron will run it</strong>, not the way you run it:</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">bash</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-bash">$ <span class="hljs-built_in">env</span> <span class="hljs-attr">-i</span> /bin/sh <span class="hljs-attr">-c</span> <span class="hljs-string">&#x27;/usr/local/bin/backup.sh&#x27;</span>
+/usr/local/bin/backup.sh: line 6: pg_dump: <span class="hljs-built_in">command</span> not found</code></pre></figure>
+<div class="callout callout--tip">
+<p class="callout__label">Tip</p>
+<p><code>env -i</code> empties the environment, so you reproduce cron's conditions in your own
+terminal and see the real error immediately — before three in the morning.</p>
+</div>
+<h2 id="systemctl-manage-a-long-running-service">systemctl — manage a long-running service</h2>
+<p><strong>What it does.</strong> Starts, stops and inspects services. Use this instead of
+<code>kill</code> for anything systemd manages, because systemd will otherwise just restart
+what you killed.</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">bash</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-bash">$ systemctl status nginx
+● nginx.service - A high performance web server
+     Loaded: loaded (/lib/systemd/system/nginx.service; enabled; preset: enabled)
+     Active: active (running) since Sun 2026-03-01 09:00:11 UTC; 2h 14min ago
+   Main PID: 712 (nginx)
+      Tasks: 3 (<span class="hljs-built_in">limit</span>: 2275)
+     Memory: 8.4M
+        CPU: 1.203s
+     CGroup: /system.slice/nginx.service
+             ├─712 <span class="hljs-string">&quot;nginx: master process /usr/sbin/nginx&quot;</span>
+             └─713 <span class="hljs-string">&quot;nginx: worker process&quot;</span></code></pre></figure>
+<p>Three words in there answer most questions:</p>
+<div class="table-wrap"><table><thead>
+<tr>
+<th>In the output</th>
+<th>Question it answers</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>enabled</code></td>
+<td>Will it come back after a reboot?</td>
+</tr>
+<tr>
+<td><code>active (running)</code></td>
+<td>Is it up now?</td>
+</tr>
+<tr>
+<td><code>Main PID: 712</code></td>
+<td>Which process, if you want to look at it directly</td>
+</tr>
+</tbody>
+</table></div><figure class="code"><figcaption class="code__bar"><span class="code__name">bash</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-bash">$ <span class="hljs-built_in">sudo</span> systemctl restart nginx
+$ <span class="hljs-built_in">sudo</span> systemctl stop nginx
+$ <span class="hljs-built_in">sudo</span> systemctl start nginx
+$ <span class="hljs-built_in">sudo</span> systemctl reload nginx</code></pre></figure>
+<div class="callout callout--note">
+<p class="callout__label">Note</p>
+<p><code>reload</code> and <code>restart</code> are different. Reload re-reads the configuration without
+dropping connections; restart stops and starts, so requests in flight are lost.
+Prefer <code>reload</code> for a configuration change.</p>
+</div>
+<div class="table-wrap"><table><thead>
+<tr>
+<th>Command</th>
+<th>What it does</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>systemctl status &lt;name&gt;</code></td>
+<td>Current state and the last few log lines</td>
+</tr>
+<tr>
+<td><code>systemctl start</code> / <code>stop</code></td>
+<td>Control it right now</td>
+</tr>
+<tr>
+<td><code>systemctl reload</code></td>
+<td>Re-read the configuration, keep running</td>
+</tr>
+<tr>
+<td><code>systemctl enable</code> / <code>disable</code></td>
+<td>Start at boot, or not</td>
+</tr>
+<tr>
+<td><code>systemctl is-active &lt;name&gt;</code></td>
+<td>Prints <code>active</code> — useful in scripts</td>
+</tr>
+<tr>
+<td><code>systemctl list-units --failed</code></td>
+<td>Everything currently broken</td>
+</tr>
+</tbody>
+</table></div><h2 id="start-and-enable-are-separate">start and enable are separate</h2>
+<p>This catches everyone once. They do different things, and neither implies the
+other:</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">bash</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-bash">$ <span class="hljs-built_in">sudo</span> systemctl start shop-api
+$ systemctl is-active shop-api
+active
+$ systemctl is-enabled shop-api
+disabled</code></pre></figure>
+<p>The service is running right now and <strong>will not come back after a reboot</strong>. Do
+both:</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">bash</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-bash">$ <span class="hljs-built_in">sudo</span> systemctl <span class="hljs-built_in">enable</span> <span class="hljs-attr">--now</span> shop-api
+Created symlink /etc/systemd/system/multi-user.target.wants/shop-api.service → /lib/systemd/system/shop-api.service.</code></pre></figure>
+<p><code>enable --now</code> does both in one command, and is what you almost always want.</p>
+<h2 id="journalctl-read-a-service-s-logs">journalctl — read a service's logs</h2>
+<p><strong>What it does.</strong> systemd captures whatever a service prints, so you do not have
+to find a log file.</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">bash</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-bash">$ journalctl <span class="hljs-attr">-u</span> shop-api <span class="hljs-attr">-n</span> 5
+Mar 01 09:00:11 shop-server systemd[1]: Started shop-api.service.
+Mar 01 09:00:12 shop-server shop-api[812]: Listening on port 8080
+Mar 01 11:14:03 shop-server shop-api[812]: ERROR database connection lost
+Mar 01 11:14:03 shop-server systemd[1]: shop-api.service: Main process exited, code=exited, status=1/FAILURE
+Mar 01 11:14:08 shop-server systemd[1]: shop-api.service: Scheduled restart job, restart counter is at 3.</code></pre></figure>
+<p>That is a complete story in five lines: it started, it ran for two hours, it
+lost the database, it exited, and systemd has already restarted it three times.</p>
+<div class="table-wrap"><table><thead>
+<tr>
+<th>Option</th>
+<th>What it does</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>-u &lt;name&gt;</code></td>
+<td>Only this service</td>
+</tr>
+<tr>
+<td><code>-n 50</code></td>
+<td>The last 50 lines</td>
+</tr>
+<tr>
+<td><code>-f</code></td>
+<td>Follow new lines as they arrive</td>
+</tr>
+<tr>
+<td><code>--since &quot;1 hour ago&quot;</code></td>
+<td>Only recent entries</td>
+</tr>
+<tr>
+<td><code>-p err</code></td>
+<td>Only errors and worse</td>
+</tr>
+</tbody>
+</table></div><h2 id="common-mistakes">Common mistakes</h2>
+<div class="table-wrap"><table><thead>
+<tr>
+<th>Mistake</th>
+<th>What happens</th>
+<th>The fix</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>A relative path in a crontab</td>
+<td>&quot;command not found&quot; — cron's <code>PATH</code> is tiny and its directory is your home folder</td>
+<td>Write every path in full</td>
+</tr>
+<tr>
+<td>No output redirection</td>
+<td>A failing job is completely silent, sometimes for months</td>
+<td><code>&gt;&gt; /var/log/job.log 2&gt;&amp;1</code>, and set <code>MAILTO</code></td>
+</tr>
+<tr>
+<td>Both day-of-month and day-of-week set</td>
+<td>They are ORed, so <code>30 2 1 * 1</code> means &quot;the 1st <strong>or</strong> any Monday&quot;</td>
+<td>Leave one as <code>*</code> and check the date inside the script</td>
+</tr>
+<tr>
+<td><code>kill</code> on a systemd service</td>
+<td>It restarts and the process looks immortal</td>
+<td><code>systemctl stop &lt;unit&gt;</code></td>
+</tr>
+<tr>
+<td><code>start</code> without <code>enable</code></td>
+<td>It works until the next reboot, then quietly does not</td>
+<td><code>systemctl enable --now &lt;unit&gt;</code></td>
+</tr>
+<tr>
+<td><code>restart</code> for a configuration change</td>
+<td>In-flight requests are dropped</td>
+<td><code>reload</code>, where the service supports it</td>
+</tr>
+</tbody>
+</table></div><h2 id="practice">Practice</h2>
+<p>A nightly backup job has been scheduled for a month and there are no backups and
+no error anywhere. The crontab is:</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">text</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-text">0 3 * * * backup.sh</code></pre></figure>
+<p>What are the three faults, and what should the line be?</p>
+<p>First, <code>backup.sh</code> is a relative path, and cron's <code>PATH</code> almost certainly does
+not include the directory it is in — so the job fails instantly with &quot;command
+not found&quot;. Second, there is no output redirection, so that message goes
+nowhere and nobody ever sees it. Third, with no <code>MAILTO</code> there is nothing to
+alert you.</p>
+<p>The corrected crontab states everything explicitly:</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">text</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-text">MAILTO=ada@example.com
+PATH=/usr/local/bin:/usr/bin:/bin
+
+0 3 * * * /usr/local/bin/backup.sh &gt;&gt; /var/log/backup.log 2&gt;&amp;1</code></pre></figure>
+<p>Then confirm it the way cron will run it, with an emptied environment:
+<code>env -i /bin/sh -c '/usr/local/bin/backup.sh'</code>. If it works there, it will work
+at three in the morning.</p>
+<div class="callout callout--keypoints">
+<p class="callout__label">Key points</p>
+<ul>
+<li>Cron runs something on a schedule; systemd keeps something running. Most servers use both.</li>
+<li>The five fields are minute, hour, day-of-month, month, day-of-week — and Sunday is <code>0</code>.</li>
+<li>Setting both day-of-month and day-of-week ORs them, so the job fires far more often than intended.</li>
+<li>Cron loads no profile: use absolute paths and redirect output with <code>&gt;&gt; file 2&gt;&amp;1</code>, or a failure is silent.</li>
+<li>Test with <code>env -i /bin/sh -c '...'</code> to reproduce cron's conditions in your own terminal.</li>
+<li><code>start</code> and <code>enable</code> are separate — <code>enable --now</code> does both. Use <code>systemctl stop</code>, never <code>kill</code>.</li>
+</ul>
+</div></div>
+<section class="faq"><h2 id="questions-people-ask">Questions people ask</h2><details class="faq__item"><summary>What do the five stars in a crontab line mean?</summary><p>Minute, hour, day of month, month, and day of week, in that order. A star means every value, so a line of five stars runs every minute. Writing a slash and a number in the first field runs it every that many minutes.</p></details><details class="faq__item"><summary>Why does my cron job fail when the command works in my terminal?</summary><p>Because cron does not load your shell profile. PATH is minimal, your environment variables are missing and the working directory is your home folder. Use absolute paths for everything and set the variables inside the script.</p></details><details class="faq__item"><summary>Should I use cron or a systemd timer?</summary><p>Cron is simpler and available everywhere, so it is fine for most jobs. A systemd timer is better when you need logging through journalctl, a dependency on another service, or a job that catches up after the machine was switched off.</p></details><details class="faq__item"><summary>What does systemctl enable do that start does not?</summary><p>Start runs the service now. Enable makes it start automatically at boot. They are independent, so a service can be running but not enabled, which is why it disappears after a restart.</p></details></section>
+<aside class="ad ad--end ad--house" data-ad-placement="end"><span class="ad__mark">From our tools</span><a class="ad__house" href="https://qr.thetoolcove.com/" rel="noopener"><span class="ad__tile" aria-hidden="true">QR</span><span class="ad__text"><span class="ad__title">QR and barcode generator</span><span class="ad__blurb">Links, Wi-Fi and contact cards. PNG or SVG out.</span></span><span class="ad__cta" aria-hidden="true">Open</span></a></aside>
+<div class="trust"><p class="trust__who">Written by <strong>Vasanth M</strong></p><p class="trust__date">Last reviewed <time datetime="2026-12-27">27 December 2026</time></p><a class="trust__report" href="mailto:vasanthm996@gmail.com?subject=Correction%3A%20Cron%20and%20systemd%20%E2%80%94%20commands%20with%20examples">Report an error on this page</a></div>
+<nav class="pn-row" aria-label="Lesson navigation"><a class="pn pn--prev" href="/devops/bash-scripting-basics/"><span>← Previous</span><strong>Bash scripting basics — commands with examples</strong></a><a class="pn pn--next" href="/devops/reading-logs/"><span>Next lesson →</span><strong>Reading logs on Linux — commands with examples</strong></a></nav></main>
+<aside class="rail"><div class="railbox"><h2 class="railbox__title">On this page</h2><nav class="toc"><a class="toc__link" href="#the-commands-at-a-glance">The commands at a glance</a><a class="toc__link" href="#crontab-e-schedule-a-job">crontab -e — schedule a job</a><a class="toc__link" href="#reading-the-five-fields">Reading the five fields</a><a class="toc__link" href="#why-it-works-cron-gives-you-almost-no-environment">Why it works — cron gives you almost no environment</a><a class="toc__link" href="#systemctl-manage-a-long-running-service">systemctl — manage a long-running service</a><a class="toc__link" href="#start-and-enable-are-separate">start and enable are separate</a><a class="toc__link" href="#journalctl-read-a-service-s-logs">journalctl — read a service&#39;s logs</a><a class="toc__link" href="#common-mistakes">Common mistakes</a><a class="toc__link" href="#practice">Practice</a></nav></div><aside class="ad ad--rail ad--house" data-ad-placement="rail"><span class="ad__mark">From our tools</span><a class="ad__house" href="https://fba.thetoolcove.com/" rel="noopener"><span class="ad__tile" aria-hidden="true">FBA</span><span class="ad__text"><span class="ad__title">Marketplace margin calculator</span><span class="ad__blurb">Fees, shipping and the number you keep.</span></span><span class="ad__cta" aria-hidden="true">Open</span></a></aside></aside>
+</div>
+<footer class="site-foot">
+  <nav class="foot-links" aria-label="Site information">
+    <a href="/about/">About</a><a href="/contact/">Contact</a>
+    <a href="/privacy/">Privacy</a><a href="/terms/">Terms</a>
+  </nav>
+  <p class="foot-note">© <span data-year>2026</span> Vasanth M · English only, worldwide · every example run before publishing</p>
+</footer>
+<script src="/assets/js/year.046f87a0.js" defer></script>
+<script src="/assets/js/app.a444d18c.js" defer></script>
+<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"Person","@id":"https://programming-learning-hub.pages.dev/#publisher","name":"Vasanth M","url":"https://programming-learning-hub.pages.dev/","description":"Vasanth M writes and reviews every page on Learn Hub."},{"@type":"WebSite","@id":"https://programming-learning-hub.pages.dev/#website","name":"Learn Hub","url":"https://programming-learning-hub.pages.dev/","description":"Programming, SQL, system design, DevOps and interview practice. Every page explains why it works, runs in your browser, and shows when it was last checked.","publisher":{"@id":"https://programming-learning-hub.pages.dev/#publisher"},"inLanguage":"en"},{"@type":"ImageObject","@id":"https://programming-learning-hub.pages.dev/devops/cron-and-systemd/#primaryimage","url":"https://programming-learning-hub.pages.dev/assets/og-image.png","contentUrl":"https://programming-learning-hub.pages.dev/assets/og-image.png","width":1200,"height":630,"caption":"Cron and systemd — commands with examples"},{"@type":"WebPage","@id":"https://programming-learning-hub.pages.dev/devops/cron-and-systemd/#webpage","url":"https://programming-learning-hub.pages.dev/devops/cron-and-systemd/","name":"Cron and systemd — commands with examples","description":"Schedule a job with crontab, read the five-field schedule, and manage a long-running service with systemctl. The commands you need, with examples.","isPartOf":{"@id":"https://programming-learning-hub.pages.dev/#website"},"primaryImageOfPage":{"@id":"https://programming-learning-hub.pages.dev/devops/cron-and-systemd/#primaryimage"},"image":{"@id":"https://programming-learning-hub.pages.dev/devops/cron-and-systemd/#primaryimage"},"inLanguage":"en","dateModified":"2026-12-27","breadcrumb":{"@id":"https://programming-learning-hub.pages.dev/devops/cron-and-systemd/#breadcrumb"}},{"@type":"BreadcrumbList","@id":"https://programming-learning-hub.pages.dev/devops/cron-and-systemd/#breadcrumb","itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":"https://programming-learning-hub.pages.dev/"},{"@type":"ListItem","position":2,"name":"Learn DevOps, in order","item":"https://programming-learning-hub.pages.dev/devops/"},{"@type":"ListItem","position":3,"name":"Cron and systemd — commands with examples","item":"https://programming-learning-hub.pages.dev/devops/cron-and-systemd/"}]},{"@type":"FAQPage","@id":"https://programming-learning-hub.pages.dev/devops/cron-and-systemd/#faq","mainEntityOfPage":{"@id":"https://programming-learning-hub.pages.dev/devops/cron-and-systemd/#webpage"},"inLanguage":"en","mainEntity":[{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/devops/cron-and-systemd/#faq-1","name":"What do the five stars in a crontab line mean?","acceptedAnswer":{"@type":"Answer","text":"Minute, hour, day of month, month, and day of week, in that order. A star means every value, so a line of five stars runs every minute. Writing a slash and a number in the first field runs it every that many minutes."}},{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/devops/cron-and-systemd/#faq-2","name":"Why does my cron job fail when the command works in my terminal?","acceptedAnswer":{"@type":"Answer","text":"Because cron does not load your shell profile. PATH is minimal, your environment variables are missing and the working directory is your home folder. Use absolute paths for everything and set the variables inside the script."}},{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/devops/cron-and-systemd/#faq-3","name":"Should I use cron or a systemd timer?","acceptedAnswer":{"@type":"Answer","text":"Cron is simpler and available everywhere, so it is fine for most jobs. A systemd timer is better when you need logging through journalctl, a dependency on another service, or a job that catches up after the machine was switched off."}},{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/devops/cron-and-systemd/#faq-4","name":"What does systemctl enable do that start does not?","acceptedAnswer":{"@type":"Answer","text":"Start runs the service now. Enable makes it start automatically at boot. They are independent, so a service can be running but not enabled, which is why it disappears after a restart."}}]}]}</script>
+</body>
+</html>

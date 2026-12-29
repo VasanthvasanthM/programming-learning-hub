@@ -1,0 +1,413 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Cumulative distinct count · Learn Hub</title>
+    <meta name="description" content="Counting how many customers a shop has ever served by each month, why COUNT(DISTINCT) cannot be a running total, and the first-seen trick that replaces it." />
+    <link rel="canonical" href="https://programming-learning-hub.pages.dev/sql/cumulative-distinct-count/" />
+    <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1" />
+    <meta property="og:type" content="article" />
+    <meta property="og:title" content="Cumulative distinct count" />
+    <meta property="og:description" content="Counting how many customers a shop has ever served by each month, why COUNT(DISTINCT) cannot be a running total, and the first-seen trick that replaces it." />
+    <meta property="og:url" content="https://programming-learning-hub.pages.dev/sql/cumulative-distinct-count/" />
+    <meta property="og:site_name" content="Learn Hub" />
+    <meta property="og:image" content="https://programming-learning-hub.pages.dev/assets/og-image.png" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:image" content="https://programming-learning-hub.pages.dev/assets/og-image.png" />
+    <link rel="icon" href="/assets/favicon.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="/assets/icon/apple-touch-icon.png" />
+    <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#0f1216" media="(prefers-color-scheme: dark)" />
+    <link rel="stylesheet" href="/assets/css/app.ece6fca0.css" />
+    <script src="/assets/js/theme.7c9479cf.js"></script>
+</head>
+<body class="page--lesson">
+<a class="skip" href="#main">Skip to content</a>
+<header class="site-head">
+  <a class="brand" href="/"><svg class="brand__mark" viewBox="0 0 64 64" width="26" height="26" aria-hidden="true" focusable="false"><rect width="64" height="64" rx="12" fill="currentColor"/><path d="M16 20 L26 32 L16 44" fill="none" stroke="var(--paper)" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/><rect x="32" y="38" width="18" height="6" rx="3" fill="var(--paper)"/><rect x="12" y="52" width="40" height="4" rx="2" fill="var(--accent)"/></svg><span class="brand__word">learn<span>hub</span></span></a>
+  <nav class="nav" aria-label="Sections"><a class="nav__link" href="/cpp/">C++</a><a class="nav__link" href="/csharp/">C#</a><a class="nav__link" href="/css/">CSS</a><a class="nav__link" href="/devops/">DevOps</a><a class="nav__link" href="/go/">Go</a><a class="nav__link" href="/html/">HTML</a><a class="nav__link" href="/java/">Java</a><a class="nav__link" href="/javascript/">JavaScript</a><a class="nav__link" href="/k6/">K6</a><a class="nav__link" href="/lld/">LLD</a><a class="nav__link" href="/nextjs/">Next.js</a><a class="nav__link" href="/numpy/">NumPy</a><a class="nav__link" href="/python/">Python</a><a class="nav__link" href="/react/">React</a><a class="nav__link" href="/rust/">Rust</a><a class="nav__link is-current" href="/sql/" aria-current="page">SQL</a><a class="nav__link" href="/typescript/">TypeScript</a></nav>
+  <button class="theme-toggle" type="button" data-theme-toggle aria-label="Switch theme">◐</button>
+</header>
+<div class="shell">
+<aside class="side" aria-label="In this track"><a class="side__track" href="/sql/">Learn SQL, in order</a><p class="side__count" data-progress-for="sql">82 lessons</p><div class="side__bar"><i data-progress-bar="sql"></i></div><h3 class="side__block">A · Getting started</h3><ul class="side__list"><li><a href="/sql/what-a-table-is/" data-lesson="/sql/what-a-table-is/">What a table really is</a></li><li><a href="/sql/select/" data-lesson="/sql/select/">SELECT — choosing columns</a></li><li><a href="/sql/where/" data-lesson="/sql/where/">WHERE — choosing rows</a></li><li><a href="/sql/order-by/" data-lesson="/sql/order-by/">ORDER BY — putting rows in order</a></li><li><a href="/sql/limit/" data-lesson="/sql/limit/">LIMIT and OFFSET — taking a few rows</a></li><li><a href="/sql/distinct/" data-lesson="/sql/distinct/">DISTINCT — removing duplicate rows</a></li><li><a href="/sql/aliases/" data-lesson="/sql/aliases/">Aliases — naming columns and tables</a></li></ul><h3 class="side__block">B · Filtering</h3><ul class="side__list"><li><a href="/sql/comparison-operators/" data-lesson="/sql/comparison-operators/">Comparison operators</a></li><li><a href="/sql/in-operator/" data-lesson="/sql/in-operator/">IN and NOT IN</a></li><li><a href="/sql/between/" data-lesson="/sql/between/">BETWEEN — matching a range</a></li><li><a href="/sql/like-and-wildcards/" data-lesson="/sql/like-and-wildcards/">LIKE and wildcards</a></li><li><a href="/sql/null-and-is-null/" data-lesson="/sql/null-and-is-null/">NULL and IS NULL</a></li><li><a href="/sql/case-when/" data-lesson="/sql/case-when/">CASE WHEN — conditions inside a query</a></li></ul><h3 class="side__block">C · Aggregation</h3><ul class="side__list"><li><a href="/sql/aggregate-functions/" data-lesson="/sql/aggregate-functions/">COUNT, SUM, AVG, MIN and MAX</a></li><li><a href="/sql/group-by/" data-lesson="/sql/group-by/">GROUP BY — one row per group</a></li><li><a href="/sql/having/" data-lesson="/sql/having/">HAVING — filtering groups</a></li><li><a href="/sql/where-vs-having/" data-lesson="/sql/where-vs-having/">WHERE vs HAVING</a></li><li><a href="/sql/conditional-counts/" data-lesson="/sql/conditional-counts/">Counting with a condition</a></li></ul><h3 class="side__block">D · Joins</h3><ul class="side__list"><li><a href="/sql/what-a-join-is/" data-lesson="/sql/what-a-join-is/">What a join really is</a></li><li><a href="/sql/inner-join/" data-lesson="/sql/inner-join/">INNER JOIN</a></li><li><a href="/sql/left-join/" data-lesson="/sql/left-join/">LEFT JOIN</a></li><li><a href="/sql/right-and-full-outer-join/" data-lesson="/sql/right-and-full-outer-join/">RIGHT JOIN and FULL OUTER JOIN</a></li><li><a href="/sql/cross-join/" data-lesson="/sql/cross-join/">CROSS JOIN</a></li><li><a href="/sql/self-join/" data-lesson="/sql/self-join/">Self join — joining a table to itself</a></li><li><a href="/sql/joining-three-tables/" data-lesson="/sql/joining-three-tables/">Joining three or more tables</a></li><li><a href="/sql/join-vs-subquery/" data-lesson="/sql/join-vs-subquery/">Join vs subquery</a></li></ul><h3 class="side__block">E · Subqueries and CTEs</h3><ul class="side__list"><li><a href="/sql/scalar-subquery/" data-lesson="/sql/scalar-subquery/">Scalar subqueries</a></li><li><a href="/sql/subquery-in-where/" data-lesson="/sql/subquery-in-where/">Subqueries in WHERE</a></li><li><a href="/sql/correlated-subquery/" data-lesson="/sql/correlated-subquery/">Correlated subqueries</a></li><li><a href="/sql/exists-vs-in/" data-lesson="/sql/exists-vs-in/">EXISTS vs IN</a></li><li><a href="/sql/common-table-expressions/" data-lesson="/sql/common-table-expressions/">Common table expressions (WITH)</a></li><li><a href="/sql/recursive-cte/" data-lesson="/sql/recursive-cte/">Recursive CTEs</a></li></ul><h3 class="side__block">F · Window functions</h3><ul class="side__list"><li><a href="/sql/what-a-window-is/" data-lesson="/sql/what-a-window-is/">What a window function is</a></li><li><a href="/sql/row-number/" data-lesson="/sql/row-number/">ROW_NUMBER</a></li><li><a href="/sql/rank-vs-dense-rank/" data-lesson="/sql/rank-vs-dense-rank/">RANK vs DENSE_RANK</a></li><li><a href="/sql/partition-by/" data-lesson="/sql/partition-by/">PARTITION BY</a></li><li><a href="/sql/lag-and-lead/" data-lesson="/sql/lag-and-lead/">LAG and LEAD</a></li><li><a href="/sql/running-total/" data-lesson="/sql/running-total/">Running totals and the frame clause</a></li><li><a href="/sql/window-vs-group-by/" data-lesson="/sql/window-vs-group-by/">Window functions vs GROUP BY</a></li></ul><h3 class="side__block">G · Changing data</h3><ul class="side__list"><li><a href="/sql/insert/" data-lesson="/sql/insert/">INSERT — adding rows</a></li><li><a href="/sql/update/" data-lesson="/sql/update/">UPDATE — changing rows</a></li><li><a href="/sql/delete/" data-lesson="/sql/delete/">DELETE — removing rows</a></li><li><a href="/sql/upsert/" data-lesson="/sql/upsert/">UPSERT — insert or update</a></li><li><a href="/sql/transactions/" data-lesson="/sql/transactions/">Transactions — BEGIN, COMMIT, ROLLBACK</a></li><li><a href="/sql/acid/" data-lesson="/sql/acid/">ACID — what the guarantees actually mean</a></li></ul><h3 class="side__block">H · Schema and keys</h3><ul class="side__list"><li><a href="/sql/create-table/" data-lesson="/sql/create-table/">CREATE TABLE</a></li><li><a href="/sql/data-types/" data-lesson="/sql/data-types/">Data types — picking the right column</a></li><li><a href="/sql/primary-key/" data-lesson="/sql/primary-key/">Primary keys</a></li><li><a href="/sql/foreign-key/" data-lesson="/sql/foreign-key/">Foreign keys</a></li><li><a href="/sql/unique-and-not-null/" data-lesson="/sql/unique-and-not-null/">UNIQUE and NOT NULL</a></li><li><a href="/sql/indexes/" data-lesson="/sql/indexes/">Indexes</a></li><li><a href="/sql/normalisation/" data-lesson="/sql/normalisation/">Normalisation</a></li><li><a href="/sql/denormalisation/" data-lesson="/sql/denormalisation/">Denormalisation</a></li></ul><h3 class="side__block">I · Performance</h3><ul class="side__list"><li><a href="/sql/reading-explain/" data-lesson="/sql/reading-explain/">Reading EXPLAIN</a></li><li><a href="/sql/when-an-index-is-ignored/" data-lesson="/sql/when-an-index-is-ignored/">When an index is ignored</a></li><li><a href="/sql/n-plus-one/" data-lesson="/sql/n-plus-one/">The N+1 query problem</a></li><li><a href="/sql/select-star/" data-lesson="/sql/select-star/">Why SELECT * is a problem</a></li></ul><h3 class="side__block">J · Interview queries</h3><ul class="side__list"><li><a href="/sql/second-highest-salary/" data-lesson="/sql/second-highest-salary/">Second-highest salary</a></li><li><a href="/sql/nth-highest-salary/" data-lesson="/sql/nth-highest-salary/">Nth-highest salary</a></li><li><a href="/sql/find-duplicates/" data-lesson="/sql/find-duplicates/">Find duplicates</a></li><li><a href="/sql/delete-duplicates/" data-lesson="/sql/delete-duplicates/">Deleting duplicates</a></li><li><a href="/sql/employees-earning-more-than-manager/" data-lesson="/sql/employees-earning-more-than-manager/">Employees earning more than their manager</a></li><li><a href="/sql/department-top-earner/" data-lesson="/sql/department-top-earner/">Department top earner</a></li><li><a href="/sql/running-total-per-group/" data-lesson="/sql/running-total-per-group/">Running total per group</a></li><li><a href="/sql/month-over-month-growth/" data-lesson="/sql/month-over-month-growth/">Month-over-month growth</a></li><li><a href="/sql/gaps-and-islands/" data-lesson="/sql/gaps-and-islands/">Gaps and islands</a></li><li><a href="/sql/consecutive-login-days/" data-lesson="/sql/consecutive-login-days/">Consecutive-day streaks</a></li><li><a href="/sql/pivot-rows-to-columns/" data-lesson="/sql/pivot-rows-to-columns/">Pivoting rows into columns</a></li><li><a href="/sql/median-without-median/" data-lesson="/sql/median-without-median/">Median without a median function</a></li><li><a href="/sql/first-and-last-event/" data-lesson="/sql/first-and-last-event/">First and last event per group</a></li><li><a href="/sql/customers-with-no-orders/" data-lesson="/sql/customers-with-no-orders/">Customers with no orders</a></li><li><a href="/sql/self-join-pairs/" data-lesson="/sql/self-join-pairs/">Pairing rows with a self join</a></li><li><a href="/sql/percentage-of-total/" data-lesson="/sql/percentage-of-total/">Percentage of total</a></li><li><a href="/sql/rank-with-ties/" data-lesson="/sql/rank-with-ties/">Ranking with ties</a></li><li><a href="/sql/date-range-overlap/" data-lesson="/sql/date-range-overlap/">Finding overlapping date ranges</a></li><li class="is-current"><a href="/sql/cumulative-distinct-count/" data-lesson="/sql/cumulative-distinct-count/">Cumulative distinct count</a></li><li><a href="/sql/top-n-per-category/" data-lesson="/sql/top-n-per-category/">Top N per category</a></li><li><a href="/sql/dedupe-by-latest-timestamp/" data-lesson="/sql/dedupe-by-latest-timestamp/">The latest row per key</a></li><li><a href="/sql/funnel-conversion/" data-lesson="/sql/funnel-conversion/">Funnel conversion rates</a></li><li><a href="/sql/hierarchical-manager-chain/" data-lesson="/sql/hierarchical-manager-chain/">Walking a manager chain</a></li><li><a href="/sql/retention-cohort/" data-lesson="/sql/retention-cohort/">Retention cohorts</a></li><li><a href="/sql/sessionising-events-by-gap/" data-lesson="/sql/sessionising-events-by-gap/">Grouping events into sessions</a></li></ul></aside>
+<main class="main" id="main"><nav class="crumb" aria-label="Breadcrumb"><a href="/">Home</a><span class="crumb__sep" aria-hidden="true">›</span><a href="/sql/">Learn SQL, in order</a><span class="crumb__sep" aria-hidden="true">›</span><span aria-current="page">Cumulative distinct count</span></nav><h1>Cumulative distinct count</h1>
+<p class="meta"><span class="badge badge--ok">✓ code tested</span><span class="badge badge--ver">SQLite 3</span><span class="meta__date">Last reviewed <time datetime="2026-12-26">26 December 2026</time></span></p>
+<div class="answer"><h2 class="answer__label" id="short-answer">Short answer</h2><p>Reduce each customer to the month they first appeared, count those first appearances per month, then take a running SUM of the counts. COUNT(DISTINCT ...) cannot be used as a window function, and summing per-month distinct counts double-counts returning customers.</p></div>
+<div class="prose"><p><strong>Difficulty: Medium</strong> · Needs: a running <code>SUM</code>, a first-seen aggregate</p>
+<p>The shop wants one number on the dashboard. How many different customers has
+it served to date, by month? Not how many orders — how many people.</p>
+<h2 id="the-problem">The problem</h2>
+<div class="table-wrap"><table><thead>
+<tr>
+<th>Rule</th>
+<th>Why it is there</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Count distinct customers, cumulatively</td>
+<td>The total ever served, not this month's</td>
+</tr>
+<tr>
+<td>A returning customer is not a new one</td>
+<td>They are already in the total</td>
+</tr>
+<tr>
+<td>The count never goes down</td>
+<td>Nobody can be un-served</td>
+</tr>
+<tr>
+<td>One row per month</td>
+<td>Including months with no new customers</td>
+</tr>
+</tbody>
+</table></div><h2 id="the-data">The data</h2>
+<p>This page uses the <a href="/sql/the-sample-database/">sample database</a>.</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">SQL</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-sql"><span class="hljs-keyword">SELECT</span> strftime(<span class="hljs-string">&#x27;%Y-%m&#x27;</span>, ordered_on) <span class="hljs-keyword">AS</span> <span class="hljs-keyword">month</span>,
+       <span class="hljs-built_in">COUNT</span>(<span class="hljs-operator">*</span>)                      <span class="hljs-keyword">AS</span> orders,
+       <span class="hljs-built_in">COUNT</span>(<span class="hljs-keyword">DISTINCT</span> customer_id)   <span class="hljs-keyword">AS</span> distinct_customers,
+       group_concat(<span class="hljs-keyword">DISTINCT</span> customer_id) <span class="hljs-keyword">AS</span> who
+<span class="hljs-keyword">FROM</span> orders
+<span class="hljs-keyword">GROUP</span> <span class="hljs-keyword">BY</span> strftime(<span class="hljs-string">&#x27;%Y-%m&#x27;</span>, ordered_on)
+<span class="hljs-keyword">ORDER</span> <span class="hljs-keyword">BY</span> <span class="hljs-keyword">month</span>;</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>month   | orders | distinct_customers | who
+--------+--------+--------------------+----
+2024-03 | 1      | 1                  | 1
+2024-04 | 2      | 2                  | 1,2
+2024-05 | 2      | 1                  | 3
+2024-07 | 2      | 2                  | 3,4
+2024-09 | 2      | 2                  | 5,1
+2024-10 | 1      | 1                  | 7
+2024-12 | 2      | 2                  | 7,2
+(7 rows)</pre></div>
+<aside class="ad ad--mid ad--house" data-ad-placement="mid"><span class="ad__mark">From our tools</span><a class="ad__house" href="https://image.thetoolcove.com/" rel="noopener"><span class="ad__tile" aria-hidden="true">IMG</span><span class="ad__text"><span class="ad__title">Convert HEIC, WebP and PNG</span><span class="ad__blurb">Drag a photo in, pick a format, download it.</span></span><span class="ad__cta" aria-hidden="true">Open</span></a></aside>
+
+<p>Customer 1 appears in March, April and September. Customer 3 appears twice in
+May and again in July. Those repeats are what make this hard.</p>
+<div class="callout callout--syntax">
+<p class="callout__label">Syntax</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">SQL</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-sql"><span class="hljs-keyword">SELECT</span> <span class="hljs-keyword">month</span>, <span class="hljs-built_in">SUM</span>(new_customers) <span class="hljs-keyword">OVER</span> (<span class="hljs-keyword">ORDER</span> <span class="hljs-keyword">BY</span> <span class="hljs-keyword">month</span>) <span class="hljs-keyword">AS</span> customers_to_date
+<span class="hljs-keyword">FROM</span> (
+    <span class="hljs-keyword">SELECT</span> strftime(<span class="hljs-string">&#x27;%Y-%m&#x27;</span>, <span class="hljs-built_in">MIN</span>(ordered_on)) <span class="hljs-keyword">AS</span> <span class="hljs-keyword">month</span>, <span class="hljs-built_in">COUNT</span>(<span class="hljs-operator">*</span>) <span class="hljs-keyword">AS</span> new_customers
+    <span class="hljs-keyword">FROM</span> (<span class="hljs-keyword">SELECT</span> customer_id, <span class="hljs-built_in">MIN</span>(ordered_on) <span class="hljs-keyword">AS</span> ordered_on <span class="hljs-keyword">FROM</span> orders <span class="hljs-keyword">GROUP</span> <span class="hljs-keyword">BY</span> customer_id)
+    <span class="hljs-keyword">GROUP</span> <span class="hljs-keyword">BY</span> <span class="hljs-number">1</span>
+);</code></pre></figure>
+<p>&quot;Count first appearances, then add them up.&quot;</p>
+</div>
+<h2 id="what-does-not-work">What does not work</h2>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">SQL</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-sql"><span class="hljs-keyword">SELECT</span> strftime(<span class="hljs-string">&#x27;%Y-%m&#x27;</span>, ordered_on) <span class="hljs-keyword">AS</span> <span class="hljs-keyword">month</span>,
+       <span class="hljs-built_in">COUNT</span>(<span class="hljs-keyword">DISTINCT</span> customer_id) <span class="hljs-keyword">OVER</span> (<span class="hljs-keyword">ORDER</span> <span class="hljs-keyword">BY</span> strftime(<span class="hljs-string">&#x27;%Y-%m&#x27;</span>, ordered_on))
+         <span class="hljs-keyword">AS</span> customers_to_date
+<span class="hljs-keyword">FROM</span> orders;</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>Error: DISTINCT is not supported for window functions</pre></div>
+<p><code>DISTINCT</code> is not allowed inside a window aggregate. The standard does not
+define it, and SQLite, PostgreSQL and MySQL all reject it. This is one of the
+few cases where the obvious expression is simply unavailable.</p>
+<p>The usual next attempt is to sum the monthly counts:</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">SQL</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-sql"><span class="hljs-keyword">WITH</span> monthly <span class="hljs-keyword">AS</span> (
+    <span class="hljs-keyword">SELECT</span> strftime(<span class="hljs-string">&#x27;%Y-%m&#x27;</span>, ordered_on) <span class="hljs-keyword">AS</span> <span class="hljs-keyword">month</span>,
+           <span class="hljs-built_in">COUNT</span>(<span class="hljs-keyword">DISTINCT</span> customer_id) <span class="hljs-keyword">AS</span> distinct_this_month
+    <span class="hljs-keyword">FROM</span> orders
+    <span class="hljs-keyword">GROUP</span> <span class="hljs-keyword">BY</span> strftime(<span class="hljs-string">&#x27;%Y-%m&#x27;</span>, ordered_on)
+)
+<span class="hljs-keyword">SELECT</span> <span class="hljs-keyword">month</span>, distinct_this_month,
+       <span class="hljs-built_in">SUM</span>(distinct_this_month) <span class="hljs-keyword">OVER</span> (<span class="hljs-keyword">ORDER</span> <span class="hljs-keyword">BY</span> <span class="hljs-keyword">month</span>) <span class="hljs-keyword">AS</span> looks_cumulative
+<span class="hljs-keyword">FROM</span> monthly
+<span class="hljs-keyword">ORDER</span> <span class="hljs-keyword">BY</span> <span class="hljs-keyword">month</span>;</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>month   | distinct_this_month | looks_cumulative
+--------+---------------------+-----------------
+2024-03 | 1                   | 1
+2024-04 | 2                   | 3
+2024-05 | 1                   | 4
+2024-07 | 2                   | 6
+2024-09 | 2                   | 8
+2024-10 | 1                   | 9
+2024-12 | 2                   | 11
+(7 rows)</pre></div>
+<p>It runs, it rises, and it is wrong. Six customers have ever ordered, and the
+last row claims eleven.</p>
+<p>Customer 1 is counted in March, April and September; customer 3 in May and
+July. Each distinct count is correct inside its own month, and adding them
+counts those people repeatedly.</p>
+<div class="callout callout--warning">
+<p class="callout__label">Watch out</p>
+<p>Distinct counts do not add up. <code>COUNT(DISTINCT x)</code> over two groups equals the
+sum of the two counts only when the groups share no values. A time series of
+customer activity guarantees the opposite.</p>
+</div>
+<h2 id="the-answer">The answer</h2>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">SQL</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-sql"><span class="hljs-keyword">WITH</span> first_order <span class="hljs-keyword">AS</span> (
+    <span class="hljs-keyword">SELECT</span> customer_id, <span class="hljs-built_in">MIN</span>(ordered_on) <span class="hljs-keyword">AS</span> first_ordered_on
+    <span class="hljs-keyword">FROM</span> orders
+    <span class="hljs-keyword">GROUP</span> <span class="hljs-keyword">BY</span> customer_id
+),
+arrivals <span class="hljs-keyword">AS</span> (
+    <span class="hljs-keyword">SELECT</span> strftime(<span class="hljs-string">&#x27;%Y-%m&#x27;</span>, first_ordered_on) <span class="hljs-keyword">AS</span> <span class="hljs-keyword">month</span>,
+           <span class="hljs-built_in">COUNT</span>(<span class="hljs-operator">*</span>) <span class="hljs-keyword">AS</span> new_customers
+    <span class="hljs-keyword">FROM</span> first_order
+    <span class="hljs-keyword">GROUP</span> <span class="hljs-keyword">BY</span> strftime(<span class="hljs-string">&#x27;%Y-%m&#x27;</span>, first_ordered_on)
+)
+<span class="hljs-keyword">SELECT</span> <span class="hljs-keyword">month</span>, new_customers,
+       <span class="hljs-built_in">SUM</span>(new_customers) <span class="hljs-keyword">OVER</span> (<span class="hljs-keyword">ORDER</span> <span class="hljs-keyword">BY</span> <span class="hljs-keyword">month</span>) <span class="hljs-keyword">AS</span> customers_to_date
+<span class="hljs-keyword">FROM</span> arrivals
+<span class="hljs-keyword">ORDER</span> <span class="hljs-keyword">BY</span> <span class="hljs-keyword">month</span>;</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>month   | new_customers | customers_to_date
+--------+---------------+------------------
+2024-03 | 1             | 1
+2024-04 | 1             | 2
+2024-05 | 1             | 3
+2024-07 | 1             | 4
+2024-09 | 1             | 5
+2024-10 | 1             | 6
+(6 rows)</pre></div>
+<p>Six customers, counted once each, in the month they first ordered. The
+running total ends at six, which is the number of distinct customers in the
+orders table.</p>
+<p>The insight is in the first CTE. Reducing each customer to their <strong>first</strong>
+order makes the rows disjoint: every customer belongs to exactly one month,
+so the counts can be added without overlap. A cumulative distinct count is a
+cumulative count of arrivals.</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">SQL</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-sql"><span class="hljs-keyword">SELECT</span> <span class="hljs-built_in">COUNT</span>(<span class="hljs-keyword">DISTINCT</span> customer_id) <span class="hljs-keyword">AS</span> distinct_customers_overall <span class="hljs-keyword">FROM</span> orders;</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>distinct_customers_overall
+--------------------------
+6
+(1 row)</pre></div>
+<p>Six, matching the last row of the running total. That check is worth running
+every time: the final cumulative value must equal the overall distinct count,
+and any difference means the arrivals were not disjoint.</p>
+<h2 id="with-the-months-that-had-no-arrivals">With the months that had no arrivals</h2>
+<p>The arrivals table skips months where nobody new appeared. For a dashboard
+that is usually wrong — a flat line is information.</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">SQL</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-sql"><span class="hljs-keyword">WITH</span> <span class="hljs-keyword">RECURSIVE</span> bounds <span class="hljs-keyword">AS</span> (
+    <span class="hljs-keyword">SELECT</span> strftime(<span class="hljs-string">&#x27;%Y-%m-01&#x27;</span>, <span class="hljs-built_in">MIN</span>(ordered_on)) <span class="hljs-keyword">AS</span> first_month,
+           strftime(<span class="hljs-string">&#x27;%Y-%m-01&#x27;</span>, <span class="hljs-built_in">MAX</span>(ordered_on)) <span class="hljs-keyword">AS</span> last_month <span class="hljs-keyword">FROM</span> orders
+),
+spine <span class="hljs-keyword">AS</span> (
+    <span class="hljs-keyword">SELECT</span> first_month <span class="hljs-keyword">AS</span> month_start, last_month <span class="hljs-keyword">FROM</span> bounds
+    <span class="hljs-keyword">UNION</span> <span class="hljs-keyword">ALL</span>
+    <span class="hljs-keyword">SELECT</span> <span class="hljs-type">date</span>(month_start, <span class="hljs-string">&#x27;+1 month&#x27;</span>), last_month
+    <span class="hljs-keyword">FROM</span> spine <span class="hljs-keyword">WHERE</span> month_start <span class="hljs-operator">&lt;</span> last_month
+),
+first_order <span class="hljs-keyword">AS</span> (
+    <span class="hljs-keyword">SELECT</span> customer_id, <span class="hljs-built_in">MIN</span>(ordered_on) <span class="hljs-keyword">AS</span> first_ordered_on
+    <span class="hljs-keyword">FROM</span> orders <span class="hljs-keyword">GROUP</span> <span class="hljs-keyword">BY</span> customer_id
+),
+arrivals <span class="hljs-keyword">AS</span> (
+    <span class="hljs-keyword">SELECT</span> strftime(<span class="hljs-string">&#x27;%Y-%m&#x27;</span>, sp.month_start) <span class="hljs-keyword">AS</span> <span class="hljs-keyword">month</span>,
+           <span class="hljs-built_in">COUNT</span>(fo.customer_id) <span class="hljs-keyword">AS</span> new_customers
+    <span class="hljs-keyword">FROM</span> spine <span class="hljs-keyword">AS</span> sp
+    <span class="hljs-keyword">LEFT</span> <span class="hljs-keyword">JOIN</span> first_order <span class="hljs-keyword">AS</span> fo
+      <span class="hljs-keyword">ON</span> strftime(<span class="hljs-string">&#x27;%Y-%m&#x27;</span>, fo.first_ordered_on) <span class="hljs-operator">=</span> strftime(<span class="hljs-string">&#x27;%Y-%m&#x27;</span>, sp.month_start)
+    <span class="hljs-keyword">GROUP</span> <span class="hljs-keyword">BY</span> strftime(<span class="hljs-string">&#x27;%Y-%m&#x27;</span>, sp.month_start)
+)
+<span class="hljs-keyword">SELECT</span> <span class="hljs-keyword">month</span>, new_customers,
+       <span class="hljs-built_in">SUM</span>(new_customers) <span class="hljs-keyword">OVER</span> (<span class="hljs-keyword">ORDER</span> <span class="hljs-keyword">BY</span> <span class="hljs-keyword">month</span>) <span class="hljs-keyword">AS</span> customers_to_date
+<span class="hljs-keyword">FROM</span> arrivals
+<span class="hljs-keyword">ORDER</span> <span class="hljs-keyword">BY</span> <span class="hljs-keyword">month</span>;</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>month   | new_customers | customers_to_date
+--------+---------------+------------------
+2024-03 | 1             | 1
+2024-04 | 1             | 2
+2024-05 | 1             | 3
+2024-06 | 0             | 3
+2024-07 | 1             | 4
+2024-08 | 0             | 4
+2024-09 | 1             | 5
+2024-10 | 1             | 6
+2024-11 | 0             | 6
+2024-12 | 0             | 6
+(10 rows)</pre></div>
+<p>Ten rows now, and the cumulative column holds steady through the months with
+no new customers rather than skipping them. June, August, November and
+December are flat, which is the shape a growth chart needs.</p>
+<p><code>COUNT(fo.customer_id)</code> rather than <code>COUNT(*)</code>, for the usual reason. After
+the <code>LEFT JOIN</code> a month with no arrivals still has one row, and <code>COUNT(*)</code>
+would read it as one new customer.</p>
+<h2 id="why-it-works">Why it works</h2>
+<p>The obstacle is that <code>COUNT(DISTINCT …)</code> is not <strong>decomposable</strong>. Most
+aggregates are. A total over a union of groups is the sum of the totals, so
+<code>SUM</code> can be computed incrementally and works as a running window.</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">text</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-text">SUM:              SUM(A ∪ B)   = SUM(A) + SUM(B)           ✓ decomposable
+COUNT(*):         COUNT(A ∪ B) = COUNT(A) + COUNT(B)       ✓
+COUNT(DISTINCT):  |A ∪ B|      ≠ |A| + |B|  when A ∩ B ≠ ∅ ✗</code></pre></figure>
+<p>That is not an implementation limitation. A running distinct count has to
+remember every value it has seen, where a running sum needs one number. That
+is why the standard does not define it and no engine offers it.</p>
+<p>The trick sidesteps the problem rather than solving it. Instead of asking
+&quot;how many distinct customers up to month <em>m</em>&quot;, it asks &quot;how many customers
+arrived in each month&quot;, and those sets <strong>are</strong> disjoint by construction. A
+customer has exactly one first order, so no customer is in two arrival months,
+and the counts become addable.</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">text</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-text">monthly distinct:   Mar{1}  Apr{1}  May{3,3}  Jul{3}  …   overlapping
+arrivals:           Mar{1}  Apr{2}  May{3}    Jul{4}  …   disjoint
+                    └─ addable, because nobody appears twice</code></pre></figure>
+<p>The restriction is real and worth knowing. This works for a <strong>cumulative</strong>
+count, where nobody ever leaves the set. A rolling twelve-month distinct count
+cannot use it, because customers have to drop out of the window as it moves,
+and arrivals contain no information about departures.</p>
+<h2 id="common-mistakes">Common mistakes</h2>
+<div class="table-wrap"><table><thead>
+<tr>
+<th>Mistake</th>
+<th>What happens</th>
+<th>The fix</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>COUNT(DISTINCT x) OVER (…)</code></td>
+<td>Rejected by the engine</td>
+<td>Count arrivals, then <code>SUM</code></td>
+</tr>
+<tr>
+<td>Summing monthly distinct counts</td>
+<td>Returning customers counted again each month</td>
+<td>First-seen per customer</td>
+</tr>
+<tr>
+<td><code>MAX(ordered_on)</code> for the arrival month</td>
+<td>Counts each customer in their last month instead</td>
+<td><code>MIN</code></td>
+</tr>
+<tr>
+<td><code>COUNT(*)</code> after the spine <code>LEFT JOIN</code></td>
+<td>Empty months report one new customer</td>
+<td><code>COUNT(child.key)</code></td>
+</tr>
+<tr>
+<td>Applying it to a rolling window</td>
+<td>Arrivals never expire, so the window never shrinks</td>
+<td>A self join per window</td>
+</tr>
+<tr>
+<td>Not checking the final value</td>
+<td>A non-disjoint arrival set is silently wrong</td>
+<td>Compare with the overall distinct count</td>
+</tr>
+</tbody>
+</table></div><h2 id="practice">Practice</h2>
+<details><summary><strong>Medium.</strong> Split the monthly figure into new and returning customers, so the dashboard shows where the activity came from.</summary>
+<p>Each month's active customers are either arriving or returning, and the
+first-order table already says which.</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">SQL</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-sql"><span class="hljs-keyword">WITH</span> first_order <span class="hljs-keyword">AS</span> (
+    <span class="hljs-keyword">SELECT</span> customer_id, <span class="hljs-built_in">MIN</span>(ordered_on) <span class="hljs-keyword">AS</span> first_ordered_on
+    <span class="hljs-keyword">FROM</span> orders <span class="hljs-keyword">GROUP</span> <span class="hljs-keyword">BY</span> customer_id
+),
+tagged <span class="hljs-keyword">AS</span> (
+    <span class="hljs-keyword">SELECT</span> <span class="hljs-keyword">DISTINCT</span>
+           strftime(<span class="hljs-string">&#x27;%Y-%m&#x27;</span>, o.ordered_on) <span class="hljs-keyword">AS</span> <span class="hljs-keyword">month</span>,
+           o.customer_id,
+           <span class="hljs-keyword">CASE</span> <span class="hljs-keyword">WHEN</span> strftime(<span class="hljs-string">&#x27;%Y-%m&#x27;</span>, o.ordered_on)
+                   <span class="hljs-operator">=</span> strftime(<span class="hljs-string">&#x27;%Y-%m&#x27;</span>, fo.first_ordered_on)
+                <span class="hljs-keyword">THEN</span> <span class="hljs-string">&#x27;new&#x27;</span> <span class="hljs-keyword">ELSE</span> <span class="hljs-string">&#x27;returning&#x27;</span> <span class="hljs-keyword">END</span> <span class="hljs-keyword">AS</span> kind
+    <span class="hljs-keyword">FROM</span> orders <span class="hljs-keyword">AS</span> o
+    <span class="hljs-keyword">JOIN</span> first_order <span class="hljs-keyword">AS</span> fo <span class="hljs-keyword">ON</span> fo.customer_id <span class="hljs-operator">=</span> o.customer_id
+)
+<span class="hljs-keyword">SELECT</span> <span class="hljs-keyword">month</span>,
+       <span class="hljs-built_in">COUNT</span>(<span class="hljs-operator">*</span>) <span class="hljs-keyword">FILTER</span> (<span class="hljs-keyword">WHERE</span> kind <span class="hljs-operator">=</span> <span class="hljs-string">&#x27;new&#x27;</span>)       <span class="hljs-keyword">AS</span> new_customers,
+       <span class="hljs-built_in">COUNT</span>(<span class="hljs-operator">*</span>) <span class="hljs-keyword">FILTER</span> (<span class="hljs-keyword">WHERE</span> kind <span class="hljs-operator">=</span> <span class="hljs-string">&#x27;returning&#x27;</span>) <span class="hljs-keyword">AS</span> returning_customers,
+       <span class="hljs-built_in">COUNT</span>(<span class="hljs-operator">*</span>)                                   <span class="hljs-keyword">AS</span> active_customers,
+       <span class="hljs-built_in">SUM</span>(<span class="hljs-built_in">COUNT</span>(<span class="hljs-operator">*</span>) <span class="hljs-keyword">FILTER</span> (<span class="hljs-keyword">WHERE</span> kind <span class="hljs-operator">=</span> <span class="hljs-string">&#x27;new&#x27;</span>)) <span class="hljs-keyword">OVER</span> (<span class="hljs-keyword">ORDER</span> <span class="hljs-keyword">BY</span> <span class="hljs-keyword">month</span>)
+         <span class="hljs-keyword">AS</span> customers_to_date
+<span class="hljs-keyword">FROM</span> tagged
+<span class="hljs-keyword">GROUP</span> <span class="hljs-keyword">BY</span> <span class="hljs-keyword">month</span>
+<span class="hljs-keyword">ORDER</span> <span class="hljs-keyword">BY</span> <span class="hljs-keyword">month</span>;</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>month   | new_customers | returning_customers | active_customers | customers_to_date
+--------+---------------+---------------------+------------------+------------------
+2024-03 | 1             | 0                   | 1                | 1
+2024-04 | 1             | 1                   | 2                | 2
+2024-05 | 1             | 0                   | 1                | 3
+2024-07 | 1             | 1                   | 2                | 4
+2024-09 | 1             | 1                   | 2                | 5
+2024-10 | 1             | 0                   | 1                | 6
+2024-12 | 0             | 2                   | 2                | 6
+(7 rows)</pre></div>
+<p>The cumulative column counts only the <code>new</code> rows, which is why it still ends
+at six while <code>active_customers</code> moves up and down.</p>
+<p><code>SUM(COUNT(*) FILTER (…)) OVER (ORDER BY month)</code> is a window function wrapped
+around an aggregate. That is legal and reads badly: the <code>COUNT</code> runs first,
+collapsing each month to one row, and the <code>SUM</code> window then runs over those
+rows. Splitting it into a CTE is usually kinder to the next reader.</p>
+<p><code>SELECT DISTINCT</code> in <code>tagged</code> is doing the same job it did before. Customer 3
+ordered twice in May, and without it that month would report two active
+customers who are the same person.</p>
+</details>
+<details><summary><strong>Hard.</strong> The dashboard also wants a rolling figure: distinct customers active in each month and the two before it. Show why the arrivals trick cannot produce it.</summary>
+<p>A rolling distinct count has to forget people, and arrivals record only
+appearances. So the window has to be built by joining each month to the months
+it covers, and the distinct count computed inside that.</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">SQL</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-sql"><span class="hljs-keyword">WITH</span> months <span class="hljs-keyword">AS</span> (
+    <span class="hljs-keyword">SELECT</span> <span class="hljs-keyword">DISTINCT</span> strftime(<span class="hljs-string">&#x27;%Y-%m&#x27;</span>, ordered_on) <span class="hljs-keyword">AS</span> <span class="hljs-keyword">month</span> <span class="hljs-keyword">FROM</span> orders
+),
+windowed <span class="hljs-keyword">AS</span> (
+    <span class="hljs-keyword">SELECT</span> m.month,
+           o.customer_id
+    <span class="hljs-keyword">FROM</span> months <span class="hljs-keyword">AS</span> m
+    <span class="hljs-keyword">JOIN</span> orders <span class="hljs-keyword">AS</span> o
+      <span class="hljs-keyword">ON</span> strftime(<span class="hljs-string">&#x27;%Y-%m&#x27;</span>, o.ordered_on) <span class="hljs-operator">&lt;=</span> m.month
+     <span class="hljs-keyword">AND</span> strftime(<span class="hljs-string">&#x27;%Y-%m&#x27;</span>, o.ordered_on) <span class="hljs-operator">&gt;</span>
+         strftime(<span class="hljs-string">&#x27;%Y-%m&#x27;</span>, <span class="hljs-type">date</span>(m.month <span class="hljs-operator">||</span> <span class="hljs-string">&#x27;-01&#x27;</span>, <span class="hljs-string">&#x27;-3 months&#x27;</span>))
+)
+<span class="hljs-keyword">SELECT</span> <span class="hljs-keyword">month</span>,
+       <span class="hljs-built_in">COUNT</span>(<span class="hljs-keyword">DISTINCT</span> customer_id) <span class="hljs-keyword">AS</span> active_last_3_months
+<span class="hljs-keyword">FROM</span> windowed
+<span class="hljs-keyword">GROUP</span> <span class="hljs-keyword">BY</span> <span class="hljs-keyword">month</span>
+<span class="hljs-keyword">ORDER</span> <span class="hljs-keyword">BY</span> <span class="hljs-keyword">month</span>;</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>month   | active_last_3_months
+--------+---------------------
+2024-03 | 1
+2024-04 | 2
+2024-05 | 3
+2024-07 | 2
+2024-09 | 4
+2024-10 | 3
+2024-12 | 2
+(7 rows)</pre></div>
+<p>The join replaces the window. Each month is paired with every order in its
+three-month span, and <code>COUNT(DISTINCT …)</code> runs as an ordinary aggregate over
+that set. That is allowed, because it is no longer a window function.</p>
+<p>The figure rises and falls, which is the whole difference from the cumulative
+count. A customer who ordered in March is inside April's window and outside
+July's, and no amount of first-seen bookkeeping can express that.</p>
+<p>The cost is the join. A cumulative count reads each order once. This reads
+each order once per month whose window contains it, so a three-month window
+triples the work.</p>
+<p>Over years of orders with a twelve-month window, that becomes the dominant
+cost. The usual answer is to stop asking SQL for exact distinctness. An
+approximate counter such as HyperLogLog is mergeable, which is precisely the
+property <code>COUNT(DISTINCT …)</code> lacks.</p>
+<p><code>date(m.month || '-01', '-3 months')</code> builds a date from the month string so
+the arithmetic can be done. The <code>|| '-01'</code> is ugly because the month is text
+rather than a date. It is the same tax paid on every page that groups by a
+formatted month.</p>
+</details>
+<div class="callout callout--keypoints">
+<p class="callout__label">Key points</p>
+<ul>
+<li><code>COUNT(DISTINCT x)</code> is not available as a window function in any major engine.</li>
+<li>Distinct counts do not add: summing monthly counts double-counts returning customers.</li>
+<li>Reduce each entity to its <strong>first</strong> appearance; those rows are disjoint and so are addable.</li>
+<li>Check that the final cumulative value equals the overall distinct count.</li>
+<li>The trick works for cumulative counts only, because arrivals never expire.</li>
+<li>A rolling distinct count needs a join per window, and costs accordingly.</li>
+</ul>
+</div></div>
+<section class="faq"><h2 id="questions-people-ask">Questions people ask</h2><details class="faq__item"><summary>Why can I not write COUNT(DISTINCT x) OVER (ORDER BY month)?</summary><p>Because the standard does not define DISTINCT inside a window aggregate, and most engines including SQLite and PostgreSQL reject it outright.</p></details><details class="faq__item"><summary>Why not sum the monthly distinct counts?</summary><p>Because a customer active in two months is counted in both. The sum answers &quot;how many customer-months&quot; rather than &quot;how many customers&quot;.</p></details><details class="faq__item"><summary>What does the first-seen trick do?</summary><p>It makes each customer appear exactly once, in the month they first arrived. Those rows are disjoint, so they can be added up without double-counting.</p></details><details class="faq__item"><summary>Does this work for a rolling window rather than a cumulative total?</summary><p>No. First-seen only counts arrivals, so it cannot forget anybody. A rolling distinct count needs a self join or one query per window.</p></details></section>
+<aside class="ad ad--end ad--house" data-ad-placement="end"><span class="ad__mark">From our tools</span><a class="ad__house" href="https://text.thetoolcove.com/" rel="noopener"><span class="ad__tile" aria-hidden="true">TXT</span><span class="ad__text"><span class="ad__title">Text and copywriting toolkit</span><span class="ad__blurb">Case, counts, slugs and cleanup in one place.</span></span><span class="ad__cta" aria-hidden="true">Open</span></a></aside>
+<div class="trust"><p class="trust__who">Written by <strong>Vasanth M</strong> · checked against SQLite 3</p><p class="trust__date">Last reviewed <time datetime="2026-12-26">26 December 2026</time></p><a class="trust__report" href="mailto:vasanthm996@gmail.com?subject=Correction%3A%20Cumulative%20distinct%20count">Report an error on this page</a></div>
+<nav class="pn-row" aria-label="Lesson navigation"><a class="pn pn--prev" href="/sql/date-range-overlap/"><span>← Previous</span><strong>Finding overlapping date ranges</strong></a><a class="pn pn--next" href="/sql/top-n-per-category/"><span>Next lesson →</span><strong>Top N per category</strong></a></nav></main>
+<aside class="rail"><div class="railbox"><h2 class="railbox__title">On this page</h2><nav class="toc"><a class="toc__link" href="#the-problem">The problem</a><a class="toc__link" href="#the-data">The data</a><a class="toc__link" href="#what-does-not-work">What does not work</a><a class="toc__link" href="#the-answer">The answer</a><a class="toc__link" href="#with-the-months-that-had-no-arrivals">With the months that had no arrivals</a><a class="toc__link" href="#why-it-works">Why it works</a><a class="toc__link" href="#common-mistakes">Common mistakes</a><a class="toc__link" href="#practice">Practice</a></nav></div><aside class="ad ad--rail ad--house" data-ad-placement="rail"><span class="ad__mark">From our tools</span><a class="ad__house" href="https://time.thetoolcove.com/" rel="noopener"><span class="ad__tile" aria-hidden="true">TIME</span><span class="ad__text"><span class="ad__title">Time, date and age tools</span><span class="ad__blurb">Differences, timezones and working days.</span></span><span class="ad__cta" aria-hidden="true">Open</span></a></aside></aside>
+</div>
+<footer class="site-foot">
+  <nav class="foot-links" aria-label="Site information">
+    <a href="/about/">About</a><a href="/contact/">Contact</a>
+    <a href="/privacy/">Privacy</a><a href="/terms/">Terms</a>
+  </nav>
+  <p class="foot-note">© <span data-year>2026</span> Vasanth M · English only, worldwide · every example run before publishing</p>
+</footer>
+<script src="/assets/js/year.046f87a0.js" defer></script>
+<script src="/assets/js/app.a444d18c.js" defer></script>
+<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"Person","@id":"https://programming-learning-hub.pages.dev/#publisher","name":"Vasanth M","url":"https://programming-learning-hub.pages.dev/","description":"Vasanth M writes and reviews every page on Learn Hub."},{"@type":"WebSite","@id":"https://programming-learning-hub.pages.dev/#website","name":"Learn Hub","url":"https://programming-learning-hub.pages.dev/","description":"Programming, SQL, system design, DevOps and interview practice. Every page explains why it works, runs in your browser, and shows when it was last checked.","publisher":{"@id":"https://programming-learning-hub.pages.dev/#publisher"},"inLanguage":"en"},{"@type":"ImageObject","@id":"https://programming-learning-hub.pages.dev/sql/cumulative-distinct-count/#primaryimage","url":"https://programming-learning-hub.pages.dev/assets/og-image.png","contentUrl":"https://programming-learning-hub.pages.dev/assets/og-image.png","width":1200,"height":630,"caption":"Cumulative distinct count"},{"@type":"WebPage","@id":"https://programming-learning-hub.pages.dev/sql/cumulative-distinct-count/#webpage","url":"https://programming-learning-hub.pages.dev/sql/cumulative-distinct-count/","name":"Cumulative distinct count","description":"Counting how many customers a shop has ever served by each month, why COUNT(DISTINCT) cannot be a running total, and the first-seen trick that replaces it.","isPartOf":{"@id":"https://programming-learning-hub.pages.dev/#website"},"primaryImageOfPage":{"@id":"https://programming-learning-hub.pages.dev/sql/cumulative-distinct-count/#primaryimage"},"image":{"@id":"https://programming-learning-hub.pages.dev/sql/cumulative-distinct-count/#primaryimage"},"inLanguage":"en","dateModified":"2026-12-26","breadcrumb":{"@id":"https://programming-learning-hub.pages.dev/sql/cumulative-distinct-count/#breadcrumb"}},{"@type":"BreadcrumbList","@id":"https://programming-learning-hub.pages.dev/sql/cumulative-distinct-count/#breadcrumb","itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":"https://programming-learning-hub.pages.dev/"},{"@type":"ListItem","position":2,"name":"Learn SQL, in order","item":"https://programming-learning-hub.pages.dev/sql/"},{"@type":"ListItem","position":3,"name":"Cumulative distinct count","item":"https://programming-learning-hub.pages.dev/sql/cumulative-distinct-count/"}]},{"@type":"FAQPage","@id":"https://programming-learning-hub.pages.dev/sql/cumulative-distinct-count/#faq","mainEntityOfPage":{"@id":"https://programming-learning-hub.pages.dev/sql/cumulative-distinct-count/#webpage"},"inLanguage":"en","mainEntity":[{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/sql/cumulative-distinct-count/#faq-1","name":"Why can I not write COUNT(DISTINCT x) OVER (ORDER BY month)?","acceptedAnswer":{"@type":"Answer","text":"Because the standard does not define DISTINCT inside a window aggregate, and most engines including SQLite and PostgreSQL reject it outright."}},{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/sql/cumulative-distinct-count/#faq-2","name":"Why not sum the monthly distinct counts?","acceptedAnswer":{"@type":"Answer","text":"Because a customer active in two months is counted in both. The sum answers \"how many customer-months\" rather than \"how many customers\"."}},{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/sql/cumulative-distinct-count/#faq-3","name":"What does the first-seen trick do?","acceptedAnswer":{"@type":"Answer","text":"It makes each customer appear exactly once, in the month they first arrived. Those rows are disjoint, so they can be added up without double-counting."}},{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/sql/cumulative-distinct-count/#faq-4","name":"Does this work for a rolling window rather than a cumulative total?","acceptedAnswer":{"@type":"Answer","text":"No. First-seen only counts arrivals, so it cannot forget anybody. A rolling distinct count needs a self join or one query per window."}}]}]}</script>
+</body>
+</html>

@@ -1,0 +1,350 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Throwing exceptions in C# · Learn Hub</title>
+    <meta name="description" content="Which built-in exception to throw, the guard-clause helpers that replace a page of null checks, and when to write your own exception type." />
+    <link rel="canonical" href="https://programming-learning-hub.pages.dev/csharp/throwing-exceptions/" />
+    <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1" />
+    <meta property="og:type" content="article" />
+    <meta property="og:title" content="Throwing exceptions in C#" />
+    <meta property="og:description" content="Which built-in exception to throw, the guard-clause helpers that replace a page of null checks, and when to write your own exception type." />
+    <meta property="og:url" content="https://programming-learning-hub.pages.dev/csharp/throwing-exceptions/" />
+    <meta property="og:site_name" content="Learn Hub" />
+    <meta property="og:image" content="https://programming-learning-hub.pages.dev/assets/og-image.png" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:image" content="https://programming-learning-hub.pages.dev/assets/og-image.png" />
+    <link rel="icon" href="/assets/favicon.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="/assets/icon/apple-touch-icon.png" />
+    <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#0f1216" media="(prefers-color-scheme: dark)" />
+    <link rel="stylesheet" href="/assets/css/app.ece6fca0.css" />
+    <script src="/assets/js/theme.7c9479cf.js"></script>
+</head>
+<body class="page--lesson">
+<a class="skip" href="#main">Skip to content</a>
+<header class="site-head">
+  <a class="brand" href="/"><svg class="brand__mark" viewBox="0 0 64 64" width="26" height="26" aria-hidden="true" focusable="false"><rect width="64" height="64" rx="12" fill="currentColor"/><path d="M16 20 L26 32 L16 44" fill="none" stroke="var(--paper)" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/><rect x="32" y="38" width="18" height="6" rx="3" fill="var(--paper)"/><rect x="12" y="52" width="40" height="4" rx="2" fill="var(--accent)"/></svg><span class="brand__word">learn<span>hub</span></span></a>
+  <nav class="nav" aria-label="Sections"><a class="nav__link" href="/cpp/">C++</a><a class="nav__link is-current" href="/csharp/" aria-current="page">C#</a><a class="nav__link" href="/css/">CSS</a><a class="nav__link" href="/devops/">DevOps</a><a class="nav__link" href="/go/">Go</a><a class="nav__link" href="/html/">HTML</a><a class="nav__link" href="/java/">Java</a><a class="nav__link" href="/javascript/">JavaScript</a><a class="nav__link" href="/k6/">K6</a><a class="nav__link" href="/lld/">LLD</a><a class="nav__link" href="/nextjs/">Next.js</a><a class="nav__link" href="/numpy/">NumPy</a><a class="nav__link" href="/python/">Python</a><a class="nav__link" href="/react/">React</a><a class="nav__link" href="/rust/">Rust</a><a class="nav__link" href="/sql/">SQL</a><a class="nav__link" href="/typescript/">TypeScript</a></nav>
+  <button class="theme-toggle" type="button" data-theme-toggle aria-label="Switch theme">◐</button>
+</header>
+<div class="shell">
+<aside class="side" aria-label="In this track"><a class="side__track" href="/csharp/">Learn C#, in order</a><p class="side__count" data-progress-for="csharp">45 lessons</p><div class="side__bar"><i data-progress-bar="csharp"></i></div><h3 class="side__block">A · Getting started</h3><ul class="side__list"><li><a href="/csharp/what-csharp-is/" data-lesson="/csharp/what-csharp-is/">What C# is, and where it runs</a></li><li><a href="/csharp/install-and-first-program/" data-lesson="/csharp/install-and-first-program/">Install .NET and run your first program</a></li><li><a href="/csharp/variables/" data-lesson="/csharp/variables/">Variables in C#</a></li><li><a href="/csharp/data-types/" data-lesson="/csharp/data-types/">C# data types</a></li><li><a href="/csharp/printing-and-input/" data-lesson="/csharp/printing-and-input/">Printing and reading input in C#</a></li><li><a href="/csharp/operators/" data-lesson="/csharp/operators/">C# operators</a></li><li><a href="/csharp/comments-and-style/" data-lesson="/csharp/comments-and-style/">Comments and style in C#</a></li><li><a href="/csharp/type-conversion/" data-lesson="/csharp/type-conversion/">Type conversion in C#</a></li></ul><h3 class="side__block">B · Control flow</h3><ul class="side__list"><li><a href="/csharp/if-else/" data-lesson="/csharp/if-else/">if, else if and else in C#</a></li><li><a href="/csharp/while-loops/" data-lesson="/csharp/while-loops/">while and do-while loops in C#</a></li><li><a href="/csharp/for-loops/" data-lesson="/csharp/for-loops/">for and foreach loops in C#</a></li><li><a href="/csharp/break-and-continue/" data-lesson="/csharp/break-and-continue/">break and continue in C#</a></li><li><a href="/csharp/nested-loops/" data-lesson="/csharp/nested-loops/">Nested loops in C#</a></li><li><a href="/csharp/switch/" data-lesson="/csharp/switch/">switch statements and switch expressions in C#</a></li></ul><h3 class="side__block">C · Data structures</h3><ul class="side__list"><li><a href="/csharp/strings/" data-lesson="/csharp/strings/">Strings in C#</a></li><li><a href="/csharp/arrays-and-lists/" data-lesson="/csharp/arrays-and-lists/">Arrays and List in C#</a></li><li><a href="/csharp/tuples-and-records/" data-lesson="/csharp/tuples-and-records/">Tuples and records in C#</a></li><li><a href="/csharp/dictionaries/" data-lesson="/csharp/dictionaries/">Dictionary in C#</a></li><li><a href="/csharp/sets/" data-lesson="/csharp/sets/">HashSet in C#</a></li><li><a href="/csharp/indexing-and-ranges/" data-lesson="/csharp/indexing-and-ranges/">Indexing and ranges in C#</a></li><li><a href="/csharp/looping-over-collections/" data-lesson="/csharp/looping-over-collections/">Looping over collections in C#</a></li><li><a href="/csharp/copy-vs-reference/" data-lesson="/csharp/copy-vs-reference/">Value types vs reference types in C#</a></li></ul><h3 class="side__block">D · Methods</h3><ul class="side__list"><li><a href="/csharp/defining-methods/" data-lesson="/csharp/defining-methods/">Defining and calling methods in C#</a></li><li><a href="/csharp/parameters-and-defaults/" data-lesson="/csharp/parameters-and-defaults/">Parameters, defaults and named arguments in C#</a></li><li><a href="/csharp/return-values/" data-lesson="/csharp/return-values/">Return values, out and tuples in C#</a></li><li><a href="/csharp/scope/" data-lesson="/csharp/scope/">Scope in C#</a></li><li><a href="/csharp/variable-arguments/" data-lesson="/csharp/variable-arguments/">params and variable arguments in C#</a></li><li><a href="/csharp/lambdas/" data-lesson="/csharp/lambdas/">Lambdas and delegates in C#</a></li><li><a href="/csharp/recursion/" data-lesson="/csharp/recursion/">Recursion in C#</a></li></ul><h3 class="side__block">E · Errors and files</h3><ul class="side__list"><li><a href="/csharp/try-catch/" data-lesson="/csharp/try-catch/">try, catch and finally in C#</a></li><li class="is-current"><a href="/csharp/throwing-exceptions/" data-lesson="/csharp/throwing-exceptions/">Throwing exceptions in C#</a></li><li><a href="/csharp/reading-and-writing-files/" data-lesson="/csharp/reading-and-writing-files/">Reading and writing files in C#</a></li><li><a href="/csharp/using-and-disposal/" data-lesson="/csharp/using-and-disposal/">using and IDisposable in C#</a></li><li><a href="/csharp/how-to-debug/" data-lesson="/csharp/how-to-debug/">How to debug C#, and how to read a stack trace</a></li></ul><h3 class="side__block">F · Classes and objects</h3><ul class="side__list"><li><a href="/csharp/classes-and-objects/" data-lesson="/csharp/classes-and-objects/">Classes and objects in C#</a></li><li><a href="/csharp/fields-and-properties/" data-lesson="/csharp/fields-and-properties/">Fields, properties and access in C#</a></li><li><a href="/csharp/constructors/" data-lesson="/csharp/constructors/">Constructors and object initialisers in C#</a></li><li><a href="/csharp/inheritance/" data-lesson="/csharp/inheritance/">Inheritance and virtual methods in C#</a></li><li><a href="/csharp/interfaces/" data-lesson="/csharp/interfaces/">Interfaces in C#</a></li><li><a href="/csharp/equality-and-printing/" data-lesson="/csharp/equality-and-printing/">Equality, GetHashCode and ToString in C#</a></li></ul><h3 class="side__block">G · Real code</h3><ul class="side__list"><li><a href="/csharp/namespaces-and-using/" data-lesson="/csharp/namespaces-and-using/">Namespaces and using in C#</a></li><li><a href="/csharp/projects-and-nuget/" data-lesson="/csharp/projects-and-nuget/">Projects, the SDK and NuGet in C#</a></li><li><a href="/csharp/async-and-await/" data-lesson="/csharp/async-and-await/">async and await in C#</a></li><li><a href="/csharp/cancellation-and-streams/" data-lesson="/csharp/cancellation-and-streams/">Cancellation and async streams in C#</a></li><li><a href="/csharp/build-a-project/" data-lesson="/csharp/build-a-project/">Build a small C# project end to end</a></li></ul></aside>
+<main class="main" id="main"><nav class="crumb" aria-label="Breadcrumb"><a href="/">Home</a><span class="crumb__sep" aria-hidden="true">›</span><a href="/csharp/">Learn C#, in order</a><span class="crumb__sep" aria-hidden="true">›</span><span aria-current="page">Throwing exceptions in C#</span></nav><h1>Throwing exceptions in C#</h1>
+<p class="meta"><span class="badge badge--ok">✓ code tested</span><span class="badge badge--ver">.NET 9</span><span class="meta__date">Last reviewed <time datetime="2026-12-26">26 December 2026</time></span></p>
+<div class="answer"><h2 class="answer__label" id="short-answer">Short answer</h2><p>Throw the most specific built-in exception that fits — ArgumentNullException, ArgumentOutOfRangeException or InvalidOperationException cover most cases. Use the ThrowIfNull-style helpers for guard clauses, and write your own type only when a caller needs to catch it specifically.</p></div>
+<div class="prose"><p>Throw the most specific built-in exception that fits. There are enough of them that you
+rarely need your own.</p>
+<h2 id="the-ones-you-will-actually-throw">The ones you will actually throw</h2>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">Program.cs</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-csharp">Try(() =&gt; <span class="hljs-keyword">throw</span> <span class="hljs-keyword">new</span> ArgumentNullException(<span class="hljs-string">&quot;name&quot;</span>));
+Try(() =&gt; <span class="hljs-keyword">throw</span> <span class="hljs-keyword">new</span> ArgumentOutOfRangeException(<span class="hljs-string">&quot;age&quot;</span>, <span class="hljs-number">-1</span>, <span class="hljs-string">&quot;must not be negative&quot;</span>));
+Try(() =&gt; <span class="hljs-keyword">throw</span> <span class="hljs-keyword">new</span> ArgumentException(<span class="hljs-string">&quot;must contain an @&quot;</span>, <span class="hljs-string">&quot;email&quot;</span>));
+Try(() =&gt; <span class="hljs-keyword">throw</span> <span class="hljs-keyword">new</span> InvalidOperationException(<span class="hljs-string">&quot;the queue is empty&quot;</span>));
+Try(() =&gt; <span class="hljs-keyword">throw</span> <span class="hljs-keyword">new</span> NotSupportedException(<span class="hljs-string">&quot;read-only collection&quot;</span>));
+
+<span class="hljs-function"><span class="hljs-keyword">void</span> <span class="hljs-title">Try</span>(<span class="hljs-params">Action action</span>)</span>
+{
+    <span class="hljs-keyword">try</span> { action(); }
+    <span class="hljs-keyword">catch</span> (Exception ex) { Console.WriteLine(<span class="hljs-string">$&quot;<span class="hljs-subst">{ex.GetType().Name}</span>: <span class="hljs-subst">{ex.Message}</span>&quot;</span>); }
+}</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>ArgumentNullException: Value cannot be null. (Parameter &#39;name&#39;)
+ArgumentOutOfRangeException: must not be negative (Parameter &#39;age&#39;)
+Actual value was -1.
+ArgumentException: must contain an @ (Parameter &#39;email&#39;)
+InvalidOperationException: the queue is empty
+NotSupportedException: read-only collection</pre></div>
+<aside class="ad ad--mid ad--house" data-ad-placement="mid"><span class="ad__mark">From our tools</span><a class="ad__house" href="https://bgremover.thetoolcove.com/" rel="noopener"><span class="ad__tile" aria-hidden="true">CUT</span><span class="ad__text"><span class="ad__title">Remove a background</span><span class="ad__blurb">Runs on your machine, so the photo never leaves.</span></span><span class="ad__cta" aria-hidden="true">Open</span></a></aside>
+
+<p>Note what the argument exceptions do with the parameter name: it is <strong>appended</strong> to the
+message as <code>(Parameter 'name')</code>, and <code>ArgumentOutOfRangeException</code> adds the offending
+value on its own line.</p>
+<div class="table-wrap"><table><thead>
+<tr>
+<th>Throw</th>
+<th>When</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>ArgumentNullException</code></td>
+<td>an argument is null</td>
+</tr>
+<tr>
+<td><code>ArgumentOutOfRangeException</code></td>
+<td>a number or index is outside its range</td>
+</tr>
+<tr>
+<td><code>ArgumentException</code></td>
+<td>anything else wrong with an argument</td>
+</tr>
+<tr>
+<td><code>InvalidOperationException</code></td>
+<td>the object is in the wrong <strong>state</strong> for this call</td>
+</tr>
+<tr>
+<td><code>NotSupportedException</code></td>
+<td>this operation is never available here</td>
+</tr>
+<tr>
+<td><code>FormatException</code></td>
+<td>a string could not be parsed</td>
+</tr>
+</tbody>
+</table></div><p>The distinction worth learning: <strong><code>Argument*</code> means the caller passed something wrong;
+<code>InvalidOperationException</code> means the call was wrong for now.</strong> Calling <code>Dequeue</code> on an
+empty queue is the second, not the first.</p>
+<h2 id="guard-clauses-the-modern-way">Guard clauses, the modern way</h2>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">Program.cs</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-csharp">Try(() =&gt; Register(<span class="hljs-literal">null</span>!, <span class="hljs-number">30</span>));
+Try(() =&gt; Register(<span class="hljs-string">&quot;&quot;</span>, <span class="hljs-number">30</span>));
+Try(() =&gt; Register(<span class="hljs-string">&quot;Ada&quot;</span>, <span class="hljs-number">-1</span>));
+Console.WriteLine(Register(<span class="hljs-string">&quot;Ada&quot;</span>, <span class="hljs-number">30</span>));
+
+<span class="hljs-function"><span class="hljs-built_in">string</span> <span class="hljs-title">Register</span>(<span class="hljs-params"><span class="hljs-built_in">string</span> name, <span class="hljs-built_in">int</span> age</span>)</span>
+{
+    ArgumentNullException.ThrowIfNull(name);
+    ArgumentException.ThrowIfNullOrWhiteSpace(name);
+    ArgumentOutOfRangeException.ThrowIfNegative(age);
+
+    <span class="hljs-keyword">return</span> <span class="hljs-string">$&quot;registered <span class="hljs-subst">{name}</span>, <span class="hljs-subst">{age}</span>&quot;</span>;
+}
+
+<span class="hljs-function"><span class="hljs-keyword">void</span> <span class="hljs-title">Try</span>(<span class="hljs-params">Action action</span>)</span>
+{
+    <span class="hljs-keyword">try</span> { action(); }
+    <span class="hljs-keyword">catch</span> (Exception ex) { Console.WriteLine(<span class="hljs-string">$&quot;<span class="hljs-subst">{ex.GetType().Name}</span>: <span class="hljs-subst">{ex.Message}</span>&quot;</span>); }
+}</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>ArgumentNullException: Value cannot be null. (Parameter &#39;name&#39;)
+ArgumentException: The value cannot be an empty string or composed entirely of whitespace. (Parameter &#39;name&#39;)
+ArgumentOutOfRangeException: age (&#39;-1&#39;) must be a non-negative value. (Parameter &#39;age&#39;)
+Actual value was -1.
+registered Ada, 30</pre></div>
+<p>Three guard clauses, three lines. Each helper works out the <strong>parameter name on its own</strong>
+through <code>CallerArgumentExpression</code>, so there is no string to get out of step with a
+rename.</p>
+<p>The older form was four lines each:</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">csharp</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-csharp"><span class="hljs-keyword">if</span> (name <span class="hljs-keyword">is</span> <span class="hljs-literal">null</span>)
+{
+    <span class="hljs-keyword">throw</span> <span class="hljs-keyword">new</span> ArgumentNullException(<span class="hljs-keyword">nameof</span>(name));
+}</code></pre></figure>
+<p>Both are correct; the helpers are shorter and cannot have a stale name. Other useful
+ones are <code>ThrowIfZero</code>, <code>ThrowIfGreaterThan</code> and <code>ObjectDisposedException.ThrowIf</code>.</p>
+<h2 id="writing-your-own">Writing your own</h2>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">Program.cs</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-csharp">Try(() =&gt; Withdraw(<span class="hljs-number">100</span>, <span class="hljs-number">500</span>));
+Console.WriteLine(Withdraw(<span class="hljs-number">100</span>, <span class="hljs-number">30</span>));
+
+<span class="hljs-function"><span class="hljs-built_in">string</span> <span class="hljs-title">Withdraw</span>(<span class="hljs-params"><span class="hljs-built_in">decimal</span> balance, <span class="hljs-built_in">decimal</span> amount</span>)</span>
+{
+    <span class="hljs-keyword">if</span> (amount &gt; balance)
+    {
+        <span class="hljs-keyword">throw</span> <span class="hljs-keyword">new</span> InsufficientFundsException(balance, amount);
+    }
+    <span class="hljs-keyword">return</span> <span class="hljs-string">$&quot;withdrew <span class="hljs-subst">{amount}</span>, <span class="hljs-subst">{balance - amount}</span> left&quot;</span>;
+}
+
+<span class="hljs-function"><span class="hljs-keyword">void</span> <span class="hljs-title">Try</span>(<span class="hljs-params">Action action</span>)</span>
+{
+    <span class="hljs-keyword">try</span> { action(); }
+    <span class="hljs-keyword">catch</span> (InsufficientFundsException ex)
+    {
+        Console.WriteLine(<span class="hljs-string">$&quot;<span class="hljs-subst">{ex.Message}</span> (short by <span class="hljs-subst">{ex.Shortfall}</span>)&quot;</span>);
+    }
+}
+
+<span class="hljs-keyword">class</span> <span class="hljs-title">InsufficientFundsException</span> : <span class="hljs-title">Exception</span>
+{
+    <span class="hljs-function"><span class="hljs-keyword">public</span> <span class="hljs-title">InsufficientFundsException</span>(<span class="hljs-params"><span class="hljs-built_in">decimal</span> balance, <span class="hljs-built_in">decimal</span> requested</span>)
+        : <span class="hljs-title">base</span>(<span class="hljs-params"><span class="hljs-string">$&quot;balance <span class="hljs-subst">{balance}</span> cannot cover <span class="hljs-subst">{requested}</span>&quot;</span></span>)</span>
+    {
+        Balance = balance;
+        Requested = requested;
+    }
+
+    <span class="hljs-keyword">public</span> <span class="hljs-built_in">decimal</span> Balance { <span class="hljs-keyword">get</span>; }
+    <span class="hljs-keyword">public</span> <span class="hljs-built_in">decimal</span> Requested { <span class="hljs-keyword">get</span>; }
+    <span class="hljs-keyword">public</span> <span class="hljs-built_in">decimal</span> Shortfall =&gt; Requested - Balance;
+}</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>balance 100 cannot cover 500 (short by 400)
+withdrew 30, 70 left</pre></div>
+<p>Write your own when a caller needs <strong>data</strong> from the failure, not just its text —
+<code>Shortfall</code> here. If the only difference would be the message, a built-in type with a
+good message is better.</p>
+<p>Conventions: the name ends in <code>Exception</code>, it derives from <code>Exception</code>, and it carries
+the message in <code>base(...)</code>.</p>
+<h2 id="rethrowing-with-context">Rethrowing with context</h2>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">Program.cs</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-csharp"><span class="hljs-keyword">try</span>
+{
+    LoadSettings(<span class="hljs-string">&quot;broken&quot;</span>);
+}
+<span class="hljs-keyword">catch</span> (InvalidOperationException ex)
+{
+    Console.WriteLine(ex.Message);
+    Console.WriteLine(<span class="hljs-string">$&quot;  caused by <span class="hljs-subst">{ex.InnerException?.GetType().Name}</span>&quot;</span>);
+}
+
+<span class="hljs-function"><span class="hljs-keyword">void</span> <span class="hljs-title">LoadSettings</span>(<span class="hljs-params"><span class="hljs-built_in">string</span> source</span>)</span>
+{
+    <span class="hljs-keyword">try</span>
+    {
+        <span class="hljs-built_in">int</span>.Parse(source);
+    }
+    <span class="hljs-keyword">catch</span> (FormatException ex)
+    {
+        <span class="hljs-keyword">throw</span> <span class="hljs-keyword">new</span> InvalidOperationException(<span class="hljs-string">$&quot;could not load settings from &#x27;<span class="hljs-subst">{source}</span>&#x27;&quot;</span>, ex);
+    }
+}</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>could not load settings from &#39;broken&#39;
+  caused by FormatException</pre></div>
+<p>The outer exception says <strong>what you were doing</strong>; the inner says what broke. Passing the
+original as the second argument is what preserves it — dropping it is the C# equivalent
+of Go's <code>%v</code> instead of <code>%w</code>.</p>
+<h2 id="when-not-to-throw">When not to throw</h2>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">Program.cs</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-csharp"><span class="hljs-keyword">var</span> inputs = <span class="hljs-keyword">new</span>[] { <span class="hljs-string">&quot;42&quot;</span>, <span class="hljs-string">&quot;abc&quot;</span> };
+
+<span class="hljs-keyword">foreach</span> (<span class="hljs-keyword">var</span> input <span class="hljs-keyword">in</span> inputs)
+{
+    <span class="hljs-keyword">if</span> (<span class="hljs-built_in">int</span>.TryParse(input, <span class="hljs-keyword">out</span> <span class="hljs-built_in">int</span> <span class="hljs-keyword">value</span>))
+    {
+        Console.WriteLine(<span class="hljs-string">$&quot;<span class="hljs-subst">{input}</span> -&gt; <span class="hljs-subst">{<span class="hljs-keyword">value</span>}</span>&quot;</span>);
+    }
+    <span class="hljs-keyword">else</span>
+    {
+        Console.WriteLine(<span class="hljs-string">$&quot;<span class="hljs-subst">{input}</span> -&gt; skipped&quot;</span>);
+    }
+}</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>42 -&gt; 42
+abc -&gt; skipped</pre></div>
+<p>A value that routinely fails to parse is <strong>not exceptional</strong>. <code>TryParse</code> costs nothing;
+catching a <code>FormatException</code> in a loop costs microseconds per failure and buries the
+normal case in a <code>try</code> block.</p>
+<p>The rule: throw for things that should not happen. Return a result for things that
+regularly do.</p>
+<h2 id="why-it-works">Why it works</h2>
+<p>An exception carries a message, a stack trace, and optionally an inner exception. The
+type is what callers match on, which is why choosing it matters more than the message —
+a caller can only react to what it can catch.</p>
+<p>That is the reasoning behind the <code>Argument*</code> family. They all derive from
+<code>ArgumentException</code>, so a caller can catch the whole family or one member, and the
+parameter name is a property rather than only prose.</p>
+<p><code>CallerArgumentExpression</code> is the newer piece. The helper's parameter is attributed so
+the <strong>compiler</strong> fills in the caller's expression text as a string — which is how
+<code>ThrowIfNull(name)</code> knows the word &quot;name&quot; without being told. It is a compile-time
+substitution, so it costs nothing and cannot go stale.</p>
+<p>On cost: throwing captures a stack trace and walks frames looking for a handler, which is
+microseconds. That is irrelevant for a genuine failure and significant in a loop, and it
+is the whole reason the <code>Try*</code> pattern exists alongside the throwing one.</p>
+<p>Go's position is the opposite end of this trade. Every failure is a returned value, so
+there is no cost and no invisible path — and <code>if err != nil</code> three times in twenty lines
+is the price. Neither language is wrong; they optimise for different things.</p>
+<h2 id="common-mistakes">Common mistakes</h2>
+<div class="table-wrap"><table><thead>
+<tr>
+<th>Mistake</th>
+<th>What happens</th>
+<th>The fix</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>throw new Exception(&quot;...&quot;)</code></td>
+<td>Callers cannot catch it specifically</td>
+<td>The most specific built-in type</td>
+</tr>
+<tr>
+<td><code>ArgumentException</code> for bad state</td>
+<td>Misleads the caller about the cause</td>
+<td><code>InvalidOperationException</code></td>
+</tr>
+<tr>
+<td>Dropping the inner exception</td>
+<td>The real cause is lost</td>
+<td>Pass it as the second argument</td>
+</tr>
+<tr>
+<td>A hard-coded parameter name</td>
+<td>Goes stale on a rename</td>
+<td><code>nameof(x)</code>, or a <code>ThrowIf</code> helper</td>
+</tr>
+<tr>
+<td>Throwing for a routine failure</td>
+<td>Microseconds per call, unreadable</td>
+<td><code>TryParse</code> and friends</td>
+</tr>
+</tbody>
+</table></div><h2 id="practice">Practice</h2>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">Program.cs</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-csharp">Try(() =&gt; Take(<span class="hljs-keyword">new</span> List&lt;<span class="hljs-built_in">int</span>&gt;()));
+Console.WriteLine(Take(<span class="hljs-keyword">new</span> List&lt;<span class="hljs-built_in">int</span>&gt; { <span class="hljs-number">7</span> }));
+
+<span class="hljs-function"><span class="hljs-built_in">int</span> <span class="hljs-title">Take</span>(<span class="hljs-params">List&lt;<span class="hljs-built_in">int</span>&gt; items</span>)</span>
+{
+    <span class="hljs-keyword">if</span> (items.Count == <span class="hljs-number">0</span>)
+    {
+        <span class="hljs-keyword">throw</span> <span class="hljs-keyword">new</span> InvalidOperationException(<span class="hljs-string">&quot;the list is empty&quot;</span>);
+    }
+    <span class="hljs-keyword">return</span> items[<span class="hljs-number">0</span>];
+}
+
+<span class="hljs-function"><span class="hljs-keyword">void</span> <span class="hljs-title">Try</span>(<span class="hljs-params">Action action</span>)</span>
+{
+    <span class="hljs-keyword">try</span> { action(); }
+    <span class="hljs-keyword">catch</span> (Exception ex) { Console.WriteLine(<span class="hljs-string">$&quot;<span class="hljs-subst">{ex.GetType().Name}</span>: <span class="hljs-subst">{ex.Message}</span>&quot;</span>); }
+}</code></pre></figure>
+<details><summary>Why InvalidOperationException rather than ArgumentException?</summary>
+<figure class="code"><figcaption class="code__bar"><span class="code__name"></span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-">InvalidOperationException: the list is empty
+7</code></pre></figure>
+<p>The argument is perfectly valid — an empty list is a real list. What is wrong is the
+<strong>state</strong>: there is nothing to take.</p>
+<p><code>ArgumentException</code> would tell the caller they passed something malformed, which is not
+what happened. This is the same reasoning behind <code>Queue.Dequeue</code> on an empty queue
+throwing <code>InvalidOperationException</code>.</p>
+</details>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">Program.cs</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-csharp">Try(() =&gt; Check(<span class="hljs-literal">null</span>!));
+
+<span class="hljs-function"><span class="hljs-keyword">void</span> <span class="hljs-title">Check</span>(<span class="hljs-params"><span class="hljs-built_in">string</span> <span class="hljs-keyword">value</span></span>)</span>
+{
+    ArgumentNullException.ThrowIfNull(<span class="hljs-keyword">value</span>);
+    Console.WriteLine(<span class="hljs-string">&quot;fine&quot;</span>);
+}
+
+<span class="hljs-function"><span class="hljs-keyword">void</span> <span class="hljs-title">Try</span>(<span class="hljs-params">Action action</span>)</span>
+{
+    <span class="hljs-keyword">try</span> { action(); }
+    <span class="hljs-keyword">catch</span> (ArgumentNullException ex) { Console.WriteLine(<span class="hljs-string">$&quot;param name: <span class="hljs-subst">{ex.ParamName}</span>&quot;</span>); }
+}</code></pre></figure>
+<details><summary>How does the helper know the parameter is called "value"?</summary>
+<p>It prints <code>param name: value</code>.</p>
+<p><code>ThrowIfNull</code> has a second parameter attributed with <code>CallerArgumentExpression</code>, so the
+<strong>compiler</strong> passes the text of the argument expression — <code>&quot;value&quot;</code> — automatically.</p>
+<p>That is why it cannot go stale on a rename, where a hand-written
+<code>nameof(value)</code> would at least have to be updated and a literal <code>&quot;value&quot;</code> would silently
+become wrong.</p>
+</details>
+<div class="callout callout--keypoints">
+<p class="callout__label">Key points</p>
+<ul>
+<li>Throw the most specific built-in type; <code>Argument*</code> for bad input,
+<code>InvalidOperationException</code> for bad state.</li>
+<li><code>ArgumentNullException.ThrowIfNull(x)</code> and friends replace four-line guard clauses.</li>
+<li>Pass the original exception as the inner one when wrapping.</li>
+<li>Write your own type only when a caller needs data from the failure.</li>
+<li>Throwing is expensive — return a result for failures that are routine.</li>
+</ul>
+</div></div>
+<section class="faq"><h2 id="questions-people-ask">Questions people ask</h2><details class="faq__item"><summary>Which exception should I throw for a bad argument?</summary><p>ArgumentNullException for null, ArgumentOutOfRangeException for a value outside a range, and ArgumentException for anything else wrong with it. All three take the parameter name, which the message then includes.</p></details><details class="faq__item"><summary>When should I write my own exception type?</summary><p>When a caller needs to catch that failure specifically and nothing built-in fits. If the only difference is the message, a built-in type with a good message is better.</p></details><details class="faq__item"><summary>What is ArgumentNullException.ThrowIfNull?</summary><p>A static helper that throws if the argument is null, using CallerArgumentExpression to work out the parameter name automatically. It replaces four lines of guard clause with one.</p></details><details class="faq__item"><summary>Should an exception type end in Exception?</summary><p>Yes, by convention, and it should derive from Exception with the three standard constructors. Analysers will tell you if you miss either.</p></details></section>
+<aside class="ad ad--end ad--house" data-ad-placement="end"><span class="ad__mark">From our tools</span><a class="ad__house" href="https://waves.thetoolcove.com/" rel="noopener"><span class="ad__tile" aria-hidden="true">SVG</span><span class="ad__text"><span class="ad__title">CSS wave and blob generator</span><span class="ad__blurb">Copy the SVG or the CSS. No account.</span></span><span class="ad__cta" aria-hidden="true">Open</span></a></aside>
+<div class="trust"><p class="trust__who">Written by <strong>Vasanth M</strong> · checked against .NET 9</p><p class="trust__date">Last reviewed <time datetime="2026-12-26">26 December 2026</time></p><a class="trust__report" href="mailto:vasanthm996@gmail.com?subject=Correction%3A%20Throwing%20exceptions%20in%20C%23">Report an error on this page</a></div>
+<nav class="pn-row" aria-label="Lesson navigation"><a class="pn pn--prev" href="/csharp/try-catch/"><span>← Previous</span><strong>try, catch and finally in C#</strong></a><a class="pn pn--next" href="/csharp/reading-and-writing-files/"><span>Next lesson →</span><strong>Reading and writing files in C#</strong></a></nav></main>
+<aside class="rail"><div class="railbox"><h2 class="railbox__title">On this page</h2><nav class="toc"><a class="toc__link" href="#the-ones-you-will-actually-throw">The ones you will actually throw</a><a class="toc__link" href="#guard-clauses-the-modern-way">Guard clauses, the modern way</a><a class="toc__link" href="#writing-your-own">Writing your own</a><a class="toc__link" href="#rethrowing-with-context">Rethrowing with context</a><a class="toc__link" href="#when-not-to-throw">When not to throw</a><a class="toc__link" href="#why-it-works">Why it works</a><a class="toc__link" href="#common-mistakes">Common mistakes</a><a class="toc__link" href="#practice">Practice</a></nav></div><aside class="ad ad--rail ad--house" data-ad-placement="rail"><span class="ad__mark">From our tools</span><a class="ad__house" href="https://time.thetoolcove.com/" rel="noopener"><span class="ad__tile" aria-hidden="true">TIME</span><span class="ad__text"><span class="ad__title">Time, date and age tools</span><span class="ad__blurb">Differences, timezones and working days.</span></span><span class="ad__cta" aria-hidden="true">Open</span></a></aside></aside>
+</div>
+<footer class="site-foot">
+  <nav class="foot-links" aria-label="Site information">
+    <a href="/about/">About</a><a href="/contact/">Contact</a>
+    <a href="/privacy/">Privacy</a><a href="/terms/">Terms</a>
+  </nav>
+  <p class="foot-note">© <span data-year>2026</span> Vasanth M · English only, worldwide · every example run before publishing</p>
+</footer>
+<script src="/assets/js/year.046f87a0.js" defer></script>
+<script src="/assets/js/app.a444d18c.js" defer></script>
+<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"Person","@id":"https://programming-learning-hub.pages.dev/#publisher","name":"Vasanth M","url":"https://programming-learning-hub.pages.dev/","description":"Vasanth M writes and reviews every page on Learn Hub."},{"@type":"WebSite","@id":"https://programming-learning-hub.pages.dev/#website","name":"Learn Hub","url":"https://programming-learning-hub.pages.dev/","description":"Programming, SQL, system design, DevOps and interview practice. Every page explains why it works, runs in your browser, and shows when it was last checked.","publisher":{"@id":"https://programming-learning-hub.pages.dev/#publisher"},"inLanguage":"en"},{"@type":"ImageObject","@id":"https://programming-learning-hub.pages.dev/csharp/throwing-exceptions/#primaryimage","url":"https://programming-learning-hub.pages.dev/assets/og-image.png","contentUrl":"https://programming-learning-hub.pages.dev/assets/og-image.png","width":1200,"height":630,"caption":"Throwing exceptions in C#"},{"@type":"WebPage","@id":"https://programming-learning-hub.pages.dev/csharp/throwing-exceptions/#webpage","url":"https://programming-learning-hub.pages.dev/csharp/throwing-exceptions/","name":"Throwing exceptions in C#","description":"Which built-in exception to throw, the guard-clause helpers that replace a page of null checks, and when to write your own exception type.","isPartOf":{"@id":"https://programming-learning-hub.pages.dev/#website"},"primaryImageOfPage":{"@id":"https://programming-learning-hub.pages.dev/csharp/throwing-exceptions/#primaryimage"},"image":{"@id":"https://programming-learning-hub.pages.dev/csharp/throwing-exceptions/#primaryimage"},"inLanguage":"en","dateModified":"2026-12-26","breadcrumb":{"@id":"https://programming-learning-hub.pages.dev/csharp/throwing-exceptions/#breadcrumb"}},{"@type":"BreadcrumbList","@id":"https://programming-learning-hub.pages.dev/csharp/throwing-exceptions/#breadcrumb","itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":"https://programming-learning-hub.pages.dev/"},{"@type":"ListItem","position":2,"name":"Learn C#, in order","item":"https://programming-learning-hub.pages.dev/csharp/"},{"@type":"ListItem","position":3,"name":"Throwing exceptions in C#","item":"https://programming-learning-hub.pages.dev/csharp/throwing-exceptions/"}]},{"@type":"FAQPage","@id":"https://programming-learning-hub.pages.dev/csharp/throwing-exceptions/#faq","mainEntityOfPage":{"@id":"https://programming-learning-hub.pages.dev/csharp/throwing-exceptions/#webpage"},"inLanguage":"en","mainEntity":[{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/csharp/throwing-exceptions/#faq-1","name":"Which exception should I throw for a bad argument?","acceptedAnswer":{"@type":"Answer","text":"ArgumentNullException for null, ArgumentOutOfRangeException for a value outside a range, and ArgumentException for anything else wrong with it. All three take the parameter name, which the message then includes."}},{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/csharp/throwing-exceptions/#faq-2","name":"When should I write my own exception type?","acceptedAnswer":{"@type":"Answer","text":"When a caller needs to catch that failure specifically and nothing built-in fits. If the only difference is the message, a built-in type with a good message is better."}},{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/csharp/throwing-exceptions/#faq-3","name":"What is ArgumentNullException.ThrowIfNull?","acceptedAnswer":{"@type":"Answer","text":"A static helper that throws if the argument is null, using CallerArgumentExpression to work out the parameter name automatically. It replaces four lines of guard clause with one."}},{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/csharp/throwing-exceptions/#faq-4","name":"Should an exception type end in Exception?","acceptedAnswer":{"@type":"Answer","text":"Yes, by convention, and it should derive from Exception with the three standard constructors. Analysers will tell you if you miss either."}}]}]}</script>
+</body>
+</html>

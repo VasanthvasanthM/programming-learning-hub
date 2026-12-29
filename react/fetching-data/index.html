@@ -1,0 +1,449 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Fetching data · Learn Hub</title>
+    <meta name="description" content="The three states every request has, why you need a cleanup flag, and the race that shows a stale result when two requests finish out of order." />
+    <link rel="canonical" href="https://programming-learning-hub.pages.dev/react/fetching-data/" />
+    <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1" />
+    <meta property="og:type" content="article" />
+    <meta property="og:title" content="Fetching data" />
+    <meta property="og:description" content="The three states every request has, why you need a cleanup flag, and the race that shows a stale result when two requests finish out of order." />
+    <meta property="og:url" content="https://programming-learning-hub.pages.dev/react/fetching-data/" />
+    <meta property="og:site_name" content="Learn Hub" />
+    <meta property="og:image" content="https://programming-learning-hub.pages.dev/assets/og-image.png" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:image" content="https://programming-learning-hub.pages.dev/assets/og-image.png" />
+    <link rel="icon" href="/assets/favicon.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="/assets/icon/apple-touch-icon.png" />
+    <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#0f1216" media="(prefers-color-scheme: dark)" />
+    <link rel="stylesheet" href="/assets/css/app.ece6fca0.css" />
+    <script src="/assets/js/theme.7c9479cf.js"></script>
+</head>
+<body class="page--lesson">
+<a class="skip" href="#main">Skip to content</a>
+<header class="site-head">
+  <a class="brand" href="/"><svg class="brand__mark" viewBox="0 0 64 64" width="26" height="26" aria-hidden="true" focusable="false"><rect width="64" height="64" rx="12" fill="currentColor"/><path d="M16 20 L26 32 L16 44" fill="none" stroke="var(--paper)" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/><rect x="32" y="38" width="18" height="6" rx="3" fill="var(--paper)"/><rect x="12" y="52" width="40" height="4" rx="2" fill="var(--accent)"/></svg><span class="brand__word">learn<span>hub</span></span></a>
+  <nav class="nav" aria-label="Sections"><a class="nav__link" href="/cpp/">C++</a><a class="nav__link" href="/csharp/">C#</a><a class="nav__link" href="/css/">CSS</a><a class="nav__link" href="/devops/">DevOps</a><a class="nav__link" href="/go/">Go</a><a class="nav__link" href="/html/">HTML</a><a class="nav__link" href="/java/">Java</a><a class="nav__link" href="/javascript/">JavaScript</a><a class="nav__link" href="/k6/">K6</a><a class="nav__link" href="/lld/">LLD</a><a class="nav__link" href="/nextjs/">Next.js</a><a class="nav__link" href="/numpy/">NumPy</a><a class="nav__link" href="/python/">Python</a><a class="nav__link is-current" href="/react/" aria-current="page">React</a><a class="nav__link" href="/rust/">Rust</a><a class="nav__link" href="/sql/">SQL</a><a class="nav__link" href="/typescript/">TypeScript</a></nav>
+  <button class="theme-toggle" type="button" data-theme-toggle aria-label="Switch theme">◐</button>
+</header>
+<div class="shell">
+<aside class="side" aria-label="In this track"><a class="side__track" href="/react/">Learn React</a><p class="side__count" data-progress-for="react">28 lessons</p><div class="side__bar"><i data-progress-bar="react"></i></div><h3 class="side__block">A · Rendering</h3><ul class="side__list"><li><a href="/react/what-react-does/" data-lesson="/react/what-react-does/">What React actually does</a></li><li><a href="/react/props-and-composition/" data-lesson="/react/props-and-composition/">Props and composition</a></li><li><a href="/react/conditional-rendering/" data-lesson="/react/conditional-rendering/">Conditional rendering</a></li><li><a href="/react/fragments/" data-lesson="/react/fragments/">Fragments</a></li><li><a href="/react/event-handling/" data-lesson="/react/event-handling/">Handling events</a></li></ul><h3 class="side__block">B · State</h3><ul class="side__list"><li><a href="/react/lists-and-keys/" data-lesson="/react/lists-and-keys/">Lists and keys</a></li><li><a href="/react/use-state/" data-lesson="/react/use-state/">useState</a></li><li><a href="/react/lifting-state-up/" data-lesson="/react/lifting-state-up/">Lifting state up</a></li><li><a href="/react/updating-nested-state/" data-lesson="/react/updating-nested-state/">Updating nested state</a></li><li><a href="/react/forms-and-inputs/" data-lesson="/react/forms-and-inputs/">Forms and controlled inputs</a></li><li><a href="/react/use-reducer/" data-lesson="/react/use-reducer/">useReducer</a></li><li><a href="/react/use-ref/" data-lesson="/react/use-ref/">useRef</a></li></ul><h3 class="side__block">C · Hooks in depth</h3><ul class="side__list"><li><a href="/react/use-effect/" data-lesson="/react/use-effect/">useEffect and the dependency array</a></li><li><a href="/react/you-might-not-need-an-effect/" data-lesson="/react/you-might-not-need-an-effect/">You might not need an effect</a></li><li><a href="/react/custom-hooks/" data-lesson="/react/custom-hooks/">Custom hooks</a></li><li><a href="/react/rules-of-hooks/" data-lesson="/react/rules-of-hooks/">The rules of hooks</a></li><li><a href="/react/use-id/" data-lesson="/react/use-id/">useId</a></li><li><a href="/react/use-layout-effect/" data-lesson="/react/use-layout-effect/">useLayoutEffect</a></li></ul><h3 class="side__block">D · Data and structure</h3><ul class="side__list"><li><a href="/react/context/" data-lesson="/react/context/">Context</a></li><li class="is-current"><a href="/react/fetching-data/" data-lesson="/react/fetching-data/">Fetching data</a></li><li><a href="/react/suspense-and-lazy/" data-lesson="/react/suspense-and-lazy/">Suspense and lazy</a></li><li><a href="/react/form-actions/" data-lesson="/react/form-actions/">Form actions and the React 19 hooks</a></li><li><a href="/react/error-boundaries/" data-lesson="/react/error-boundaries/">Error boundaries</a></li><li><a href="/react/portals/" data-lesson="/react/portals/">Portals</a></li></ul><h3 class="side__block">E · Performance</h3><ul class="side__list"><li><a href="/react/why-components-re-render/" data-lesson="/react/why-components-re-render/">Why components re-render</a></li><li><a href="/react/usememo-and-usecallback/" data-lesson="/react/usememo-and-usecallback/">useMemo and useCallback</a></li><li><a href="/react/use-transition/" data-lesson="/react/use-transition/">useTransition and useDeferredValue</a></li><li><a href="/react/use-sync-external-store/" data-lesson="/react/use-sync-external-store/">useSyncExternalStore</a></li></ul></aside>
+<main class="main" id="main"><nav class="crumb" aria-label="Breadcrumb"><a href="/">Home</a><span class="crumb__sep" aria-hidden="true">›</span><a href="/react/">Learn React</a><span class="crumb__sep" aria-hidden="true">›</span><span aria-current="page">Fetching data</span></nav><h1>Fetching data</h1>
+<p class="meta"><span class="badge badge--ok">✓ code tested</span><span class="badge badge--ver">React 19.3.1</span><span class="meta__date">Last reviewed <time datetime="2026-12-25">25 December 2026</time></span></p>
+<div class="answer"><h2 class="answer__label" id="short-answer">Short answer</h2><p>Every request has three states — loading, loaded and failed — and your component has to render all three. Fetch in an effect, and always clean up, or a slow response from an old render will overwrite a newer one.</p></div>
+<div class="prose"><p>Every request your component makes has three possible states:</p>
+<ul>
+<li><strong>loading</strong> — it has been sent, nothing back yet</li>
+<li><strong>loaded</strong> — you have data</li>
+<li><strong>failed</strong> — it went wrong</li>
+</ul>
+<p>All three end up on screen. Code that forgets the third shows a blank box.</p>
+<div class="callout callout--syntax">
+<p class="callout__label">Syntax</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">JavaScript</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-javascript"><span class="hljs-title function_">useEffect</span>(<span class="hljs-function">() =&gt;</span> {
+  <span class="hljs-keyword">let</span> ignore = <span class="hljs-literal">false</span>;
+  <span class="hljs-title function_">load</span>().<span class="hljs-title function_">then</span>(<span class="hljs-function">(<span class="hljs-params">data</span>) =&gt;</span> { <span class="hljs-keyword">if</span> (!ignore) <span class="hljs-title function_">setData</span>(data); });
+  <span class="hljs-keyword">return</span> <span class="hljs-function">() =&gt;</span> { ignore = <span class="hljs-literal">true</span>; };
+}, [id]);</code></pre></figure>
+<p>Fetch in an effect. Set a flag in the cleanup. Check it before setting state.</p>
+</div>
+<p>On this page you will learn:</p>
+<ul>
+<li>how the three states sequence in a real browser</li>
+<li>why a cleanup flag is not optional</li>
+<li>what a stale response looks like when you skip it</li>
+<li>why fetching during render is wrong</li>
+</ul>
+<h2 id="the-three-states">The three states</h2>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">states.tsx</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-react-dom">import { useEffect, useState } from &#39;react&#39;;
+
+type User = { name: string };
+
+// Stands in for a request. A promise is a promise.
+function load(id: number): Promise&lt;User&gt; {
+  return new Promise((resolve, reject) =&gt; {
+    setTimeout(() =&gt; {
+      if (id === 0) reject(new Error(&#39;no such user&#39;));
+      else resolve({ name: &#39;Ada&#39; });
+    }, 5);
+  });
+}
+
+export default function Profile() {
+  const [user, setUser] = useState&lt;User | null&gt;(null);
+  const [error, setError] = useState&lt;string | null&gt;(null);
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() =&gt; {
+    let ignore = false;
+    load(1)
+      .then((result) =&gt; {
+        if (!ignore) setUser(result);
+      })
+      .catch((reason: unknown) =&gt; {
+        if (!ignore) setError(reason instanceof Error ? reason.message : &#39;failed&#39;);
+      })
+      .finally(() =&gt; {
+        if (!ignore) setLoading(false);
+      });
+    return () =&gt; {
+      ignore = true;
+    };
+  }, []);
+
+  if (loading) return &lt;span&gt;loading&lt;/span&gt;;
+  if (error) return &lt;span&gt;error: {error}&lt;/span&gt;;
+  return &lt;span&gt;hello {user?.name}&lt;/span&gt;;
+}
+
+export const steps = [{ wait: 60 }];</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>mount: loading
+after waiting 60ms: hello Ada</pre></div>
+<aside class="ad ad--mid ad--house" data-ad-placement="mid"><span class="ad__mark">From our tools</span><a class="ad__house" href="https://walink.thetoolcove.com/" rel="noopener"><span class="ad__tile" aria-hidden="true">CHAT</span><span class="ad__text"><span class="ad__title">WhatsApp link builder</span><span class="ad__blurb">A click-to-chat link with the message ready.</span></span><span class="ad__cta" aria-hidden="true">Open</span></a></aside>
+
+<p>Two states, in order: <code>loading</code>, then the data. The component rendered both,
+because both really happen.</p>
+<p>And the failing case, which is the same component asking for user <code>0</code>:</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">failed.tsx</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-react-dom">import { useEffect, useState } from &#39;react&#39;;
+
+type User = { name: string };
+
+function load(id: number): Promise&lt;User&gt; {
+  return new Promise((resolve, reject) =&gt; {
+    setTimeout(() =&gt; {
+      if (id === 0) reject(new Error(&#39;no such user&#39;));
+      else resolve({ name: &#39;Ada&#39; });
+    }, 5);
+  });
+}
+
+export default function Profile() {
+  const [user, setUser] = useState&lt;User | null&gt;(null);
+  const [error, setError] = useState&lt;string | null&gt;(null);
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() =&gt; {
+    let ignore = false;
+    load(0)
+      .then((result) =&gt; {
+        if (!ignore) setUser(result);
+      })
+      .catch((reason: unknown) =&gt; {
+        if (!ignore) setError(reason instanceof Error ? reason.message : &#39;failed&#39;);
+      })
+      .finally(() =&gt; {
+        if (!ignore) setLoading(false);
+      });
+    return () =&gt; {
+      ignore = true;
+    };
+  }, []);
+
+  if (loading) return &lt;span&gt;loading&lt;/span&gt;;
+  if (error) return &lt;span&gt;error: {error}&lt;/span&gt;;
+  return &lt;span&gt;hello {user?.name}&lt;/span&gt;;
+}
+
+export const steps = [{ wait: 60 }];</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>mount: loading
+after waiting 60ms: error: no such user</pre></div>
+<div class="table-wrap"><table><thead>
+<tr>
+<th>State</th>
+<th>What to render</th>
+<th>Forgetting it gives you</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>loading</td>
+<td>A spinner or skeleton</td>
+<td>A blank flash, then a jump</td>
+</tr>
+<tr>
+<td>loaded</td>
+<td>The data</td>
+<td>—</td>
+</tr>
+<tr>
+<td>failed</td>
+<td>A message and a retry</td>
+<td>A blank box and no explanation</td>
+</tr>
+<tr>
+<td>empty result</td>
+<td>&quot;Nothing found&quot;</td>
+<td>A list that looks broken</td>
+</tr>
+</tbody>
+</table></div><div class="callout callout--tip">
+<p class="callout__label">Tip</p>
+<p>Treat &quot;loaded but empty&quot; as a fourth state. An empty array is a successful
+response and usually needs its own message.</p>
+</div>
+<h2 id="the-race">The race</h2>
+<p>Here is why the cleanup flag matters. Two requests, the first slower than the
+second.</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">race.tsx</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-react-dom">import { useEffect, useState } from &#39;react&#39;;
+
+// Request 1 takes 40ms, request 2 takes 5ms. The slow one was asked first.
+function load(id: number): Promise&lt;string&gt; {
+  const delay = id === 1 ? 40 : 5;
+  return new Promise((resolve) =&gt; setTimeout(() =&gt; resolve(&#39;user &#39; + id), delay));
+}
+
+export default function Profile() {
+  const [id, setId] = useState(1);
+  const [name, setName] = useState(&#39;nothing yet&#39;);
+
+  useEffect(() =&gt; {
+    // NO cleanup. Every response sets state, whenever it arrives.
+    load(id).then((result) =&gt; setName(result));
+  }, [id]);
+
+  return (
+    &lt;div&gt;
+      &lt;span&gt;showing {name}&lt;/span&gt;
+      &lt;button id=&quot;next&quot; onClick={() =&gt; setId(2)}&gt;
+        next
+      &lt;/button&gt;
+    &lt;/div&gt;
+  );
+}
+
+export const steps = [{ click: &#39;#next&#39; }, { wait: 100 }];</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>mount: showing nothing yetnext
+click #next: showing nothing yetnext
+after waiting 100ms: showing user 1next</pre></div>
+<p>Read the last line. The component is showing <strong>user 1</strong> — the one that was
+asked for first and cancelled by clicking.</p>
+<p>The sequence: ask for 1, click to ask for 2, 2 arrives quickly and renders,
+then 1 finally arrives and overwrites it. The screen now shows data nobody
+asked for.</p>
+<p>Add the flag and the stale response is ignored:</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">race-fixed.tsx</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-react-dom">import { useEffect, useState } from &#39;react&#39;;
+
+function load(id: number): Promise&lt;string&gt; {
+  const delay = id === 1 ? 40 : 5;
+  return new Promise((resolve) =&gt; setTimeout(() =&gt; resolve(&#39;user &#39; + id), delay));
+}
+
+export default function Profile() {
+  const [id, setId] = useState(1);
+  const [name, setName] = useState(&#39;nothing yet&#39;);
+
+  useEffect(() =&gt; {
+    let ignore = false;
+    load(id).then((result) =&gt; {
+      // The old effect&#39;s cleanup has already set ignore = true.
+      if (!ignore) setName(result);
+    });
+    return () =&gt; {
+      ignore = true;
+    };
+  }, [id]);
+
+  return (
+    &lt;div&gt;
+      &lt;span&gt;showing {name}&lt;/span&gt;
+      &lt;button id=&quot;next&quot; onClick={() =&gt; setId(2)}&gt;
+        next
+      &lt;/button&gt;
+    &lt;/div&gt;
+  );
+}
+
+export const steps = [{ click: &#39;#next&#39; }, { wait: 100 }];</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>mount: showing nothing yetnext
+click #next: showing nothing yetnext
+after waiting 100ms: showing user 2next</pre></div>
+<p>Same timings, same clicks, and now it ends on <strong>user 2</strong>.</p>
+<div class="callout callout--warning">
+<p class="callout__label">Watch out</p>
+<p>This bug is invisible on a fast connection and obvious to users on a slow one.
+It is also invisible in development if you only ever click once. The flag costs
+three lines.</p>
+</div>
+<h2 id="do-not-fetch-during-render">Do not fetch during render</h2>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">during-render.tsx</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-react-dom">import { useState } from &#39;react&#39;;
+
+const calls = { started: 0 };
+
+function load(): Promise&lt;string&gt; {
+  calls.started += 1;
+  console.log(&#39;request started&#39;, calls.started);
+  return new Promise((resolve) =&gt; setTimeout(() =&gt; resolve(&#39;done&#39;), 5));
+}
+
+export default function Bad() {
+  const [count, setCount] = useState(0);
+
+  // Called during render. Runs on every render, twice in development.
+  load();
+
+  return (
+    &lt;button id=&quot;inc&quot; onClick={() =&gt; setCount(count + 1)}&gt;
+      count {count}
+    &lt;/button&gt;
+  );
+}
+
+export const clicks = [&#39;#inc&#39;, &#39;#inc&#39;];</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>mount: count 0
+click #inc: count 1
+click #inc: count 2
+--- console ---
+request started 1
+request started 2
+request started 3
+request started 4
+request started 5
+request started 6</pre></div>
+<p>Six requests for two clicks. Render is not a place to start work — React calls
+it whenever it likes, and twice in development.</p>
+<h2 id="why-it-works">Why it works</h2>
+<p>An effect runs after the screen is updated, which is exactly when starting a
+request is safe. The render itself stays pure, so React can call it twice
+without sending two requests you did not intend.</p>
+<p>The cleanup flag works because of the order React guarantees. When <code>id</code>
+changes, React runs the <strong>previous</strong> effect's cleanup before the new effect.
+So by the time the slow response from the old request arrives, that closure's
+<code>ignore</code> is already <code>true</code>, and it refuses to set state.</p>
+<p>Each effect run gets its own <code>ignore</code> variable, captured in its own closure.
+That is the whole trick: not a shared flag, but one per request, and the
+cleanup is the only thing that can set it.</p>
+<p><code>AbortController</code> does the same job one level lower by cancelling the request
+itself rather than ignoring its answer. Prefer it with real <code>fetch</code>, because it
+also stops the network work. The flag is what you need when the thing you are
+waiting on cannot be cancelled.</p>
+<h2 id="common-mistakes">Common mistakes</h2>
+<ul>
+<li><strong>No cleanup.</strong> A slow old response overwrites a new one.</li>
+<li><strong>Forgetting the failed state.</strong> A blank box with no explanation.</li>
+<li><strong>Treating an empty result as an error.</strong> It is a success with nothing in it.</li>
+<li><strong>Fetching during render.</strong> Runs on every render, twice in development.</li>
+<li><strong>Leaving <code>loading</code> true after a failure.</strong> Use <code>finally</code>, or set it in both
+branches.</li>
+<li><strong>Fighting StrictMode's double fetch.</strong> If cleanup is right, the second
+response is ignored and there is no bug to fix.</li>
+</ul>
+<div class="callout callout--keypoints">
+<p class="callout__label">Key points</p>
+<ul>
+<li>Three states, and all three get rendered.</li>
+<li>Fetch in an effect, never during render.</li>
+<li>Every effect run needs its own <code>ignore</code> flag, set by its own cleanup.</li>
+<li>Without it, the slowest response wins rather than the newest.</li>
+</ul>
+</div>
+<h2 id="practice">Practice</h2>
+<details><summary>This component has a cleanup and still shows the wrong user. Why?</summary>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">shared-flag.tsx</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-react-dom">import { useEffect, useState } from &#39;react&#39;;
+
+function load(id: number): Promise&lt;string&gt; {
+  const delay = id === 1 ? 40 : 5;
+  return new Promise((resolve) =&gt; setTimeout(() =&gt; resolve(&#39;user &#39; + id), delay));
+}
+
+// One flag, shared by every effect run.
+let ignore = false;
+
+export default function Profile() {
+  const [id, setId] = useState(1);
+  const [name, setName] = useState(&#39;nothing yet&#39;);
+
+  useEffect(() =&gt; {
+    ignore = false;
+    load(id).then((result) =&gt; {
+      if (!ignore) setName(result);
+    });
+    return () =&gt; {
+      ignore = true;
+    };
+  }, [id]);
+
+  return (
+    &lt;div&gt;
+      &lt;span&gt;showing {name}&lt;/span&gt;
+      &lt;button id=&quot;next&quot; onClick={() =&gt; setId(2)}&gt;
+        next
+      &lt;/button&gt;
+    &lt;/div&gt;
+  );
+}
+
+export const steps = [{ click: &#39;#next&#39; }, { wait: 100 }];</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>mount: showing nothing yetnext
+click #next: showing nothing yetnext
+after waiting 100ms: showing user 1next</pre></div>
+<p>It ends on <strong>user 1</strong> again, exactly like the version with no cleanup at all.</p>
+<p>The flag is a module variable, so there is only one of it. The sequence:</p>
+<ol>
+<li>Effect for id 1 runs, sets <code>ignore = false</code>, starts the slow request.</li>
+<li>Click. Cleanup runs and sets <code>ignore = true</code>.</li>
+<li>Effect for id 2 runs and immediately sets <code>ignore = false</code> again.</li>
+<li>Request 2 arrives, renders user 2.</li>
+<li>Request 1 arrives. <code>ignore</code> is <code>false</code>, so it sets state and wins.</li>
+</ol>
+<p>Step 3 undid step 2. The flag has to be <strong>inside</strong> the effect, so each run has
+its own:</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">shared-flag-fixed.tsx</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-react-dom">import { useEffect, useState } from &#39;react&#39;;
+
+function load(id: number): Promise&lt;string&gt; {
+  const delay = id === 1 ? 40 : 5;
+  return new Promise((resolve) =&gt; setTimeout(() =&gt; resolve(&#39;user &#39; + id), delay));
+}
+
+export default function Profile() {
+  const [id, setId] = useState(1);
+  const [name, setName] = useState(&#39;nothing yet&#39;);
+
+  useEffect(() =&gt; {
+    // Declared here, so every run has its own.
+    let ignore = false;
+    load(id).then((result) =&gt; {
+      if (!ignore) setName(result);
+    });
+    return () =&gt; {
+      ignore = true;
+    };
+  }, [id]);
+
+  return (
+    &lt;div&gt;
+      &lt;span&gt;showing {name}&lt;/span&gt;
+      &lt;button id=&quot;next&quot; onClick={() =&gt; setId(2)}&gt;
+        next
+      &lt;/button&gt;
+    &lt;/div&gt;
+  );
+}
+
+export const steps = [{ click: &#39;#next&#39; }, { wait: 100 }];</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>mount: showing nothing yetnext
+click #next: showing nothing yetnext
+after waiting 100ms: showing user 2next</pre></div>
+<p><code>let ignore</code> inside the effect is not a style choice. It is what makes the flag
+belong to one request.</p>
+</details></div>
+<section class="faq"><h2 id="questions-people-ask">Questions people ask</h2><details class="faq__item"><summary>Where should I fetch data?</summary><p>In an effect, or in a framework&#39;s own loader. Not during render, because render must be pure and may run twice.</p></details><details class="faq__item"><summary>Why do I need a cleanup function on a fetch?</summary><p>Because the component may re-render or be removed before the response arrives. Without cleanup an old response can overwrite newer data.</p></details><details class="faq__item"><summary>What are the three states?</summary><p>Loading, loaded, and failed. Code that only handles the first two shows a blank screen when the request fails.</p></details><details class="faq__item"><summary>Why did my effect fetch twice?</summary><p>StrictMode mounts, unmounts and remounts in development. If your cleanup is correct, the second response is ignored and nothing is wrong.</p></details><details class="faq__item"><summary>Should I write this by hand in a real app?</summary><p>Usually not. Use a data library or your framework&#39;s loader. Knowing what they do is how you can tell when they are not doing it.</p></details></section>
+<aside class="ad ad--end ad--house" data-ad-placement="end"><span class="ad__mark">From our tools</span><a class="ad__house" href="https://emi.thetoolcove.com/" rel="noopener"><span class="ad__tile" aria-hidden="true">EMI</span><span class="ad__text"><span class="ad__title">Loan and EMI planner</span><span class="ad__blurb">See what an extra payment actually saves.</span></span><span class="ad__cta" aria-hidden="true">Open</span></a></aside>
+<div class="trust"><p class="trust__who">Written by <strong>Vasanth M</strong> · checked against React 19.3.1</p><p class="trust__date">Last reviewed <time datetime="2026-12-25">25 December 2026</time></p><a class="trust__report" href="mailto:vasanthm996@gmail.com?subject=Correction%3A%20Fetching%20data">Report an error on this page</a></div>
+<nav class="pn-row" aria-label="Lesson navigation"><a class="pn pn--prev" href="/react/context/"><span>← Previous</span><strong>Context</strong></a><a class="pn pn--next" href="/react/suspense-and-lazy/"><span>Next lesson →</span><strong>Suspense and lazy</strong></a></nav></main>
+<aside class="rail"><div class="railbox"><h2 class="railbox__title">On this page</h2><nav class="toc"><a class="toc__link" href="#the-three-states">The three states</a><a class="toc__link" href="#the-race">The race</a><a class="toc__link" href="#do-not-fetch-during-render">Do not fetch during render</a><a class="toc__link" href="#why-it-works">Why it works</a><a class="toc__link" href="#common-mistakes">Common mistakes</a><a class="toc__link" href="#practice">Practice</a></nav></div><aside class="ad ad--rail ad--house" data-ad-placement="rail"><span class="ad__mark">From our tools</span><a class="ad__house" href="https://walink.thetoolcove.com/" rel="noopener"><span class="ad__tile" aria-hidden="true">CHAT</span><span class="ad__text"><span class="ad__title">WhatsApp link builder</span><span class="ad__blurb">A click-to-chat link with the message ready.</span></span><span class="ad__cta" aria-hidden="true">Open</span></a></aside></aside>
+</div>
+<footer class="site-foot">
+  <nav class="foot-links" aria-label="Site information">
+    <a href="/about/">About</a><a href="/contact/">Contact</a>
+    <a href="/privacy/">Privacy</a><a href="/terms/">Terms</a>
+  </nav>
+  <p class="foot-note">© <span data-year>2026</span> Vasanth M · English only, worldwide · every example run before publishing</p>
+</footer>
+<script src="/assets/js/year.046f87a0.js" defer></script>
+<script src="/assets/js/app.a444d18c.js" defer></script>
+<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"Person","@id":"https://programming-learning-hub.pages.dev/#publisher","name":"Vasanth M","url":"https://programming-learning-hub.pages.dev/","description":"Vasanth M writes and reviews every page on Learn Hub."},{"@type":"WebSite","@id":"https://programming-learning-hub.pages.dev/#website","name":"Learn Hub","url":"https://programming-learning-hub.pages.dev/","description":"Programming, SQL, system design, DevOps and interview practice. Every page explains why it works, runs in your browser, and shows when it was last checked.","publisher":{"@id":"https://programming-learning-hub.pages.dev/#publisher"},"inLanguage":"en"},{"@type":"ImageObject","@id":"https://programming-learning-hub.pages.dev/react/fetching-data/#primaryimage","url":"https://programming-learning-hub.pages.dev/assets/og-image.png","contentUrl":"https://programming-learning-hub.pages.dev/assets/og-image.png","width":1200,"height":630,"caption":"Fetching data"},{"@type":"WebPage","@id":"https://programming-learning-hub.pages.dev/react/fetching-data/#webpage","url":"https://programming-learning-hub.pages.dev/react/fetching-data/","name":"Fetching data","description":"The three states every request has, why you need a cleanup flag, and the race that shows a stale result when two requests finish out of order.","isPartOf":{"@id":"https://programming-learning-hub.pages.dev/#website"},"primaryImageOfPage":{"@id":"https://programming-learning-hub.pages.dev/react/fetching-data/#primaryimage"},"image":{"@id":"https://programming-learning-hub.pages.dev/react/fetching-data/#primaryimage"},"inLanguage":"en","dateModified":"2026-12-25","breadcrumb":{"@id":"https://programming-learning-hub.pages.dev/react/fetching-data/#breadcrumb"}},{"@type":"BreadcrumbList","@id":"https://programming-learning-hub.pages.dev/react/fetching-data/#breadcrumb","itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":"https://programming-learning-hub.pages.dev/"},{"@type":"ListItem","position":2,"name":"Learn React","item":"https://programming-learning-hub.pages.dev/react/"},{"@type":"ListItem","position":3,"name":"Fetching data","item":"https://programming-learning-hub.pages.dev/react/fetching-data/"}]},{"@type":"FAQPage","@id":"https://programming-learning-hub.pages.dev/react/fetching-data/#faq","mainEntityOfPage":{"@id":"https://programming-learning-hub.pages.dev/react/fetching-data/#webpage"},"inLanguage":"en","mainEntity":[{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/react/fetching-data/#faq-1","name":"Where should I fetch data?","acceptedAnswer":{"@type":"Answer","text":"In an effect, or in a framework's own loader. Not during render, because render must be pure and may run twice."}},{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/react/fetching-data/#faq-2","name":"Why do I need a cleanup function on a fetch?","acceptedAnswer":{"@type":"Answer","text":"Because the component may re-render or be removed before the response arrives. Without cleanup an old response can overwrite newer data."}},{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/react/fetching-data/#faq-3","name":"What are the three states?","acceptedAnswer":{"@type":"Answer","text":"Loading, loaded, and failed. Code that only handles the first two shows a blank screen when the request fails."}},{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/react/fetching-data/#faq-4","name":"Why did my effect fetch twice?","acceptedAnswer":{"@type":"Answer","text":"StrictMode mounts, unmounts and remounts in development. If your cleanup is correct, the second response is ignored and nothing is wrong."}},{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/react/fetching-data/#faq-5","name":"Should I write this by hand in a real app?","acceptedAnswer":{"@type":"Answer","text":"Usually not. Use a data library or your framework's loader. Knowing what they do is how you can tell when they are not doing it."}}]}]}</script>
+</body>
+</html>

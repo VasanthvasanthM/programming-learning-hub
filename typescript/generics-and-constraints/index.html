@@ -1,0 +1,317 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Generics and constraints · Learn Hub</title>
+    <meta name="description" content="A type parameter is an argument the caller supplies. Why extends limits what a generic accepts, and how to tell when a function needs one at all." />
+    <link rel="canonical" href="https://programming-learning-hub.pages.dev/typescript/generics-and-constraints/" />
+    <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1" />
+    <meta property="og:type" content="article" />
+    <meta property="og:title" content="Generics and constraints" />
+    <meta property="og:description" content="A type parameter is an argument the caller supplies. Why extends limits what a generic accepts, and how to tell when a function needs one at all." />
+    <meta property="og:url" content="https://programming-learning-hub.pages.dev/typescript/generics-and-constraints/" />
+    <meta property="og:site_name" content="Learn Hub" />
+    <meta property="og:image" content="https://programming-learning-hub.pages.dev/assets/og-image.png" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:image" content="https://programming-learning-hub.pages.dev/assets/og-image.png" />
+    <link rel="icon" href="/assets/favicon.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="/assets/icon/apple-touch-icon.png" />
+    <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#0f1216" media="(prefers-color-scheme: dark)" />
+    <link rel="stylesheet" href="/assets/css/app.ece6fca0.css" />
+    <script src="/assets/js/theme.7c9479cf.js"></script>
+</head>
+<body class="page--lesson">
+<a class="skip" href="#main">Skip to content</a>
+<header class="site-head">
+  <a class="brand" href="/"><svg class="brand__mark" viewBox="0 0 64 64" width="26" height="26" aria-hidden="true" focusable="false"><rect width="64" height="64" rx="12" fill="currentColor"/><path d="M16 20 L26 32 L16 44" fill="none" stroke="var(--paper)" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/><rect x="32" y="38" width="18" height="6" rx="3" fill="var(--paper)"/><rect x="12" y="52" width="40" height="4" rx="2" fill="var(--accent)"/></svg><span class="brand__word">learn<span>hub</span></span></a>
+  <nav class="nav" aria-label="Sections"><a class="nav__link" href="/cpp/">C++</a><a class="nav__link" href="/csharp/">C#</a><a class="nav__link" href="/css/">CSS</a><a class="nav__link" href="/devops/">DevOps</a><a class="nav__link" href="/go/">Go</a><a class="nav__link" href="/html/">HTML</a><a class="nav__link" href="/java/">Java</a><a class="nav__link" href="/javascript/">JavaScript</a><a class="nav__link" href="/k6/">K6</a><a class="nav__link" href="/lld/">LLD</a><a class="nav__link" href="/nextjs/">Next.js</a><a class="nav__link" href="/numpy/">NumPy</a><a class="nav__link" href="/python/">Python</a><a class="nav__link" href="/react/">React</a><a class="nav__link" href="/rust/">Rust</a><a class="nav__link" href="/sql/">SQL</a><a class="nav__link is-current" href="/typescript/" aria-current="page">TypeScript</a></nav>
+  <button class="theme-toggle" type="button" data-theme-toggle aria-label="Switch theme">◐</button>
+</header>
+<div class="shell">
+<aside class="side" aria-label="In this track"><a class="side__track" href="/typescript/">Learn TypeScript</a><p class="side__count" data-progress-for="typescript">12 lessons</p><div class="side__bar"><i data-progress-bar="typescript"></i></div><h3 class="side__block">A · Why types</h3><ul class="side__list"><li><a href="/typescript/what-typescript-is/" data-lesson="/typescript/what-typescript-is/">What TypeScript is, and what it is not</a></li><li><a href="/typescript/tsc-vs-node/" data-lesson="/typescript/tsc-vs-node/">tsc vs Node — why running it proves nothing</a></li><li><a href="/typescript/structural-typing/" data-lesson="/typescript/structural-typing/">Structural typing — why shape is the only thing that counts</a></li><li><a href="/typescript/tsconfig-that-matters/" data-lesson="/typescript/tsconfig-that-matters/">The tsconfig options that actually matter</a></li></ul><h3 class="side__block">B · The type system</h3><ul class="side__list"><li><a href="/typescript/literal-types/" data-lesson="/typescript/literal-types/">Primitives and literal types</a></li><li><a href="/typescript/unions-and-narrowing/" data-lesson="/typescript/unions-and-narrowing/">Unions and narrowing</a></li><li><a href="/typescript/interface-vs-type/" data-lesson="/typescript/interface-vs-type/">interface vs type — the differences that matter</a></li><li><a href="/typescript/unknown-any-never/" data-lesson="/typescript/unknown-any-never/">unknown vs any vs never</a></li></ul><h3 class="side__block">C · Generics</h3><ul class="side__list"><li class="is-current"><a href="/typescript/generics-and-constraints/" data-lesson="/typescript/generics-and-constraints/">Generics and constraints</a></li><li><a href="/typescript/generic-inference/" data-lesson="/typescript/generic-inference/">How TypeScript infers a generic</a></li><li><a href="/typescript/utility-types/" data-lesson="/typescript/utility-types/">Utility types</a></li></ul><h3 class="side__block">D · The boundary</h3><ul class="side__list"><li><a href="/typescript/parsing-at-the-boundary/" data-lesson="/typescript/parsing-at-the-boundary/">Parsing at the boundary</a></li></ul></aside>
+<main class="main" id="main"><nav class="crumb" aria-label="Breadcrumb"><a href="/">Home</a><span class="crumb__sep" aria-hidden="true">›</span><a href="/typescript/">Learn TypeScript</a><span class="crumb__sep" aria-hidden="true">›</span><span aria-current="page">Generics and constraints</span></nav><h1>Generics and constraints</h1>
+<p class="meta"><span class="badge badge--ok">✓ code tested</span><span class="badge badge--ver">TypeScript 7.1.2</span><span class="meta__date">Last reviewed <time datetime="2026-12-23">23 December 2026</time></span></p>
+<div class="answer"><h2 class="answer__label" id="short-answer">Short answer</h2><p>A generic is a type the caller supplies, so a function can connect its input type to its output type instead of throwing both away. `extends` limits what callers may pass, and that is what lets the body use the value at all.</p></div>
+<div class="prose"><p>A generic is a parameter whose argument is a <em>type</em>, supplied by the caller.</p>
+<p>The reason to want one is always the same: <strong>an output type that depends on an
+input type.</strong></p>
+<p>Compare three versions of one function.</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">three.ts</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-ts"><span class="hljs-comment">// 1. Fixed type — only works for strings.</span>
+<span class="hljs-keyword">function</span> <span class="hljs-title function_">firstString</span>(<span class="hljs-params"><span class="hljs-attr">items</span>: <span class="hljs-built_in">string</span>[]</span>): <span class="hljs-built_in">string</span> | <span class="hljs-literal">undefined</span> {
+  <span class="hljs-keyword">return</span> items[<span class="hljs-number">0</span>];
+}
+
+<span class="hljs-comment">// 2. any — works for everything, and tells you nothing.</span>
+<span class="hljs-keyword">function</span> <span class="hljs-title function_">firstAny</span>(<span class="hljs-params"><span class="hljs-attr">items</span>: <span class="hljs-built_in">any</span>[]</span>): <span class="hljs-built_in">any</span> {
+  <span class="hljs-keyword">return</span> items[<span class="hljs-number">0</span>];
+}
+
+<span class="hljs-comment">// 3. Generic — works for everything, and remembers which.</span>
+<span class="hljs-keyword">function</span> <span class="hljs-title function_">first</span>&lt;T&gt;(<span class="hljs-params"><span class="hljs-attr">items</span>: T[]</span>): T | <span class="hljs-literal">undefined</span> {
+  <span class="hljs-keyword">return</span> items[<span class="hljs-number">0</span>];
+}
+
+<span class="hljs-keyword">const</span> names = [<span class="hljs-string">&#x27;Ada&#x27;</span>, <span class="hljs-string">&#x27;Grace&#x27;</span>];
+<span class="hljs-keyword">const</span> counts = [<span class="hljs-number">1</span>, <span class="hljs-number">2</span>, <span class="hljs-number">3</span>];
+
+<span class="hljs-variable language_">console</span>.<span class="hljs-title function_">log</span>(<span class="hljs-title function_">firstString</span>(names));
+<span class="hljs-variable language_">console</span>.<span class="hljs-title function_">log</span>(<span class="hljs-title function_">firstAny</span>(counts));
+<span class="hljs-variable language_">console</span>.<span class="hljs-title function_">log</span>(<span class="hljs-title function_">first</span>(names), <span class="hljs-title function_">first</span>(counts));</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>Ada
+1
+Ada 1</pre></div>
+<aside class="ad ad--mid ad--house" data-ad-placement="mid"><span class="ad__mark">From our tools</span><a class="ad__house" href="https://walink.thetoolcove.com/" rel="noopener"><span class="ad__tile" aria-hidden="true">CHAT</span><span class="ad__text"><span class="ad__title">WhatsApp link builder</span><span class="ad__blurb">A click-to-chat link with the message ready.</span></span><span class="ad__cta" aria-hidden="true">Open</span></a></aside>
+
+<p>All three run. The difference only shows up when you use the result:</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">results.ts</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-ts-errors"><span class="hljs-comment">// file: results.ts</span>
+<span class="hljs-keyword">function</span> <span class="hljs-title function_">firstAny</span>(<span class="hljs-params"><span class="hljs-attr">items</span>: <span class="hljs-built_in">any</span>[]</span>): <span class="hljs-built_in">any</span> {
+  <span class="hljs-keyword">return</span> items[<span class="hljs-number">0</span>];
+}
+<span class="hljs-keyword">function</span> <span class="hljs-title function_">first</span>&lt;T&gt;(<span class="hljs-params"><span class="hljs-attr">items</span>: T[]</span>): T | <span class="hljs-literal">undefined</span> {
+  <span class="hljs-keyword">return</span> items[<span class="hljs-number">0</span>];
+}
+
+<span class="hljs-keyword">const</span> counts = [<span class="hljs-number">1</span>, <span class="hljs-number">2</span>, <span class="hljs-number">3</span>];
+
+<span class="hljs-comment">// `any` lost the type, so this nonsense is permitted.</span>
+<span class="hljs-keyword">const</span> <span class="hljs-attr">bad</span>: <span class="hljs-built_in">string</span> = <span class="hljs-title function_">firstAny</span>(counts);
+<span class="hljs-variable language_">console</span>.<span class="hljs-title function_">log</span>(bad.<span class="hljs-title function_">toUpperCase</span>());
+
+<span class="hljs-comment">// The generic kept it, so the same mistake is caught.</span>
+<span class="hljs-keyword">const</span> <span class="hljs-attr">good</span>: <span class="hljs-built_in">string</span> = <span class="hljs-title function_">first</span>(counts);</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>results.ts(16,7): error TS2322: Type &#39;number | undefined&#39; is not assignable to type &#39;string&#39;.
+  Type &#39;undefined&#39; is not assignable to type &#39;string&#39;.</pre></div>
+<p>One error, on the generic version. The <code>any</code> version compiled happily — a
+string into a <code>number</code> variable, and a <code>.toUpperCase()</code> call that throws.</p>
+<p>That is the whole argument for generics over <code>any</code>.</p>
+<div class="table-wrap"><table><thead>
+<tr>
+<th>Written</th>
+<th>Means</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>&lt;T&gt;</code></td>
+<td>A type the caller decides</td>
+</tr>
+<tr>
+<td><code>&lt;T extends object&gt;</code></td>
+<td>A constraint — <code>T</code> must fit this</td>
+</tr>
+<tr>
+<td><code>&lt;K extends keyof T&gt;</code></td>
+<td><code>K</code> must be one of <code>T</code>'s property names</td>
+</tr>
+<tr>
+<td><code>T extends any</code></td>
+<td>Constrains <strong>nothing</strong></td>
+</tr>
+</tbody>
+</table></div><h2 id="constraints">Constraints</h2>
+<p>An unconstrained <code>T</code> could be anything, so the body can do almost nothing with
+it.</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">unconstrained.ts</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-ts-errors"><span class="hljs-comment">// file: unconstrained.ts</span>
+<span class="hljs-keyword">function</span> <span class="hljs-title function_">longest</span>&lt;T&gt;(<span class="hljs-params"><span class="hljs-attr">a</span>: T, <span class="hljs-attr">b</span>: T</span>): T {
+  <span class="hljs-comment">// T might be a number, a boolean, or null. None of those have .length.</span>
+  <span class="hljs-keyword">return</span> a.<span class="hljs-property">length</span> &gt; b.<span class="hljs-property">length</span> ? a : b;
+}</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>unconstrained.ts(4,12): error TS2339: Property &#39;length&#39; does not exist on type &#39;T&#39;.
+unconstrained.ts(4,23): error TS2339: Property &#39;length&#39; does not exist on type &#39;T&#39;.</pre></div>
+<p><code>extends</code> fixes this. It limits what callers may pass, and at the same time
+tells the body what it can rely on.</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">constrained.ts</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-ts"><span class="hljs-comment">// T must have a numeric length. Arrays and strings both do.</span>
+<span class="hljs-keyword">function</span> <span class="hljs-title function_">longest</span>&lt;T <span class="hljs-keyword">extends</span> { length: <span class="hljs-built_in">number</span> }&gt;(<span class="hljs-params"><span class="hljs-attr">a</span>: T, <span class="hljs-attr">b</span>: T</span>): T {
+  <span class="hljs-keyword">return</span> a.<span class="hljs-property">length</span> &gt;= b.<span class="hljs-property">length</span> ? a : b;
+}
+
+<span class="hljs-variable language_">console</span>.<span class="hljs-title function_">log</span>(<span class="hljs-title function_">longest</span>(<span class="hljs-string">&#x27;hello&#x27;</span>, <span class="hljs-string">&#x27;hi&#x27;</span>));
+<span class="hljs-variable language_">console</span>.<span class="hljs-title function_">log</span>(<span class="hljs-title function_">longest</span>([<span class="hljs-number">1</span>, <span class="hljs-number">2</span>, <span class="hljs-number">3</span>], [<span class="hljs-number">1</span>]));
+
+<span class="hljs-comment">// The return type is still the caller&#x27;s type, not the constraint.</span>
+<span class="hljs-keyword">const</span> winner = <span class="hljs-title function_">longest</span>([<span class="hljs-string">&#x27;a&#x27;</span>, <span class="hljs-string">&#x27;b&#x27;</span>], [<span class="hljs-string">&#x27;c&#x27;</span>]);
+<span class="hljs-variable language_">console</span>.<span class="hljs-title function_">log</span>(<span class="hljs-string">&#x27;still an array of strings:&#x27;</span>, winner.<span class="hljs-title function_">join</span>(<span class="hljs-string">&#x27;+&#x27;</span>));</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>hello
+[ 1, 2, 3 ]
+still an array of strings: a+b</pre></div>
+<p>Note what the constraint did <strong>not</strong> do: the return type is still the caller's
+own type, not the constraint. Only the body's view is limited.</p>
+<p>Pass something without the property and the error names the constraint:</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">violates.ts</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-ts-errors"><span class="hljs-comment">// file: violates.ts</span>
+<span class="hljs-keyword">function</span> <span class="hljs-title function_">longest</span>&lt;T <span class="hljs-keyword">extends</span> { length: <span class="hljs-built_in">number</span> }&gt;(<span class="hljs-params"><span class="hljs-attr">a</span>: T, <span class="hljs-attr">b</span>: T</span>): T {
+  <span class="hljs-keyword">return</span> a.<span class="hljs-property">length</span> &gt;= b.<span class="hljs-property">length</span> ? a : b;
+}
+
+<span class="hljs-title function_">longest</span>(<span class="hljs-number">10</span>, <span class="hljs-number">20</span>);
+<span class="hljs-title function_">longest</span>({ <span class="hljs-attr">size</span>: <span class="hljs-number">3</span> }, { <span class="hljs-attr">size</span>: <span class="hljs-number">4</span> });</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>violates.ts(6,9): error TS2345: Argument of type &#39;number&#39; is not assignable to parameter of type &#39;{ length: number; }&#39;.
+violates.ts(7,11): error TS2353: Object literal may only specify known properties, and &#39;size&#39; does not exist in type &#39;{ length: number; }&#39;.</pre></div>
+<h2 id="keyof-the-constraint-that-pays-for-itself">keyof, the constraint that pays for itself</h2>
+<p>The most useful constraint connects two parameters to each other.</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">keyof.ts</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-ts"><span class="hljs-comment">// K must be a key of T, and the return type is the type of that property.</span>
+<span class="hljs-keyword">function</span> <span class="hljs-title function_">pluck</span>&lt;T, K <span class="hljs-keyword">extends</span> keyof T&gt;(<span class="hljs-params"><span class="hljs-attr">item</span>: T, <span class="hljs-attr">key</span>: K</span>): T[K] {
+  <span class="hljs-keyword">return</span> item[key];
+}
+
+<span class="hljs-keyword">const</span> user = { <span class="hljs-attr">id</span>: <span class="hljs-number">7</span>, <span class="hljs-attr">name</span>: <span class="hljs-string">&#x27;Ada&#x27;</span>, <span class="hljs-attr">active</span>: <span class="hljs-literal">true</span> };
+
+<span class="hljs-keyword">const</span> id = <span class="hljs-title function_">pluck</span>(user, <span class="hljs-string">&#x27;id&#x27;</span>);
+<span class="hljs-keyword">const</span> name = <span class="hljs-title function_">pluck</span>(user, <span class="hljs-string">&#x27;name&#x27;</span>);
+<span class="hljs-keyword">const</span> active = <span class="hljs-title function_">pluck</span>(user, <span class="hljs-string">&#x27;active&#x27;</span>);
+
+<span class="hljs-variable language_">console</span>.<span class="hljs-title function_">log</span>(id, name, active);
+<span class="hljs-variable language_">console</span>.<span class="hljs-title function_">log</span>(<span class="hljs-string">&#x27;types are preserved:&#x27;</span>, <span class="hljs-keyword">typeof</span> id, <span class="hljs-keyword">typeof</span> name, <span class="hljs-keyword">typeof</span> active);</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>7 Ada true
+types are preserved: number string boolean</pre></div>
+<p>Each call returns a different type — <code>number</code>, <code>string</code>, <code>boolean</code> — from one
+signature.</p>
+<p>And a key that does not exist is rejected before it can return <code>undefined</code>:</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">badkey.ts</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-ts-errors"><span class="hljs-comment">// file: badkey.ts</span>
+<span class="hljs-keyword">function</span> <span class="hljs-title function_">pluck</span>&lt;T, K <span class="hljs-keyword">extends</span> keyof T&gt;(<span class="hljs-params"><span class="hljs-attr">item</span>: T, <span class="hljs-attr">key</span>: K</span>): T[K] {
+  <span class="hljs-keyword">return</span> item[key];
+}
+
+<span class="hljs-keyword">const</span> user = { <span class="hljs-attr">id</span>: <span class="hljs-number">7</span>, <span class="hljs-attr">name</span>: <span class="hljs-string">&#x27;Ada&#x27;</span> };
+
+<span class="hljs-title function_">pluck</span>(user, <span class="hljs-string">&#x27;email&#x27;</span>);
+<span class="hljs-keyword">const</span> <span class="hljs-attr">wrong</span>: <span class="hljs-built_in">string</span> = <span class="hljs-title function_">pluck</span>(user, <span class="hljs-string">&#x27;id&#x27;</span>);</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>badkey.ts(8,13): error TS2345: Argument of type &#39;&quot;email&quot;&#39; is not assignable to parameter of type &#39;&quot;id&quot; | &quot;name&quot;&#39;.
+badkey.ts(9,7): error TS2322: Type &#39;number&#39; is not assignable to type &#39;string&#39;.</pre></div>
+<p>The second error is the valuable one. It knows <code>id</code> is a <code>number</code>, from nothing
+but the object literal and the key string.</p>
+<h2 id="why-it-works">Why it works</h2>
+<p>A type parameter is a <strong>variable in the type language</strong>, and <code>extends</code> is its
+annotation.</p>
+<p>That comparison is exact. In ordinary code, <code>n: number</code> tells the body what it
+can do and tells callers what they may pass. One annotation, two audiences.
+<code>T extends { length: number }</code> does the same job one level up.</p>
+<p>Which explains the bit that confuses people. The body sees <code>T</code> as <em>at most</em> the
+constraint, because it must work for every possible argument. The caller sees
+<code>T</code> as <em>exactly</em> what they passed, because there the argument is known.</p>
+<p>One type parameter, two views, both correct.</p>
+<p>It also explains why a lone type parameter is a mistake:</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">pointless.ts</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-ts"><span class="hljs-comment">// file: pointless.ts</span>
+<span class="hljs-comment">// T appears once. It is doing nothing a plain parameter would not do, and</span>
+<span class="hljs-comment">// the caller can supply anything.</span>
+<span class="hljs-keyword">function</span> <span class="hljs-title function_">log</span>&lt;T&gt;(<span class="hljs-params"><span class="hljs-attr">value</span>: T</span>): <span class="hljs-built_in">void</span> {
+  <span class="hljs-variable language_">console</span>.<span class="hljs-title function_">log</span>(value);
+}
+
+<span class="hljs-comment">// Worse: a type parameter used only in the RETURN position is an assertion</span>
+<span class="hljs-comment">// wearing a disguise. The caller picks the type and nothing checks it.</span>
+<span class="hljs-keyword">function</span> <span class="hljs-title function_">parse</span>&lt;T&gt;(<span class="hljs-params"><span class="hljs-attr">json</span>: <span class="hljs-built_in">string</span></span>): T {
+  <span class="hljs-keyword">return</span> <span class="hljs-title class_">JSON</span>.<span class="hljs-title function_">parse</span>(json);
+}
+
+<span class="hljs-keyword">const</span> result = parse&lt;{ <span class="hljs-attr">id</span>: <span class="hljs-built_in">number</span> }&gt;(<span class="hljs-string">&#x27;{&quot;wrong&quot;: true}&#x27;</span>);
+<span class="hljs-variable language_">console</span>.<span class="hljs-title function_">log</span>(result.<span class="hljs-property">id</span>.<span class="hljs-title function_">toFixed</span>(<span class="hljs-number">2</span>));</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>pointless.ts:15
+console.log(result.id.toFixed(2));
+                      ^
+
+TypeError: Cannot read properties of undefined (reading &#39;toFixed&#39;)
+    at Object.&lt;anonymous&gt; (pointless.ts:15:23)
+
+[exit status 1]</pre></div>
+<p>The compiler produced <strong>no errors at all</strong>, and the program then died on the
+first line that used the result.</p>
+<p>That gap is the point. The caller wrote <code>parse&lt;{ id: number }&gt;</code> and the
+signature returned it, because the caller asked. Nothing checked. The JSON
+contained <code>wrong</code>, not <code>id</code>.</p>
+<p>A type parameter that appears only in the return position is <code>as</code> with extra
+steps. Return <code>unknown</code> and make the caller check.</p>
+<h2 id="common-mistakes">Common mistakes</h2>
+<div class="table-wrap"><table><thead>
+<tr>
+<th>Mistake</th>
+<th>What it costs</th>
+<th>The fix</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>A type parameter used once</td>
+<td>It connects nothing</td>
+<td>Use the constraint directly as the parameter type</td>
+</tr>
+<tr>
+<td>A type parameter only in the return position</td>
+<td>An unchecked assertion in disguise</td>
+<td>Infer it from an argument, or return <code>unknown</code></td>
+</tr>
+<tr>
+<td>Constraining with <code>any</code></td>
+<td><code>T extends any</code> constrains nothing</td>
+<td>Constrain to the shape you actually need</td>
+</tr>
+<tr>
+<td>Expecting the body to see the caller's type</td>
+<td>Inside, <code>T</code> is only its constraint</td>
+<td>Narrow inside, or take a callback</td>
+</tr>
+<tr>
+<td>A generic to avoid a union</td>
+<td>Hides that two cases are handled differently</td>
+<td>A union and an <code>if</code></td>
+</tr>
+</tbody>
+</table></div><h2 id="practice">Practice</h2>
+<details><summary>This returns a value or a fallback. It compiles and is still wrong. Why?</summary>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">fallback.ts</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-ts-errors"><span class="hljs-comment">// file: fallback.ts</span>
+<span class="hljs-keyword">function</span> <span class="hljs-title function_">getOr</span>&lt;T, K <span class="hljs-keyword">extends</span> keyof T&gt;(<span class="hljs-params"><span class="hljs-attr">item</span>: T, <span class="hljs-attr">key</span>: K, <span class="hljs-attr">fallback</span>: T[K]</span>): T[K] {
+  <span class="hljs-keyword">return</span> item[key] ?? fallback;
+}
+
+<span class="hljs-keyword">const</span> config = { <span class="hljs-attr">retries</span>: <span class="hljs-number">0</span>, <span class="hljs-attr">name</span>: <span class="hljs-string">&#x27;&#x27;</span> };
+
+<span class="hljs-comment">// The intent: fall back when the key is absent.</span>
+<span class="hljs-variable language_">console</span>.<span class="hljs-title function_">log</span>(<span class="hljs-title function_">getOr</span>(config, <span class="hljs-string">&#x27;retries&#x27;</span>, <span class="hljs-number">3</span>));
+
+<span class="hljs-comment">// But the fallback type must match the property type.</span>
+<span class="hljs-title function_">getOr</span>(config, <span class="hljs-string">&#x27;retries&#x27;</span>, <span class="hljs-string">&#x27;three&#x27;</span>);</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>fallback.ts(12,26): error TS2345: Argument of type &#39;string&#39; is not assignable to parameter of type &#39;number&#39;.</pre></div>
+<p>The error is the small problem: <code>'three'</code> is not a <code>number</code>.</p>
+<p>The real problem is in the <code>??</code>, and no type can catch it.</p>
+<p><code>retries</code> is <code>0</code>, which is present and perfectly valid. <code>??</code> falls back only on
+<code>null</code> and <code>undefined</code>, so the call correctly returns <code>0</code>. Had the author
+written <code>||</code>, it would have returned <code>3</code>, because <code>0</code> is falsy.</p>
+<p>The types are identical either way:</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">operators.ts</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-ts"><span class="hljs-keyword">const</span> config = { <span class="hljs-attr">retries</span>: <span class="hljs-number">0</span>, <span class="hljs-attr">name</span>: <span class="hljs-string">&#x27;&#x27;</span> };
+
+<span class="hljs-variable language_">console</span>.<span class="hljs-title function_">log</span>(<span class="hljs-string">&#x27;?? gives:&#x27;</span>, config.<span class="hljs-property">retries</span> ?? <span class="hljs-number">3</span>, <span class="hljs-title class_">JSON</span>.<span class="hljs-title function_">stringify</span>(config.<span class="hljs-property">name</span> ?? <span class="hljs-string">&#x27;x&#x27;</span>));
+<span class="hljs-variable language_">console</span>.<span class="hljs-title function_">log</span>(<span class="hljs-string">&#x27;|| gives:&#x27;</span>, config.<span class="hljs-property">retries</span> || <span class="hljs-number">3</span>, <span class="hljs-title class_">JSON</span>.<span class="hljs-title function_">stringify</span>(config.<span class="hljs-property">name</span> || <span class="hljs-string">&#x27;x&#x27;</span>));</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>?? gives: 0 &quot;&quot;
+|| gives: 3 &quot;x&quot;</pre></div>
+<p>Two operators, two different answers, one type. The type system checks the
+shape of the fallback. It never checks whether falling back was right.</p>
+</details>
+<div class="callout callout--keypoints">
+<p class="callout__label">Key points</p>
+<ul>
+<li>A generic exists to <strong>relate</strong> types — input to output, key to value.</li>
+<li>A type parameter that appears once is doing no work; delete it.</li>
+<li>Constraints with <code>keyof</code> are where generics pay for themselves.</li>
+<li>The body sees only the constraint, never the caller's concrete type.</li>
+<li>If the two cases behave differently, a union is clearer than a generic.</li>
+</ul>
+</div></div>
+<section class="faq"><h2 id="questions-people-ask">Questions people ask</h2><details class="faq__item"><summary>When does a function need a generic?</summary><p>When the output type depends on the input type. If the type parameter appears only once, it is almost certainly doing nothing.</p></details><details class="faq__item"><summary>What does extends mean on a type parameter?</summary><p>It limits what callers may pass, and tells the body what it can rely on. Without it, T could be anything, so almost nothing is allowed.</p></details><details class="faq__item"><summary>Why can I not use a property on a generic value?</summary><p>Because T could be any type, including one without that property. Add `extends { prop: string }` and the body can read it.</p></details><details class="faq__item"><summary>Do generics exist at runtime?</summary><p>No. Like every other type, they are deleted. A generic function compiles to one ordinary function.</p></details><details class="faq__item"><summary>What is the difference between a generic and any?</summary><p>`any` throws the type away. A generic remembers it. Both accept a string, but only the generic gives you back a string.</p></details></section>
+<aside class="ad ad--end ad--house" data-ad-placement="end"><span class="ad__mark">From our tools</span><a class="ad__house" href="https://legal.thetoolcove.com/" rel="noopener"><span class="ad__tile" aria-hidden="true">DOC</span><span class="ad__text"><span class="ad__title">Privacy policy generator</span><span class="ad__blurb">Answer the questions, get the page.</span></span><span class="ad__cta" aria-hidden="true">Open</span></a></aside>
+<div class="trust"><p class="trust__who">Written by <strong>Vasanth M</strong> · checked against TypeScript 7.1.2</p><p class="trust__date">Last reviewed <time datetime="2026-12-23">23 December 2026</time></p><a class="trust__report" href="mailto:vasanthm996@gmail.com?subject=Correction%3A%20Generics%20and%20constraints">Report an error on this page</a></div>
+<nav class="pn-row" aria-label="Lesson navigation"><a class="pn pn--prev" href="/typescript/unknown-any-never/"><span>← Previous</span><strong>unknown vs any vs never</strong></a><a class="pn pn--next" href="/typescript/generic-inference/"><span>Next lesson →</span><strong>How TypeScript infers a generic</strong></a></nav></main>
+<aside class="rail"><div class="railbox"><h2 class="railbox__title">On this page</h2><nav class="toc"><a class="toc__link" href="#constraints">Constraints</a><a class="toc__link" href="#keyof-the-constraint-that-pays-for-itself">keyof, the constraint that pays for itself</a><a class="toc__link" href="#why-it-works">Why it works</a><a class="toc__link" href="#common-mistakes">Common mistakes</a><a class="toc__link" href="#practice">Practice</a></nav></div><aside class="ad ad--rail ad--house" data-ad-placement="rail"><span class="ad__mark">From our tools</span><a class="ad__house" href="https://rental.thetoolcove.com/" rel="noopener"><span class="ad__tile" aria-hidden="true">ROI</span><span class="ad__text"><span class="ad__title">Rental yield calculator</span><span class="ad__blurb">Gross and net yield, and the break-even rent.</span></span><span class="ad__cta" aria-hidden="true">Open</span></a></aside></aside>
+</div>
+<footer class="site-foot">
+  <nav class="foot-links" aria-label="Site information">
+    <a href="/about/">About</a><a href="/contact/">Contact</a>
+    <a href="/privacy/">Privacy</a><a href="/terms/">Terms</a>
+  </nav>
+  <p class="foot-note">© <span data-year>2026</span> Vasanth M · English only, worldwide · every example run before publishing</p>
+</footer>
+<script src="/assets/js/year.046f87a0.js" defer></script>
+<script src="/assets/js/app.a444d18c.js" defer></script>
+<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"Person","@id":"https://programming-learning-hub.pages.dev/#publisher","name":"Vasanth M","url":"https://programming-learning-hub.pages.dev/","description":"Vasanth M writes and reviews every page on Learn Hub."},{"@type":"WebSite","@id":"https://programming-learning-hub.pages.dev/#website","name":"Learn Hub","url":"https://programming-learning-hub.pages.dev/","description":"Programming, SQL, system design, DevOps and interview practice. Every page explains why it works, runs in your browser, and shows when it was last checked.","publisher":{"@id":"https://programming-learning-hub.pages.dev/#publisher"},"inLanguage":"en"},{"@type":"ImageObject","@id":"https://programming-learning-hub.pages.dev/typescript/generics-and-constraints/#primaryimage","url":"https://programming-learning-hub.pages.dev/assets/og-image.png","contentUrl":"https://programming-learning-hub.pages.dev/assets/og-image.png","width":1200,"height":630,"caption":"Generics and constraints"},{"@type":"WebPage","@id":"https://programming-learning-hub.pages.dev/typescript/generics-and-constraints/#webpage","url":"https://programming-learning-hub.pages.dev/typescript/generics-and-constraints/","name":"Generics and constraints","description":"A type parameter is an argument the caller supplies. Why extends limits what a generic accepts, and how to tell when a function needs one at all.","isPartOf":{"@id":"https://programming-learning-hub.pages.dev/#website"},"primaryImageOfPage":{"@id":"https://programming-learning-hub.pages.dev/typescript/generics-and-constraints/#primaryimage"},"image":{"@id":"https://programming-learning-hub.pages.dev/typescript/generics-and-constraints/#primaryimage"},"inLanguage":"en","dateModified":"2026-12-23","breadcrumb":{"@id":"https://programming-learning-hub.pages.dev/typescript/generics-and-constraints/#breadcrumb"}},{"@type":"BreadcrumbList","@id":"https://programming-learning-hub.pages.dev/typescript/generics-and-constraints/#breadcrumb","itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":"https://programming-learning-hub.pages.dev/"},{"@type":"ListItem","position":2,"name":"Learn TypeScript","item":"https://programming-learning-hub.pages.dev/typescript/"},{"@type":"ListItem","position":3,"name":"Generics and constraints","item":"https://programming-learning-hub.pages.dev/typescript/generics-and-constraints/"}]},{"@type":"FAQPage","@id":"https://programming-learning-hub.pages.dev/typescript/generics-and-constraints/#faq","mainEntityOfPage":{"@id":"https://programming-learning-hub.pages.dev/typescript/generics-and-constraints/#webpage"},"inLanguage":"en","mainEntity":[{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/typescript/generics-and-constraints/#faq-1","name":"When does a function need a generic?","acceptedAnswer":{"@type":"Answer","text":"When the output type depends on the input type. If the type parameter appears only once, it is almost certainly doing nothing."}},{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/typescript/generics-and-constraints/#faq-2","name":"What does extends mean on a type parameter?","acceptedAnswer":{"@type":"Answer","text":"It limits what callers may pass, and tells the body what it can rely on. Without it, T could be anything, so almost nothing is allowed."}},{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/typescript/generics-and-constraints/#faq-3","name":"Why can I not use a property on a generic value?","acceptedAnswer":{"@type":"Answer","text":"Because T could be any type, including one without that property. Add `extends { prop: string }` and the body can read it."}},{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/typescript/generics-and-constraints/#faq-4","name":"Do generics exist at runtime?","acceptedAnswer":{"@type":"Answer","text":"No. Like every other type, they are deleted. A generic function compiles to one ordinary function."}},{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/typescript/generics-and-constraints/#faq-5","name":"What is the difference between a generic and any?","acceptedAnswer":{"@type":"Answer","text":"`any` throws the type away. A generic remembers it. Both accept a string, but only the generic gives you back a string."}}]}]}</script>
+</body>
+</html>

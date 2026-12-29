@@ -1,0 +1,472 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Ansible facts and templates — with examples · Learn Hub</title>
+    <meta name="description" content="What fact gathering costs on a large inventory, the facts you actually use, and how the template module renders a config file from them." />
+    <link rel="canonical" href="https://programming-learning-hub.pages.dev/devops/ansible-facts-and-templates/" />
+    <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1" />
+    <meta property="og:type" content="article" />
+    <meta property="og:title" content="Ansible facts and templates — with examples" />
+    <meta property="og:description" content="What fact gathering costs on a large inventory, the facts you actually use, and how the template module renders a config file from them." />
+    <meta property="og:url" content="https://programming-learning-hub.pages.dev/devops/ansible-facts-and-templates/" />
+    <meta property="og:site_name" content="Learn Hub" />
+    <meta property="og:image" content="https://programming-learning-hub.pages.dev/assets/og-image.png" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:image" content="https://programming-learning-hub.pages.dev/assets/og-image.png" />
+    <link rel="icon" href="/assets/favicon.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="/assets/icon/apple-touch-icon.png" />
+    <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#0f1216" media="(prefers-color-scheme: dark)" />
+    <link rel="stylesheet" href="/assets/css/app.ece6fca0.css" />
+    <script src="/assets/js/theme.7c9479cf.js"></script>
+</head>
+<body class="page--lesson">
+<a class="skip" href="#main">Skip to content</a>
+<header class="site-head">
+  <a class="brand" href="/"><svg class="brand__mark" viewBox="0 0 64 64" width="26" height="26" aria-hidden="true" focusable="false"><rect width="64" height="64" rx="12" fill="currentColor"/><path d="M16 20 L26 32 L16 44" fill="none" stroke="var(--paper)" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/><rect x="32" y="38" width="18" height="6" rx="3" fill="var(--paper)"/><rect x="12" y="52" width="40" height="4" rx="2" fill="var(--accent)"/></svg><span class="brand__word">learn<span>hub</span></span></a>
+  <nav class="nav" aria-label="Sections"><a class="nav__link" href="/cpp/">C++</a><a class="nav__link" href="/csharp/">C#</a><a class="nav__link" href="/css/">CSS</a><a class="nav__link is-current" href="/devops/" aria-current="page">DevOps</a><a class="nav__link" href="/go/">Go</a><a class="nav__link" href="/html/">HTML</a><a class="nav__link" href="/java/">Java</a><a class="nav__link" href="/javascript/">JavaScript</a><a class="nav__link" href="/k6/">K6</a><a class="nav__link" href="/lld/">LLD</a><a class="nav__link" href="/nextjs/">Next.js</a><a class="nav__link" href="/numpy/">NumPy</a><a class="nav__link" href="/python/">Python</a><a class="nav__link" href="/react/">React</a><a class="nav__link" href="/rust/">Rust</a><a class="nav__link" href="/sql/">SQL</a><a class="nav__link" href="/typescript/">TypeScript</a></nav>
+  <button class="theme-toggle" type="button" data-theme-toggle aria-label="Switch theme">◐</button>
+</header>
+<div class="shell">
+<aside class="side" aria-label="In this track"><a class="side__track" href="/devops/">Learn DevOps, in order</a><p class="side__count" data-progress-for="devops">74 lessons</p><div class="side__bar"><i data-progress-bar="devops"></i></div><h3 class="side__block">A · Linux and networking</h3><ul class="side__list"><li><a href="/devops/files-and-permissions/" data-lesson="/devops/files-and-permissions/">Linux files and permissions — commands with examples</a></li><li><a href="/devops/processes-and-signals/" data-lesson="/devops/processes-and-signals/">Linux processes and signals — commands with examples</a></li><li><a href="/devops/ssh-and-keys/" data-lesson="/devops/ssh-and-keys/">SSH and keys — commands with examples</a></li><li><a href="/devops/bash-scripting-basics/" data-lesson="/devops/bash-scripting-basics/">Bash scripting basics — commands with examples</a></li><li><a href="/devops/cron-and-systemd/" data-lesson="/devops/cron-and-systemd/">Cron and systemd — commands with examples</a></li><li><a href="/devops/reading-logs/" data-lesson="/devops/reading-logs/">Reading logs on Linux — commands with examples</a></li><li><a href="/devops/ports-dns-and-curl/" data-lesson="/devops/ports-dns-and-curl/">Ports, DNS and curl — commands with examples</a></li><li><a href="/devops/environment-variables-and-secrets/" data-lesson="/devops/environment-variables-and-secrets/">Environment variables and secrets — commands with examples</a></li></ul><h3 class="side__block">B · Git</h3><ul class="side__list"><li><a href="/devops/commits-and-branches/" data-lesson="/devops/commits-and-branches/">Git commits and branches — commands with examples</a></li><li><a href="/devops/merge-vs-rebase/" data-lesson="/devops/merge-vs-rebase/">Git merge vs rebase — commands with examples</a></li><li><a href="/devops/resolving-conflicts/" data-lesson="/devops/resolving-conflicts/">Resolving Git merge conflicts — commands with examples</a></li><li><a href="/devops/reset-revert-restore/" data-lesson="/devops/reset-revert-restore/">Git reset vs revert vs restore — undo with examples</a></li><li><a href="/devops/pull-request-flow/" data-lesson="/devops/pull-request-flow/">The pull request flow — Git commands with examples</a></li><li><a href="/devops/tags-and-releases/" data-lesson="/devops/tags-and-releases/">Git tags and releases — commands with examples</a></li></ul><h3 class="side__block">C · Docker</h3><ul class="side__list"><li><a href="/devops/image-vs-container/" data-lesson="/devops/image-vs-container/">Docker image vs container — commands with examples</a></li><li><a href="/devops/writing-a-dockerfile/" data-lesson="/devops/writing-a-dockerfile/">Writing a Dockerfile — instructions with examples</a></li><li><a href="/devops/layers-and-build-cache/" data-lesson="/devops/layers-and-build-cache/">Docker layers and the build cache — with examples</a></li><li><a href="/devops/volumes-and-persistence/" data-lesson="/devops/volumes-and-persistence/">Docker volumes and persistence — commands with examples</a></li><li><a href="/devops/networks-and-port-mapping/" data-lesson="/devops/networks-and-port-mapping/">Docker networks and port mapping — commands with examples</a></li><li><a href="/devops/docker-compose/" data-lesson="/devops/docker-compose/">Docker Compose — commands and file reference with examples</a></li><li><a href="/devops/multi-stage-builds/" data-lesson="/devops/multi-stage-builds/">Docker multi-stage builds — with examples</a></li><li><a href="/devops/shrinking-an-image/" data-lesson="/devops/shrinking-an-image/">Shrinking a Docker image — techniques with examples</a></li><li><a href="/devops/containers-vs-virtual-machines/" data-lesson="/devops/containers-vs-virtual-machines/">Containers vs virtual machines — the real difference</a></li></ul><h3 class="side__block">D · CI/CD</h3><ul class="side__list"><li><a href="/devops/what-ci-actually-is/" data-lesson="/devops/what-ci-actually-is/">What continuous integration actually is</a></li><li><a href="/devops/first-github-actions-workflow/" data-lesson="/devops/first-github-actions-workflow/">A first GitHub Actions workflow — with examples</a></li><li><a href="/devops/build-test-deploy/" data-lesson="/devops/build-test-deploy/">Build, test and deploy — chaining jobs with examples</a></li><li><a href="/devops/secrets-in-ci/" data-lesson="/devops/secrets-in-ci/">Secrets in CI — commands and examples</a></li><li><a href="/devops/caching-dependencies-in-ci/" data-lesson="/devops/caching-dependencies-in-ci/">Caching dependencies in CI — with examples</a></li><li><a href="/devops/matrix-builds/" data-lesson="/devops/matrix-builds/">Matrix builds in GitHub Actions — with examples</a></li><li><a href="/devops/green-pipeline-nothing-ran/" data-lesson="/devops/green-pipeline-nothing-ran/">Why a green pipeline can mean nothing ran</a></li></ul><h3 class="side__block">E · Kubernetes</h3><ul class="side__list"><li><a href="/devops/why-kubernetes-and-when-not-to/" data-lesson="/devops/why-kubernetes-and-when-not-to/">Why Kubernetes, and when not to use it</a></li><li><a href="/devops/pods/" data-lesson="/devops/pods/">Kubernetes pods — manifest and commands with examples</a></li><li><a href="/devops/deployments-and-replicas/" data-lesson="/devops/deployments-and-replicas/">Kubernetes deployments and replicas — with examples</a></li><li><a href="/devops/services/" data-lesson="/devops/services/">Kubernetes services — manifest and commands with examples</a></li><li><a href="/devops/ingress/" data-lesson="/devops/ingress/">Kubernetes ingress — manifest and commands with examples</a></li><li><a href="/devops/configmaps-and-secrets/" data-lesson="/devops/configmaps-and-secrets/">Kubernetes ConfigMaps and Secrets — with examples</a></li><li><a href="/devops/liveness-and-readiness-probes/" data-lesson="/devops/liveness-and-readiness-probes/">Kubernetes liveness and readiness probes — with examples</a></li><li><a href="/devops/autoscaling/" data-lesson="/devops/autoscaling/">Kubernetes autoscaling — HPA manifest and commands</a></li><li><a href="/devops/init-containers-and-sidecars/" data-lesson="/devops/init-containers-and-sidecars/">Kubernetes init containers and sidecars — with examples</a></li><li><a href="/devops/taints-tolerations-and-node-selection/" data-lesson="/devops/taints-tolerations-and-node-selection/">Kubernetes taints, tolerations and node selection</a></li><li><a href="/devops/persistent-volumes-and-claims/" data-lesson="/devops/persistent-volumes-and-claims/">Kubernetes persistent volumes and claims — with examples</a></li><li><a href="/devops/jobs-and-cronjobs/" data-lesson="/devops/jobs-and-cronjobs/">Kubernetes Jobs and CronJobs — manifest and commands</a></li><li><a href="/devops/statefulsets-and-daemonsets/" data-lesson="/devops/statefulsets-and-daemonsets/">Kubernetes StatefulSets and DaemonSets — with examples</a></li><li><a href="/devops/namespaces-quotas-and-rbac/" data-lesson="/devops/namespaces-quotas-and-rbac/">Kubernetes namespaces, quotas and RBAC — with examples</a></li></ul><h3 class="side__block">F · Helm</h3><ul class="side__list"><li><a href="/devops/what-helm-is/" data-lesson="/devops/what-helm-is/">What Helm is — charts, releases and commands</a></li><li><a href="/devops/chart-structure-and-values/" data-lesson="/devops/chart-structure-and-values/">Helm chart structure and values — with examples</a></li><li><a href="/devops/writing-helm-templates/" data-lesson="/devops/writing-helm-templates/">Writing Helm templates — functions and examples</a></li><li><a href="/devops/helm-named-templates/" data-lesson="/devops/helm-named-templates/">Helm named templates and helpers — with examples</a></li><li><a href="/devops/helm-control-flow/" data-lesson="/devops/helm-control-flow/">Helm control flow — if, range and with, with examples</a></li><li><a href="/devops/helm-upgrades-and-rollbacks/" data-lesson="/devops/helm-upgrades-and-rollbacks/">Helm upgrades and rollbacks — commands with examples</a></li><li><a href="/devops/helm-dependencies-and-subcharts/" data-lesson="/devops/helm-dependencies-and-subcharts/">Helm dependencies and subcharts — with examples</a></li><li><a href="/devops/helm-hooks-and-debugging/" data-lesson="/devops/helm-hooks-and-debugging/">Helm hooks and debugging — commands with examples</a></li></ul><h3 class="side__block">G · Terraform</h3><ul class="side__list"><li><a href="/devops/why-infrastructure-as-code/" data-lesson="/devops/why-infrastructure-as-code/">Why infrastructure as code</a></li><li><a href="/devops/terraform-basics/" data-lesson="/devops/terraform-basics/">Terraform basics — commands with examples</a></li><li><a href="/devops/terraform-variables-and-outputs/" data-lesson="/devops/terraform-variables-and-outputs/">Terraform variables, outputs and expressions</a></li><li><a href="/devops/terraform-count-for-each-lifecycle/" data-lesson="/devops/terraform-count-for-each-lifecycle/">Terraform count, for_each and lifecycle</a></li><li><a href="/devops/terraform-state-and-locking/" data-lesson="/devops/terraform-state-and-locking/">Terraform state files and locking</a></li><li><a href="/devops/terraform-modules-and-reuse/" data-lesson="/devops/terraform-modules-and-reuse/">Terraform modules and reuse — with examples</a></li></ul><h3 class="side__block">H · Jenkins</h3><ul class="side__list"><li><a href="/devops/what-jenkins-is/" data-lesson="/devops/what-jenkins-is/">What Jenkins is — controller, agents and executors</a></li><li><a href="/devops/your-first-jenkinsfile/" data-lesson="/devops/your-first-jenkinsfile/">Your first Jenkinsfile — declarative pipeline basics</a></li><li><a href="/devops/jenkins-agents-and-labels/" data-lesson="/devops/jenkins-agents-and-labels/">Jenkins agents, labels and workspaces — with examples</a></li><li><a href="/devops/jenkins-stages-parallel-and-when/" data-lesson="/devops/jenkins-stages-parallel-and-when/">Jenkins parallel stages and when conditions</a></li><li><a href="/devops/jenkins-credentials/" data-lesson="/devops/jenkins-credentials/">Credentials in Jenkins — withCredentials and masking</a></li><li><a href="/devops/jenkins-post-and-build-result/" data-lesson="/devops/jenkins-post-and-build-result/">Jenkins post, retry, timeout and build result</a></li><li><a href="/devops/jenkins-triggers-and-cron/" data-lesson="/devops/jenkins-triggers-and-cron/">Jenkins triggers — webhooks, polling and the H in cron</a></li><li><a href="/devops/jenkins-shared-libraries/" data-lesson="/devops/jenkins-shared-libraries/">Jenkins shared libraries — reusing pipeline code</a></li></ul><h3 class="side__block">I · Ansible</h3><ul class="side__list"><li><a href="/devops/what-ansible-is/" data-lesson="/devops/what-ansible-is/">What Ansible is, and how the inventory picks hosts</a></li><li><a href="/devops/your-first-ansible-playbook/" data-lesson="/devops/your-first-ansible-playbook/">Your first Ansible playbook, and what idempotence means</a></li><li><a href="/devops/ansible-modules-you-actually-use/" data-lesson="/devops/ansible-modules-you-actually-use/">The Ansible modules you actually use</a></li><li><a href="/devops/ansible-variables-and-precedence/" data-lesson="/devops/ansible-variables-and-precedence/">Ansible variables and the precedence ladder</a></li><li class="is-current"><a href="/devops/ansible-facts-and-templates/" data-lesson="/devops/ansible-facts-and-templates/">Ansible facts and templates — with examples</a></li><li><a href="/devops/ansible-loops-conditions-handlers/" data-lesson="/devops/ansible-loops-conditions-handlers/">Ansible loops, conditions and handlers</a></li><li><a href="/devops/ansible-roles-and-reuse/" data-lesson="/devops/ansible-roles-and-reuse/">Ansible roles and reuse — structure and variables</a></li><li><a href="/devops/ansible-rolling-updates/" data-lesson="/devops/ansible-rolling-updates/">Ansible rolling updates — serial, forks and failure</a></li></ul></aside>
+<main class="main" id="main"><nav class="crumb" aria-label="Breadcrumb"><a href="/">Home</a><span class="crumb__sep" aria-hidden="true">›</span><a href="/devops/">Learn DevOps, in order</a><span class="crumb__sep" aria-hidden="true">›</span><span aria-current="page">Ansible facts and templates — with examples</span></nav><h1>Ansible facts and templates — with examples</h1>
+<p class="meta"><span class="meta__date">Last reviewed <time datetime="2026-12-27">27 December 2026</time></span></p>
+<div class="answer"><h2 class="answer__label" id="short-answer">Short answer</h2><p>Facts are details Ansible collects about each machine before the first task, which costs one extra round trip per host. Templates render a file through Jinja2 using those facts and your variables, so one template produces correctly sized configuration on every machine.</p></div>
+<div class="prose"><p>Before the first task runs, Ansible asks each server about itself.</p>
+<p>What operating system? How much memory? How many processors? Which IP address?</p>
+<p>Those answers are <strong>facts</strong>. They let one playbook configure servers that are not
+identical.</p>
+<div class="callout callout--note">
+<p class="callout__label">Note</p>
+<p>Nothing on this page can be run here, so there is no captured output. Ansible is
+not supported as a control node on Windows, and this machine has no Linux host to
+run it from.</p>
+<p>The tables below are worked examples, and the commands are transcripts.</p>
+</div>
+<p>On this page you will learn how to:</p>
+<ul>
+<li>find a fact's exact name with <code>-m setup</code> and <code>filter=</code></li>
+<li>decide honestly whether <code>gather_facts: false</code> is worth switching off</li>
+<li>move the gathering cost off every run with fact caching</li>
+<li>render one template into correct configuration on every machine</li>
+<li>stop an undefined variable writing a blank value into a config file</li>
+</ul>
+<div class="callout callout--syntax">
+<p class="callout__label">Syntax</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">YAML</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-yaml"><span class="hljs-bullet">-</span> <span class="hljs-attr">name:</span> <span class="hljs-string">Render</span> <span class="hljs-string">&lt;what</span> <span class="hljs-string">this</span> <span class="hljs-string">file</span> <span class="hljs-string">is&gt;</span>
+  <span class="hljs-attr">ansible.builtin.template:</span>
+    <span class="hljs-attr">src:</span> <span class="hljs-string">&lt;name&gt;.j2</span>
+    <span class="hljs-attr">dest:</span> <span class="hljs-string">&lt;path</span> <span class="hljs-string">on</span> <span class="hljs-string">the</span> <span class="hljs-string">target&gt;</span>
+    <span class="hljs-attr">mode:</span> <span class="hljs-string">&#x27;0644&#x27;</span></code></pre></figure>
+<p>The source lives in <code>templates/</code>. Jinja2 fills it in per host, from facts and variables.</p>
+</div>
+<h2 id="seeing-the-facts">Seeing the facts</h2>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">bash</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-bash">$ ansible web-1 <span class="hljs-attr">-m</span> setup | <span class="hljs-built_in">head</span> <span class="hljs-attr">-20</span>
+web-1 | SUCCESS =&gt; {
+    <span class="hljs-string">&quot;ansible_facts&quot;</span>: {
+        <span class="hljs-string">&quot;ansible_architecture&quot;</span>: <span class="hljs-string">&quot;x86_64&quot;</span>,
+        <span class="hljs-string">&quot;ansible_distribution&quot;</span>: <span class="hljs-string">&quot;Ubuntu&quot;</span>,
+        <span class="hljs-string">&quot;ansible_distribution_major_version&quot;</span>: <span class="hljs-string">&quot;24&quot;</span>,
+        <span class="hljs-string">&quot;ansible_distribution_version&quot;</span>: <span class="hljs-string">&quot;24.04&quot;</span>,
+        <span class="hljs-string">&quot;ansible_hostname&quot;</span>: <span class="hljs-string">&quot;web-1&quot;</span>,
+        <span class="hljs-string">&quot;ansible_memtotal_mb&quot;</span>: 7951,
+        <span class="hljs-string">&quot;ansible_processor_vcpus&quot;</span>: 4,
+        <span class="hljs-string">&quot;ansible_default_ipv4&quot;</span>: {
+            <span class="hljs-string">&quot;address&quot;</span>: <span class="hljs-string">&quot;10.0.3.11&quot;</span>,
+            <span class="hljs-string">&quot;interface&quot;</span>: <span class="hljs-string">&quot;eth0&quot;</span>
+        }
+    }
+}
+
+$ ansible web-1 <span class="hljs-attr">-m</span> setup <span class="hljs-attr">-a</span> <span class="hljs-string">&#x27;filter=ansible_memtotal_mb&#x27;</span>
+web-1 | SUCCESS =&gt; {
+    <span class="hljs-string">&quot;ansible_facts&quot;</span>: {
+        <span class="hljs-string">&quot;ansible_memtotal_mb&quot;</span>: 7951
+    },
+    <span class="hljs-string">&quot;changed&quot;</span>: <span class="hljs-literal">false</span>
+}</code></pre></figure>
+<aside class="ad ad--mid ad--house" data-ad-placement="mid"><span class="ad__mark">From our tools</span><a class="ad__house" href="https://media.thetoolcove.com/" rel="noopener"><span class="ad__tile" aria-hidden="true">AV</span><span class="ad__text"><span class="ad__title">Audio and video studio</span><span class="ad__blurb">Trim, convert and compress without an upload.</span></span><span class="ad__cta" aria-hidden="true">Open</span></a></aside>
+
+<p>There are several hundred facts per server. Nobody memorises them.</p>
+<p>Use <code>-m setup</code> to find the exact name. Use <code>filter=</code> to narrow it down.</p>
+<h3 id="the-ones-you-will-use">The ones you will use</h3>
+<div class="table-wrap"><table><thead>
+<tr>
+<th>Fact</th>
+<th>Use for</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>ansible_distribution</code></td>
+<td>Tell Ubuntu from Rocky</td>
+</tr>
+<tr>
+<td><code>ansible_distribution_major_version</code></td>
+<td>Tell one release from another</td>
+</tr>
+<tr>
+<td><code>ansible_processor_vcpus</code></td>
+<td>Size a worker pool</td>
+</tr>
+<tr>
+<td><code>ansible_memtotal_mb</code></td>
+<td>Size a cache or heap</td>
+</tr>
+<tr>
+<td><code>ansible_default_ipv4.address</code></td>
+<td>Bind addresses in config files</td>
+</tr>
+<tr>
+<td><code>ansible_hostname</code> / <code>ansible_fqdn</code></td>
+<td>Labels and log prefixes</td>
+</tr>
+<tr>
+<td><code>ansible_service_mgr</code></td>
+<td>Check for systemd</td>
+</tr>
+</tbody>
+</table></div><div class="callout callout--warning">
+<p class="callout__label">Watch out</p>
+<p><code>ansible_distribution_major_version</code> is <strong>text</strong>, not a number. Comparing it with
+<code>&gt; 22</code> does not do what it looks like. Use <code>| int</code>, or compare against the string
+<code>'24'</code>.</p>
+</div>
+<h2 id="why-it-works">Why it works</h2>
+<p>Gathering facts is one extra task. Like every task, it crosses the network once
+per server.</p>
+<p>On ten servers that is free. On eight hundred it adds up.</p>
+<p>The walk-through below is a worked example rather than captured output, for the
+reason given at the top of the page:</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">text</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-text">forks=10, 1.8s to gather, 0.9s per task
+
+ hosts  tasks  with facts   without  facts cost   share
+------------------------------------------------------------
+    10      3          4s        3s          2s     40%
+    10     25         24s       22s          2s      7%
+    50      3         22s       14s          9s     40%
+    50     25        122s      112s          9s      7%
+   200      3         90s       54s         36s     40%
+   200     25        486s      450s         36s      7%
+   800      3        360s      216s        144s     40%
+   800     25       1944s     1800s        144s      7%
+
+the share depends ONLY on how many tasks follow it -- 40% behind
+3 tasks, 7% behind 25, identical at 10 hosts and at 800.
+what the fleet size changes is the absolute cost: 2s against 144s.
+
+20 runs a day of a 3-task playbook over 800 hosts:
+  gathering every time :  120.0 minutes
+  gathering once, cached:   74.4 minutes
+  saved                 :   45.6 minutes</code></pre></figure>
+<p>Two separate things are happening in that table. The <code>share</code> column depends only
+on how long the playbook is — gathering is 40% of a three-task run and 7% of a
+25-task run, and that is the same 40% and 7% at ten machines as at eight hundred.
+What fleet size changes is the number of actual seconds: the same 40% is 2
+seconds across ten machines and 144 across eight hundred, and nobody bothers
+optimising 2 seconds.</p>
+<p>Which gives a short decision table:</p>
+<div class="table-wrap"><table><thead>
+<tr>
+<th>Playbook</th>
+<th>Fleet</th>
+<th>What to do</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Short, uses no facts</td>
+<td>Large</td>
+<td><code>gather_facts: false</code> — this is where it pays</td>
+</tr>
+<tr>
+<td>Short, uses no facts</td>
+<td>Small</td>
+<td>Leave it on; you would be saving two seconds</td>
+</tr>
+<tr>
+<td>Long</td>
+<td>Any size</td>
+<td>Leave it on; gathering is about 7% of the run</td>
+</tr>
+<tr>
+<td>Any, run many times a day</td>
+<td>Large</td>
+<td>Leave it on and turn on fact caching instead</td>
+</tr>
+</tbody>
+</table></div><p>A one-task &quot;restart this everywhere&quot; play is the case for switching it off.</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">YAML</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-yaml"><span class="hljs-bullet">-</span> <span class="hljs-attr">name:</span> <span class="hljs-string">Restart</span> <span class="hljs-string">the</span> <span class="hljs-string">agent</span> <span class="hljs-string">everywhere</span>
+  <span class="hljs-attr">hosts:</span> <span class="hljs-string">all</span>
+  <span class="hljs-attr">gather_facts:</span> <span class="hljs-literal">false</span>          <span class="hljs-comment"># this play uses no facts</span>
+  <span class="hljs-attr">tasks:</span>
+    <span class="hljs-bullet">-</span> <span class="hljs-attr">name:</span> <span class="hljs-string">Restart</span> <span class="hljs-string">it</span>
+      <span class="hljs-attr">ansible.builtin.service:</span>
+        <span class="hljs-attr">name:</span> <span class="hljs-string">monitoring-agent</span>
+        <span class="hljs-attr">state:</span> <span class="hljs-string">restarted</span></code></pre></figure>
+<div class="callout callout--note">
+<p class="callout__label">Note</p>
+<p>If that play then uses a fact, it fails loudly with an undefined variable error.
+That is the good outcome — far better than quietly writing a blank value into a
+config file.</p>
+</div>
+<h2 id="fact-caching">Fact caching</h2>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">ini</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-ini"><span class="hljs-comment"># ansible.cfg</span>
+<span class="hljs-section">[defaults]</span>
+<span class="hljs-attr">gathering</span> = smart
+<span class="hljs-attr">fact_caching</span> = jsonfile
+<span class="hljs-attr">fact_caching_connection</span> = /tmp/ansible_facts
+<span class="hljs-attr">fact_caching_timeout</span> = <span class="hljs-number">7200</span></code></pre></figure>
+<div class="table-wrap"><table><thead>
+<tr>
+<th>Setting</th>
+<th>Does</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>gathering = smart</code></td>
+<td>Gather only if not already cached</td>
+</tr>
+<tr>
+<td><code>fact_caching</code></td>
+<td>Where to keep them — <code>jsonfile</code>, <code>redis</code>, <code>memory</code></td>
+</tr>
+<tr>
+<td><code>fact_caching_timeout</code></td>
+<td>Seconds before a cached fact goes stale</td>
+</tr>
+</tbody>
+</table></div><p>Caching moves the cost to the first run only. On 800 servers that saved <strong>45
+minutes a day</strong> in the output above.</p>
+<div class="callout callout--warning">
+<p class="callout__label">Watch out</p>
+<p>The price is stale data. A cached IP address is the address the machine had when
+the cache was written — re-address your servers and a cached run configures them
+with the old value. Keep <code>fact_caching_timeout</code> shorter than your tolerance for
+that, and reach for <code>--flush-cache</code> after any change to the machines themselves.</p>
+</div>
+<h2 id="templates">Templates</h2>
+<p>A template is a file with placeholders. Ansible fills them in per server.</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">text</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-text"># templates/shop-api.conf.j2
+# Managed by Ansible. Local edits will be overwritten.
+server {
+    listen {{ app_port }};
+    server_name {{ ansible_fqdn }};
+
+    # One worker per processor, which is why we need facts.
+    worker_processes {{ ansible_processor_vcpus }};
+
+    access_log /var/log/nginx/{{ app_name }}.access.log;
+
+{% if enable_tls %}
+    ssl_certificate     /etc/ssl/certs/{{ app_name }}.pem;
+    ssl_certificate_key /etc/ssl/private/{{ app_name }}.key;
+{% endif %}
+
+{% for backend in backend_hosts %}
+    upstream_server {{ backend }}:{{ app_port }};
+{% endfor %}
+}</code></pre></figure>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">YAML</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-yaml">    <span class="hljs-bullet">-</span> <span class="hljs-attr">name:</span> <span class="hljs-string">Render</span> <span class="hljs-string">the</span> <span class="hljs-string">site</span> <span class="hljs-string">configuration</span>
+      <span class="hljs-attr">ansible.builtin.template:</span>
+        <span class="hljs-attr">src:</span> <span class="hljs-string">shop-api.conf.j2</span>
+        <span class="hljs-attr">dest:</span> <span class="hljs-string">/etc/nginx/conf.d/shop-api.conf</span>
+        <span class="hljs-attr">owner:</span> <span class="hljs-string">root</span>
+        <span class="hljs-attr">mode:</span> <span class="hljs-string">&#x27;0644&#x27;</span>
+        <span class="hljs-attr">validate:</span> <span class="hljs-string">nginx</span> <span class="hljs-string">-t</span> <span class="hljs-string">-c</span> <span class="hljs-string">%s</span>
+        <span class="hljs-attr">backup:</span> <span class="hljs-literal">true</span>
+      <span class="hljs-attr">notify:</span> <span class="hljs-string">Reload</span> <span class="hljs-string">nginx</span></code></pre></figure>
+<div class="table-wrap"><table><thead>
+<tr>
+<th>Syntax</th>
+<th>Does</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>{{ name }}</code></td>
+<td>Insert a value</td>
+</tr>
+<tr>
+<td><code>{% if %}</code> … <code>{% endif %}</code></td>
+<td>Include a section only sometimes</td>
+</tr>
+<tr>
+<td><code>{% for x in list %}</code> … <code>{% endfor %}</code></td>
+<td>Repeat a section</td>
+</tr>
+<tr>
+<td><code>{{ name | default('8080') }}</code></td>
+<td>Fall back if undefined</td>
+</tr>
+<tr>
+<td><code>{{ name | int }}</code></td>
+<td>Turn text into a number</td>
+</tr>
+<tr>
+<td><code>{# a comment #}</code></td>
+<td>Not written to the file</td>
+</tr>
+</tbody>
+</table></div><div class="callout callout--tip">
+<p class="callout__label">Tip</p>
+<p>Start every template with a &quot;Managed by Ansible&quot; comment. Somebody will edit the
+rendered file on the server and wonder why their change vanished at the next run.
+One comment line saves that conversation.</p>
+</div>
+<h3 id="always-use-default">Always use <code>default()</code></h3>
+<p>An undefined variable renders as <strong>nothing</strong>.</p>
+<p>So <code>listen {{ app_port }};</code> with <code>app_port</code> undefined writes:</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">text</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-text">    listen ;</code></pre></figure>
+<p>That file will not parse. Give it a fallback, or make it required:</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">text</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-text">    listen {{ app_port | default(8080) }};
+    listen {{ app_port | mandatory }};</code></pre></figure>
+<div class="table-wrap"><table><thead>
+<tr>
+<th>Filter</th>
+<th>Behaviour when the variable is missing</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>none</td>
+<td>Renders as nothing — a blank setting reaches the config file</td>
+</tr>
+<tr>
+<td><code>| default(8080)</code></td>
+<td>Falls back to 8080</td>
+</tr>
+<tr>
+<td><code>| default('', true)</code></td>
+<td>Falls back when the value is empty as well as undefined</td>
+</tr>
+<tr>
+<td><code>| mandatory</code></td>
+<td>Fails the task with a clear error</td>
+</tr>
+</tbody>
+</table></div><div class="callout callout--tip">
+<p class="callout__label">Tip</p>
+<p>Pair <code>validate</code> with <code>backup: true</code> on anything that can take a service down.
+<code>validate</code> stops a bad file being installed at all; <code>backup</code> shows you what the
+previous one said when you need to compare.</p>
+</div>
+<h2 id="real-world-scenarios">Real-world scenarios</h2>
+<p><strong>&quot;Our playbook takes ages over hundreds of servers and only does one thing.&quot;</strong></p>
+<p>Gathering is a big share of a short playbook. Set <code>gather_facts: false</code>, or turn
+on caching.</p>
+<p><strong>&quot;A config file has a blank value where a port should be.&quot;</strong></p>
+<p>An undefined variable. Add <code>| default(...)</code> or <code>| mandatory</code>.</p>
+<p><strong>&quot;A fact exists on Ubuntu but not on Rocky.&quot;</strong></p>
+<p>Facts vary by platform. Check both with <code>-m setup -a 'filter=...'</code>.</p>
+<p><strong>&quot;Comparing the version fact does not work.&quot;</strong></p>
+<p>It is text, not a number. Use <code>| int</code>.</p>
+<p><strong>&quot;Someone edited the config and Ansible reverted it.&quot;</strong></p>
+<p>That is what a template is for. Add the managed-by comment so they know first.</p>
+<p><strong>&quot;Cached facts gave us the wrong IP after a network change.&quot;</strong></p>
+<p>That is the stale-data trade. Lower the timeout, or flush the cache.</p>
+<h2 id="common-mistakes">Common mistakes</h2>
+<div class="table-wrap"><table><thead>
+<tr>
+<th>Mistake</th>
+<th>What happens</th>
+<th>The fix</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Turning gathering off, then using a fact</td>
+<td>The play fails with an undefined variable</td>
+<td>Leave gathering on, or gather only what you need with <code>gather_subset</code></td>
+</tr>
+<tr>
+<td>Turning gathering off on a long playbook</td>
+<td>You save about 7% and lose every fact</td>
+<td>Leave it on; optimise the long playbook some other way</td>
+</tr>
+<tr>
+<td>No <code>default()</code> on a template variable</td>
+<td>A blank value is written into the config and the service will not parse it</td>
+<td><code>{{ name | default('8080') }}</code>, or <code>| mandatory</code> to fail loudly</td>
+</tr>
+<tr>
+<td>Comparing a version fact as a number</td>
+<td>The comparison is against text and silently does the wrong thing</td>
+<td><code>{{ ansible_distribution_major_version | int &gt; 22 }}</code>, or compare against <code>'24'</code></td>
+</tr>
+<tr>
+<td>No managed-by comment at the top of a template</td>
+<td>Somebody's manual fix on the server vanishes at the next run, with no explanation</td>
+<td>First line of every template: &quot;Managed by Ansible&quot;</td>
+</tr>
+<tr>
+<td><code>template</code> with no <code>validate</code> on a service-critical file</td>
+<td>A broken config reaches disk and the service falls over on reload</td>
+<td><code>validate: nginx -t -c %s</code>, and <code>backup: true</code> alongside it</td>
+</tr>
+<tr>
+<td>A long cache timeout on machines that change addresses</td>
+<td>A cached run configures them with an address they no longer have</td>
+<td>Keep <code>fact_caching_timeout</code> shorter than your tolerance for stale data</td>
+</tr>
+<tr>
+<td>Buying a faster control machine to speed up a slow run</td>
+<td>Nothing improves, because the time was spent waiting on the network</td>
+<td>Raise <code>forks</code>, enable <code>pipelining</code>, and switch off gathering where it is unused</td>
+</tr>
+</tbody>
+</table></div><h2 id="practice">Practice</h2>
+<p>A team runs a two-task playbook across 800 servers, twenty times a day, to push a
+feature flag.</p>
+<p>It takes twelve minutes each time. They want a faster control machine.</p>
+<p>Is that the right purchase?</p>
+<p><strong>No. Almost none of that time is the control machine working.</strong></p>
+<p>With 10 forks, 800 servers is 80 batches. Every batch waits on the network. The
+control machine is idle, waiting on SSH.</p>
+<p>Three free changes instead, best first:</p>
+<ol>
+<li><strong><code>gather_facts: false</code></strong> — a feature flag needs no facts. Removes a whole
+round trip per server.</li>
+<li><strong>Raise <code>forks</code>.</strong> The default 10 is conservative. Doubling it roughly halves
+the batch count. Most teams have never touched this.</li>
+<li><strong>Turn on <code>pipelining</code></strong> in <code>ansible.cfg</code>. Fewer SSH operations per task.</li>
+</ol>
+<div class="callout callout--note">
+<p class="callout__label">Note</p>
+<p>A faster machine cannot help because the run time is <code>batches × network latency</code>.
+One of those two is your fork setting and the other is the network. Neither gets
+faster with more processors.</p>
+</div>
+<div class="callout callout--keypoints">
+<p class="callout__label">Key points</p>
+<ul>
+<li>Facts are collected by the <code>setup</code> module before the first task, at the cost of one round trip per host.</li>
+<li>Gathering is a fixed <em>share</em> of a run — around 40% of a three-task playbook and 7% of a long one — at any fleet size.</li>
+<li>Turn gathering off only when all three hold: the playbook is short, it uses no facts, and the fleet is large.</li>
+<li>Fact caching moves the cost to the first run and pays for it with facts that can be out of date.</li>
+<li>Version facts are text, not numbers. Compare with <code>| int</code>, or against <code>'24'</code>.</li>
+<li>An undefined variable renders as nothing, so a config file gets a blank setting — use <code>| default(...)</code> or <code>| mandatory</code>.</li>
+<li>Pair <code>validate</code> with <code>backup</code> on any file that can take a service down.</li>
+</ul>
+</div></div>
+<section class="faq"><h2 id="questions-people-ask">Questions people ask</h2><details class="faq__item"><summary>What are facts?</summary><p>Details Ansible discovers about a machine — its operating system, memory, processor count, network addresses and more — collected by the setup module before the first task of a play runs.</p></details><details class="faq__item"><summary>Should I turn fact gathering off?</summary><p>Only if the play uses no facts at all. It costs one round trip per host, which is negligible on ten machines and noticeable on several hundred, so the honest answer depends on your inventory size.</p></details><details class="faq__item"><summary>What is fact caching?</summary><p>Storing gathered facts so later runs reuse them instead of collecting again. It removes the gathering cost from most runs, at the price of facts that can be out of date if hardware or addresses change.</p></details><details class="faq__item"><summary>What is the difference between copy and template?</summary><p>Both place a file on the target, but template renders it through Jinja2 first, so variables, conditionals and loops are evaluated. A file with no variables in it should use copy.</p></details><details class="faq__item"><summary>Why did my template produce an empty value?</summary><p>Usually an undefined variable rendering as nothing, or a fact name that does not exist on that distribution. Add a default filter so the template fails loudly or falls back, rather than writing a config file with a blank setting.</p></details></section>
+<aside class="ad ad--end ad--house" data-ad-placement="end"><span class="ad__mark">From our tools</span><a class="ad__house" href="https://image.thetoolcove.com/" rel="noopener"><span class="ad__tile" aria-hidden="true">IMG</span><span class="ad__text"><span class="ad__title">Convert HEIC, WebP and PNG</span><span class="ad__blurb">Drag a photo in, pick a format, download it.</span></span><span class="ad__cta" aria-hidden="true">Open</span></a></aside>
+<div class="trust"><p class="trust__who">Written by <strong>Vasanth M</strong></p><p class="trust__date">Last reviewed <time datetime="2026-12-27">27 December 2026</time></p><a class="trust__report" href="mailto:vasanthm996@gmail.com?subject=Correction%3A%20Ansible%20facts%20and%20templates%20%E2%80%94%20with%20examples">Report an error on this page</a></div>
+<nav class="pn-row" aria-label="Lesson navigation"><a class="pn pn--prev" href="/devops/ansible-variables-and-precedence/"><span>← Previous</span><strong>Ansible variables and the precedence ladder</strong></a><a class="pn pn--next" href="/devops/ansible-loops-conditions-handlers/"><span>Next lesson →</span><strong>Ansible loops, conditions and handlers</strong></a></nav></main>
+<aside class="rail"><div class="railbox"><h2 class="railbox__title">On this page</h2><nav class="toc"><a class="toc__link" href="#seeing-the-facts">Seeing the facts</a><a class="toc__link" href="#why-it-works">Why it works</a><a class="toc__link" href="#fact-caching">Fact caching</a><a class="toc__link" href="#templates">Templates</a><a class="toc__link" href="#real-world-scenarios">Real-world scenarios</a><a class="toc__link" href="#common-mistakes">Common mistakes</a><a class="toc__link" href="#practice">Practice</a></nav></div><aside class="ad ad--rail ad--house" data-ad-placement="rail"><span class="ad__mark">From our tools</span><a class="ad__house" href="https://runner.thetoolcove.com/" rel="noopener"><span class="ad__tile" aria-hidden="true">RUN</span><span class="ad__text"><span class="ad__title">Endless runner</span><span class="ad__blurb">One button. Ten seconds. Back to work.</span></span><span class="ad__cta" aria-hidden="true">Open</span></a></aside></aside>
+</div>
+<footer class="site-foot">
+  <nav class="foot-links" aria-label="Site information">
+    <a href="/about/">About</a><a href="/contact/">Contact</a>
+    <a href="/privacy/">Privacy</a><a href="/terms/">Terms</a>
+  </nav>
+  <p class="foot-note">© <span data-year>2026</span> Vasanth M · English only, worldwide · every example run before publishing</p>
+</footer>
+<script src="/assets/js/year.046f87a0.js" defer></script>
+<script src="/assets/js/app.a444d18c.js" defer></script>
+<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"Person","@id":"https://programming-learning-hub.pages.dev/#publisher","name":"Vasanth M","url":"https://programming-learning-hub.pages.dev/","description":"Vasanth M writes and reviews every page on Learn Hub."},{"@type":"WebSite","@id":"https://programming-learning-hub.pages.dev/#website","name":"Learn Hub","url":"https://programming-learning-hub.pages.dev/","description":"Programming, SQL, system design, DevOps and interview practice. Every page explains why it works, runs in your browser, and shows when it was last checked.","publisher":{"@id":"https://programming-learning-hub.pages.dev/#publisher"},"inLanguage":"en"},{"@type":"ImageObject","@id":"https://programming-learning-hub.pages.dev/devops/ansible-facts-and-templates/#primaryimage","url":"https://programming-learning-hub.pages.dev/assets/og-image.png","contentUrl":"https://programming-learning-hub.pages.dev/assets/og-image.png","width":1200,"height":630,"caption":"Ansible facts and templates — with examples"},{"@type":"WebPage","@id":"https://programming-learning-hub.pages.dev/devops/ansible-facts-and-templates/#webpage","url":"https://programming-learning-hub.pages.dev/devops/ansible-facts-and-templates/","name":"Ansible facts and templates — with examples","description":"What fact gathering costs on a large inventory, the facts you actually use, and how the template module renders a config file from them.","isPartOf":{"@id":"https://programming-learning-hub.pages.dev/#website"},"primaryImageOfPage":{"@id":"https://programming-learning-hub.pages.dev/devops/ansible-facts-and-templates/#primaryimage"},"image":{"@id":"https://programming-learning-hub.pages.dev/devops/ansible-facts-and-templates/#primaryimage"},"inLanguage":"en","dateModified":"2026-12-27","breadcrumb":{"@id":"https://programming-learning-hub.pages.dev/devops/ansible-facts-and-templates/#breadcrumb"}},{"@type":"BreadcrumbList","@id":"https://programming-learning-hub.pages.dev/devops/ansible-facts-and-templates/#breadcrumb","itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":"https://programming-learning-hub.pages.dev/"},{"@type":"ListItem","position":2,"name":"Learn DevOps, in order","item":"https://programming-learning-hub.pages.dev/devops/"},{"@type":"ListItem","position":3,"name":"Ansible facts and templates — with examples","item":"https://programming-learning-hub.pages.dev/devops/ansible-facts-and-templates/"}]},{"@type":"FAQPage","@id":"https://programming-learning-hub.pages.dev/devops/ansible-facts-and-templates/#faq","mainEntityOfPage":{"@id":"https://programming-learning-hub.pages.dev/devops/ansible-facts-and-templates/#webpage"},"inLanguage":"en","mainEntity":[{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/devops/ansible-facts-and-templates/#faq-1","name":"What are facts?","acceptedAnswer":{"@type":"Answer","text":"Details Ansible discovers about a machine — its operating system, memory, processor count, network addresses and more — collected by the setup module before the first task of a play runs."}},{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/devops/ansible-facts-and-templates/#faq-2","name":"Should I turn fact gathering off?","acceptedAnswer":{"@type":"Answer","text":"Only if the play uses no facts at all. It costs one round trip per host, which is negligible on ten machines and noticeable on several hundred, so the honest answer depends on your inventory size."}},{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/devops/ansible-facts-and-templates/#faq-3","name":"What is fact caching?","acceptedAnswer":{"@type":"Answer","text":"Storing gathered facts so later runs reuse them instead of collecting again. It removes the gathering cost from most runs, at the price of facts that can be out of date if hardware or addresses change."}},{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/devops/ansible-facts-and-templates/#faq-4","name":"What is the difference between copy and template?","acceptedAnswer":{"@type":"Answer","text":"Both place a file on the target, but template renders it through Jinja2 first, so variables, conditionals and loops are evaluated. A file with no variables in it should use copy."}},{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/devops/ansible-facts-and-templates/#faq-5","name":"Why did my template produce an empty value?","acceptedAnswer":{"@type":"Answer","text":"Usually an undefined variable rendering as nothing, or a fact name that does not exist on that distribution. Add a default filter so the template fails loudly or falls back, rather than writing a config file with a blank setting."}}]}]}</script>
+</body>
+</html>

@@ -1,0 +1,747 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Terraform count, for_each and lifecycle · Learn Hub</title>
+    <meta name="description" content="Why count renumbers everything when you remove an item and for_each does not, what forces a replacement, and how lifecycle blocks change the plan." />
+    <link rel="canonical" href="https://programming-learning-hub.pages.dev/devops/terraform-count-for-each-lifecycle/" />
+    <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1" />
+    <meta property="og:type" content="article" />
+    <meta property="og:title" content="Terraform count, for_each and lifecycle" />
+    <meta property="og:description" content="Why count renumbers everything when you remove an item and for_each does not, what forces a replacement, and how lifecycle blocks change the plan." />
+    <meta property="og:url" content="https://programming-learning-hub.pages.dev/devops/terraform-count-for-each-lifecycle/" />
+    <meta property="og:site_name" content="Learn Hub" />
+    <meta property="og:image" content="https://programming-learning-hub.pages.dev/assets/og-image.png" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:image" content="https://programming-learning-hub.pages.dev/assets/og-image.png" />
+    <link rel="icon" href="/assets/favicon.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="/assets/icon/apple-touch-icon.png" />
+    <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#0f1216" media="(prefers-color-scheme: dark)" />
+    <link rel="stylesheet" href="/assets/css/app.ece6fca0.css" />
+    <script src="/assets/js/theme.7c9479cf.js"></script>
+</head>
+<body class="page--lesson">
+<a class="skip" href="#main">Skip to content</a>
+<header class="site-head">
+  <a class="brand" href="/"><svg class="brand__mark" viewBox="0 0 64 64" width="26" height="26" aria-hidden="true" focusable="false"><rect width="64" height="64" rx="12" fill="currentColor"/><path d="M16 20 L26 32 L16 44" fill="none" stroke="var(--paper)" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/><rect x="32" y="38" width="18" height="6" rx="3" fill="var(--paper)"/><rect x="12" y="52" width="40" height="4" rx="2" fill="var(--accent)"/></svg><span class="brand__word">learn<span>hub</span></span></a>
+  <nav class="nav" aria-label="Sections"><a class="nav__link" href="/cpp/">C++</a><a class="nav__link" href="/csharp/">C#</a><a class="nav__link" href="/css/">CSS</a><a class="nav__link is-current" href="/devops/" aria-current="page">DevOps</a><a class="nav__link" href="/go/">Go</a><a class="nav__link" href="/html/">HTML</a><a class="nav__link" href="/java/">Java</a><a class="nav__link" href="/javascript/">JavaScript</a><a class="nav__link" href="/k6/">K6</a><a class="nav__link" href="/lld/">LLD</a><a class="nav__link" href="/nextjs/">Next.js</a><a class="nav__link" href="/numpy/">NumPy</a><a class="nav__link" href="/python/">Python</a><a class="nav__link" href="/react/">React</a><a class="nav__link" href="/rust/">Rust</a><a class="nav__link" href="/sql/">SQL</a><a class="nav__link" href="/typescript/">TypeScript</a></nav>
+  <button class="theme-toggle" type="button" data-theme-toggle aria-label="Switch theme">◐</button>
+</header>
+<div class="shell">
+<aside class="side" aria-label="In this track"><a class="side__track" href="/devops/">Learn DevOps, in order</a><p class="side__count" data-progress-for="devops">74 lessons</p><div class="side__bar"><i data-progress-bar="devops"></i></div><h3 class="side__block">A · Linux and networking</h3><ul class="side__list"><li><a href="/devops/files-and-permissions/" data-lesson="/devops/files-and-permissions/">Linux files and permissions — commands with examples</a></li><li><a href="/devops/processes-and-signals/" data-lesson="/devops/processes-and-signals/">Linux processes and signals — commands with examples</a></li><li><a href="/devops/ssh-and-keys/" data-lesson="/devops/ssh-and-keys/">SSH and keys — commands with examples</a></li><li><a href="/devops/bash-scripting-basics/" data-lesson="/devops/bash-scripting-basics/">Bash scripting basics — commands with examples</a></li><li><a href="/devops/cron-and-systemd/" data-lesson="/devops/cron-and-systemd/">Cron and systemd — commands with examples</a></li><li><a href="/devops/reading-logs/" data-lesson="/devops/reading-logs/">Reading logs on Linux — commands with examples</a></li><li><a href="/devops/ports-dns-and-curl/" data-lesson="/devops/ports-dns-and-curl/">Ports, DNS and curl — commands with examples</a></li><li><a href="/devops/environment-variables-and-secrets/" data-lesson="/devops/environment-variables-and-secrets/">Environment variables and secrets — commands with examples</a></li></ul><h3 class="side__block">B · Git</h3><ul class="side__list"><li><a href="/devops/commits-and-branches/" data-lesson="/devops/commits-and-branches/">Git commits and branches — commands with examples</a></li><li><a href="/devops/merge-vs-rebase/" data-lesson="/devops/merge-vs-rebase/">Git merge vs rebase — commands with examples</a></li><li><a href="/devops/resolving-conflicts/" data-lesson="/devops/resolving-conflicts/">Resolving Git merge conflicts — commands with examples</a></li><li><a href="/devops/reset-revert-restore/" data-lesson="/devops/reset-revert-restore/">Git reset vs revert vs restore — undo with examples</a></li><li><a href="/devops/pull-request-flow/" data-lesson="/devops/pull-request-flow/">The pull request flow — Git commands with examples</a></li><li><a href="/devops/tags-and-releases/" data-lesson="/devops/tags-and-releases/">Git tags and releases — commands with examples</a></li></ul><h3 class="side__block">C · Docker</h3><ul class="side__list"><li><a href="/devops/image-vs-container/" data-lesson="/devops/image-vs-container/">Docker image vs container — commands with examples</a></li><li><a href="/devops/writing-a-dockerfile/" data-lesson="/devops/writing-a-dockerfile/">Writing a Dockerfile — instructions with examples</a></li><li><a href="/devops/layers-and-build-cache/" data-lesson="/devops/layers-and-build-cache/">Docker layers and the build cache — with examples</a></li><li><a href="/devops/volumes-and-persistence/" data-lesson="/devops/volumes-and-persistence/">Docker volumes and persistence — commands with examples</a></li><li><a href="/devops/networks-and-port-mapping/" data-lesson="/devops/networks-and-port-mapping/">Docker networks and port mapping — commands with examples</a></li><li><a href="/devops/docker-compose/" data-lesson="/devops/docker-compose/">Docker Compose — commands and file reference with examples</a></li><li><a href="/devops/multi-stage-builds/" data-lesson="/devops/multi-stage-builds/">Docker multi-stage builds — with examples</a></li><li><a href="/devops/shrinking-an-image/" data-lesson="/devops/shrinking-an-image/">Shrinking a Docker image — techniques with examples</a></li><li><a href="/devops/containers-vs-virtual-machines/" data-lesson="/devops/containers-vs-virtual-machines/">Containers vs virtual machines — the real difference</a></li></ul><h3 class="side__block">D · CI/CD</h3><ul class="side__list"><li><a href="/devops/what-ci-actually-is/" data-lesson="/devops/what-ci-actually-is/">What continuous integration actually is</a></li><li><a href="/devops/first-github-actions-workflow/" data-lesson="/devops/first-github-actions-workflow/">A first GitHub Actions workflow — with examples</a></li><li><a href="/devops/build-test-deploy/" data-lesson="/devops/build-test-deploy/">Build, test and deploy — chaining jobs with examples</a></li><li><a href="/devops/secrets-in-ci/" data-lesson="/devops/secrets-in-ci/">Secrets in CI — commands and examples</a></li><li><a href="/devops/caching-dependencies-in-ci/" data-lesson="/devops/caching-dependencies-in-ci/">Caching dependencies in CI — with examples</a></li><li><a href="/devops/matrix-builds/" data-lesson="/devops/matrix-builds/">Matrix builds in GitHub Actions — with examples</a></li><li><a href="/devops/green-pipeline-nothing-ran/" data-lesson="/devops/green-pipeline-nothing-ran/">Why a green pipeline can mean nothing ran</a></li></ul><h3 class="side__block">E · Kubernetes</h3><ul class="side__list"><li><a href="/devops/why-kubernetes-and-when-not-to/" data-lesson="/devops/why-kubernetes-and-when-not-to/">Why Kubernetes, and when not to use it</a></li><li><a href="/devops/pods/" data-lesson="/devops/pods/">Kubernetes pods — manifest and commands with examples</a></li><li><a href="/devops/deployments-and-replicas/" data-lesson="/devops/deployments-and-replicas/">Kubernetes deployments and replicas — with examples</a></li><li><a href="/devops/services/" data-lesson="/devops/services/">Kubernetes services — manifest and commands with examples</a></li><li><a href="/devops/ingress/" data-lesson="/devops/ingress/">Kubernetes ingress — manifest and commands with examples</a></li><li><a href="/devops/configmaps-and-secrets/" data-lesson="/devops/configmaps-and-secrets/">Kubernetes ConfigMaps and Secrets — with examples</a></li><li><a href="/devops/liveness-and-readiness-probes/" data-lesson="/devops/liveness-and-readiness-probes/">Kubernetes liveness and readiness probes — with examples</a></li><li><a href="/devops/autoscaling/" data-lesson="/devops/autoscaling/">Kubernetes autoscaling — HPA manifest and commands</a></li><li><a href="/devops/init-containers-and-sidecars/" data-lesson="/devops/init-containers-and-sidecars/">Kubernetes init containers and sidecars — with examples</a></li><li><a href="/devops/taints-tolerations-and-node-selection/" data-lesson="/devops/taints-tolerations-and-node-selection/">Kubernetes taints, tolerations and node selection</a></li><li><a href="/devops/persistent-volumes-and-claims/" data-lesson="/devops/persistent-volumes-and-claims/">Kubernetes persistent volumes and claims — with examples</a></li><li><a href="/devops/jobs-and-cronjobs/" data-lesson="/devops/jobs-and-cronjobs/">Kubernetes Jobs and CronJobs — manifest and commands</a></li><li><a href="/devops/statefulsets-and-daemonsets/" data-lesson="/devops/statefulsets-and-daemonsets/">Kubernetes StatefulSets and DaemonSets — with examples</a></li><li><a href="/devops/namespaces-quotas-and-rbac/" data-lesson="/devops/namespaces-quotas-and-rbac/">Kubernetes namespaces, quotas and RBAC — with examples</a></li></ul><h3 class="side__block">F · Helm</h3><ul class="side__list"><li><a href="/devops/what-helm-is/" data-lesson="/devops/what-helm-is/">What Helm is — charts, releases and commands</a></li><li><a href="/devops/chart-structure-and-values/" data-lesson="/devops/chart-structure-and-values/">Helm chart structure and values — with examples</a></li><li><a href="/devops/writing-helm-templates/" data-lesson="/devops/writing-helm-templates/">Writing Helm templates — functions and examples</a></li><li><a href="/devops/helm-named-templates/" data-lesson="/devops/helm-named-templates/">Helm named templates and helpers — with examples</a></li><li><a href="/devops/helm-control-flow/" data-lesson="/devops/helm-control-flow/">Helm control flow — if, range and with, with examples</a></li><li><a href="/devops/helm-upgrades-and-rollbacks/" data-lesson="/devops/helm-upgrades-and-rollbacks/">Helm upgrades and rollbacks — commands with examples</a></li><li><a href="/devops/helm-dependencies-and-subcharts/" data-lesson="/devops/helm-dependencies-and-subcharts/">Helm dependencies and subcharts — with examples</a></li><li><a href="/devops/helm-hooks-and-debugging/" data-lesson="/devops/helm-hooks-and-debugging/">Helm hooks and debugging — commands with examples</a></li></ul><h3 class="side__block">G · Terraform</h3><ul class="side__list"><li><a href="/devops/why-infrastructure-as-code/" data-lesson="/devops/why-infrastructure-as-code/">Why infrastructure as code</a></li><li><a href="/devops/terraform-basics/" data-lesson="/devops/terraform-basics/">Terraform basics — commands with examples</a></li><li><a href="/devops/terraform-variables-and-outputs/" data-lesson="/devops/terraform-variables-and-outputs/">Terraform variables, outputs and expressions</a></li><li class="is-current"><a href="/devops/terraform-count-for-each-lifecycle/" data-lesson="/devops/terraform-count-for-each-lifecycle/">Terraform count, for_each and lifecycle</a></li><li><a href="/devops/terraform-state-and-locking/" data-lesson="/devops/terraform-state-and-locking/">Terraform state files and locking</a></li><li><a href="/devops/terraform-modules-and-reuse/" data-lesson="/devops/terraform-modules-and-reuse/">Terraform modules and reuse — with examples</a></li></ul><h3 class="side__block">H · Jenkins</h3><ul class="side__list"><li><a href="/devops/what-jenkins-is/" data-lesson="/devops/what-jenkins-is/">What Jenkins is — controller, agents and executors</a></li><li><a href="/devops/your-first-jenkinsfile/" data-lesson="/devops/your-first-jenkinsfile/">Your first Jenkinsfile — declarative pipeline basics</a></li><li><a href="/devops/jenkins-agents-and-labels/" data-lesson="/devops/jenkins-agents-and-labels/">Jenkins agents, labels and workspaces — with examples</a></li><li><a href="/devops/jenkins-stages-parallel-and-when/" data-lesson="/devops/jenkins-stages-parallel-and-when/">Jenkins parallel stages and when conditions</a></li><li><a href="/devops/jenkins-credentials/" data-lesson="/devops/jenkins-credentials/">Credentials in Jenkins — withCredentials and masking</a></li><li><a href="/devops/jenkins-post-and-build-result/" data-lesson="/devops/jenkins-post-and-build-result/">Jenkins post, retry, timeout and build result</a></li><li><a href="/devops/jenkins-triggers-and-cron/" data-lesson="/devops/jenkins-triggers-and-cron/">Jenkins triggers — webhooks, polling and the H in cron</a></li><li><a href="/devops/jenkins-shared-libraries/" data-lesson="/devops/jenkins-shared-libraries/">Jenkins shared libraries — reusing pipeline code</a></li></ul><h3 class="side__block">I · Ansible</h3><ul class="side__list"><li><a href="/devops/what-ansible-is/" data-lesson="/devops/what-ansible-is/">What Ansible is, and how the inventory picks hosts</a></li><li><a href="/devops/your-first-ansible-playbook/" data-lesson="/devops/your-first-ansible-playbook/">Your first Ansible playbook, and what idempotence means</a></li><li><a href="/devops/ansible-modules-you-actually-use/" data-lesson="/devops/ansible-modules-you-actually-use/">The Ansible modules you actually use</a></li><li><a href="/devops/ansible-variables-and-precedence/" data-lesson="/devops/ansible-variables-and-precedence/">Ansible variables and the precedence ladder</a></li><li><a href="/devops/ansible-facts-and-templates/" data-lesson="/devops/ansible-facts-and-templates/">Ansible facts and templates — with examples</a></li><li><a href="/devops/ansible-loops-conditions-handlers/" data-lesson="/devops/ansible-loops-conditions-handlers/">Ansible loops, conditions and handlers</a></li><li><a href="/devops/ansible-roles-and-reuse/" data-lesson="/devops/ansible-roles-and-reuse/">Ansible roles and reuse — structure and variables</a></li><li><a href="/devops/ansible-rolling-updates/" data-lesson="/devops/ansible-rolling-updates/">Ansible rolling updates — serial, forks and failure</a></li></ul></aside>
+<main class="main" id="main"><nav class="crumb" aria-label="Breadcrumb"><a href="/">Home</a><span class="crumb__sep" aria-hidden="true">›</span><a href="/devops/">Learn DevOps, in order</a><span class="crumb__sep" aria-hidden="true">›</span><span aria-current="page">Terraform count, for_each and lifecycle</span></nav><h1>Terraform count, for_each and lifecycle</h1>
+<p class="meta"><span class="badge badge--ok">✓ code tested</span><span class="badge badge--ver">Terraform 1.15</span><span class="meta__date">Last reviewed <time datetime="2026-12-27">27 December 2026</time></span></p>
+<div class="answer"><h2 class="answer__label" id="short-answer">Short answer</h2><p>count addresses resources by position, so removing an item from the middle shifts every later index and Terraform rebuilds them. for_each addresses them by key, so removing one touches only that one. Prefer for_each for anything you will add to or remove from.</p></div>
+<div class="prose"><p>Two meta-arguments create several copies of a resource, and the choice between
+them decides what happens when the list changes. One of them is almost always
+wrong.</p>
+<p>On this page you will learn how to:</p>
+<ul>
+<li>choose between <code>count</code> and <code>for_each</code>, and see what each does when a list changes</li>
+<li>read an address as an identity — <code>name[0]</code> against <code>name[&quot;api&quot;]</code></li>
+<li>recognise a <code>-/+</code> plan and the fields that force replacement</li>
+<li>use <code>lifecycle</code> to protect, reorder or ignore a change</li>
+<li>recreate one broken resource with <code>apply -replace</code></li>
+</ul>
+<div class="callout callout--syntax">
+<p class="callout__label">Syntax</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">hcl</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-hcl">resource &quot;&lt;type&gt;&quot; &quot;&lt;name&gt;&quot; {
+  for_each = toset(var.names)
+  input    = each.key
+}</code></pre></figure>
+<p><code>for_each</code> takes a set or a map, and addresses each copy by its key.</p>
+</div>
+<div class="callout callout--note">
+<p class="callout__label">Note</p>
+<p>The captured sessions below create several resources at once. Terraform walks
+independent resources in an order it does not define.</p>
+<p>So the per-resource <code>Creating...</code> lines are shown in a fixed order, not one
+arbitrary interleaving. Everything else is exactly what the commands printed.</p>
+</div>
+<h2 id="the-meta-arguments-at-a-glance">The meta-arguments at a glance</h2>
+<div class="table-wrap"><table><thead>
+<tr>
+<th>Argument</th>
+<th>What it does</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>count</code></td>
+<td>Create N copies, addressed <code>name[0]</code>, <code>name[1]</code> …</td>
+</tr>
+<tr>
+<td><code>for_each</code></td>
+<td>Create one per key, addressed <code>name[&quot;key&quot;]</code></td>
+</tr>
+<tr>
+<td><code>depends_on</code></td>
+<td>Force an ordering Terraform cannot infer</td>
+</tr>
+<tr>
+<td><code>lifecycle</code></td>
+<td>Change how replacement and destruction behave</td>
+</tr>
+<tr>
+<td><code>provider</code></td>
+<td>Use a non-default provider configuration</td>
+</tr>
+</tbody>
+</table></div><p>Inside a <code>count</code> block, <code>count.index</code> is the position. Inside a <code>for_each</code>
+block, <code>each.key</code> and <code>each.value</code> are the current entry.</p>
+<p><code>count</code> is genuinely right for one thing: a resource that exists or does not.</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">hcl</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-hcl">resource &quot;aws_eip&quot; &quot;public&quot; {
+  count = var.assign_public_ip ? 1 : 0
+}</code></pre></figure>
+<aside class="ad ad--mid ad--house" data-ad-placement="mid"><span class="ad__mark">From our tools</span><a class="ad__house" href="https://rental.thetoolcove.com/" rel="noopener"><span class="ad__tile" aria-hidden="true">ROI</span><span class="ad__text"><span class="ad__title">Rental yield calculator</span><span class="ad__blurb">Gross and net yield, and the break-even rent.</span></span><span class="ad__cta" aria-hidden="true">Open</span></a></aside>
+
+<div class="callout callout--tip">
+<p class="callout__label">Tip</p>
+<p>That is the idiomatic conditional resource, and <code>count</code> is the correct tool for
+it. A 0-or-1 switch has no list to reorder, so none of the trouble below
+applies.</p>
+</div>
+<h2 id="why-it-works-an-address-is-an-identity">Why it works — an address is an identity</h2>
+<p>Terraform tracks a resource by its <strong>address</strong>, and the address is what links
+configuration to state. <code>count</code> builds the address from a position; <code>for_each</code>
+builds it from a key.</p>
+<p>So changing a list changes the addresses under <code>count</code> and leaves them alone
+under <code>for_each</code>. Here is that run for real — the same list, the same removal,
+both forms side by side:</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">terraform</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-terraform">cat &gt; main.tf &lt;&lt;&#39;HCL&#39;
+variable &quot;services&quot; {
+  type    = list(string)
+  default = [&quot;api&quot;, &quot;web&quot;, &quot;worker&quot;]
+}
+
+resource &quot;terraform_data&quot; &quot;by_count&quot; {
+  count = length(var.services)
+  input = var.services[count.index]
+}
+
+resource &quot;terraform_data&quot; &quot;by_each&quot; {
+  for_each = toset(var.services)
+  input    = each.key
+}
+HCL
+terraform init
+terraform apply -auto-approve
+terraform state list
+terraform plan -var &#39;services=[&quot;api&quot;,&quot;worker&quot;]&#39;</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>$ cat &gt; main.tf &lt;&lt;&#39;HCL&#39;
+variable &quot;services&quot; {
+  type    = list(string)
+  default = [&quot;api&quot;, &quot;web&quot;, &quot;worker&quot;]
+}
+
+resource &quot;terraform_data&quot; &quot;by_count&quot; {
+  count = length(var.services)
+  input = var.services[count.index]
+}
+
+resource &quot;terraform_data&quot; &quot;by_each&quot; {
+  for_each = toset(var.services)
+  input    = each.key
+}
+HCL
+$ terraform init
+Initializing provider plugins found in the configuration...
+- terraform.io/builtin/terraform is built in to Terraform
+
+Initializing the backend...
+
+
+
+Terraform has been successfully initialized!
+
+You may now begin working with Terraform. Try running &quot;terraform plan&quot; to see
+any changes that are required for your infrastructure. All Terraform commands
+should now work.
+
+If you ever set or change modules or backend configuration for Terraform,
+rerun this command to reinitialize your working directory. If you forget, other
+commands will detect it and remind you to do so if necessary.
+$ terraform apply -auto-approve
+
+Terraform used the selected providers to generate the following execution
+plan. Resource actions are indicated with the following symbols:
+  + create
+
+Terraform will perform the following actions:
+
+  # terraform_data.by_count[0] will be created
+  + resource &quot;terraform_data&quot; &quot;by_count&quot; {
+      + id     = (known after apply)
+      + input  = &quot;api&quot;
+      + output = (known after apply)
+    }
+
+  # terraform_data.by_count[1] will be created
+  + resource &quot;terraform_data&quot; &quot;by_count&quot; {
+      + id     = (known after apply)
+      + input  = &quot;web&quot;
+      + output = (known after apply)
+    }
+
+  # terraform_data.by_count[2] will be created
+  + resource &quot;terraform_data&quot; &quot;by_count&quot; {
+      + id     = (known after apply)
+      + input  = &quot;worker&quot;
+      + output = (known after apply)
+    }
+
+  # terraform_data.by_each[&quot;api&quot;] will be created
+  + resource &quot;terraform_data&quot; &quot;by_each&quot; {
+      + id     = (known after apply)
+      + input  = &quot;api&quot;
+      + output = (known after apply)
+    }
+
+  # terraform_data.by_each[&quot;web&quot;] will be created
+  + resource &quot;terraform_data&quot; &quot;by_each&quot; {
+      + id     = (known after apply)
+      + input  = &quot;web&quot;
+      + output = (known after apply)
+    }
+
+  # terraform_data.by_each[&quot;worker&quot;] will be created
+  + resource &quot;terraform_data&quot; &quot;by_each&quot; {
+      + id     = (known after apply)
+      + input  = &quot;worker&quot;
+      + output = (known after apply)
+    }
+
+Plan: 6 to add, 0 to change, 0 to destroy.
+terraform_data.by_count[0]: Creating...
+terraform_data.by_count[0]: Creation complete after ...s [id=...]
+terraform_data.by_count[1]: Creating...
+terraform_data.by_count[1]: Creation complete after ...s [id=...]
+terraform_data.by_count[2]: Creating...
+terraform_data.by_count[2]: Creation complete after ...s [id=...]
+terraform_data.by_each[&quot;api&quot;]: Creating...
+terraform_data.by_each[&quot;api&quot;]: Creation complete after ...s [id=...]
+terraform_data.by_each[&quot;web&quot;]: Creating...
+terraform_data.by_each[&quot;web&quot;]: Creation complete after ...s [id=...]
+terraform_data.by_each[&quot;worker&quot;]: Creating...
+terraform_data.by_each[&quot;worker&quot;]: Creation complete after ...s [id=...]
+
+Apply complete! Resources: 6 added, 0 changed, 0 destroyed.
+$ terraform state list
+terraform_data.by_count[0]
+terraform_data.by_count[1]
+terraform_data.by_count[2]
+terraform_data.by_each[&quot;api&quot;]
+terraform_data.by_each[&quot;web&quot;]
+terraform_data.by_each[&quot;worker&quot;]
+$ terraform plan -var &#39;services=[&quot;api&quot;,&quot;worker&quot;]&#39;
+terraform_data.by_count[0]: Refreshing state... [id=...]
+terraform_data.by_count[1]: Refreshing state... [id=...]
+terraform_data.by_count[2]: Refreshing state... [id=...]
+terraform_data.by_each[&quot;api&quot;]: Refreshing state... [id=...]
+terraform_data.by_each[&quot;web&quot;]: Refreshing state... [id=...]
+terraform_data.by_each[&quot;worker&quot;]: Refreshing state... [id=...]
+
+Terraform used the selected providers to generate the following execution
+plan. Resource actions are indicated with the following symbols:
+  ~ update in-place
+  - destroy
+
+Terraform will perform the following actions:
+
+  # terraform_data.by_count[1] will be updated in-place
+  ~ resource &quot;terraform_data&quot; &quot;by_count&quot; {
+        id     = &quot;...&quot;
+      ~ input  = &quot;web&quot; -&gt; &quot;worker&quot;
+      ~ output = &quot;web&quot; -&gt; (known after apply)
+    }
+
+  # terraform_data.by_count[2] will be destroyed
+  # (because index [2] is out of range for count)
+  - resource &quot;terraform_data&quot; &quot;by_count&quot; {
+      - id     = &quot;...&quot; -&gt; null
+      - input  = &quot;worker&quot; -&gt; null
+      - output = &quot;worker&quot; -&gt; null
+    }
+
+  # terraform_data.by_each[&quot;web&quot;] will be destroyed
+  # (because key [&quot;web&quot;] is not in for_each map)
+  - resource &quot;terraform_data&quot; &quot;by_each&quot; {
+      - id     = &quot;...&quot; -&gt; null
+      - input  = &quot;web&quot; -&gt; null
+      - output = &quot;web&quot; -&gt; null
+    }
+
+Plan: 0 to add, 1 to change, 2 to destroy.
+
+─────────────────────────────────────────────────────────────────────────────
+
+Note: You didn&#39;t use the -out option to save this plan, so Terraform can&#39;t
+guarantee to take exactly these actions if you run &quot;terraform apply&quot; now.</pre></div>
+<p>Read that last plan carefully, because it is the whole argument. One item,
+<code>web</code>, was removed from the middle. The plan proposes:</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">text</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-text">  # terraform_data.by_count[1] will be updated in-place
+  # terraform_data.by_count[2] will be destroyed
+  # terraform_data.by_each[&quot;web&quot;] will be destroyed
+  Plan: 0 to add, 1 to change, 2 to destroy.</code></pre></figure>
+<p><code>count</code> touched <strong>two</strong> resources to remove one item. <code>for_each</code> touched one.</p>
+<div class="table-wrap"><table><thead>
+<tr>
+<th></th>
+<th><code>count</code></th>
+<th><code>for_each</code></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Address</td>
+<td><code>name[0]</code>, <code>name[1]</code>, <code>name[2]</code></td>
+<td><code>name[&quot;api&quot;]</code>, <code>name[&quot;web&quot;]</code></td>
+</tr>
+<tr>
+<td>Built from</td>
+<td>The position in a list</td>
+<td>A key in a set or map</td>
+</tr>
+<tr>
+<td>Inside the block</td>
+<td><code>count.index</code></td>
+<td><code>each.key</code> and <code>each.value</code></td>
+</tr>
+<tr>
+<td>Takes</td>
+<td>A number</td>
+<td>A set or a map</td>
+</tr>
+<tr>
+<td>Removing a middle item</td>
+<td>Every later index shifts, so <strong>two</strong> resources moved to remove one</td>
+<td>Exactly one destroyed; the others keep their keys</td>
+</tr>
+<tr>
+<td>Reordering the list</td>
+<td>Every address maps to a different thing</td>
+<td>An empty plan. A set has no order</td>
+</tr>
+<tr>
+<td>Must be known at plan time</td>
+<td>The length</td>
+<td>The keys</td>
+</tr>
+<tr>
+<td>Right for</td>
+<td>A 0-or-1 switch</td>
+<td><strong>Anything you will add to or remove from</strong></td>
+</tr>
+</tbody>
+</table></div><div class="callout callout--warning">
+<p class="callout__label">Watch out</p>
+<p>Look at what happened to <code>by_count[1]</code>. It was <strong>updated in place</strong> from <code>&quot;web&quot;</code>
+to <code>&quot;worker&quot;</code>. The resource that used to be &quot;web&quot; has been mutated into the one
+that used to be &quot;worker&quot;.</p>
+<p>And <code>by_count[2]</code> was destroyed, because that index no longer exists. For
+<code>terraform_data</code> this is harmless. For a database or a disk it means the wrong
+thing was destroyed.</p>
+</div>
+<p>Over a map, <code>for_each</code> gives you both halves:</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">hcl</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-hcl">variable &quot;services&quot; {
+  type = map(object({
+    replicas = number
+    tier     = string
+  }))
+  default = {
+    api    = { replicas = 3, tier = &quot;frontend&quot; }
+    worker = { replicas = 2, tier = &quot;backend&quot; }
+  }
+}
+
+resource &quot;terraform_data&quot; &quot;service&quot; {
+  for_each = var.services
+  input = {
+    name     = each.key
+    replicas = each.value.replicas
+  }
+}</code></pre></figure>
+<h2 id="what-forces-a-replacement">What forces a replacement</h2>
+<p><strong>What it means.</strong> Some fields cannot be changed in place, so Terraform destroys
+the resource and creates a new one. The plan marks it <code>-/+</code>:</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">terraform</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-terraform">cat &gt; main.tf &lt;&lt;&#39;HCL&#39;
+variable &quot;version_tag&quot; {
+  type    = string
+  default = &quot;1.0&quot;
+}
+
+resource &quot;terraform_data&quot; &quot;server&quot; {
+  triggers_replace = [var.version_tag]
+  input            = &quot;shop-api&quot;
+}
+HCL
+terraform init
+terraform apply -auto-approve
+terraform plan -var version_tag=1.1</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>$ cat &gt; main.tf &lt;&lt;&#39;HCL&#39;
+variable &quot;version_tag&quot; {
+  type    = string
+  default = &quot;1.0&quot;
+}
+
+resource &quot;terraform_data&quot; &quot;server&quot; {
+  triggers_replace = [var.version_tag]
+  input            = &quot;shop-api&quot;
+}
+HCL
+$ terraform init
+Initializing provider plugins found in the configuration...
+- terraform.io/builtin/terraform is built in to Terraform
+
+Initializing the backend...
+
+
+
+Terraform has been successfully initialized!
+
+You may now begin working with Terraform. Try running &quot;terraform plan&quot; to see
+any changes that are required for your infrastructure. All Terraform commands
+should now work.
+
+If you ever set or change modules or backend configuration for Terraform,
+rerun this command to reinitialize your working directory. If you forget, other
+commands will detect it and remind you to do so if necessary.
+$ terraform apply -auto-approve
+
+Terraform used the selected providers to generate the following execution
+plan. Resource actions are indicated with the following symbols:
+  + create
+
+Terraform will perform the following actions:
+
+  # terraform_data.server will be created
+  + resource &quot;terraform_data&quot; &quot;server&quot; {
+      + id               = (known after apply)
+      + input            = &quot;shop-api&quot;
+      + output           = (known after apply)
+      + triggers_replace = [
+          + &quot;1.0&quot;,
+        ]
+    }
+
+Plan: 1 to add, 0 to change, 0 to destroy.
+terraform_data.server: Creating...
+terraform_data.server: Creation complete after ...s [id=...]
+
+Apply complete! Resources: 1 added, 0 changed, 0 destroyed.
+$ terraform plan -var version_tag=1.1
+terraform_data.server: Refreshing state... [id=...]
+
+Terraform used the selected providers to generate the following execution
+plan. Resource actions are indicated with the following symbols:
+-/+ destroy and then create replacement
+
+Terraform will perform the following actions:
+
+  # terraform_data.server must be replaced
+-/+ resource &quot;terraform_data&quot; &quot;server&quot; {
+      ~ id               = &quot;...&quot; -&gt; (known after apply)
+      ~ output           = &quot;shop-api&quot; -&gt; (known after apply)
+      ~ triggers_replace = [
+          ~ &quot;1.0&quot; -&gt; &quot;1.1&quot;,
+        ]
+        # (1 unchanged attribute hidden)
+    }
+
+Plan: 1 to add, 0 to change, 1 to destroy.
+
+─────────────────────────────────────────────────────────────────────────────
+
+Note: You didn&#39;t use the -out option to save this plan, so Terraform can&#39;t
+guarantee to take exactly these actions if you run &quot;terraform apply&quot; now.</pre></div>
+<p>The symbol <code>-/+ destroy and then create replacement</code> and the comment
+<code># terraform_data.server must be replaced</code> are what to look for. In a real
+provider the plan also annotates the specific field with <code># forces replacement</code>,
+which tells you <em>which</em> attribute caused it.</p>
+<p>Common fields that force replacement, and the pattern behind them:</p>
+<div class="table-wrap"><table><thead>
+<tr>
+<th>Field</th>
+<th>Typical resource</th>
+<th>Why it cannot change in place</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>ami</code></td>
+<td>An EC2 instance</td>
+<td>The image is chosen at launch; there is no API call to swap it</td>
+</tr>
+<tr>
+<td><code>name</code></td>
+<td>Almost anything</td>
+<td>The name is the identifier the provider stores it under</td>
+</tr>
+<tr>
+<td><code>cidr_block</code></td>
+<td>A subnet</td>
+<td>The address range is fixed when the subnet is created</td>
+</tr>
+<tr>
+<td><code>availability_zone</code></td>
+<td>A disk or an instance</td>
+<td>The resource physically lives in one zone</td>
+</tr>
+<tr>
+<td><code>engine_version</code></td>
+<td>A database, on some engines</td>
+<td>A major upgrade is a new instance, not an edit</td>
+</tr>
+</tbody>
+</table></div><p>The pattern is that the provider's API has no update operation for them.</p>
+<h2 id="lifecycle-changing-what-the-plan-does">lifecycle — changing what the plan does</h2>
+<div class="table-wrap"><table><thead>
+<tr>
+<th>Setting</th>
+<th>What it does</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>prevent_destroy</code></td>
+<td><strong>Fail any plan that would destroy this</strong></td>
+</tr>
+<tr>
+<td><code>create_before_destroy</code></td>
+<td>Create the replacement before removing the old one</td>
+</tr>
+<tr>
+<td><code>ignore_changes</code></td>
+<td>Stop reconciling listed attributes</td>
+</tr>
+<tr>
+<td><code>replace_triggered_by</code></td>
+<td>Replace this when another resource changes</td>
+</tr>
+<tr>
+<td><code>precondition</code> / <code>postcondition</code></td>
+<td>Assert something at plan or apply time</td>
+</tr>
+</tbody>
+</table></div><p><code>prevent_destroy</code> is the one worth seeing work:</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">terraform</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-terraform">cat &gt; main.tf &lt;&lt;&#39;HCL&#39;
+resource &quot;terraform_data&quot; &quot;database&quot; {
+  input = &quot;shop-db&quot;
+
+  lifecycle {
+    prevent_destroy = true
+  }
+}
+HCL
+terraform init
+terraform apply -auto-approve
+terraform destroy -auto-approve</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>$ cat &gt; main.tf &lt;&lt;&#39;HCL&#39;
+resource &quot;terraform_data&quot; &quot;database&quot; {
+  input = &quot;shop-db&quot;
+
+  lifecycle {
+    prevent_destroy = true
+  }
+}
+HCL
+$ terraform init
+Initializing provider plugins found in the configuration...
+- terraform.io/builtin/terraform is built in to Terraform
+
+Initializing the backend...
+
+
+
+Terraform has been successfully initialized!
+
+You may now begin working with Terraform. Try running &quot;terraform plan&quot; to see
+any changes that are required for your infrastructure. All Terraform commands
+should now work.
+
+If you ever set or change modules or backend configuration for Terraform,
+rerun this command to reinitialize your working directory. If you forget, other
+commands will detect it and remind you to do so if necessary.
+$ terraform apply -auto-approve
+
+Terraform used the selected providers to generate the following execution
+plan. Resource actions are indicated with the following symbols:
+  + create
+
+Terraform will perform the following actions:
+
+  # terraform_data.database will be created
+  + resource &quot;terraform_data&quot; &quot;database&quot; {
+      + id     = (known after apply)
+      + input  = &quot;shop-db&quot;
+      + output = (known after apply)
+    }
+
+Plan: 1 to add, 0 to change, 0 to destroy.
+terraform_data.database: Creating...
+terraform_data.database: Creation complete after ...s [id=...]
+
+Apply complete! Resources: 1 added, 0 changed, 0 destroyed.
+$ terraform destroy -auto-approve
+terraform_data.database: Refreshing state... [id=...]
+
+Terraform used the selected providers to generate the following execution
+plan. Resource actions are indicated with the following symbols:
+  - destroy
+
+Terraform planned the following actions, but then encountered a problem:
+
+  # terraform_data.database will be destroyed
+  - resource &quot;terraform_data&quot; &quot;database&quot; {
+      - id     = &quot;...&quot; -&gt; null
+      - input  = &quot;shop-db&quot; -&gt; null
+      - output = &quot;shop-db&quot; -&gt; null
+    }
+
+Plan: 0 to add, 0 to change, 1 to destroy.
+╷
+│ Error: Instance cannot be destroyed
+│
+│   on main.tf line 1:
+│    1: resource &quot;terraform_data&quot; &quot;database&quot; {
+│
+│ Resource terraform_data.database has lifecycle.prevent_destroy set, but the
+│ plan calls for this resource to be destroyed. To avoid this error and
+│ continue with the plan, either disable lifecycle.prevent_destroy or reduce
+│ the scope of the plan using the -target option.
+╵</pre></div>
+<p>The destroy was planned and then refused. Terraform named the resource, the
+file, the line and the two ways out.</p>
+<div class="callout callout--warning">
+<p class="callout__label">Watch out</p>
+<p><code>prevent_destroy</code> is a guard rail, not a lock. It fails a plan that would destroy
+the resource — exactly what you want on a production database.</p>
+<p>It does <strong>not</strong> stop you deleting the resource block. Once the block is gone, so
+is the guard.</p>
+</div>
+<div class="callout callout--note">
+<p class="callout__label">Note</p>
+<p><code>create_before_destroy</code> avoids downtime and demands room. Both copies exist at
+once. So anything with a globally unique name — a bucket, a DNS record, a fixed
+port — needs its name changed too.</p>
+</div>
+<div class="callout callout--warning">
+<p class="callout__label">Watch out</p>
+<p><code>ignore_changes</code> is how you stop fighting another system. If an autoscaler owns
+the replica count, listing it here means Terraform stops proposing to reset it.
+Used carelessly it hides real drift, so list specific attributes rather than
+reaching for <code>ignore_changes = all</code>.</p>
+</div>
+<h2 id="apply-replace-recreate-one-resource">apply -replace — recreate one resource</h2>
+<p><strong>What it does.</strong> Forces a replacement of one resource, for when it is broken in a
+way Terraform cannot detect.</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">bash</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-bash">$ terraform apply <span class="hljs-attr">-replace</span>=terraform_data.server</code></pre></figure>
+<p>This replaced <code>terraform taint</code>, which is deprecated. The advantage is that the
+intent appears in a plan you can read before anything happens.</p>
+<h2 id="real-world-scenarios">Real-world scenarios</h2>
+<p><strong>&quot;I removed one subnet and Terraform wants to rebuild three.&quot;</strong></p>
+<p><code>count</code> with a list. The removed item shifted every later index. Switch to
+<code>for_each</code> keyed by a stable name, and use <code>moved</code> blocks so the migration does
+not rebuild anything.</p>
+<p><strong>&quot;<code>for_each</code> says the keys cannot be determined until apply.&quot;</strong></p>
+<p>The keys come from something not yet created. Keys must be known at plan time, so
+derive them from variables or locals rather than from another resource's output.</p>
+<p><strong>&quot;Changing a tag replaced our database.&quot;</strong></p>
+<p>Read which field the plan annotated with <code>forces replacement</code>. If it genuinely is
+unchangeable, <code>create_before_destroy</code> plus a new name is the safe route. If the
+change is cosmetic, <code>ignore_changes</code> on that attribute avoids it entirely.</p>
+<p><strong>&quot;<code>prevent_destroy</code> did not stop someone deleting it.&quot;</strong></p>
+<p>It only fails a plan that destroys a resource still in the configuration.
+Deleting the block removes the guard along with the resource.</p>
+<p><strong>&quot;Terraform keeps resetting a value another tool manages.&quot;</strong></p>
+<p><code>ignore_changes</code> on that attribute. This is the normal arrangement when an HPA
+owns replicas or a pipeline owns an image tag.</p>
+<h2 id="common-mistakes">Common mistakes</h2>
+<div class="table-wrap"><table><thead>
+<tr>
+<th>Mistake</th>
+<th>What happens</th>
+<th>The fix</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>count</code> over a list that changes</td>
+<td>Every later index shifts, so removing one item rebuilds several resources</td>
+<td><code>for_each</code> keyed by a stable name, migrated with <code>moved</code> blocks</td>
+</tr>
+<tr>
+<td>Alphabetising a list under <code>count</code></td>
+<td>Nothing was added or removed, and every resource is changed or replaced</td>
+<td><code>for_each = toset(...)</code> — a set has no order</td>
+</tr>
+<tr>
+<td><code>for_each</code> keys derived from another resource's output</td>
+<td><code>Error: Invalid for_each argument</code> — keys cannot be determined until apply</td>
+<td>Derive keys from variables or locals, or split the apply in two</td>
+</tr>
+<tr>
+<td><code>ignore_changes = all</code></td>
+<td>Real drift becomes invisible and no plan ever reports it</td>
+<td>List the specific attributes another system owns</td>
+</tr>
+<tr>
+<td><code>create_before_destroy</code> on something with a unique name</td>
+<td>Both copies cannot exist at once, so the replacement fails</td>
+<td>Change the name as part of the same change</td>
+</tr>
+<tr>
+<td>Trusting <code>prevent_destroy</code> as a permission control</td>
+<td>Deleting the resource block removes the guard along with the resource</td>
+<td>Review, plus provider-side deletion protection</td>
+</tr>
+<tr>
+<td>Using <code>terraform taint</code></td>
+<td>Deprecated, and the intent is recorded in state before you can read a plan</td>
+<td><code>terraform apply -replace=&lt;address&gt;</code></td>
+</tr>
+</tbody>
+</table></div><h2 id="practice">Practice</h2>
+<p>A configuration manages three S3 buckets with
+<code>count = length(var.bucket_names)</code>. Someone alphabetises the list, changing it
+from <code>[&quot;logs&quot;, &quot;assets&quot;, &quot;backups&quot;]</code> to <code>[&quot;assets&quot;, &quot;backups&quot;, &quot;logs&quot;]</code>. What does
+the plan propose?</p>
+<p>Nothing was added or removed, and Terraform proposes to <strong>change all three
+buckets</strong>. Every address now maps to a different name. <code>[0]</code> was <code>logs</code> and is now
+<code>assets</code>, <code>[1]</code> was <code>assets</code> and is now <code>backups</code>, and so on.</p>
+<p>For a bucket, <code>bucket</code> forces replacement, so that is three destroys and three
+creates — of buckets containing data.</p>
+<p>The same list under <code>for_each = toset(var.bucket_names)</code> produces an <strong>empty
+plan</strong>. A set has no order, so every key still maps to the same resource. That is
+the argument for <code>for_each</code>.</p>
+<div class="callout callout--keypoints">
+<p class="callout__label">Key points</p>
+<ul>
+<li>An address is an identity. <code>count</code> builds it from a position, <code>for_each</code> from a key.</li>
+<li>Removing a middle item under <code>count</code> shifts every later index: two resources moved to remove one.</li>
+<li>Reordering a list under <code>count</code> changes everything; under <code>for_each = toset(...)</code> it is an empty plan.</li>
+<li><code>count</code> is right for a 0-or-1 switch and little else.</li>
+<li><code>-/+</code> means destroy and recreate. Find the field annotated <code>forces replacement</code>.</li>
+<li><code>prevent_destroy</code> fails a destroy plan, but deleting the block removes the guard too.</li>
+</ul>
+</div></div>
+<section class="faq"><h2 id="questions-people-ask">Questions people ask</h2><details class="faq__item"><summary>Should I use count or for_each?</summary><p>for_each for almost everything. count addresses by numeric index, so inserting or removing an item in the middle renumbers the rest and Terraform treats them as different resources. Use count only for a simple on or off switch.</p></details><details class="faq__item"><summary>What does forces replacement mean in a plan?</summary><p>That the provider cannot change that field in place, so Terraform will destroy the resource and create a new one. The plan marks it with a minus-slash-plus symbol and the field with a forces replacement comment.</p></details><details class="faq__item"><summary>How do I stop Terraform destroying something important?</summary><p>A lifecycle block with prevent_destroy makes any plan that would destroy it fail instead. It is a guard rail, not a lock — removing the block or the resource from the configuration still works.</p></details><details class="faq__item"><summary>What does create_before_destroy do?</summary><p>It reverses the order of a replacement, so the new resource is created before the old one is removed. That avoids downtime, and it requires that both can exist at once, which rules out anything with a unique name.</p></details><details class="faq__item"><summary>How do I force one resource to be recreated?</summary><p>terraform apply -replace with the resource address. It replaces the taint command, which is deprecated, and it is the right tool when a resource is broken in a way Terraform cannot see.</p></details></section>
+<aside class="ad ad--end ad--house" data-ad-placement="end"><span class="ad__mark">From our tools</span><a class="ad__house" href="https://text.thetoolcove.com/" rel="noopener"><span class="ad__tile" aria-hidden="true">TXT</span><span class="ad__text"><span class="ad__title">Text and copywriting toolkit</span><span class="ad__blurb">Case, counts, slugs and cleanup in one place.</span></span><span class="ad__cta" aria-hidden="true">Open</span></a></aside>
+<div class="trust"><p class="trust__who">Written by <strong>Vasanth M</strong> · checked against Terraform 1.15</p><p class="trust__date">Last reviewed <time datetime="2026-12-27">27 December 2026</time></p><a class="trust__report" href="mailto:vasanthm996@gmail.com?subject=Correction%3A%20Terraform%20count%2C%20for_each%20and%20lifecycle">Report an error on this page</a></div>
+<nav class="pn-row" aria-label="Lesson navigation"><a class="pn pn--prev" href="/devops/terraform-variables-and-outputs/"><span>← Previous</span><strong>Terraform variables, outputs and expressions</strong></a><a class="pn pn--next" href="/devops/terraform-state-and-locking/"><span>Next lesson →</span><strong>Terraform state files and locking</strong></a></nav></main>
+<aside class="rail"><div class="railbox"><h2 class="railbox__title">On this page</h2><nav class="toc"><a class="toc__link" href="#the-meta-arguments-at-a-glance">The meta-arguments at a glance</a><a class="toc__link" href="#why-it-works-an-address-is-an-identity">Why it works — an address is an identity</a><a class="toc__link" href="#what-forces-a-replacement">What forces a replacement</a><a class="toc__link" href="#lifecycle-changing-what-the-plan-does">lifecycle — changing what the plan does</a><a class="toc__link" href="#apply-replace-recreate-one-resource">apply -replace — recreate one resource</a><a class="toc__link" href="#real-world-scenarios">Real-world scenarios</a><a class="toc__link" href="#common-mistakes">Common mistakes</a><a class="toc__link" href="#practice">Practice</a></nav></div><aside class="ad ad--rail ad--house" data-ad-placement="rail"><span class="ad__mark">From our tools</span><a class="ad__house" href="https://time.thetoolcove.com/" rel="noopener"><span class="ad__tile" aria-hidden="true">TIME</span><span class="ad__text"><span class="ad__title">Time, date and age tools</span><span class="ad__blurb">Differences, timezones and working days.</span></span><span class="ad__cta" aria-hidden="true">Open</span></a></aside></aside>
+</div>
+<footer class="site-foot">
+  <nav class="foot-links" aria-label="Site information">
+    <a href="/about/">About</a><a href="/contact/">Contact</a>
+    <a href="/privacy/">Privacy</a><a href="/terms/">Terms</a>
+  </nav>
+  <p class="foot-note">© <span data-year>2026</span> Vasanth M · English only, worldwide · every example run before publishing</p>
+</footer>
+<script src="/assets/js/year.046f87a0.js" defer></script>
+<script src="/assets/js/app.a444d18c.js" defer></script>
+<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"Person","@id":"https://programming-learning-hub.pages.dev/#publisher","name":"Vasanth M","url":"https://programming-learning-hub.pages.dev/","description":"Vasanth M writes and reviews every page on Learn Hub."},{"@type":"WebSite","@id":"https://programming-learning-hub.pages.dev/#website","name":"Learn Hub","url":"https://programming-learning-hub.pages.dev/","description":"Programming, SQL, system design, DevOps and interview practice. Every page explains why it works, runs in your browser, and shows when it was last checked.","publisher":{"@id":"https://programming-learning-hub.pages.dev/#publisher"},"inLanguage":"en"},{"@type":"ImageObject","@id":"https://programming-learning-hub.pages.dev/devops/terraform-count-for-each-lifecycle/#primaryimage","url":"https://programming-learning-hub.pages.dev/assets/og-image.png","contentUrl":"https://programming-learning-hub.pages.dev/assets/og-image.png","width":1200,"height":630,"caption":"Terraform count, for_each and lifecycle"},{"@type":"WebPage","@id":"https://programming-learning-hub.pages.dev/devops/terraform-count-for-each-lifecycle/#webpage","url":"https://programming-learning-hub.pages.dev/devops/terraform-count-for-each-lifecycle/","name":"Terraform count, for_each and lifecycle","description":"Why count renumbers everything when you remove an item and for_each does not, what forces a replacement, and how lifecycle blocks change the plan.","isPartOf":{"@id":"https://programming-learning-hub.pages.dev/#website"},"primaryImageOfPage":{"@id":"https://programming-learning-hub.pages.dev/devops/terraform-count-for-each-lifecycle/#primaryimage"},"image":{"@id":"https://programming-learning-hub.pages.dev/devops/terraform-count-for-each-lifecycle/#primaryimage"},"inLanguage":"en","dateModified":"2026-12-27","breadcrumb":{"@id":"https://programming-learning-hub.pages.dev/devops/terraform-count-for-each-lifecycle/#breadcrumb"}},{"@type":"BreadcrumbList","@id":"https://programming-learning-hub.pages.dev/devops/terraform-count-for-each-lifecycle/#breadcrumb","itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":"https://programming-learning-hub.pages.dev/"},{"@type":"ListItem","position":2,"name":"Learn DevOps, in order","item":"https://programming-learning-hub.pages.dev/devops/"},{"@type":"ListItem","position":3,"name":"Terraform count, for_each and lifecycle","item":"https://programming-learning-hub.pages.dev/devops/terraform-count-for-each-lifecycle/"}]},{"@type":"FAQPage","@id":"https://programming-learning-hub.pages.dev/devops/terraform-count-for-each-lifecycle/#faq","mainEntityOfPage":{"@id":"https://programming-learning-hub.pages.dev/devops/terraform-count-for-each-lifecycle/#webpage"},"inLanguage":"en","mainEntity":[{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/devops/terraform-count-for-each-lifecycle/#faq-1","name":"Should I use count or for_each?","acceptedAnswer":{"@type":"Answer","text":"for_each for almost everything. count addresses by numeric index, so inserting or removing an item in the middle renumbers the rest and Terraform treats them as different resources. Use count only for a simple on or off switch."}},{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/devops/terraform-count-for-each-lifecycle/#faq-2","name":"What does forces replacement mean in a plan?","acceptedAnswer":{"@type":"Answer","text":"That the provider cannot change that field in place, so Terraform will destroy the resource and create a new one. The plan marks it with a minus-slash-plus symbol and the field with a forces replacement comment."}},{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/devops/terraform-count-for-each-lifecycle/#faq-3","name":"How do I stop Terraform destroying something important?","acceptedAnswer":{"@type":"Answer","text":"A lifecycle block with prevent_destroy makes any plan that would destroy it fail instead. It is a guard rail, not a lock — removing the block or the resource from the configuration still works."}},{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/devops/terraform-count-for-each-lifecycle/#faq-4","name":"What does create_before_destroy do?","acceptedAnswer":{"@type":"Answer","text":"It reverses the order of a replacement, so the new resource is created before the old one is removed. That avoids downtime, and it requires that both can exist at once, which rules out anything with a unique name."}},{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/devops/terraform-count-for-each-lifecycle/#faq-5","name":"How do I force one resource to be recreated?","acceptedAnswer":{"@type":"Answer","text":"terraform apply -replace with the resource address. It replaces the taint command, which is deprecated, and it is the right tool when a resource is broken in a way Terraform cannot see."}}]}]}</script>
+</body>
+</html>

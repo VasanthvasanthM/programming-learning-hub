@@ -1,0 +1,318 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Sets in Go, built from a map · Learn Hub</title>
+    <meta name="description" content="Go has no set type, so you build one from a map. The two idioms, which to pick, and how to do membership, add, remove and the set operations." />
+    <link rel="canonical" href="https://programming-learning-hub.pages.dev/go/sets/" />
+    <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1" />
+    <meta property="og:type" content="article" />
+    <meta property="og:title" content="Sets in Go, built from a map" />
+    <meta property="og:description" content="Go has no set type, so you build one from a map. The two idioms, which to pick, and how to do membership, add, remove and the set operations." />
+    <meta property="og:url" content="https://programming-learning-hub.pages.dev/go/sets/" />
+    <meta property="og:site_name" content="Learn Hub" />
+    <meta property="og:image" content="https://programming-learning-hub.pages.dev/assets/og-image.png" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:image" content="https://programming-learning-hub.pages.dev/assets/og-image.png" />
+    <link rel="icon" href="/assets/favicon.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="/assets/icon/apple-touch-icon.png" />
+    <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#0f1216" media="(prefers-color-scheme: dark)" />
+    <link rel="stylesheet" href="/assets/css/app.ece6fca0.css" />
+    <script src="/assets/js/theme.7c9479cf.js"></script>
+</head>
+<body class="page--lesson">
+<a class="skip" href="#main">Skip to content</a>
+<header class="site-head">
+  <a class="brand" href="/"><svg class="brand__mark" viewBox="0 0 64 64" width="26" height="26" aria-hidden="true" focusable="false"><rect width="64" height="64" rx="12" fill="currentColor"/><path d="M16 20 L26 32 L16 44" fill="none" stroke="var(--paper)" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/><rect x="32" y="38" width="18" height="6" rx="3" fill="var(--paper)"/><rect x="12" y="52" width="40" height="4" rx="2" fill="var(--accent)"/></svg><span class="brand__word">learn<span>hub</span></span></a>
+  <nav class="nav" aria-label="Sections"><a class="nav__link" href="/cpp/">C++</a><a class="nav__link" href="/csharp/">C#</a><a class="nav__link" href="/css/">CSS</a><a class="nav__link" href="/devops/">DevOps</a><a class="nav__link is-current" href="/go/" aria-current="page">Go</a><a class="nav__link" href="/html/">HTML</a><a class="nav__link" href="/java/">Java</a><a class="nav__link" href="/javascript/">JavaScript</a><a class="nav__link" href="/k6/">K6</a><a class="nav__link" href="/lld/">LLD</a><a class="nav__link" href="/nextjs/">Next.js</a><a class="nav__link" href="/numpy/">NumPy</a><a class="nav__link" href="/python/">Python</a><a class="nav__link" href="/react/">React</a><a class="nav__link" href="/rust/">Rust</a><a class="nav__link" href="/sql/">SQL</a><a class="nav__link" href="/typescript/">TypeScript</a></nav>
+  <button class="theme-toggle" type="button" data-theme-toggle aria-label="Switch theme">◐</button>
+</header>
+<div class="shell">
+<aside class="side" aria-label="In this track"><a class="side__track" href="/go/">Learn Go, in order</a><p class="side__count" data-progress-for="go">45 lessons</p><div class="side__bar"><i data-progress-bar="go"></i></div><h3 class="side__block">A · Getting started</h3><ul class="side__list"><li><a href="/go/what-go-is/" data-lesson="/go/what-go-is/">What Go is, and where it runs</a></li><li><a href="/go/install-and-first-program/" data-lesson="/go/install-and-first-program/">Install Go and run your first program</a></li><li><a href="/go/variables/" data-lesson="/go/variables/">Variables in Go</a></li><li><a href="/go/data-types/" data-lesson="/go/data-types/">Go data types</a></li><li><a href="/go/printing-and-input/" data-lesson="/go/printing-and-input/">Printing and reading input in Go</a></li><li><a href="/go/operators/" data-lesson="/go/operators/">Go operators</a></li><li><a href="/go/comments-and-style/" data-lesson="/go/comments-and-style/">Comments and style in Go</a></li><li><a href="/go/type-conversion/" data-lesson="/go/type-conversion/">Type conversion in Go</a></li></ul><h3 class="side__block">B · Control flow</h3><ul class="side__list"><li><a href="/go/if-else/" data-lesson="/go/if-else/">if, else if and else in Go</a></li><li><a href="/go/for-loops/" data-lesson="/go/for-loops/">for loops in Go</a></li><li><a href="/go/while-loops/" data-lesson="/go/while-loops/">Looping while a condition holds</a></li><li><a href="/go/break-and-continue/" data-lesson="/go/break-and-continue/">break and continue in Go</a></li><li><a href="/go/nested-loops/" data-lesson="/go/nested-loops/">Nested loops and labels in Go</a></li><li><a href="/go/switch/" data-lesson="/go/switch/">switch in Go</a></li></ul><h3 class="side__block">C · Data structures</h3><ul class="side__list"><li><a href="/go/strings/" data-lesson="/go/strings/">Strings in Go</a></li><li><a href="/go/slices/" data-lesson="/go/slices/">Slices in Go</a></li><li><a href="/go/arrays/" data-lesson="/go/arrays/">Arrays in Go, and how they differ from slices</a></li><li><a href="/go/maps/" data-lesson="/go/maps/">Maps in Go</a></li><li class="is-current"><a href="/go/sets/" data-lesson="/go/sets/">Sets in Go, built from a map</a></li><li><a href="/go/indexing-and-slicing/" data-lesson="/go/indexing-and-slicing/">Indexing and slicing in Go</a></li><li><a href="/go/looping-over-collections/" data-lesson="/go/looping-over-collections/">Looping over collections in Go</a></li><li><a href="/go/copy-vs-reference/" data-lesson="/go/copy-vs-reference/">Copy vs reference in Go</a></li></ul><h3 class="side__block">D · Functions</h3><ul class="side__list"><li><a href="/go/defining-functions/" data-lesson="/go/defining-functions/">Defining and calling functions in Go</a></li><li><a href="/go/parameters-and-defaults/" data-lesson="/go/parameters-and-defaults/">Parameters in Go, and why there are no defaults</a></li><li><a href="/go/return-values/" data-lesson="/go/return-values/">Return values in Go</a></li><li><a href="/go/scope/" data-lesson="/go/scope/">Scope and shadowing in Go</a></li><li><a href="/go/variable-arguments/" data-lesson="/go/variable-arguments/">Variadic functions in Go</a></li><li><a href="/go/closures/" data-lesson="/go/closures/">Anonymous functions and closures in Go</a></li><li><a href="/go/recursion/" data-lesson="/go/recursion/">Recursion in Go</a></li></ul><h3 class="side__block">E · Errors and files</h3><ul class="side__list"><li><a href="/go/errors-are-values/" data-lesson="/go/errors-are-values/">Errors are values in Go, not exceptions</a></li><li><a href="/go/creating-errors/" data-lesson="/go/creating-errors/">Creating and wrapping errors in Go</a></li><li><a href="/go/reading-and-writing-files/" data-lesson="/go/reading-and-writing-files/">Reading and writing files in Go</a></li><li><a href="/go/closing-resources/" data-lesson="/go/closing-resources/">defer, and closing resources properly in Go</a></li><li><a href="/go/how-to-debug/" data-lesson="/go/how-to-debug/">How to debug Go, and how to read a panic</a></li></ul><h3 class="side__block">F · Structs and interfaces</h3><ul class="side__list"><li><a href="/go/structs-and-methods/" data-lesson="/go/structs-and-methods/">Structs and methods in Go</a></li><li><a href="/go/fields-vs-methods/" data-lesson="/go/fields-vs-methods/">Pointer receivers vs value receivers in Go</a></li><li><a href="/go/constructor/" data-lesson="/go/constructor/">Constructors in Go, and the New function</a></li><li><a href="/go/inheritance/" data-lesson="/go/inheritance/">Embedding is not inheritance in Go</a></li><li><a href="/go/encapsulation/" data-lesson="/go/encapsulation/">Encapsulation in Go, by capital letter</a></li><li><a href="/go/equality-and-printing/" data-lesson="/go/equality-and-printing/">Comparing and printing structs in Go</a></li></ul><h3 class="side__block">G · Real code</h3><ul class="side__list"><li><a href="/go/packages-and-imports/" data-lesson="/go/packages-and-imports/">Packages and imports in Go</a></li><li><a href="/go/modules-and-packages/" data-lesson="/go/modules-and-packages/">Go modules, and installing packages</a></li><li><a href="/go/goroutines/" data-lesson="/go/goroutines/">Goroutines in Go</a></li><li><a href="/go/channels/" data-lesson="/go/channels/">Channels in Go</a></li><li><a href="/go/build-a-project/" data-lesson="/go/build-a-project/">Build a small Go project end to end</a></li></ul></aside>
+<main class="main" id="main"><nav class="crumb" aria-label="Breadcrumb"><a href="/">Home</a><span class="crumb__sep" aria-hidden="true">›</span><a href="/go/">Learn Go, in order</a><span class="crumb__sep" aria-hidden="true">›</span><span aria-current="page">Sets in Go, built from a map</span></nav><h1>Sets in Go, built from a map</h1>
+<p class="meta"><span class="badge badge--ok">✓ code tested</span><span class="badge badge--ver">Go 1.27</span><span class="meta__date">Last reviewed <time datetime="2026-12-24">24 December 2026</time></span></p>
+<div class="answer"><h2 class="answer__label" id="short-answer">Short answer</h2><p>Go has no set type. Use a map whose value you ignore — map[string]struct{} costs no memory per entry, and map[string]bool reads more easily. Membership is the comma-ok lookup, add is an assignment, and remove is delete.</p></div>
+<div class="prose"><p>Go has no set type. You build one from a map and ignore the value. Two idioms
+stand in:</p>
+<div class="table-wrap"><table><thead>
+<tr>
+<th>Idiom</th>
+<th>Reads as</th>
+<th>Costs</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>map[string]bool</code></td>
+<td><code>if set[k] { }</code></td>
+<td>One byte per entry</td>
+</tr>
+<tr>
+<td><code>map[string]struct{}</code></td>
+<td><code>if _, ok := set[k]; ok { }</code></td>
+<td>Nothing per entry</td>
+</tr>
+</tbody>
+</table></div><div class="callout callout--tip">
+<p class="callout__label">Tip</p>
+<p>Use <code>map[string]bool</code> unless the set is genuinely huge. It is far more readable,
+and the saving is nothing at normal sizes.</p>
+</div>
+<h2 id="the-two-idioms">The two idioms</h2>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">main.go</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-go"><span class="hljs-keyword">package</span> main
+
+<span class="hljs-keyword">import</span> <span class="hljs-string">&quot;fmt&quot;</span>
+
+<span class="hljs-function"><span class="hljs-keyword">func</span> <span class="hljs-title">main</span><span class="hljs-params">()</span></span> {
+	seen := <span class="hljs-keyword">map</span>[<span class="hljs-type">string</span>]<span class="hljs-keyword">struct</span>{}{}
+
+	seen[<span class="hljs-string">&quot;a&quot;</span>] = <span class="hljs-keyword">struct</span>{}{}
+	seen[<span class="hljs-string">&quot;b&quot;</span>] = <span class="hljs-keyword">struct</span>{}{}
+	seen[<span class="hljs-string">&quot;a&quot;</span>] = <span class="hljs-keyword">struct</span>{}{}
+
+	fmt.Println(<span class="hljs-built_in">len</span>(seen))
+
+	_, ok := seen[<span class="hljs-string">&quot;a&quot;</span>]
+	fmt.Println(ok)
+}</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>2
+true</pre></div>
+<aside class="ad ad--mid ad--house" data-ad-placement="mid"><span class="ad__mark">From our tools</span><a class="ad__house" href="https://fba.thetoolcove.com/" rel="noopener"><span class="ad__tile" aria-hidden="true">FBA</span><span class="ad__text"><span class="ad__title">Marketplace margin calculator</span><span class="ad__blurb">Fees, shipping and the number you keep.</span></span><span class="ad__cta" aria-hidden="true">Open</span></a></aside>
+
+<p>Adding <code>&quot;a&quot;</code> twice leaves one entry — that is the whole point of a set.</p>
+<p><code>struct{}{}</code> looks strange. The inner <code>struct{}</code> is a type with no fields, and the
+outer <code>{}</code> creates one. It occupies <strong>zero bytes</strong>, so the map stores only keys.</p>
+<p>The friendlier version uses <code>bool</code>:</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">main.go</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-go"><span class="hljs-keyword">package</span> main
+
+<span class="hljs-keyword">import</span> <span class="hljs-string">&quot;fmt&quot;</span>
+
+<span class="hljs-function"><span class="hljs-keyword">func</span> <span class="hljs-title">main</span><span class="hljs-params">()</span></span> {
+	seen := <span class="hljs-keyword">map</span>[<span class="hljs-type">string</span>]<span class="hljs-type">bool</span>{}
+
+	seen[<span class="hljs-string">&quot;a&quot;</span>] = <span class="hljs-literal">true</span>
+	seen[<span class="hljs-string">&quot;b&quot;</span>] = <span class="hljs-literal">true</span>
+
+	fmt.Println(<span class="hljs-built_in">len</span>(seen))
+	fmt.Println(seen[<span class="hljs-string">&quot;a&quot;</span>], seen[<span class="hljs-string">&quot;zzz&quot;</span>])
+}</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>2
+true false</pre></div>
+<p><code>seen[&quot;a&quot;]</code> reads as a condition directly, and a missing key gives <code>false</code> for free.
+The cost is one byte per entry, which matters only when the set is large.</p>
+<h2 id="add-remove-test">Add, remove, test</h2>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">main.go</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-go"><span class="hljs-keyword">package</span> main
+
+<span class="hljs-keyword">import</span> <span class="hljs-string">&quot;fmt&quot;</span>
+
+<span class="hljs-function"><span class="hljs-keyword">func</span> <span class="hljs-title">main</span><span class="hljs-params">()</span></span> {
+	set := <span class="hljs-keyword">map</span>[<span class="hljs-type">string</span>]<span class="hljs-type">bool</span>{}
+
+	set[<span class="hljs-string">&quot;x&quot;</span>] = <span class="hljs-literal">true</span>
+	set[<span class="hljs-string">&quot;y&quot;</span>] = <span class="hljs-literal">true</span>
+
+	<span class="hljs-built_in">delete</span>(set, <span class="hljs-string">&quot;y&quot;</span>)
+
+	fmt.Println(<span class="hljs-built_in">len</span>(set), set[<span class="hljs-string">&quot;x&quot;</span>], set[<span class="hljs-string">&quot;y&quot;</span>])
+}</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>1 true false</pre></div>
+<p>Add with an assignment, remove with <code>delete</code>, test by reading. All three are the
+map operations from lesson 18 with the value ignored.</p>
+<h2 id="printing-a-set-in-a-fixed-order">Printing a set in a fixed order</h2>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">main.go</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-go"><span class="hljs-keyword">package</span> main
+
+<span class="hljs-keyword">import</span> (
+	<span class="hljs-string">&quot;fmt&quot;</span>
+	<span class="hljs-string">&quot;sort&quot;</span>
+)
+
+<span class="hljs-function"><span class="hljs-keyword">func</span> <span class="hljs-title">main</span><span class="hljs-params">()</span></span> {
+	set := <span class="hljs-keyword">map</span>[<span class="hljs-type">string</span>]<span class="hljs-type">bool</span>{<span class="hljs-string">&quot;cherry&quot;</span>: <span class="hljs-literal">true</span>, <span class="hljs-string">&quot;apple&quot;</span>: <span class="hljs-literal">true</span>, <span class="hljs-string">&quot;banana&quot;</span>: <span class="hljs-literal">true</span>}
+
+	keys := <span class="hljs-built_in">make</span>([]<span class="hljs-type">string</span>, <span class="hljs-number">0</span>, <span class="hljs-built_in">len</span>(set))
+	<span class="hljs-keyword">for</span> k := <span class="hljs-keyword">range</span> set {
+		keys = <span class="hljs-built_in">append</span>(keys, k)
+	}
+	sort.Strings(keys)
+
+	fmt.Println(keys)
+}</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>[apple banana cherry]</pre></div>
+<p>A set inherits the map's randomised iteration order, so sort the keys whenever the
+output is seen by anyone.</p>
+<h2 id="the-set-operations">The set operations</h2>
+<p>There are no operators for these. Write the loop:</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">main.go</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-go"><span class="hljs-keyword">package</span> main
+
+<span class="hljs-keyword">import</span> (
+	<span class="hljs-string">&quot;fmt&quot;</span>
+	<span class="hljs-string">&quot;sort&quot;</span>
+)
+
+<span class="hljs-function"><span class="hljs-keyword">func</span> <span class="hljs-title">keysOf</span><span class="hljs-params">(m <span class="hljs-keyword">map</span>[<span class="hljs-type">string</span>]<span class="hljs-type">bool</span>)</span></span> []<span class="hljs-type">string</span> {
+	out := <span class="hljs-built_in">make</span>([]<span class="hljs-type">string</span>, <span class="hljs-number">0</span>, <span class="hljs-built_in">len</span>(m))
+	<span class="hljs-keyword">for</span> k := <span class="hljs-keyword">range</span> m {
+		out = <span class="hljs-built_in">append</span>(out, k)
+	}
+	sort.Strings(out)
+	<span class="hljs-keyword">return</span> out
+}
+
+<span class="hljs-function"><span class="hljs-keyword">func</span> <span class="hljs-title">main</span><span class="hljs-params">()</span></span> {
+	a := <span class="hljs-keyword">map</span>[<span class="hljs-type">string</span>]<span class="hljs-type">bool</span>{<span class="hljs-string">&quot;x&quot;</span>: <span class="hljs-literal">true</span>, <span class="hljs-string">&quot;y&quot;</span>: <span class="hljs-literal">true</span>}
+	b := <span class="hljs-keyword">map</span>[<span class="hljs-type">string</span>]<span class="hljs-type">bool</span>{<span class="hljs-string">&quot;y&quot;</span>: <span class="hljs-literal">true</span>, <span class="hljs-string">&quot;z&quot;</span>: <span class="hljs-literal">true</span>}
+
+	union := <span class="hljs-keyword">map</span>[<span class="hljs-type">string</span>]<span class="hljs-type">bool</span>{}
+	<span class="hljs-keyword">for</span> k := <span class="hljs-keyword">range</span> a {
+		union[k] = <span class="hljs-literal">true</span>
+	}
+	<span class="hljs-keyword">for</span> k := <span class="hljs-keyword">range</span> b {
+		union[k] = <span class="hljs-literal">true</span>
+	}
+
+	intersection := <span class="hljs-keyword">map</span>[<span class="hljs-type">string</span>]<span class="hljs-type">bool</span>{}
+	<span class="hljs-keyword">for</span> k := <span class="hljs-keyword">range</span> a {
+		<span class="hljs-keyword">if</span> b[k] {
+			intersection[k] = <span class="hljs-literal">true</span>
+		}
+	}
+
+	difference := <span class="hljs-keyword">map</span>[<span class="hljs-type">string</span>]<span class="hljs-type">bool</span>{}
+	<span class="hljs-keyword">for</span> k := <span class="hljs-keyword">range</span> a {
+		<span class="hljs-keyword">if</span> !b[k] {
+			difference[k] = <span class="hljs-literal">true</span>
+		}
+	}
+
+	fmt.Println(<span class="hljs-string">&quot;union:&quot;</span>, keysOf(union))
+	fmt.Println(<span class="hljs-string">&quot;intersection:&quot;</span>, keysOf(intersection))
+	fmt.Println(<span class="hljs-string">&quot;a minus b:&quot;</span>, keysOf(difference))
+}</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>union: [x y z]
+intersection: [y]
+a minus b: [x]</pre></div>
+<p>Note how short the <code>bool</code> form makes these: <code>if b[k]</code> is the membership test, with
+no comma-ok needed.</p>
+<h2 id="why-it-works">Why it works</h2>
+<p>A set is a map with the values thrown away, because a map already provides exactly
+what a set needs — unique keys and fast membership.</p>
+<p><code>struct{}</code> is the detail worth understanding. A struct with no fields has <strong>size
+zero</strong>, and Go guarantees that. Every <code>struct{}{}</code> value in a program can share one
+address, so a million-entry <code>map[string]struct{}</code> stores a million keys and no
+values at all.</p>
+<p>Whether that saves anything real depends on scale. One byte per entry is nothing for
+a few thousand keys and is several megabytes at ten million, which is why you see
+<code>struct{}</code> in libraries and <code>bool</code> in application code.</p>
+<p>The missing-key behaviour is what makes the <code>bool</code> form pleasant. <code>set[k]</code> on an
+absent key returns <code>false</code>, so membership needs no special case — and this is the
+one place where the zero-value lookup that caused trouble in lesson 18 is exactly
+right, because <code>false</code> and &quot;not present&quot; genuinely mean the same thing here.</p>
+<p>As for why Go ships no set: the standard library prefers a few general types to many
+specific ones, and a map covers it in one line. Generics arrived in Go 1.18, so a
+typed <code>Set[T]</code> is now writable, and several exist outside the standard library.</p>
+<h2 id="common-mistakes">Common mistakes</h2>
+<div class="table-wrap"><table><thead>
+<tr>
+<th>Mistake</th>
+<th>What happens</th>
+<th>The fix</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Writing to a <code>nil</code> set</td>
+<td><code>var set map[string]bool</code> is nil, and assigning panics</td>
+<td>A literal, or <code>make</code></td>
+</tr>
+<tr>
+<td>Depending on the order</td>
+<td>It is randomised</td>
+<td>Sort the keys</td>
+</tr>
+<tr>
+<td>Storing <code>false</code> in a <code>map[string]bool</code></td>
+<td>The key stays present, so <code>len</code> counts it</td>
+<td><code>delete(set, k)</code></td>
+</tr>
+<tr>
+<td>Reaching for <code>struct{}</code> by default</td>
+<td>Less readable, saves nothing at small sizes</td>
+<td><code>bool</code></td>
+</tr>
+<tr>
+<td>Expecting union or intersection operators</td>
+<td>There are none</td>
+<td>Write the loop</td>
+</tr>
+</tbody>
+</table></div><h2 id="practice">Practice</h2>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">main.go</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-go"><span class="hljs-keyword">package</span> main
+
+<span class="hljs-keyword">import</span> <span class="hljs-string">&quot;fmt&quot;</span>
+
+<span class="hljs-function"><span class="hljs-keyword">func</span> <span class="hljs-title">main</span><span class="hljs-params">()</span></span> {
+	set := <span class="hljs-keyword">map</span>[<span class="hljs-type">string</span>]<span class="hljs-type">bool</span>{<span class="hljs-string">&quot;a&quot;</span>: <span class="hljs-literal">true</span>}
+	set[<span class="hljs-string">&quot;b&quot;</span>] = <span class="hljs-literal">false</span>
+	fmt.Println(<span class="hljs-built_in">len</span>(set), set[<span class="hljs-string">&quot;b&quot;</span>])
+}</code></pre></figure>
+<details><summary>What is printed, and why is it confusing?</summary>
+<p><code>2 false</code>. Storing <code>false</code> added a real entry, so <code>len</code> counts two while the
+membership test says <code>b</code> is not in the set. The two disagree.</p>
+<p>This is the one trap of the <code>bool</code> form: to remove something use <code>delete(set, &quot;b&quot;)</code>,
+never <code>set[&quot;b&quot;] = false</code>.</p>
+</details>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">main.go</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-go"><span class="hljs-keyword">package</span> main
+
+<span class="hljs-keyword">import</span> <span class="hljs-string">&quot;fmt&quot;</span>
+
+<span class="hljs-function"><span class="hljs-keyword">func</span> <span class="hljs-title">main</span><span class="hljs-params">()</span></span> {
+	words := []<span class="hljs-type">string</span>{<span class="hljs-string">&quot;a&quot;</span>, <span class="hljs-string">&quot;b&quot;</span>, <span class="hljs-string">&quot;a&quot;</span>, <span class="hljs-string">&quot;c&quot;</span>, <span class="hljs-string">&quot;b&quot;</span>}
+
+	seen := <span class="hljs-keyword">map</span>[<span class="hljs-type">string</span>]<span class="hljs-type">bool</span>{}
+	unique := []<span class="hljs-type">string</span>{}
+
+	<span class="hljs-keyword">for</span> _, w := <span class="hljs-keyword">range</span> words {
+		<span class="hljs-keyword">if</span> !seen[w] {
+			seen[w] = <span class="hljs-literal">true</span>
+			unique = <span class="hljs-built_in">append</span>(unique, w)
+		}
+	}
+
+	fmt.Println(unique)
+}</code></pre></figure>
+<details><summary>What does this print, and why is the order stable?</summary>
+<p><code>[a b c]</code>. The order is stable because the <strong>slice</strong> preserves first-appearance
+order — the map is only used for the membership test, and is never ranged over.</p>
+<p>This is the standard Go way to deduplicate while keeping order, and it is worth
+copying.</p>
+</details>
+<div class="callout callout--keypoints">
+<p class="callout__label">Key points</p>
+<ul>
+<li>A map with ignored values is Go's set.</li>
+<li><code>map[string]bool</code> reads best; <code>map[string]struct{}</code> saves a byte per entry.</li>
+<li>Remove with <code>delete</code> — storing <code>false</code> leaves the key in place.</li>
+<li>Range order is randomised, so sort the keys for stable output.</li>
+<li>There are no set operators; the loops are short and explicit.</li>
+</ul>
+</div></div>
+<section class="faq"><h2 id="questions-people-ask">Questions people ask</h2><details class="faq__item"><summary>Which should I use, struct{} or bool?</summary><p>struct{} if the set is large, because an empty struct takes no space at all. bool if it is small and you value readability, since m[k] reads as a condition directly.</p></details><details class="faq__item"><summary>Why does Go not have a set type?</summary><p>Because a map already is one, with the value unused, and the standard library favours a small number of general types over many specific ones. Generics now make a tidy set package possible, and several exist outside the standard library.</p></details><details class="faq__item"><summary>Can I take the union of two sets?</summary><p>Not with an operator. Write a loop that ranges one set and adds each key to the other, or to a third. Four or five lines each for union, intersection and difference.</p></details><details class="faq__item"><summary>Is the order of a set stable?</summary><p>No, for the same reason map order is not — it is deliberately randomised. Collect the keys into a slice and sort them whenever the order is visible to anyone.</p></details></section>
+<aside class="ad ad--end ad--house" data-ad-placement="end"><span class="ad__mark">From our tools</span><a class="ad__house" href="https://time.thetoolcove.com/" rel="noopener"><span class="ad__tile" aria-hidden="true">TIME</span><span class="ad__text"><span class="ad__title">Time, date and age tools</span><span class="ad__blurb">Differences, timezones and working days.</span></span><span class="ad__cta" aria-hidden="true">Open</span></a></aside>
+<div class="trust"><p class="trust__who">Written by <strong>Vasanth M</strong> · checked against Go 1.27</p><p class="trust__date">Last reviewed <time datetime="2026-12-24">24 December 2026</time></p><a class="trust__report" href="mailto:vasanthm996@gmail.com?subject=Correction%3A%20Sets%20in%20Go%2C%20built%20from%20a%20map">Report an error on this page</a></div>
+<nav class="pn-row" aria-label="Lesson navigation"><a class="pn pn--prev" href="/go/maps/"><span>← Previous</span><strong>Maps in Go</strong></a><a class="pn pn--next" href="/go/indexing-and-slicing/"><span>Next lesson →</span><strong>Indexing and slicing in Go</strong></a></nav></main>
+<aside class="rail"><div class="railbox"><h2 class="railbox__title">On this page</h2><nav class="toc"><a class="toc__link" href="#the-two-idioms">The two idioms</a><a class="toc__link" href="#add-remove-test">Add, remove, test</a><a class="toc__link" href="#printing-a-set-in-a-fixed-order">Printing a set in a fixed order</a><a class="toc__link" href="#the-set-operations">The set operations</a><a class="toc__link" href="#why-it-works">Why it works</a><a class="toc__link" href="#common-mistakes">Common mistakes</a><a class="toc__link" href="#practice">Practice</a></nav></div><aside class="ad ad--rail ad--house" data-ad-placement="rail"><span class="ad__mark">From our tools</span><a class="ad__house" href="https://text.thetoolcove.com/" rel="noopener"><span class="ad__tile" aria-hidden="true">TXT</span><span class="ad__text"><span class="ad__title">Text and copywriting toolkit</span><span class="ad__blurb">Case, counts, slugs and cleanup in one place.</span></span><span class="ad__cta" aria-hidden="true">Open</span></a></aside></aside>
+</div>
+<footer class="site-foot">
+  <nav class="foot-links" aria-label="Site information">
+    <a href="/about/">About</a><a href="/contact/">Contact</a>
+    <a href="/privacy/">Privacy</a><a href="/terms/">Terms</a>
+  </nav>
+  <p class="foot-note">© <span data-year>2026</span> Vasanth M · English only, worldwide · every example run before publishing</p>
+</footer>
+<script src="/assets/js/year.046f87a0.js" defer></script>
+<script src="/assets/js/app.a444d18c.js" defer></script>
+<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"Person","@id":"https://programming-learning-hub.pages.dev/#publisher","name":"Vasanth M","url":"https://programming-learning-hub.pages.dev/","description":"Vasanth M writes and reviews every page on Learn Hub."},{"@type":"WebSite","@id":"https://programming-learning-hub.pages.dev/#website","name":"Learn Hub","url":"https://programming-learning-hub.pages.dev/","description":"Programming, SQL, system design, DevOps and interview practice. Every page explains why it works, runs in your browser, and shows when it was last checked.","publisher":{"@id":"https://programming-learning-hub.pages.dev/#publisher"},"inLanguage":"en"},{"@type":"ImageObject","@id":"https://programming-learning-hub.pages.dev/go/sets/#primaryimage","url":"https://programming-learning-hub.pages.dev/assets/og-image.png","contentUrl":"https://programming-learning-hub.pages.dev/assets/og-image.png","width":1200,"height":630,"caption":"Sets in Go, built from a map"},{"@type":"WebPage","@id":"https://programming-learning-hub.pages.dev/go/sets/#webpage","url":"https://programming-learning-hub.pages.dev/go/sets/","name":"Sets in Go, built from a map","description":"Go has no set type, so you build one from a map. The two idioms, which to pick, and how to do membership, add, remove and the set operations.","isPartOf":{"@id":"https://programming-learning-hub.pages.dev/#website"},"primaryImageOfPage":{"@id":"https://programming-learning-hub.pages.dev/go/sets/#primaryimage"},"image":{"@id":"https://programming-learning-hub.pages.dev/go/sets/#primaryimage"},"inLanguage":"en","dateModified":"2026-12-24","breadcrumb":{"@id":"https://programming-learning-hub.pages.dev/go/sets/#breadcrumb"}},{"@type":"BreadcrumbList","@id":"https://programming-learning-hub.pages.dev/go/sets/#breadcrumb","itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":"https://programming-learning-hub.pages.dev/"},{"@type":"ListItem","position":2,"name":"Learn Go, in order","item":"https://programming-learning-hub.pages.dev/go/"},{"@type":"ListItem","position":3,"name":"Sets in Go, built from a map","item":"https://programming-learning-hub.pages.dev/go/sets/"}]},{"@type":"FAQPage","@id":"https://programming-learning-hub.pages.dev/go/sets/#faq","mainEntityOfPage":{"@id":"https://programming-learning-hub.pages.dev/go/sets/#webpage"},"inLanguage":"en","mainEntity":[{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/go/sets/#faq-1","name":"Which should I use, struct{} or bool?","acceptedAnswer":{"@type":"Answer","text":"struct{} if the set is large, because an empty struct takes no space at all. bool if it is small and you value readability, since m[k] reads as a condition directly."}},{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/go/sets/#faq-2","name":"Why does Go not have a set type?","acceptedAnswer":{"@type":"Answer","text":"Because a map already is one, with the value unused, and the standard library favours a small number of general types over many specific ones. Generics now make a tidy set package possible, and several exist outside the standard library."}},{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/go/sets/#faq-3","name":"Can I take the union of two sets?","acceptedAnswer":{"@type":"Answer","text":"Not with an operator. Write a loop that ranges one set and adds each key to the other, or to a third. Four or five lines each for union, intersection and difference."}},{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/go/sets/#faq-4","name":"Is the order of a set stable?","acceptedAnswer":{"@type":"Answer","text":"No, for the same reason map order is not — it is deliberately randomised. Collect the keys into a slice and sort them whenever the order is visible to anyone."}}]}]}</script>
+</body>
+</html>

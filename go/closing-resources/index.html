@@ -1,0 +1,333 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>defer, and closing resources properly in Go · Learn Hub</title>
+    <meta name="description" content="defer runs a call when the function returns, whatever happens. The LIFO order, when arguments are evaluated, and the loop mistake that leaks every handle." />
+    <link rel="canonical" href="https://programming-learning-hub.pages.dev/go/closing-resources/" />
+    <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1" />
+    <meta property="og:type" content="article" />
+    <meta property="og:title" content="defer, and closing resources properly in Go" />
+    <meta property="og:description" content="defer runs a call when the function returns, whatever happens. The LIFO order, when arguments are evaluated, and the loop mistake that leaks every handle." />
+    <meta property="og:url" content="https://programming-learning-hub.pages.dev/go/closing-resources/" />
+    <meta property="og:site_name" content="Learn Hub" />
+    <meta property="og:image" content="https://programming-learning-hub.pages.dev/assets/og-image.png" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:image" content="https://programming-learning-hub.pages.dev/assets/og-image.png" />
+    <link rel="icon" href="/assets/favicon.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="/assets/icon/apple-touch-icon.png" />
+    <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#0f1216" media="(prefers-color-scheme: dark)" />
+    <link rel="stylesheet" href="/assets/css/app.ece6fca0.css" />
+    <script src="/assets/js/theme.7c9479cf.js"></script>
+</head>
+<body class="page--lesson">
+<a class="skip" href="#main">Skip to content</a>
+<header class="site-head">
+  <a class="brand" href="/"><svg class="brand__mark" viewBox="0 0 64 64" width="26" height="26" aria-hidden="true" focusable="false"><rect width="64" height="64" rx="12" fill="currentColor"/><path d="M16 20 L26 32 L16 44" fill="none" stroke="var(--paper)" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/><rect x="32" y="38" width="18" height="6" rx="3" fill="var(--paper)"/><rect x="12" y="52" width="40" height="4" rx="2" fill="var(--accent)"/></svg><span class="brand__word">learn<span>hub</span></span></a>
+  <nav class="nav" aria-label="Sections"><a class="nav__link" href="/cpp/">C++</a><a class="nav__link" href="/csharp/">C#</a><a class="nav__link" href="/css/">CSS</a><a class="nav__link" href="/devops/">DevOps</a><a class="nav__link is-current" href="/go/" aria-current="page">Go</a><a class="nav__link" href="/html/">HTML</a><a class="nav__link" href="/java/">Java</a><a class="nav__link" href="/javascript/">JavaScript</a><a class="nav__link" href="/k6/">K6</a><a class="nav__link" href="/lld/">LLD</a><a class="nav__link" href="/nextjs/">Next.js</a><a class="nav__link" href="/numpy/">NumPy</a><a class="nav__link" href="/python/">Python</a><a class="nav__link" href="/react/">React</a><a class="nav__link" href="/rust/">Rust</a><a class="nav__link" href="/sql/">SQL</a><a class="nav__link" href="/typescript/">TypeScript</a></nav>
+  <button class="theme-toggle" type="button" data-theme-toggle aria-label="Switch theme">◐</button>
+</header>
+<div class="shell">
+<aside class="side" aria-label="In this track"><a class="side__track" href="/go/">Learn Go, in order</a><p class="side__count" data-progress-for="go">45 lessons</p><div class="side__bar"><i data-progress-bar="go"></i></div><h3 class="side__block">A · Getting started</h3><ul class="side__list"><li><a href="/go/what-go-is/" data-lesson="/go/what-go-is/">What Go is, and where it runs</a></li><li><a href="/go/install-and-first-program/" data-lesson="/go/install-and-first-program/">Install Go and run your first program</a></li><li><a href="/go/variables/" data-lesson="/go/variables/">Variables in Go</a></li><li><a href="/go/data-types/" data-lesson="/go/data-types/">Go data types</a></li><li><a href="/go/printing-and-input/" data-lesson="/go/printing-and-input/">Printing and reading input in Go</a></li><li><a href="/go/operators/" data-lesson="/go/operators/">Go operators</a></li><li><a href="/go/comments-and-style/" data-lesson="/go/comments-and-style/">Comments and style in Go</a></li><li><a href="/go/type-conversion/" data-lesson="/go/type-conversion/">Type conversion in Go</a></li></ul><h3 class="side__block">B · Control flow</h3><ul class="side__list"><li><a href="/go/if-else/" data-lesson="/go/if-else/">if, else if and else in Go</a></li><li><a href="/go/for-loops/" data-lesson="/go/for-loops/">for loops in Go</a></li><li><a href="/go/while-loops/" data-lesson="/go/while-loops/">Looping while a condition holds</a></li><li><a href="/go/break-and-continue/" data-lesson="/go/break-and-continue/">break and continue in Go</a></li><li><a href="/go/nested-loops/" data-lesson="/go/nested-loops/">Nested loops and labels in Go</a></li><li><a href="/go/switch/" data-lesson="/go/switch/">switch in Go</a></li></ul><h3 class="side__block">C · Data structures</h3><ul class="side__list"><li><a href="/go/strings/" data-lesson="/go/strings/">Strings in Go</a></li><li><a href="/go/slices/" data-lesson="/go/slices/">Slices in Go</a></li><li><a href="/go/arrays/" data-lesson="/go/arrays/">Arrays in Go, and how they differ from slices</a></li><li><a href="/go/maps/" data-lesson="/go/maps/">Maps in Go</a></li><li><a href="/go/sets/" data-lesson="/go/sets/">Sets in Go, built from a map</a></li><li><a href="/go/indexing-and-slicing/" data-lesson="/go/indexing-and-slicing/">Indexing and slicing in Go</a></li><li><a href="/go/looping-over-collections/" data-lesson="/go/looping-over-collections/">Looping over collections in Go</a></li><li><a href="/go/copy-vs-reference/" data-lesson="/go/copy-vs-reference/">Copy vs reference in Go</a></li></ul><h3 class="side__block">D · Functions</h3><ul class="side__list"><li><a href="/go/defining-functions/" data-lesson="/go/defining-functions/">Defining and calling functions in Go</a></li><li><a href="/go/parameters-and-defaults/" data-lesson="/go/parameters-and-defaults/">Parameters in Go, and why there are no defaults</a></li><li><a href="/go/return-values/" data-lesson="/go/return-values/">Return values in Go</a></li><li><a href="/go/scope/" data-lesson="/go/scope/">Scope and shadowing in Go</a></li><li><a href="/go/variable-arguments/" data-lesson="/go/variable-arguments/">Variadic functions in Go</a></li><li><a href="/go/closures/" data-lesson="/go/closures/">Anonymous functions and closures in Go</a></li><li><a href="/go/recursion/" data-lesson="/go/recursion/">Recursion in Go</a></li></ul><h3 class="side__block">E · Errors and files</h3><ul class="side__list"><li><a href="/go/errors-are-values/" data-lesson="/go/errors-are-values/">Errors are values in Go, not exceptions</a></li><li><a href="/go/creating-errors/" data-lesson="/go/creating-errors/">Creating and wrapping errors in Go</a></li><li><a href="/go/reading-and-writing-files/" data-lesson="/go/reading-and-writing-files/">Reading and writing files in Go</a></li><li class="is-current"><a href="/go/closing-resources/" data-lesson="/go/closing-resources/">defer, and closing resources properly in Go</a></li><li><a href="/go/how-to-debug/" data-lesson="/go/how-to-debug/">How to debug Go, and how to read a panic</a></li></ul><h3 class="side__block">F · Structs and interfaces</h3><ul class="side__list"><li><a href="/go/structs-and-methods/" data-lesson="/go/structs-and-methods/">Structs and methods in Go</a></li><li><a href="/go/fields-vs-methods/" data-lesson="/go/fields-vs-methods/">Pointer receivers vs value receivers in Go</a></li><li><a href="/go/constructor/" data-lesson="/go/constructor/">Constructors in Go, and the New function</a></li><li><a href="/go/inheritance/" data-lesson="/go/inheritance/">Embedding is not inheritance in Go</a></li><li><a href="/go/encapsulation/" data-lesson="/go/encapsulation/">Encapsulation in Go, by capital letter</a></li><li><a href="/go/equality-and-printing/" data-lesson="/go/equality-and-printing/">Comparing and printing structs in Go</a></li></ul><h3 class="side__block">G · Real code</h3><ul class="side__list"><li><a href="/go/packages-and-imports/" data-lesson="/go/packages-and-imports/">Packages and imports in Go</a></li><li><a href="/go/modules-and-packages/" data-lesson="/go/modules-and-packages/">Go modules, and installing packages</a></li><li><a href="/go/goroutines/" data-lesson="/go/goroutines/">Goroutines in Go</a></li><li><a href="/go/channels/" data-lesson="/go/channels/">Channels in Go</a></li><li><a href="/go/build-a-project/" data-lesson="/go/build-a-project/">Build a small Go project end to end</a></li></ul></aside>
+<main class="main" id="main"><nav class="crumb" aria-label="Breadcrumb"><a href="/">Home</a><span class="crumb__sep" aria-hidden="true">›</span><a href="/go/">Learn Go, in order</a><span class="crumb__sep" aria-hidden="true">›</span><span aria-current="page">defer, and closing resources properly in Go</span></nav><h1>defer, and closing resources properly in Go</h1>
+<p class="meta"><span class="badge badge--ok">✓ code tested</span><span class="badge badge--ver">Go 1.27</span><span class="meta__date">Last reviewed <time datetime="2026-12-24">24 December 2026</time></span></p>
+<div class="answer"><h2 class="answer__label" id="short-answer">Short answer</h2><p>defer schedules a call to run when the surrounding function returns, no matter which return it takes or whether it panics. Put defer file.Close() immediately after checking the open error, and never defer inside a loop.</p></div>
+<div class="prose"><p><code>defer</code> schedules a call to run when the surrounding function returns — down any
+path, including a panic.</p>
+<h2 id="the-pattern">The pattern</h2>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">main.go</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-go"><span class="hljs-keyword">package</span> main
+
+<span class="hljs-keyword">import</span> (
+	<span class="hljs-string">&quot;fmt&quot;</span>
+	<span class="hljs-string">&quot;os&quot;</span>
+)
+
+<span class="hljs-function"><span class="hljs-keyword">func</span> <span class="hljs-title">readIt</span><span class="hljs-params">()</span></span> <span class="hljs-type">error</span> {
+	file, err := os.Open(<span class="hljs-string">&quot;data.txt&quot;</span>)
+	<span class="hljs-keyword">if</span> err != <span class="hljs-literal">nil</span> {
+		<span class="hljs-keyword">return</span> err
+	}
+	<span class="hljs-keyword">defer</span> file.Close()
+
+	fmt.Println(<span class="hljs-string">&quot;working with the file&quot;</span>)
+	<span class="hljs-keyword">return</span> <span class="hljs-literal">nil</span>
+}
+
+<span class="hljs-function"><span class="hljs-keyword">func</span> <span class="hljs-title">main</span><span class="hljs-params">()</span></span> {
+	os.WriteFile(<span class="hljs-string">&quot;data.txt&quot;</span>, []<span class="hljs-type">byte</span>(<span class="hljs-string">&quot;x&quot;</span>), <span class="hljs-number">0o644</span>)
+
+	<span class="hljs-keyword">if</span> err := readIt(); err != <span class="hljs-literal">nil</span> {
+		fmt.Println(<span class="hljs-string">&quot;failed:&quot;</span>, err)
+	}
+	fmt.Println(<span class="hljs-string">&quot;done&quot;</span>)
+}</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>working with the file
+done</pre></div>
+<aside class="ad ad--mid ad--house" data-ad-placement="mid"><span class="ad__mark">From our tools</span><a class="ad__house" href="https://higherlower.thetoolcove.com/" rel="noopener"><span class="ad__tile" aria-hidden="true">HI/LO</span><span class="ad__text"><span class="ad__title">Higher or Lower</span><span class="ad__blurb">Two numbers. Pick the bigger one. Lose anyway.</span></span><span class="ad__cta" aria-hidden="true">Open</span></a></aside>
+
+<p>The shape to memorise:</p>
+<ol>
+<li>Open the thing.</li>
+<li><strong>Check the error</strong> — there is nothing to close if opening failed.</li>
+<li><code>defer</code> the close, on the very next line.</li>
+<li>Get on with the work.</li>
+</ol>
+<p>Putting the <code>defer</code> before the error check would call <code>Close</code> on a nil file.</p>
+<h2 id="last-in-first-out">Last in, first out</h2>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">main.go</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-go"><span class="hljs-keyword">package</span> main
+
+<span class="hljs-keyword">import</span> <span class="hljs-string">&quot;fmt&quot;</span>
+
+<span class="hljs-function"><span class="hljs-keyword">func</span> <span class="hljs-title">main</span><span class="hljs-params">()</span></span> {
+	<span class="hljs-keyword">defer</span> fmt.Println(<span class="hljs-string">&quot;first deferred&quot;</span>)
+	<span class="hljs-keyword">defer</span> fmt.Println(<span class="hljs-string">&quot;second deferred&quot;</span>)
+	<span class="hljs-keyword">defer</span> fmt.Println(<span class="hljs-string">&quot;third deferred&quot;</span>)
+
+	fmt.Println(<span class="hljs-string">&quot;body&quot;</span>)
+}</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>body
+third deferred
+second deferred
+first deferred</pre></div>
+<p>Deferred calls run in reverse. That is exactly right when things depend on each
+other — if you open a file and then a reader on it, the reader is deferred second and
+closes first.</p>
+<h2 id="arguments-are-evaluated-immediately">Arguments are evaluated immediately</h2>
+<p>This catches people, because it is the opposite of how a closure behaves:</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">main.go</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-go"><span class="hljs-keyword">package</span> main
+
+<span class="hljs-keyword">import</span> <span class="hljs-string">&quot;fmt&quot;</span>
+
+<span class="hljs-function"><span class="hljs-keyword">func</span> <span class="hljs-title">main</span><span class="hljs-params">()</span></span> {
+	i := <span class="hljs-number">1</span>
+	<span class="hljs-keyword">defer</span> fmt.Println(<span class="hljs-string">&quot;deferred value:&quot;</span>, i)
+
+	i = <span class="hljs-number">99</span>
+	fmt.Println(<span class="hljs-string">&quot;final value:&quot;</span>, i)
+}</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>final value: 99
+deferred value: 1</pre></div>
+<p>The deferred call printed <code>1</code>. <code>i</code> was evaluated <strong>when the defer was written</strong>, not
+when it ran.</p>
+<p>To see the final value instead, defer a closure — which captures the variable rather
+than its value:</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">main.go</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-go"><span class="hljs-keyword">package</span> main
+
+<span class="hljs-keyword">import</span> <span class="hljs-string">&quot;fmt&quot;</span>
+
+<span class="hljs-function"><span class="hljs-keyword">func</span> <span class="hljs-title">main</span><span class="hljs-params">()</span></span> {
+	i := <span class="hljs-number">1</span>
+	<span class="hljs-keyword">defer</span> <span class="hljs-function"><span class="hljs-keyword">func</span><span class="hljs-params">()</span></span> { fmt.Println(<span class="hljs-string">&quot;deferred closure:&quot;</span>, i) }()
+
+	i = <span class="hljs-number">99</span>
+	fmt.Println(<span class="hljs-string">&quot;final value:&quot;</span>, i)
+}</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>final value: 99
+deferred closure: 99</pre></div>
+<h2 id="the-loop-mistake">The loop mistake</h2>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">main.go</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-go"><span class="hljs-keyword">package</span> main
+
+<span class="hljs-keyword">import</span> (
+	<span class="hljs-string">&quot;fmt&quot;</span>
+	<span class="hljs-string">&quot;os&quot;</span>
+)
+
+<span class="hljs-function"><span class="hljs-keyword">func</span> <span class="hljs-title">leaky</span><span class="hljs-params">(names []<span class="hljs-type">string</span>)</span></span> {
+	<span class="hljs-keyword">for</span> _, name := <span class="hljs-keyword">range</span> names {
+		file, err := os.Open(name)
+		<span class="hljs-keyword">if</span> err != <span class="hljs-literal">nil</span> {
+			<span class="hljs-keyword">continue</span>
+		}
+		<span class="hljs-keyword">defer</span> file.Close()
+		fmt.Println(<span class="hljs-string">&quot;opened&quot;</span>, name)
+	}
+	fmt.Println(<span class="hljs-string">&quot;loop finished, nothing closed yet&quot;</span>)
+}
+
+<span class="hljs-function"><span class="hljs-keyword">func</span> <span class="hljs-title">main</span><span class="hljs-params">()</span></span> {
+	<span class="hljs-keyword">for</span> _, n := <span class="hljs-keyword">range</span> []<span class="hljs-type">string</span>{<span class="hljs-string">&quot;a.txt&quot;</span>, <span class="hljs-string">&quot;b.txt&quot;</span>} {
+		os.WriteFile(n, []<span class="hljs-type">byte</span>(<span class="hljs-string">&quot;x&quot;</span>), <span class="hljs-number">0o644</span>)
+	}
+
+	leaky([]<span class="hljs-type">string</span>{<span class="hljs-string">&quot;a.txt&quot;</span>, <span class="hljs-string">&quot;b.txt&quot;</span>})
+}</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>opened a.txt
+opened b.txt
+loop finished, nothing closed yet</pre></div>
+<p>Every file stays open until <code>leaky</code> returns. With two files that is harmless; with
+ten thousand it is a crash on the operating system's open-file limit.</p>
+<p><code>defer</code> is tied to the <strong>function</strong>, not the block. The fix is to give each iteration
+its own function:</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">main.go</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-go"><span class="hljs-keyword">package</span> main
+
+<span class="hljs-keyword">import</span> (
+	<span class="hljs-string">&quot;fmt&quot;</span>
+	<span class="hljs-string">&quot;os&quot;</span>
+)
+
+<span class="hljs-function"><span class="hljs-keyword">func</span> <span class="hljs-title">handle</span><span class="hljs-params">(name <span class="hljs-type">string</span>)</span></span> {
+	file, err := os.Open(name)
+	<span class="hljs-keyword">if</span> err != <span class="hljs-literal">nil</span> {
+		<span class="hljs-keyword">return</span>
+	}
+	<span class="hljs-keyword">defer</span> file.Close()
+
+	fmt.Println(<span class="hljs-string">&quot;opened and will close&quot;</span>, name)
+}
+
+<span class="hljs-function"><span class="hljs-keyword">func</span> <span class="hljs-title">main</span><span class="hljs-params">()</span></span> {
+	<span class="hljs-keyword">for</span> _, n := <span class="hljs-keyword">range</span> []<span class="hljs-type">string</span>{<span class="hljs-string">&quot;a.txt&quot;</span>, <span class="hljs-string">&quot;b.txt&quot;</span>} {
+		os.WriteFile(n, []<span class="hljs-type">byte</span>(<span class="hljs-string">&quot;x&quot;</span>), <span class="hljs-number">0o644</span>)
+	}
+
+	<span class="hljs-keyword">for</span> _, name := <span class="hljs-keyword">range</span> []<span class="hljs-type">string</span>{<span class="hljs-string">&quot;a.txt&quot;</span>, <span class="hljs-string">&quot;b.txt&quot;</span>} {
+		handle(name)
+	}
+	fmt.Println(<span class="hljs-string">&quot;each file was closed at the end of its own call&quot;</span>)
+}</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>opened and will close a.txt
+opened and will close b.txt
+each file was closed at the end of its own call</pre></div>
+<div class="callout callout--warning">
+<p class="callout__label">Watch out</p>
+<p><code>defer</code> fires when the <strong>function</strong> returns, not when the loop body ends. A <code>defer</code>
+inside a loop holds every resource until the whole function finishes.</p>
+</div>
+<h2 id="why-it-works">Why it works</h2>
+<p>Each <code>defer</code> pushes a call onto a list belonging to the current function call —
+arguments already evaluated. When the function returns, the runtime pops that list
+and runs it, which gives both the LIFO order and the immediate argument evaluation
+for free.</p>
+<p>Because it happens during the return, it also happens during a <strong>panic</strong> as it
+unwinds. That is why <code>defer</code> is the only reliable way to release something in Go:
+there is no <code>finally</code>, and an early <code>return</code> three branches deep cannot forget a
+cleanup it never had to write.</p>
+<p>The argument-evaluation rule is worth being precise about, since it is the one people
+get wrong:</p>
+<div class="table-wrap"><table><thead>
+<tr>
+<th>Written</th>
+<th>Captures</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>defer fmt.Println(i)</code></td>
+<td>the <strong>value</strong> of <code>i</code> now</td>
+</tr>
+<tr>
+<td><code>defer func(){ fmt.Println(i) }()</code></td>
+<td>the <strong>variable</strong> <code>i</code></td>
+</tr>
+</tbody>
+</table></div><p>Both are useful. The first is what you want for <code>defer file.Close()</code>, where <code>file</code>
+should be the handle you just opened. The second is what you want for logging a
+result that is still being computed.</p>
+<p>One more thing: <code>Close</code> returns an error, and <code>defer file.Close()</code> throws it away.
+For a file you only read, that is fine. For a file you <strong>wrote</strong>, <code>Close</code> is where a
+failed flush is reported, so discarding it can silently lose the end of your data. In
+that case, use a deferred closure that assigns to a named return.</p>
+<div class="callout callout--keypoints">
+<p class="callout__label">Key points</p>
+<ul>
+<li><code>defer</code> runs when the function returns, including during a panic.</li>
+<li>Open, check the error, then <code>defer</code> the close — in that order.</li>
+<li>Several defers run last-in-first-out.</li>
+<li>Arguments are evaluated at the <code>defer</code>, not at the call.</li>
+<li>Never <code>defer</code> inside a loop; move the body into its own function.</li>
+</ul>
+</div>
+<h2 id="common-mistakes">Common mistakes</h2>
+<div class="table-wrap"><table><thead>
+<tr>
+<th>Mistake</th>
+<th>What happens</th>
+<th>The fix</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>defer</code> before the error check</td>
+<td><code>Close</code> on a nil handle</td>
+<td>Check first, then defer</td>
+</tr>
+<tr>
+<td><code>defer</code> inside a loop</td>
+<td>Every resource held until the function returns</td>
+<td>A helper function per iteration</td>
+</tr>
+<tr>
+<td>Expecting the final value in <code>defer f(x)</code></td>
+<td><code>x</code> was captured at the defer</td>
+<td>Defer a closure</td>
+</tr>
+<tr>
+<td>Ignoring <code>Close</code>'s error after writing</td>
+<td>A failed flush loses data silently</td>
+<td>Assign it to a named return</td>
+</tr>
+<tr>
+<td>Expecting <code>defer</code> at the end of a block</td>
+<td>It is per function</td>
+<td>Restructure</td>
+</tr>
+</tbody>
+</table></div><h2 id="practice">Practice</h2>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">main.go</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-go"><span class="hljs-keyword">package</span> main
+
+<span class="hljs-keyword">import</span> <span class="hljs-string">&quot;fmt&quot;</span>
+
+<span class="hljs-function"><span class="hljs-keyword">func</span> <span class="hljs-title">main</span><span class="hljs-params">()</span></span> {
+	<span class="hljs-keyword">for</span> i := <span class="hljs-keyword">range</span> <span class="hljs-number">3</span> {
+		<span class="hljs-keyword">defer</span> fmt.Println(<span class="hljs-string">&quot;deferred&quot;</span>, i)
+	}
+	fmt.Println(<span class="hljs-string">&quot;end of main&quot;</span>)
+}</code></pre></figure>
+<details><summary>What is the order of output?</summary>
+<figure class="code"><figcaption class="code__bar"><span class="code__name"></span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-">end of main
+deferred 2
+deferred 1
+deferred 0</code></pre></figure>
+<p>The loop body ending does not run the defers — they all wait for <code>main</code> to return,
+then run last-in-first-out. The numbers count down because of that reversal, and each
+one is the value <code>i</code> held when its <code>defer</code> was reached.</p>
+</details>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">main.go</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-go"><span class="hljs-keyword">package</span> main
+
+<span class="hljs-keyword">import</span> <span class="hljs-string">&quot;fmt&quot;</span>
+
+<span class="hljs-function"><span class="hljs-keyword">func</span> <span class="hljs-title">value</span><span class="hljs-params">()</span></span> (result <span class="hljs-type">int</span>) {
+	<span class="hljs-keyword">defer</span> <span class="hljs-function"><span class="hljs-keyword">func</span><span class="hljs-params">()</span></span> { result *= <span class="hljs-number">2</span> }()
+	<span class="hljs-keyword">return</span> <span class="hljs-number">5</span>
+}
+
+<span class="hljs-function"><span class="hljs-keyword">func</span> <span class="hljs-title">main</span><span class="hljs-params">()</span></span> {
+	fmt.Println(value())
+}</code></pre></figure>
+<details><summary>What is returned?</summary>
+<p><code>10</code>. <code>return 5</code> assigns 5 to the named result, <em>then</em> the deferred closure runs and
+doubles it, <em>then</em> the function actually returns.</p>
+<p>A deferred closure can modify a <strong>named</strong> return value. This is the one place named
+returns from lesson 25 are genuinely necessary — it is also how you capture a <code>Close</code>
+error into the returned error.</p>
+</details></div>
+<section class="faq"><h2 id="questions-people-ask">Questions people ask</h2><details class="faq__item"><summary>When exactly does a deferred call run?</summary><p>When the surrounding FUNCTION returns, not when the enclosing block ends. That is why deferring inside a loop holds every resource until the whole function finishes.</p></details><details class="faq__item"><summary>In what order do several defers run?</summary><p>Last in, first out. The most recently deferred call runs first, which is what you want when later resources depend on earlier ones.</p></details><details class="faq__item"><summary>Are the arguments evaluated at defer or at the call?</summary><p>At the defer. fmt.Println(i) deferred inside a loop captures i&#39;s value at that moment, which is the opposite of how a closure behaves.</p></details><details class="faq__item"><summary>Should I check the error from Close?</summary><p>For a file you only read, no. For a file you wrote, yes — Close can report a failed flush, and ignoring it can lose the end of your data.</p></details></section>
+<aside class="ad ad--end ad--house" data-ad-placement="end"><span class="ad__mark">From our tools</span><a class="ad__house" href="https://guess.thetoolcove.com/" rel="noopener"><span class="ad__tile" aria-hidden="true">PRICE</span><span class="ad__text"><span class="ad__title">Price Guessr</span><span class="ad__blurb">Guess the price. Harder than it sounds.</span></span><span class="ad__cta" aria-hidden="true">Open</span></a></aside>
+<div class="trust"><p class="trust__who">Written by <strong>Vasanth M</strong> · checked against Go 1.27</p><p class="trust__date">Last reviewed <time datetime="2026-12-24">24 December 2026</time></p><a class="trust__report" href="mailto:vasanthm996@gmail.com?subject=Correction%3A%20defer%2C%20and%20closing%20resources%20properly%20in%20Go">Report an error on this page</a></div>
+<nav class="pn-row" aria-label="Lesson navigation"><a class="pn pn--prev" href="/go/reading-and-writing-files/"><span>← Previous</span><strong>Reading and writing files in Go</strong></a><a class="pn pn--next" href="/go/how-to-debug/"><span>Next lesson →</span><strong>How to debug Go, and how to read a panic</strong></a></nav></main>
+<aside class="rail"><div class="railbox"><h2 class="railbox__title">On this page</h2><nav class="toc"><a class="toc__link" href="#the-pattern">The pattern</a><a class="toc__link" href="#last-in-first-out">Last in, first out</a><a class="toc__link" href="#arguments-are-evaluated-immediately">Arguments are evaluated immediately</a><a class="toc__link" href="#the-loop-mistake">The loop mistake</a><a class="toc__link" href="#why-it-works">Why it works</a><a class="toc__link" href="#common-mistakes">Common mistakes</a><a class="toc__link" href="#practice">Practice</a></nav></div><aside class="ad ad--rail ad--house" data-ad-placement="rail"><span class="ad__mark">From our tools</span><a class="ad__house" href="https://emi.thetoolcove.com/" rel="noopener"><span class="ad__tile" aria-hidden="true">EMI</span><span class="ad__text"><span class="ad__title">Loan and EMI planner</span><span class="ad__blurb">See what an extra payment actually saves.</span></span><span class="ad__cta" aria-hidden="true">Open</span></a></aside></aside>
+</div>
+<footer class="site-foot">
+  <nav class="foot-links" aria-label="Site information">
+    <a href="/about/">About</a><a href="/contact/">Contact</a>
+    <a href="/privacy/">Privacy</a><a href="/terms/">Terms</a>
+  </nav>
+  <p class="foot-note">© <span data-year>2026</span> Vasanth M · English only, worldwide · every example run before publishing</p>
+</footer>
+<script src="/assets/js/year.046f87a0.js" defer></script>
+<script src="/assets/js/app.a444d18c.js" defer></script>
+<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"Person","@id":"https://programming-learning-hub.pages.dev/#publisher","name":"Vasanth M","url":"https://programming-learning-hub.pages.dev/","description":"Vasanth M writes and reviews every page on Learn Hub."},{"@type":"WebSite","@id":"https://programming-learning-hub.pages.dev/#website","name":"Learn Hub","url":"https://programming-learning-hub.pages.dev/","description":"Programming, SQL, system design, DevOps and interview practice. Every page explains why it works, runs in your browser, and shows when it was last checked.","publisher":{"@id":"https://programming-learning-hub.pages.dev/#publisher"},"inLanguage":"en"},{"@type":"ImageObject","@id":"https://programming-learning-hub.pages.dev/go/closing-resources/#primaryimage","url":"https://programming-learning-hub.pages.dev/assets/og-image.png","contentUrl":"https://programming-learning-hub.pages.dev/assets/og-image.png","width":1200,"height":630,"caption":"defer, and closing resources properly in Go"},{"@type":"WebPage","@id":"https://programming-learning-hub.pages.dev/go/closing-resources/#webpage","url":"https://programming-learning-hub.pages.dev/go/closing-resources/","name":"defer, and closing resources properly in Go","description":"defer runs a call when the function returns, whatever happens. The LIFO order, when arguments are evaluated, and the loop mistake that leaks every handle.","isPartOf":{"@id":"https://programming-learning-hub.pages.dev/#website"},"primaryImageOfPage":{"@id":"https://programming-learning-hub.pages.dev/go/closing-resources/#primaryimage"},"image":{"@id":"https://programming-learning-hub.pages.dev/go/closing-resources/#primaryimage"},"inLanguage":"en","dateModified":"2026-12-24","breadcrumb":{"@id":"https://programming-learning-hub.pages.dev/go/closing-resources/#breadcrumb"}},{"@type":"BreadcrumbList","@id":"https://programming-learning-hub.pages.dev/go/closing-resources/#breadcrumb","itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":"https://programming-learning-hub.pages.dev/"},{"@type":"ListItem","position":2,"name":"Learn Go, in order","item":"https://programming-learning-hub.pages.dev/go/"},{"@type":"ListItem","position":3,"name":"defer, and closing resources properly in Go","item":"https://programming-learning-hub.pages.dev/go/closing-resources/"}]},{"@type":"FAQPage","@id":"https://programming-learning-hub.pages.dev/go/closing-resources/#faq","mainEntityOfPage":{"@id":"https://programming-learning-hub.pages.dev/go/closing-resources/#webpage"},"inLanguage":"en","mainEntity":[{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/go/closing-resources/#faq-1","name":"When exactly does a deferred call run?","acceptedAnswer":{"@type":"Answer","text":"When the surrounding FUNCTION returns, not when the enclosing block ends. That is why deferring inside a loop holds every resource until the whole function finishes."}},{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/go/closing-resources/#faq-2","name":"In what order do several defers run?","acceptedAnswer":{"@type":"Answer","text":"Last in, first out. The most recently deferred call runs first, which is what you want when later resources depend on earlier ones."}},{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/go/closing-resources/#faq-3","name":"Are the arguments evaluated at defer or at the call?","acceptedAnswer":{"@type":"Answer","text":"At the defer. fmt.Println(i) deferred inside a loop captures i's value at that moment, which is the opposite of how a closure behaves."}},{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/go/closing-resources/#faq-4","name":"Should I check the error from Close?","acceptedAnswer":{"@type":"Answer","text":"For a file you only read, no. For a file you wrote, yes — Close can report a failed flush, and ignoring it can lose the end of your data."}}]}]}</script>
+</body>
+</html>

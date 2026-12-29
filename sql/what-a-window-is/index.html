@@ -1,0 +1,382 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>What a window function is · Learn Hub</title>
+    <meta name="description" content="Adding a value computed over other rows without collapsing anything, the OVER clause, and why it answers questions GROUP BY cannot." />
+    <link rel="canonical" href="https://programming-learning-hub.pages.dev/sql/what-a-window-is/" />
+    <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1" />
+    <meta property="og:type" content="article" />
+    <meta property="og:title" content="What a window function is" />
+    <meta property="og:description" content="Adding a value computed over other rows without collapsing anything, the OVER clause, and why it answers questions GROUP BY cannot." />
+    <meta property="og:url" content="https://programming-learning-hub.pages.dev/sql/what-a-window-is/" />
+    <meta property="og:site_name" content="Learn Hub" />
+    <meta property="og:image" content="https://programming-learning-hub.pages.dev/assets/og-image.png" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:image" content="https://programming-learning-hub.pages.dev/assets/og-image.png" />
+    <link rel="icon" href="/assets/favicon.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="/assets/icon/apple-touch-icon.png" />
+    <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#0f1216" media="(prefers-color-scheme: dark)" />
+    <link rel="stylesheet" href="/assets/css/app.ece6fca0.css" />
+    <script src="/assets/js/theme.7c9479cf.js"></script>
+</head>
+<body class="page--lesson">
+<a class="skip" href="#main">Skip to content</a>
+<header class="site-head">
+  <a class="brand" href="/"><svg class="brand__mark" viewBox="0 0 64 64" width="26" height="26" aria-hidden="true" focusable="false"><rect width="64" height="64" rx="12" fill="currentColor"/><path d="M16 20 L26 32 L16 44" fill="none" stroke="var(--paper)" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/><rect x="32" y="38" width="18" height="6" rx="3" fill="var(--paper)"/><rect x="12" y="52" width="40" height="4" rx="2" fill="var(--accent)"/></svg><span class="brand__word">learn<span>hub</span></span></a>
+  <nav class="nav" aria-label="Sections"><a class="nav__link" href="/cpp/">C++</a><a class="nav__link" href="/csharp/">C#</a><a class="nav__link" href="/css/">CSS</a><a class="nav__link" href="/devops/">DevOps</a><a class="nav__link" href="/go/">Go</a><a class="nav__link" href="/html/">HTML</a><a class="nav__link" href="/java/">Java</a><a class="nav__link" href="/javascript/">JavaScript</a><a class="nav__link" href="/k6/">K6</a><a class="nav__link" href="/lld/">LLD</a><a class="nav__link" href="/nextjs/">Next.js</a><a class="nav__link" href="/numpy/">NumPy</a><a class="nav__link" href="/python/">Python</a><a class="nav__link" href="/react/">React</a><a class="nav__link" href="/rust/">Rust</a><a class="nav__link is-current" href="/sql/" aria-current="page">SQL</a><a class="nav__link" href="/typescript/">TypeScript</a></nav>
+  <button class="theme-toggle" type="button" data-theme-toggle aria-label="Switch theme">◐</button>
+</header>
+<div class="shell">
+<aside class="side" aria-label="In this track"><a class="side__track" href="/sql/">Learn SQL, in order</a><p class="side__count" data-progress-for="sql">82 lessons</p><div class="side__bar"><i data-progress-bar="sql"></i></div><h3 class="side__block">A · Getting started</h3><ul class="side__list"><li><a href="/sql/what-a-table-is/" data-lesson="/sql/what-a-table-is/">What a table really is</a></li><li><a href="/sql/select/" data-lesson="/sql/select/">SELECT — choosing columns</a></li><li><a href="/sql/where/" data-lesson="/sql/where/">WHERE — choosing rows</a></li><li><a href="/sql/order-by/" data-lesson="/sql/order-by/">ORDER BY — putting rows in order</a></li><li><a href="/sql/limit/" data-lesson="/sql/limit/">LIMIT and OFFSET — taking a few rows</a></li><li><a href="/sql/distinct/" data-lesson="/sql/distinct/">DISTINCT — removing duplicate rows</a></li><li><a href="/sql/aliases/" data-lesson="/sql/aliases/">Aliases — naming columns and tables</a></li></ul><h3 class="side__block">B · Filtering</h3><ul class="side__list"><li><a href="/sql/comparison-operators/" data-lesson="/sql/comparison-operators/">Comparison operators</a></li><li><a href="/sql/in-operator/" data-lesson="/sql/in-operator/">IN and NOT IN</a></li><li><a href="/sql/between/" data-lesson="/sql/between/">BETWEEN — matching a range</a></li><li><a href="/sql/like-and-wildcards/" data-lesson="/sql/like-and-wildcards/">LIKE and wildcards</a></li><li><a href="/sql/null-and-is-null/" data-lesson="/sql/null-and-is-null/">NULL and IS NULL</a></li><li><a href="/sql/case-when/" data-lesson="/sql/case-when/">CASE WHEN — conditions inside a query</a></li></ul><h3 class="side__block">C · Aggregation</h3><ul class="side__list"><li><a href="/sql/aggregate-functions/" data-lesson="/sql/aggregate-functions/">COUNT, SUM, AVG, MIN and MAX</a></li><li><a href="/sql/group-by/" data-lesson="/sql/group-by/">GROUP BY — one row per group</a></li><li><a href="/sql/having/" data-lesson="/sql/having/">HAVING — filtering groups</a></li><li><a href="/sql/where-vs-having/" data-lesson="/sql/where-vs-having/">WHERE vs HAVING</a></li><li><a href="/sql/conditional-counts/" data-lesson="/sql/conditional-counts/">Counting with a condition</a></li></ul><h3 class="side__block">D · Joins</h3><ul class="side__list"><li><a href="/sql/what-a-join-is/" data-lesson="/sql/what-a-join-is/">What a join really is</a></li><li><a href="/sql/inner-join/" data-lesson="/sql/inner-join/">INNER JOIN</a></li><li><a href="/sql/left-join/" data-lesson="/sql/left-join/">LEFT JOIN</a></li><li><a href="/sql/right-and-full-outer-join/" data-lesson="/sql/right-and-full-outer-join/">RIGHT JOIN and FULL OUTER JOIN</a></li><li><a href="/sql/cross-join/" data-lesson="/sql/cross-join/">CROSS JOIN</a></li><li><a href="/sql/self-join/" data-lesson="/sql/self-join/">Self join — joining a table to itself</a></li><li><a href="/sql/joining-three-tables/" data-lesson="/sql/joining-three-tables/">Joining three or more tables</a></li><li><a href="/sql/join-vs-subquery/" data-lesson="/sql/join-vs-subquery/">Join vs subquery</a></li></ul><h3 class="side__block">E · Subqueries and CTEs</h3><ul class="side__list"><li><a href="/sql/scalar-subquery/" data-lesson="/sql/scalar-subquery/">Scalar subqueries</a></li><li><a href="/sql/subquery-in-where/" data-lesson="/sql/subquery-in-where/">Subqueries in WHERE</a></li><li><a href="/sql/correlated-subquery/" data-lesson="/sql/correlated-subquery/">Correlated subqueries</a></li><li><a href="/sql/exists-vs-in/" data-lesson="/sql/exists-vs-in/">EXISTS vs IN</a></li><li><a href="/sql/common-table-expressions/" data-lesson="/sql/common-table-expressions/">Common table expressions (WITH)</a></li><li><a href="/sql/recursive-cte/" data-lesson="/sql/recursive-cte/">Recursive CTEs</a></li></ul><h3 class="side__block">F · Window functions</h3><ul class="side__list"><li class="is-current"><a href="/sql/what-a-window-is/" data-lesson="/sql/what-a-window-is/">What a window function is</a></li><li><a href="/sql/row-number/" data-lesson="/sql/row-number/">ROW_NUMBER</a></li><li><a href="/sql/rank-vs-dense-rank/" data-lesson="/sql/rank-vs-dense-rank/">RANK vs DENSE_RANK</a></li><li><a href="/sql/partition-by/" data-lesson="/sql/partition-by/">PARTITION BY</a></li><li><a href="/sql/lag-and-lead/" data-lesson="/sql/lag-and-lead/">LAG and LEAD</a></li><li><a href="/sql/running-total/" data-lesson="/sql/running-total/">Running totals and the frame clause</a></li><li><a href="/sql/window-vs-group-by/" data-lesson="/sql/window-vs-group-by/">Window functions vs GROUP BY</a></li></ul><h3 class="side__block">G · Changing data</h3><ul class="side__list"><li><a href="/sql/insert/" data-lesson="/sql/insert/">INSERT — adding rows</a></li><li><a href="/sql/update/" data-lesson="/sql/update/">UPDATE — changing rows</a></li><li><a href="/sql/delete/" data-lesson="/sql/delete/">DELETE — removing rows</a></li><li><a href="/sql/upsert/" data-lesson="/sql/upsert/">UPSERT — insert or update</a></li><li><a href="/sql/transactions/" data-lesson="/sql/transactions/">Transactions — BEGIN, COMMIT, ROLLBACK</a></li><li><a href="/sql/acid/" data-lesson="/sql/acid/">ACID — what the guarantees actually mean</a></li></ul><h3 class="side__block">H · Schema and keys</h3><ul class="side__list"><li><a href="/sql/create-table/" data-lesson="/sql/create-table/">CREATE TABLE</a></li><li><a href="/sql/data-types/" data-lesson="/sql/data-types/">Data types — picking the right column</a></li><li><a href="/sql/primary-key/" data-lesson="/sql/primary-key/">Primary keys</a></li><li><a href="/sql/foreign-key/" data-lesson="/sql/foreign-key/">Foreign keys</a></li><li><a href="/sql/unique-and-not-null/" data-lesson="/sql/unique-and-not-null/">UNIQUE and NOT NULL</a></li><li><a href="/sql/indexes/" data-lesson="/sql/indexes/">Indexes</a></li><li><a href="/sql/normalisation/" data-lesson="/sql/normalisation/">Normalisation</a></li><li><a href="/sql/denormalisation/" data-lesson="/sql/denormalisation/">Denormalisation</a></li></ul><h3 class="side__block">I · Performance</h3><ul class="side__list"><li><a href="/sql/reading-explain/" data-lesson="/sql/reading-explain/">Reading EXPLAIN</a></li><li><a href="/sql/when-an-index-is-ignored/" data-lesson="/sql/when-an-index-is-ignored/">When an index is ignored</a></li><li><a href="/sql/n-plus-one/" data-lesson="/sql/n-plus-one/">The N+1 query problem</a></li><li><a href="/sql/select-star/" data-lesson="/sql/select-star/">Why SELECT * is a problem</a></li></ul><h3 class="side__block">J · Interview queries</h3><ul class="side__list"><li><a href="/sql/second-highest-salary/" data-lesson="/sql/second-highest-salary/">Second-highest salary</a></li><li><a href="/sql/nth-highest-salary/" data-lesson="/sql/nth-highest-salary/">Nth-highest salary</a></li><li><a href="/sql/find-duplicates/" data-lesson="/sql/find-duplicates/">Find duplicates</a></li><li><a href="/sql/delete-duplicates/" data-lesson="/sql/delete-duplicates/">Deleting duplicates</a></li><li><a href="/sql/employees-earning-more-than-manager/" data-lesson="/sql/employees-earning-more-than-manager/">Employees earning more than their manager</a></li><li><a href="/sql/department-top-earner/" data-lesson="/sql/department-top-earner/">Department top earner</a></li><li><a href="/sql/running-total-per-group/" data-lesson="/sql/running-total-per-group/">Running total per group</a></li><li><a href="/sql/month-over-month-growth/" data-lesson="/sql/month-over-month-growth/">Month-over-month growth</a></li><li><a href="/sql/gaps-and-islands/" data-lesson="/sql/gaps-and-islands/">Gaps and islands</a></li><li><a href="/sql/consecutive-login-days/" data-lesson="/sql/consecutive-login-days/">Consecutive-day streaks</a></li><li><a href="/sql/pivot-rows-to-columns/" data-lesson="/sql/pivot-rows-to-columns/">Pivoting rows into columns</a></li><li><a href="/sql/median-without-median/" data-lesson="/sql/median-without-median/">Median without a median function</a></li><li><a href="/sql/first-and-last-event/" data-lesson="/sql/first-and-last-event/">First and last event per group</a></li><li><a href="/sql/customers-with-no-orders/" data-lesson="/sql/customers-with-no-orders/">Customers with no orders</a></li><li><a href="/sql/self-join-pairs/" data-lesson="/sql/self-join-pairs/">Pairing rows with a self join</a></li><li><a href="/sql/percentage-of-total/" data-lesson="/sql/percentage-of-total/">Percentage of total</a></li><li><a href="/sql/rank-with-ties/" data-lesson="/sql/rank-with-ties/">Ranking with ties</a></li><li><a href="/sql/date-range-overlap/" data-lesson="/sql/date-range-overlap/">Finding overlapping date ranges</a></li><li><a href="/sql/cumulative-distinct-count/" data-lesson="/sql/cumulative-distinct-count/">Cumulative distinct count</a></li><li><a href="/sql/top-n-per-category/" data-lesson="/sql/top-n-per-category/">Top N per category</a></li><li><a href="/sql/dedupe-by-latest-timestamp/" data-lesson="/sql/dedupe-by-latest-timestamp/">The latest row per key</a></li><li><a href="/sql/funnel-conversion/" data-lesson="/sql/funnel-conversion/">Funnel conversion rates</a></li><li><a href="/sql/hierarchical-manager-chain/" data-lesson="/sql/hierarchical-manager-chain/">Walking a manager chain</a></li><li><a href="/sql/retention-cohort/" data-lesson="/sql/retention-cohort/">Retention cohorts</a></li><li><a href="/sql/sessionising-events-by-gap/" data-lesson="/sql/sessionising-events-by-gap/">Grouping events into sessions</a></li></ul></aside>
+<main class="main" id="main"><nav class="crumb" aria-label="Breadcrumb"><a href="/">Home</a><span class="crumb__sep" aria-hidden="true">›</span><a href="/sql/">Learn SQL, in order</a><span class="crumb__sep" aria-hidden="true">›</span><span aria-current="page">What a window function is</span></nav><h1>What a window function is</h1>
+<p class="meta"><span class="badge badge--ok">✓ code tested</span><span class="badge badge--ver">SQLite 3</span><span class="meta__date">Last reviewed <time datetime="2026-12-21">21 December 2026</time></span></p>
+<div class="answer"><h2 class="answer__label" id="short-answer">Short answer</h2><p>A window function computes a value across a set of related rows and attaches it to each row, without reducing the row count. GROUP BY collapses rows; a window keeps them and adds a column.</p></div>
+<div class="prose"><figure class="code"><figcaption class="code__bar"><span class="code__name">SQL</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-sql"><span class="hljs-keyword">SELECT</span>
+    name,
+    department,
+    salary,
+    <span class="hljs-built_in">AVG</span>(salary) <span class="hljs-keyword">OVER</span> () <span class="hljs-keyword">AS</span> company_average
+<span class="hljs-keyword">FROM</span> employees
+<span class="hljs-keyword">ORDER</span> <span class="hljs-keyword">BY</span> salary <span class="hljs-keyword">DESC</span>
+LIMIT <span class="hljs-number">4</span>;</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>name           | department  | salary | company_average
+---------------+-------------+--------+----------------
+Dana Reed      | Executive   | 185000 | 110400.0
+Mei Chen       | Engineering | 140000 | 110400.0
+Sara Lindqvist | Engineering | 128000 | 110400.0
+Paul Mensah    | Sales       | 120000 | 110400.0
+(4 rows)</pre></div>
+<aside class="ad ad--mid ad--house" data-ad-placement="mid"><span class="ad__mark">From our tools</span><a class="ad__house" href="https://guess.thetoolcove.com/" rel="noopener"><span class="ad__tile" aria-hidden="true">PRICE</span><span class="ad__text"><span class="ad__title">Price Guessr</span><span class="ad__blurb">Guess the price. Harder than it sounds.</span></span><span class="ad__cta" aria-hidden="true">Open</span></a></aside>
+
+<p>Ten rows in, ten rows out, with a column computed from <strong>all</strong> of them.</p>
+<p><code>AVG(salary)</code> without <code>OVER</code> would have collapsed the table to one row. The
+<code>OVER ()</code> turns it into a window function: compute across a set of rows, and
+attach the answer to each row rather than replacing them.</p>
+<div class="callout callout--syntax">
+<p class="callout__label">Syntax</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">SQL</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-sql"><span class="hljs-keyword">function</span>() <span class="hljs-keyword">OVER</span> (
+    <span class="hljs-keyword">PARTITION</span> <span class="hljs-keyword">BY</span> group_column     <span class="hljs-comment">-- optional: restart per group</span>
+    <span class="hljs-keyword">ORDER</span> <span class="hljs-keyword">BY</span> sort_column          <span class="hljs-comment">-- optional: changes the FRAME</span>
+)</code></pre></figure>
+</div>
+<div class="table-wrap"><table><thead>
+<tr>
+<th></th>
+<th><code>GROUP BY</code></th>
+<th>A window function</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Rows out</td>
+<td><strong>One per group</strong></td>
+<td><strong>One per input row</strong></td>
+</tr>
+<tr>
+<td>Detail rows</td>
+<td>Lost</td>
+<td>Kept</td>
+</tr>
+<tr>
+<td>Can filter in <code>WHERE</code></td>
+<td>Yes (before grouping)</td>
+<td><strong>No</strong> — wrap the query</td>
+</tr>
+</tbody>
+</table></div><div class="callout callout--warning">
+<p class="callout__label">Watch out</p>
+<p>Adding <code>ORDER BY</code> inside <code>OVER</code> makes the frame <strong>cumulative</strong> (running total),
+not a grand total. That one surprises everyone.</p>
+</div>
+<p>Requires SQLite 3.25+ or MySQL 8+.</p>
+<h2 id="the-difference-from-group-by-side-by-side">The difference from GROUP BY, side by side</h2>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">SQL</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-sql"><span class="hljs-keyword">SELECT</span> department, ROUND(<span class="hljs-built_in">AVG</span>(salary)) <span class="hljs-keyword">AS</span> average
+<span class="hljs-keyword">FROM</span> employees
+<span class="hljs-keyword">GROUP</span> <span class="hljs-keyword">BY</span> department
+<span class="hljs-keyword">ORDER</span> <span class="hljs-keyword">BY</span> department;</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>department  | average
+------------+---------
+Engineering | 120250.0
+Executive   | 185000.0
+Sales       | 101333.0
+Support     | 67000.0
+(4 rows)</pre></div>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">SQL</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-sql"><span class="hljs-keyword">SELECT</span>
+    name,
+    department,
+    salary,
+    ROUND(<span class="hljs-built_in">AVG</span>(salary) <span class="hljs-keyword">OVER</span> (<span class="hljs-keyword">PARTITION</span> <span class="hljs-keyword">BY</span> department)) <span class="hljs-keyword">AS</span> department_average
+<span class="hljs-keyword">FROM</span> employees
+<span class="hljs-keyword">ORDER</span> <span class="hljs-keyword">BY</span> department, salary <span class="hljs-keyword">DESC</span>;</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>name           | department  | salary | department_average
+---------------+-------------+--------+-------------------
+Mei Chen       | Engineering | 140000 | 120250.0
+Sara Lindqvist | Engineering | 128000 | 120250.0
+Arjun Nair     | Engineering | 115000 | 120250.0
+Tariq Aziz     | Engineering | 98000  | 120250.0
+Dana Reed      | Executive   | 185000 | 185000.0
+Paul Mensah    | Sales       | 120000 | 101333.0
+Ines Costa     | Sales       | 92000  | 101333.0
+Jon Alvarez    | Sales       | 92000  | 101333.0
+Nia Mwangi     | Support     | 67000  | 67000.0
+Leo Fischer    | Support     | 67000  | 67000.0
+(10 rows)</pre></div>
+<p>Four rows against ten. <code>GROUP BY</code> answers <em>what is the average per
+department</em>; the window answers <em>what is each person's salary next to their
+department's average</em>.</p>
+<p>The second question cannot be asked with <code>GROUP BY</code> at all — the moment you
+group, the individual rows are gone.</p>
+<h2 id="anatomy-of-over">Anatomy of OVER</h2>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">text</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-text">function(args) OVER (
+    PARTITION BY ...    split the rows into groups; the function restarts per group
+    ORDER BY ...        order the rows within each partition
+    ROWS/RANGE ...      limit which rows of the partition are visible
+)</code></pre></figure>
+<p>All three parts are optional, and each changes the meaning:</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">SQL</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-sql"><span class="hljs-keyword">SELECT</span>
+    name,
+    salary,
+    <span class="hljs-built_in">SUM</span>(salary) <span class="hljs-keyword">OVER</span> ()                       <span class="hljs-keyword">AS</span> whole_table,
+    <span class="hljs-built_in">SUM</span>(salary) <span class="hljs-keyword">OVER</span> (<span class="hljs-keyword">PARTITION</span> <span class="hljs-keyword">BY</span> department) <span class="hljs-keyword">AS</span> per_department,
+    <span class="hljs-built_in">SUM</span>(salary) <span class="hljs-keyword">OVER</span> (<span class="hljs-keyword">ORDER</span> <span class="hljs-keyword">BY</span> salary)        <span class="hljs-keyword">AS</span> running_total
+<span class="hljs-keyword">FROM</span> employees
+<span class="hljs-keyword">ORDER</span> <span class="hljs-keyword">BY</span> salary;</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>name           | salary | whole_table | per_department | running_total
+---------------+--------+-------------+----------------+--------------
+Nia Mwangi     | 67000  | 1104000     | 134000         | 134000
+Leo Fischer    | 67000  | 1104000     | 134000         | 134000
+Ines Costa     | 92000  | 1104000     | 304000         | 318000
+Jon Alvarez    | 92000  | 1104000     | 304000         | 318000
+Tariq Aziz     | 98000  | 1104000     | 481000         | 416000
+Arjun Nair     | 115000 | 1104000     | 481000         | 531000
+Paul Mensah    | 120000 | 1104000     | 304000         | 651000
+Sara Lindqvist | 128000 | 1104000     | 481000         | 779000
+Mei Chen       | 140000 | 1104000     | 481000         | 919000
+Dana Reed      | 185000 | 1104000     | 185000         | 1104000
+(10 rows)</pre></div>
+<p>Three windows on one table. The first sees every row, the second sees only
+the rows sharing a department, and the third sees every row <strong>up to and
+including the current one</strong> — which is what adding <code>ORDER BY</code> to a window
+does, and the single most surprising thing about them.</p>
+<h2 id="order-by-inside-over-changes-the-frame">ORDER BY inside OVER changes the frame</h2>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">SQL</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-sql"><span class="hljs-keyword">SELECT</span>
+    name,
+    salary,
+    <span class="hljs-built_in">COUNT</span>(<span class="hljs-operator">*</span>) <span class="hljs-keyword">OVER</span> ()                  <span class="hljs-keyword">AS</span> no_order,
+    <span class="hljs-built_in">COUNT</span>(<span class="hljs-operator">*</span>) <span class="hljs-keyword">OVER</span> (<span class="hljs-keyword">ORDER</span> <span class="hljs-keyword">BY</span> salary)   <span class="hljs-keyword">AS</span> with_order
+<span class="hljs-keyword">FROM</span> employees
+<span class="hljs-keyword">ORDER</span> <span class="hljs-keyword">BY</span> salary;</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>name           | salary | no_order | with_order
+---------------+--------+----------+-----------
+Nia Mwangi     | 67000  | 10       | 2
+Leo Fischer    | 67000  | 10       | 2
+Ines Costa     | 92000  | 10       | 4
+Jon Alvarez    | 92000  | 10       | 4
+Tariq Aziz     | 98000  | 10       | 5
+Arjun Nair     | 115000 | 10       | 6
+Paul Mensah    | 120000 | 10       | 7
+Sara Lindqvist | 128000 | 10       | 8
+Mei Chen       | 140000 | 10       | 9
+Dana Reed      | 185000 | 10       | 10
+(10 rows)</pre></div>
+<p>Without <code>ORDER BY</code>, the window is the whole partition and every row sees all
+ten. With <code>ORDER BY</code>, the default frame becomes <em>everything from the start of
+the partition to the current row</em>, so the count climbs.</p>
+<p>That default is why <code>SUM(...) OVER (ORDER BY ...)</code> is a running total and not
+a grand total. It catches everyone once.</p>
+<h2 id="the-one-you-cannot-do-any-other-way">The one you cannot do any other way</h2>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">SQL</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-sql"><span class="hljs-keyword">SELECT</span>
+    name,
+    department,
+    salary,
+    ROUND(salary <span class="hljs-operator">-</span> <span class="hljs-built_in">AVG</span>(salary) <span class="hljs-keyword">OVER</span> (<span class="hljs-keyword">PARTITION</span> <span class="hljs-keyword">BY</span> department)) <span class="hljs-keyword">AS</span> vs_department,
+    ROUND(<span class="hljs-number">100.0</span> <span class="hljs-operator">*</span> salary <span class="hljs-operator">/</span> <span class="hljs-built_in">SUM</span>(salary) <span class="hljs-keyword">OVER</span> (<span class="hljs-keyword">PARTITION</span> <span class="hljs-keyword">BY</span> department), <span class="hljs-number">1</span>) <span class="hljs-keyword">AS</span> pct_of_department
+<span class="hljs-keyword">FROM</span> employees
+<span class="hljs-keyword">ORDER</span> <span class="hljs-keyword">BY</span> department, salary <span class="hljs-keyword">DESC</span>;</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>name           | department  | salary | vs_department | pct_of_department
+---------------+-------------+--------+---------------+------------------
+Mei Chen       | Engineering | 140000 | 19750.0       | 29.1
+Sara Lindqvist | Engineering | 128000 | 7750.0        | 26.6
+Arjun Nair     | Engineering | 115000 | -5250.0       | 23.9
+Tariq Aziz     | Engineering | 98000  | -22250.0      | 20.4
+Dana Reed      | Executive   | 185000 | 0.0           | 100.0
+Paul Mensah    | Sales       | 120000 | 18667.0       | 39.5
+Ines Costa     | Sales       | 92000  | -9333.0       | 30.3
+Jon Alvarez    | Sales       | 92000  | -9333.0       | 30.3
+Nia Mwangi     | Support     | 67000  | 0.0           | 50.0
+Leo Fischer    | Support     | 67000  | 0.0           | 50.0
+(10 rows)</pre></div>
+<p>Each row compared with its own group, and its share of that group's total.
+Without windows this needs a correlated subquery per column, or a join back
+to a grouped derived table — both of which this does in one pass.</p>
+<h2 id="where-they-run-in-the-query">Where they run in the query</h2>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">text</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-text">FROM -&gt; WHERE -&gt; GROUP BY -&gt; HAVING -&gt; WINDOW FUNCTIONS -&gt; SELECT -&gt; ORDER BY -&gt; LIMIT</code></pre></figure>
+<p>Window functions run <strong>after</strong> <code>WHERE</code> and <code>HAVING</code>. Two consequences:</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">SQL</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-sql"><span class="hljs-keyword">SELECT</span> name, salary, <span class="hljs-built_in">AVG</span>(salary) <span class="hljs-keyword">OVER</span> () <span class="hljs-keyword">AS</span> average
+<span class="hljs-keyword">FROM</span> employees
+<span class="hljs-keyword">WHERE</span> salary <span class="hljs-operator">&gt;</span> <span class="hljs-built_in">AVG</span>(salary) <span class="hljs-keyword">OVER</span> ();</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>Error: misuse of window function AVG()</pre></div>
+<p>The error is the rule. A window value does not exist when <code>WHERE</code> runs, so
+filtering on one needs a wrapper:</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">SQL</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-sql"><span class="hljs-keyword">SELECT</span> name, salary, ROUND(average) <span class="hljs-keyword">AS</span> average
+<span class="hljs-keyword">FROM</span> (
+    <span class="hljs-keyword">SELECT</span> name, salary, <span class="hljs-built_in">AVG</span>(salary) <span class="hljs-keyword">OVER</span> () <span class="hljs-keyword">AS</span> average
+    <span class="hljs-keyword">FROM</span> employees
+)
+<span class="hljs-keyword">WHERE</span> salary <span class="hljs-operator">&gt;</span> average
+<span class="hljs-keyword">ORDER</span> <span class="hljs-keyword">BY</span> salary <span class="hljs-keyword">DESC</span>;</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>name           | salary | average
+---------------+--------+---------
+Dana Reed      | 185000 | 110400.0
+Mei Chen       | 140000 | 110400.0
+Sara Lindqvist | 128000 | 110400.0
+Paul Mensah    | 120000 | 110400.0
+Arjun Nair     | 115000 | 110400.0
+(5 rows)</pre></div>
+<p>And because they run after <code>WHERE</code>, the window sees only the rows that
+survived it:</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">SQL</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-sql"><span class="hljs-keyword">SELECT</span>
+    name,
+    department,
+    salary,
+    ROUND(<span class="hljs-built_in">AVG</span>(salary) <span class="hljs-keyword">OVER</span> ()) <span class="hljs-keyword">AS</span> average_of_what_survived
+<span class="hljs-keyword">FROM</span> employees
+<span class="hljs-keyword">WHERE</span> department <span class="hljs-operator">=</span> <span class="hljs-string">&#x27;Engineering&#x27;</span>
+<span class="hljs-keyword">ORDER</span> <span class="hljs-keyword">BY</span> salary <span class="hljs-keyword">DESC</span>;</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>name           | department  | salary | average_of_what_survived
+---------------+-------------+--------+-------------------------
+Mei Chen       | Engineering | 140000 | 120250.0
+Sara Lindqvist | Engineering | 128000 | 120250.0
+Arjun Nair     | Engineering | 115000 | 120250.0
+Tariq Aziz     | Engineering | 98000  | 120250.0
+(4 rows)</pre></div>
+<p>That average is Engineering's, not the company's — the <code>WHERE</code> had already
+removed everyone else before the window was computed.</p>
+<h2 id="aggregates-and-window-only-functions">Aggregates and window-only functions</h2>
+<p>Any aggregate works as a window function:</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">SQL</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-sql"><span class="hljs-keyword">SELECT</span>
+    name,
+    salary,
+    <span class="hljs-built_in">MIN</span>(salary) <span class="hljs-keyword">OVER</span> (<span class="hljs-keyword">PARTITION</span> <span class="hljs-keyword">BY</span> department) <span class="hljs-keyword">AS</span> dept_min,
+    <span class="hljs-built_in">MAX</span>(salary) <span class="hljs-keyword">OVER</span> (<span class="hljs-keyword">PARTITION</span> <span class="hljs-keyword">BY</span> department) <span class="hljs-keyword">AS</span> dept_max,
+    <span class="hljs-built_in">COUNT</span>(<span class="hljs-operator">*</span>)    <span class="hljs-keyword">OVER</span> (<span class="hljs-keyword">PARTITION</span> <span class="hljs-keyword">BY</span> department) <span class="hljs-keyword">AS</span> dept_size
+<span class="hljs-keyword">FROM</span> employees
+<span class="hljs-keyword">WHERE</span> department <span class="hljs-keyword">IN</span> (<span class="hljs-string">&#x27;Sales&#x27;</span>, <span class="hljs-string">&#x27;Support&#x27;</span>)
+<span class="hljs-keyword">ORDER</span> <span class="hljs-keyword">BY</span> department, salary <span class="hljs-keyword">DESC</span>;</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>name        | salary | dept_min | dept_max | dept_size
+------------+--------+----------+----------+----------
+Paul Mensah | 120000 | 92000    | 120000   | 3
+Ines Costa  | 92000  | 92000    | 120000   | 3
+Jon Alvarez | 92000  | 92000    | 120000   | 3
+Nia Mwangi  | 67000  | 67000    | 67000    | 2
+Leo Fischer | 67000  | 67000    | 67000    | 2
+(5 rows)</pre></div>
+<p>And there are functions that <strong>only</strong> exist as window functions —
+<code>ROW_NUMBER</code>, <code>RANK</code>, <code>LAG</code>, <code>LEAD</code> — because they have no meaning without an
+ordering. Those are the next four pages.</p>
+<h2 id="why-it-works">Why it works</h2>
+<p>An aggregate and a window function compute the same thing and differ in what
+they do with the rows afterwards.</p>
+<p><code>GROUP BY</code> <strong>partitions and collapses</strong>: the rows of each group are replaced
+by one summary row, which is why the individual values become unavailable.
+A window function <strong>partitions and keeps</strong>: each row stays, and gains a
+column computed over its partition. Nothing is lost, so the row can show both
+its own value and its group's.</p>
+<p>That is also why they sit so late in the pipeline. A window needs to know
+which rows exist in order to compute across them, so every row-eliminating
+clause must already have run — <code>FROM</code>, <code>WHERE</code>, <code>GROUP BY</code>, <code>HAVING</code>. By the
+time a window function evaluates, the set of rows is final, and only
+<code>SELECT</code>, <code>ORDER BY</code> and <code>LIMIT</code> remain.</p>
+<p>Which in turn explains the two rules that trip people up. You cannot filter
+on a window value in <code>WHERE</code>, because <code>WHERE</code> has already finished. And the
+window sees the post-<code>WHERE</code> rows, so a filter silently changes every window
+computation in the query — usually correctly, and always worth noticing.</p>
+<h2 id="common-mistakes">Common mistakes</h2>
+<div class="table-wrap"><table><thead>
+<tr>
+<th>Mistake</th>
+<th>What happens</th>
+<th>The fix</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Filtering a window value in <code>WHERE</code></td>
+<td>It does not exist yet</td>
+<td>Wrap the query and filter outside</td>
+</tr>
+<tr>
+<td>Expecting <code>OVER (ORDER BY ...)</code> to give a grand total</td>
+<td><code>ORDER BY</code> makes the frame cumulative</td>
+<td>Omit it, or set the frame explicitly</td>
+</tr>
+<tr>
+<td>Forgetting the window sees post-<code>WHERE</code> rows</td>
+<td>The &quot;company average&quot; is of whatever survived</td>
+<td>Decide what the denominator should be</td>
+</tr>
+<tr>
+<td>A window where <code>GROUP BY</code> was wanted</td>
+<td>n rows, then <code>DISTINCT</code> to fix it</td>
+<td>Group</td>
+</tr>
+<tr>
+<td>Assuming old versions have them</td>
+<td>SQLite needs 3.25, MySQL 8</td>
+<td>Check the version</td>
+</tr>
+</tbody>
+</table></div><h2 id="practice">Practice</h2>
+<details><summary>Show every product with its price, its category's average, and whether it is above that average.</summary>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">SQL</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-sql"><span class="hljs-keyword">SELECT</span>
+    name,
+    category,
+    price,
+    ROUND(<span class="hljs-built_in">AVG</span>(price) <span class="hljs-keyword">OVER</span> (<span class="hljs-keyword">PARTITION</span> <span class="hljs-keyword">BY</span> category), <span class="hljs-number">2</span>) <span class="hljs-keyword">AS</span> category_average,
+    price <span class="hljs-operator">&gt;</span> <span class="hljs-built_in">AVG</span>(price) <span class="hljs-keyword">OVER</span> (<span class="hljs-keyword">PARTITION</span> <span class="hljs-keyword">BY</span> category)   <span class="hljs-keyword">AS</span> above_average
+<span class="hljs-keyword">FROM</span> products
+<span class="hljs-keyword">ORDER</span> <span class="hljs-keyword">BY</span> category, price <span class="hljs-keyword">DESC</span>;</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>name            | category    | price | category_average | above_average
+----------------+-------------+-------+------------------+--------------
+Monitor 27in    | Displays    | 240.0 | 157.63           | 1
+Monitor arm     | Displays    | 75.25 | 157.63           | 0
+Standing desk   | Furniture   | 320.0 | 182.75           | 1
+Desk lamp       | Furniture   | 45.5  | 182.75           | 0
+Mechanical keys | Peripherals | 110.0 | 69.0             | 1
+Mouse           | Peripherals | 28.0  | 69.0             | 0
+(6 rows)</pre></div>
+<p>Six rows — every product kept — each carrying a fact about its category.
+Note the comparison column: a window function can appear inside a larger
+expression, because by the time it is evaluated it is simply a value.</p>
+</details>
+<div class="callout callout--keypoints">
+<p class="callout__label">Key points</p>
+<ul>
+<li>A window function adds a value to <strong>every row</strong> instead of collapsing rows.</li>
+<li><code>PARTITION BY</code> restarts the calculation per group; <code>ORDER BY</code> defines the frame.</li>
+<li><code>ORDER BY</code> inside <code>OVER</code> makes it cumulative — that is how running totals work.</li>
+<li>Windows run after <code>WHERE</code> and <code>GROUP BY</code>, so they cannot be filtered in either.</li>
+<li>To filter on a window value, wrap the query in a CTE and filter outside.</li>
+</ul>
+</div></div>
+<section class="faq"><h2 id="questions-people-ask">Questions people ask</h2><details class="faq__item"><summary>What does OVER () mean?</summary><p>It marks the function as a window function and defines the window. Empty parentheses mean the whole result set; PARTITION BY splits it, ORDER BY orders it.</p></details><details class="faq__item"><summary>Can I use one in WHERE?</summary><p>No. Window functions run after WHERE, GROUP BY and HAVING, so a window value does not exist yet. Wrap the query in a subquery or CTE and filter outside.</p></details><details class="faq__item"><summary>Do they change the number of rows?</summary><p>Never. That is the defining difference from an aggregate with GROUP BY.</p></details><details class="faq__item"><summary>Which databases have them?</summary><p>All current ones. SQLite since 3.25, MySQL since 8.0, PostgreSQL and SQL Server for much longer.</p></details></section>
+<aside class="ad ad--end ad--house" data-ad-placement="end"><span class="ad__mark">From our tools</span><a class="ad__house" href="https://fba.thetoolcove.com/" rel="noopener"><span class="ad__tile" aria-hidden="true">FBA</span><span class="ad__text"><span class="ad__title">Marketplace margin calculator</span><span class="ad__blurb">Fees, shipping and the number you keep.</span></span><span class="ad__cta" aria-hidden="true">Open</span></a></aside>
+<div class="trust"><p class="trust__who">Written by <strong>Vasanth M</strong> · checked against SQLite 3</p><p class="trust__date">Last reviewed <time datetime="2026-12-21">21 December 2026</time></p><a class="trust__report" href="mailto:vasanthm996@gmail.com?subject=Correction%3A%20What%20a%20window%20function%20is">Report an error on this page</a></div>
+<nav class="pn-row" aria-label="Lesson navigation"><a class="pn pn--prev" href="/sql/recursive-cte/"><span>← Previous</span><strong>Recursive CTEs</strong></a><a class="pn pn--next" href="/sql/row-number/"><span>Next lesson →</span><strong>ROW_NUMBER</strong></a></nav></main>
+<aside class="rail"><div class="railbox"><h2 class="railbox__title">On this page</h2><nav class="toc"><a class="toc__link" href="#the-difference-from-group-by-side-by-side">The difference from GROUP BY, side by side</a><a class="toc__link" href="#anatomy-of-over">Anatomy of OVER</a><a class="toc__link" href="#order-by-inside-over-changes-the-frame">ORDER BY inside OVER changes the frame</a><a class="toc__link" href="#the-one-you-cannot-do-any-other-way">The one you cannot do any other way</a><a class="toc__link" href="#where-they-run-in-the-query">Where they run in the query</a><a class="toc__link" href="#aggregates-and-window-only-functions">Aggregates and window-only functions</a><a class="toc__link" href="#why-it-works">Why it works</a><a class="toc__link" href="#common-mistakes">Common mistakes</a><a class="toc__link" href="#practice">Practice</a></nav></div><aside class="ad ad--rail ad--house" data-ad-placement="rail"><span class="ad__mark">From our tools</span><a class="ad__house" href="https://bgremover.thetoolcove.com/" rel="noopener"><span class="ad__tile" aria-hidden="true">CUT</span><span class="ad__text"><span class="ad__title">Remove a background</span><span class="ad__blurb">Runs on your machine, so the photo never leaves.</span></span><span class="ad__cta" aria-hidden="true">Open</span></a></aside></aside>
+</div>
+<footer class="site-foot">
+  <nav class="foot-links" aria-label="Site information">
+    <a href="/about/">About</a><a href="/contact/">Contact</a>
+    <a href="/privacy/">Privacy</a><a href="/terms/">Terms</a>
+  </nav>
+  <p class="foot-note">© <span data-year>2026</span> Vasanth M · English only, worldwide · every example run before publishing</p>
+</footer>
+<script src="/assets/js/year.046f87a0.js" defer></script>
+<script src="/assets/js/app.a444d18c.js" defer></script>
+<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"Person","@id":"https://programming-learning-hub.pages.dev/#publisher","name":"Vasanth M","url":"https://programming-learning-hub.pages.dev/","description":"Vasanth M writes and reviews every page on Learn Hub."},{"@type":"WebSite","@id":"https://programming-learning-hub.pages.dev/#website","name":"Learn Hub","url":"https://programming-learning-hub.pages.dev/","description":"Programming, SQL, system design, DevOps and interview practice. Every page explains why it works, runs in your browser, and shows when it was last checked.","publisher":{"@id":"https://programming-learning-hub.pages.dev/#publisher"},"inLanguage":"en"},{"@type":"ImageObject","@id":"https://programming-learning-hub.pages.dev/sql/what-a-window-is/#primaryimage","url":"https://programming-learning-hub.pages.dev/assets/og-image.png","contentUrl":"https://programming-learning-hub.pages.dev/assets/og-image.png","width":1200,"height":630,"caption":"What a window function is"},{"@type":"WebPage","@id":"https://programming-learning-hub.pages.dev/sql/what-a-window-is/#webpage","url":"https://programming-learning-hub.pages.dev/sql/what-a-window-is/","name":"What a window function is","description":"Adding a value computed over other rows without collapsing anything, the OVER clause, and why it answers questions GROUP BY cannot.","isPartOf":{"@id":"https://programming-learning-hub.pages.dev/#website"},"primaryImageOfPage":{"@id":"https://programming-learning-hub.pages.dev/sql/what-a-window-is/#primaryimage"},"image":{"@id":"https://programming-learning-hub.pages.dev/sql/what-a-window-is/#primaryimage"},"inLanguage":"en","dateModified":"2026-12-21","breadcrumb":{"@id":"https://programming-learning-hub.pages.dev/sql/what-a-window-is/#breadcrumb"}},{"@type":"BreadcrumbList","@id":"https://programming-learning-hub.pages.dev/sql/what-a-window-is/#breadcrumb","itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":"https://programming-learning-hub.pages.dev/"},{"@type":"ListItem","position":2,"name":"Learn SQL, in order","item":"https://programming-learning-hub.pages.dev/sql/"},{"@type":"ListItem","position":3,"name":"What a window function is","item":"https://programming-learning-hub.pages.dev/sql/what-a-window-is/"}]},{"@type":"FAQPage","@id":"https://programming-learning-hub.pages.dev/sql/what-a-window-is/#faq","mainEntityOfPage":{"@id":"https://programming-learning-hub.pages.dev/sql/what-a-window-is/#webpage"},"inLanguage":"en","mainEntity":[{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/sql/what-a-window-is/#faq-1","name":"What does OVER () mean?","acceptedAnswer":{"@type":"Answer","text":"It marks the function as a window function and defines the window. Empty parentheses mean the whole result set; PARTITION BY splits it, ORDER BY orders it."}},{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/sql/what-a-window-is/#faq-2","name":"Can I use one in WHERE?","acceptedAnswer":{"@type":"Answer","text":"No. Window functions run after WHERE, GROUP BY and HAVING, so a window value does not exist yet. Wrap the query in a subquery or CTE and filter outside."}},{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/sql/what-a-window-is/#faq-3","name":"Do they change the number of rows?","acceptedAnswer":{"@type":"Answer","text":"Never. That is the defining difference from an aggregate with GROUP BY."}},{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/sql/what-a-window-is/#faq-4","name":"Which databases have them?","acceptedAnswer":{"@type":"Answer","text":"All current ones. SQLite since 3.25, MySQL since 8.0, PostgreSQL and SQL Server for much longer."}}]}]}</script>
+</body>
+</html>

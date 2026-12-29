@@ -1,0 +1,496 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Views and copies · Learn Hub</title>
+    <meta name="description" content="Why slicing a NumPy array gives a window into the original instead of a copy, which operations copy instead, and how to check before you write to one." />
+    <link rel="canonical" href="https://programming-learning-hub.pages.dev/numpy/views-and-copies/" />
+    <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1" />
+    <meta property="og:type" content="article" />
+    <meta property="og:title" content="Views and copies" />
+    <meta property="og:description" content="Why slicing a NumPy array gives a window into the original instead of a copy, which operations copy instead, and how to check before you write to one." />
+    <meta property="og:url" content="https://programming-learning-hub.pages.dev/numpy/views-and-copies/" />
+    <meta property="og:site_name" content="Learn Hub" />
+    <meta property="og:image" content="https://programming-learning-hub.pages.dev/assets/og-image.png" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:image" content="https://programming-learning-hub.pages.dev/assets/og-image.png" />
+    <link rel="icon" href="/assets/favicon.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="/assets/icon/apple-touch-icon.png" />
+    <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#0f1216" media="(prefers-color-scheme: dark)" />
+    <link rel="stylesheet" href="/assets/css/app.ece6fca0.css" />
+    <script src="/assets/js/theme.7c9479cf.js"></script>
+</head>
+<body class="page--lesson">
+<a class="skip" href="#main">Skip to content</a>
+<header class="site-head">
+  <a class="brand" href="/"><svg class="brand__mark" viewBox="0 0 64 64" width="26" height="26" aria-hidden="true" focusable="false"><rect width="64" height="64" rx="12" fill="currentColor"/><path d="M16 20 L26 32 L16 44" fill="none" stroke="var(--paper)" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/><rect x="32" y="38" width="18" height="6" rx="3" fill="var(--paper)"/><rect x="12" y="52" width="40" height="4" rx="2" fill="var(--accent)"/></svg><span class="brand__word">learn<span>hub</span></span></a>
+  <nav class="nav" aria-label="Sections"><a class="nav__link" href="/cpp/">C++</a><a class="nav__link" href="/csharp/">C#</a><a class="nav__link" href="/css/">CSS</a><a class="nav__link" href="/devops/">DevOps</a><a class="nav__link" href="/go/">Go</a><a class="nav__link" href="/html/">HTML</a><a class="nav__link" href="/java/">Java</a><a class="nav__link" href="/javascript/">JavaScript</a><a class="nav__link" href="/k6/">K6</a><a class="nav__link" href="/lld/">LLD</a><a class="nav__link" href="/nextjs/">Next.js</a><a class="nav__link is-current" href="/numpy/" aria-current="page">NumPy</a><a class="nav__link" href="/python/">Python</a><a class="nav__link" href="/react/">React</a><a class="nav__link" href="/rust/">Rust</a><a class="nav__link" href="/sql/">SQL</a><a class="nav__link" href="/typescript/">TypeScript</a></nav>
+  <button class="theme-toggle" type="button" data-theme-toggle aria-label="Switch theme">◐</button>
+</header>
+<div class="shell">
+<aside class="side" aria-label="In this track"><a class="side__track" href="/numpy/">Learn NumPy</a><p class="side__count" data-progress-for="numpy">2 lessons</p><div class="side__bar"><i data-progress-bar="numpy"></i></div><h3 class="side__block">A · Array basics</h3><ul class="side__list"><li><a href="/numpy/arrays-vs-lists/" data-lesson="/numpy/arrays-vs-lists/">Arrays vs lists</a></li></ul><h3 class="side__block">C · Memory and layout</h3><ul class="side__list"><li class="is-current"><a href="/numpy/views-and-copies/" data-lesson="/numpy/views-and-copies/">Views and copies</a></li></ul></aside>
+<main class="main" id="main"><nav class="crumb" aria-label="Breadcrumb"><a href="/">Home</a><span class="crumb__sep" aria-hidden="true">›</span><a href="/numpy/">Learn NumPy</a><span class="crumb__sep" aria-hidden="true">›</span><span aria-current="page">Views and copies</span></nav><h1>Views and copies</h1>
+<p class="meta"><span class="badge badge--ok">✓ code tested</span><span class="badge badge--ver">NumPy 2.5.4 on Python 3.13</span><span class="meta__date">Last reviewed <time datetime="2026-12-27">27 December 2026</time></span></p>
+<div class="answer"><h2 class="answer__label" id="short-answer">Short answer</h2><p>Basic slicing returns a view that shares memory with the original, so writing to the slice changes the original too. Fancy indexing and boolean masks return copies instead. Check which one you are holding with np.shares_memory before you assign.</p></div>
+<div class="prose"><p>Slicing a NumPy array does <strong>not</strong> copy it. You get a view: a second window
+onto the same memory.</p>
+<p>Writing through that window writes to the original. This is the opposite of a
+Python list, where <code>items[1:4]</code> is a genuinely new list, and it is the single
+most common source of NumPy bugs that pass every test.</p>
+<p>On this page you will learn:</p>
+<ul>
+<li>which operations give a view and which give a copy</li>
+<li>how to check, rather than guess, which one you are holding</li>
+<li>why an assignment to a filtered array silently does nothing</li>
+<li>why a view is the feature and not only the trap</li>
+</ul>
+<h2 id="example">Example</h2>
+<div class="callout callout--syntax">
+<p class="callout__label">Syntax</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">Python</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-python">a[<span class="hljs-number">1</span>:<span class="hljs-number">4</span>]          <span class="hljs-comment"># basic slicing   -&gt; VIEW, shares memory</span>
+a[[<span class="hljs-number">1</span>, <span class="hljs-number">2</span>, <span class="hljs-number">3</span>]]    <span class="hljs-comment"># fancy indexing  -&gt; COPY, own memory</span>
+a[a &gt; <span class="hljs-number">2</span>]        <span class="hljs-comment"># boolean mask    -&gt; COPY, own memory</span>
+a[<span class="hljs-number">1</span>:<span class="hljs-number">4</span>].<span class="hljs-title function_ invoke__">copy</span>()   <span class="hljs-comment"># explicit        -&gt; COPY, own memory</span></code></pre></figure>
+<p>Square brackets with a colon share memory. Square brackets with a list or a
+mask inside do not.</p>
+</div>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">Python</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-python"><span class="hljs-keyword">import</span> numpy <span class="hljs-keyword">as</span> np
+
+original = np.<span class="hljs-title function_ invoke__">array</span>([<span class="hljs-number">10</span>, <span class="hljs-number">20</span>, <span class="hljs-number">30</span>, <span class="hljs-number">40</span>, <span class="hljs-number">50</span>])
+
+view = original[<span class="hljs-number">1</span>:<span class="hljs-number">4</span>]          <span class="hljs-comment"># a VIEW - shares memory with original</span>
+copy = original[<span class="hljs-number">1</span>:<span class="hljs-number">4</span>].<span class="hljs-title function_ invoke__">copy</span>()   <span class="hljs-comment"># a COPY - has memory of its own</span>
+
+view[<span class="hljs-number">0</span>] = <span class="hljs-number">999</span>                 <span class="hljs-comment"># writes straight through to original</span>
+copy[<span class="hljs-number">0</span>] = <span class="hljs-number">111</span>                 <span class="hljs-comment"># writes to the copy and nowhere else</span>
+
+<span class="hljs-built_in">print</span>(original)
+<span class="hljs-built_in">print</span>(view)
+<span class="hljs-built_in">print</span>(copy)
+<span class="hljs-built_in">print</span>(np.<span class="hljs-title function_ invoke__">shares_memory</span>(original, view))
+<span class="hljs-built_in">print</span>(np.<span class="hljs-title function_ invoke__">shares_memory</span>(original, copy))</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>[ 10 999  30  40  50]
+[999  30  40]
+[111  30  40]
+True
+False</pre></div>
+<aside class="ad ad--mid ad--house" data-ad-placement="mid"><span class="ad__mark">From our tools</span><a class="ad__house" href="https://text.thetoolcove.com/" rel="noopener"><span class="ad__tile" aria-hidden="true">TXT</span><span class="ad__text"><span class="ad__title">Text and copywriting toolkit</span><span class="ad__blurb">Case, counts, slugs and cleanup in one place.</span></span><span class="ad__cta" aria-hidden="true">Open</span></a></aside>
+
+<p>Two assignments, written identically. One reached <code>original</code> and one did not.</p>
+<p>Nothing in <code>view[0] = 999</code> says it will modify another variable. That is why
+this is worth a page.</p>
+<h2 id="which-operations-give-a-view">Which operations give a view</h2>
+<p>The rule is not &quot;slicing copies&quot; or &quot;slicing does not copy&quot;. It depends on
+what is inside the brackets.</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">Python</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-python"><span class="hljs-keyword">import</span> numpy <span class="hljs-keyword">as</span> np
+
+a = np.<span class="hljs-title function_ invoke__">arange</span>(<span class="hljs-number">12</span>).<span class="hljs-title function_ invoke__">reshape</span>(<span class="hljs-number">3</span>, <span class="hljs-number">4</span>)
+
+results = [
+    (<span class="hljs-string">&#x27;a[:2]&#x27;</span>,            a[:<span class="hljs-number">2</span>]),
+    (<span class="hljs-string">&#x27;a[:, 1:3]&#x27;</span>,        a[:, <span class="hljs-number">1</span>:<span class="hljs-number">3</span>]),
+    (<span class="hljs-string">&#x27;a[[0, 2]]&#x27;</span>,        a[[<span class="hljs-number">0</span>, <span class="hljs-number">2</span>]]),
+    (<span class="hljs-string">&#x27;a[a &gt; 5]&#x27;</span>,         a[a &gt; <span class="hljs-number">5</span>]),
+    (<span class="hljs-string">&#x27;a.reshape(2, 6)&#x27;</span>,  a.<span class="hljs-title function_ invoke__">reshape</span>(<span class="hljs-number">2</span>, <span class="hljs-number">6</span>)),
+    (<span class="hljs-string">&#x27;a.T&#x27;</span>,              a.<span class="hljs-property">T</span>),
+    (<span class="hljs-string">&#x27;a.copy()&#x27;</span>,         a.<span class="hljs-title function_ invoke__">copy</span>()),
+]
+
+<span class="hljs-built_in">print</span>(<span class="hljs-string">f&#x27;<span class="hljs-subst">{<span class="hljs-string">&quot;expression&quot;</span>:&lt;<span class="hljs-number">16</span>}</span> <span class="hljs-subst">{<span class="hljs-string">&quot;shares memory&quot;</span>:&lt;<span class="hljs-number">14</span>}</span> <span class="hljs-subst">{<span class="hljs-string">&quot;owns data&quot;</span>:&lt;<span class="hljs-number">10</span>}</span> verdict&#x27;</span>)
+<span class="hljs-keyword">for</span> name, result <span class="hljs-keyword">in</span> results:
+    shares = np.<span class="hljs-title function_ invoke__">shares_memory</span>(a, result)
+    <span class="hljs-built_in">print</span>(<span class="hljs-string">f&#x27;<span class="hljs-subst">{name:&lt;<span class="hljs-number">16</span>}</span> <span class="hljs-subst">{<span class="hljs-built_in">str</span>(shares):&lt;<span class="hljs-number">14</span>}</span> <span class="hljs-subst">{<span class="hljs-built_in">str</span>(result.flags[<span class="hljs-string">&quot;OWNDATA&quot;</span>]):&lt;<span class="hljs-number">10</span>}</span> <span class="hljs-subst">{<span class="hljs-string">&quot;view&quot;</span> <span class="hljs-keyword">if</span> shares <span class="hljs-keyword">else</span> <span class="hljs-string">&quot;copy&quot;</span>}</span>&#x27;</span>)</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>expression       shares memory  owns data  verdict
+a[:2]            True           False      view
+a[:, 1:3]        True           False      view
+a[[0, 2]]        False          True       copy
+a[a &gt; 5]         False          True       copy
+a.reshape(2, 6)  True           False      view
+a.T              True           False      view
+a.copy()         False          True       copy</pre></div>
+<p>Written out as a rule:</p>
+<div class="table-wrap"><table><thead>
+<tr>
+<th>What you wrote</th>
+<th>Called</th>
+<th>Result</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>a[1:4]</code>, <code>a[:, 2]</code>, <code>a[::2]</code></td>
+<td>basic slicing</td>
+<td><strong>view</strong></td>
+</tr>
+<tr>
+<td><code>a[[0, 2]]</code>, <code>a[np.array([0, 2])]</code></td>
+<td>fancy indexing</td>
+<td>copy</td>
+</tr>
+<tr>
+<td><code>a[a &gt; 5]</code></td>
+<td>boolean mask</td>
+<td>copy</td>
+</tr>
+<tr>
+<td><code>a.T</code>, <code>a.transpose()</code></td>
+<td>transpose</td>
+<td><strong>view</strong></td>
+</tr>
+<tr>
+<td><code>a.reshape(...)</code></td>
+<td>reshape</td>
+<td><strong>view</strong> where possible, else copy</td>
+</tr>
+<tr>
+<td><code>a.ravel()</code></td>
+<td>flatten, cheaply</td>
+<td><strong>view</strong> where possible, else copy</td>
+</tr>
+<tr>
+<td><code>a.flatten()</code></td>
+<td>flatten, always</td>
+<td>copy</td>
+</tr>
+<tr>
+<td><code>a.copy()</code>, <code>np.array(a)</code></td>
+<td>explicit copy</td>
+<td>copy</td>
+</tr>
+<tr>
+<td><code>a.astype(int)</code></td>
+<td>type change</td>
+<td>copy, even to the same dtype</td>
+</tr>
+</tbody>
+</table></div><p>Two entries on that list say &quot;where possible&quot;, which means you cannot read
+them off the page:</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">Python</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-python"><span class="hljs-keyword">import</span> numpy <span class="hljs-keyword">as</span> np
+
+a = np.<span class="hljs-title function_ invoke__">arange</span>(<span class="hljs-number">6</span>).<span class="hljs-title function_ invoke__">reshape</span>(<span class="hljs-number">2</span>, <span class="hljs-number">3</span>)
+
+<span class="hljs-built_in">print</span>(np.<span class="hljs-title function_ invoke__">shares_memory</span>(a, a.<span class="hljs-title function_ invoke__">ravel</span>()))
+<span class="hljs-built_in">print</span>(np.<span class="hljs-title function_ invoke__">shares_memory</span>(a, a.<span class="hljs-title function_ invoke__">flatten</span>()))
+<span class="hljs-built_in">print</span>(np.<span class="hljs-title function_ invoke__">shares_memory</span>(a, a.<span class="hljs-property">T</span>.<span class="hljs-title function_ invoke__">ravel</span>()))
+<span class="hljs-built_in">print</span>(a.<span class="hljs-property">T</span>.<span class="hljs-property">strides</span>, a.<span class="hljs-property">strides</span>)</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>True
+False
+False
+(8, 24) (24, 8)</pre></div>
+<p><code>a.ravel()</code> is a view. The same call on the transpose is a copy, because the
+transposed layout cannot be walked in flat order with one fixed step.</p>
+<div class="callout callout--warning">
+<p class="callout__label">Watch out</p>
+<p><code>reshape</code> and <code>ravel</code> return a view <strong>sometimes</strong>. Code that relies on either
+behaviour is relying on a layout detail, and an upstream transpose or slice
+will change it without touching your line. Call <code>.copy()</code> when you need a copy
+rather than hoping for one.</p>
+</div>
+<h2 id="how-to-check">How to check</h2>
+<p>Four tools answer this, and they are not interchangeable.</p>
+<div class="table-wrap"><table><thead>
+<tr>
+<th>Call</th>
+<th>Asks</th>
+<th>Answer</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>np.shares_memory(a, b)</code></td>
+<td>do these overlap?</td>
+<td>exact</td>
+</tr>
+<tr>
+<td><code>np.may_share_memory(a, b)</code></td>
+<td>could these overlap?</td>
+<td>fast, and conservative</td>
+</tr>
+<tr>
+<td><code>b.flags['OWNDATA']</code></td>
+<td>did <code>b</code> allocate its own buffer?</td>
+<td>exact, about <code>b</code> alone</td>
+</tr>
+<tr>
+<td><code>b.base</code></td>
+<td>which array does <code>b</code> borrow from?</td>
+<td>the owner, or <code>None</code></td>
+</tr>
+</tbody>
+</table></div><p>The difference between the first two bites people:</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">Python</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-python"><span class="hljs-keyword">import</span> numpy <span class="hljs-keyword">as</span> np
+
+a = np.<span class="hljs-title function_ invoke__">arange</span>(<span class="hljs-number">12</span>).<span class="hljs-title function_ invoke__">reshape</span>(<span class="hljs-number">3</span>, <span class="hljs-number">4</span>)
+column = a[:, <span class="hljs-number">1</span>]
+
+<span class="hljs-built_in">print</span>(np.<span class="hljs-title function_ invoke__">shares_memory</span>(a, column))
+<span class="hljs-built_in">print</span>(np.<span class="hljs-title function_ invoke__">may_share_memory</span>(a, a[:, <span class="hljs-number">2</span>]))
+<span class="hljs-built_in">print</span>(np.<span class="hljs-title function_ invoke__">shares_memory</span>(a[:, <span class="hljs-number">1</span>], a[:, <span class="hljs-number">2</span>]))
+<span class="hljs-built_in">print</span>(np.<span class="hljs-title function_ invoke__">may_share_memory</span>(a[:, <span class="hljs-number">1</span>], a[:, <span class="hljs-number">2</span>]))</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>True
+True
+False
+True</pre></div>
+<p>Columns 1 and 2 are interleaved in the same buffer but never land on the same
+byte. <code>shares_memory</code> works that out and says no. <code>may_share_memory</code> only
+compares the address ranges, sees them overlap, and says yes.</p>
+<div class="callout callout--note">
+<p class="callout__label">Note</p>
+<p><code>may_share_memory</code> is the cheap one, and NumPy uses it internally for exactly
+that reason. Reach for <code>shares_memory</code> when you are debugging and want a real
+answer.</p>
+</div>
+<h2 id="the-assignment-that-vanishes">The assignment that vanishes</h2>
+<p>This is the bug the copy rule actually causes, and it is silent.</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">Python</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-python"><span class="hljs-keyword">import</span> numpy <span class="hljs-keyword">as</span> np
+
+scores = np.<span class="hljs-title function_ invoke__">array</span>([<span class="hljs-number">50</span>, <span class="hljs-number">90</span>, <span class="hljs-number">40</span>, <span class="hljs-number">95</span>])
+
+high = scores[scores &gt; <span class="hljs-number">80</span>]   <span class="hljs-comment"># a COPY, because a boolean mask always copies</span>
+high[:] = <span class="hljs-number">100</span>                <span class="hljs-comment"># so this writes to the copy, not to scores</span>
+<span class="hljs-built_in">print</span>(scores)
+
+scores[scores &gt; <span class="hljs-number">80</span>] = <span class="hljs-number">100</span>    <span class="hljs-comment"># one expression, so NumPy assigns in place</span>
+<span class="hljs-built_in">print</span>(scores)</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>[50 90 40 95]
+[ 50 100  40 100]</pre></div>
+<p>Same intent, written twice. The first version raised no error, printed no
+warning, and changed nothing.</p>
+<p>The difference is where the brackets are. Splitting the mask across two lines
+makes a copy and then edits the copy. Keeping it in one expression calls
+NumPy's own assignment, which writes through to the original.</p>
+<div class="table-wrap"><table><thead>
+<tr>
+<th>Written as</th>
+<th>What happens</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>high = a[mask]</code> then <code>high[:] = 100</code></td>
+<td>edits a copy; <code>a</code> is untouched</td>
+</tr>
+<tr>
+<td><code>a[mask] = 100</code></td>
+<td>assigns in place; <code>a</code> changes</td>
+</tr>
+<tr>
+<td><code>a[mask] += 10</code></td>
+<td>assigns in place; <code>a</code> changes</td>
+</tr>
+</tbody>
+</table></div><div class="callout callout--warning">
+<p class="callout__label">Watch out</p>
+<p>pandas raises <code>SettingWithCopyWarning</code> for the equivalent mistake. NumPy says
+nothing at all. The only protection is knowing the rule.</p>
+</div>
+<h2 id="the-function-that-changed-your-data">The function that changed your data</h2>
+<p>The same rule turns an ordinary-looking function into one with a side effect.</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">Python</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-python"><span class="hljs-keyword">import</span> numpy <span class="hljs-keyword">as</span> np
+
+<span class="hljs-keyword">def</span> <span class="hljs-title function_">baseline_first_row</span>(<span class="hljs-params">table</span>):
+    row = table[<span class="hljs-number">0</span>]      <span class="hljs-comment"># a VIEW of the caller array</span>
+    row -= row.<span class="hljs-title function_ invoke__">min</span>()    <span class="hljs-comment"># -= is in place, so the caller data changes too</span>
+    <span class="hljs-keyword">return</span> row
+
+data = np.<span class="hljs-title function_ invoke__">array</span>([[<span class="hljs-number">5</span>, <span class="hljs-number">7</span>, <span class="hljs-number">9</span>], [<span class="hljs-number">1</span>, <span class="hljs-number">2</span>, <span class="hljs-number">3</span>]])
+baseline_first_row(data)
+<span class="hljs-built_in">print</span>(data)</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>[[0 2 4]
+ [1 2 3]]</pre></div>
+<p>The caller never passed anything by reference on purpose. It passed an array,
+the function sliced a row, and the slice was a window onto the caller's
+memory.</p>
+<p>Two things had to be true. <code>table[0]</code> is basic indexing, so it is a view. And
+<code>-=</code> is in place, where <code>row = row - row.min()</code> would have rebound the local
+name and left the caller alone.</p>
+<p><strong>The fix is one word.</strong> Write <code>row = table[0].copy()</code> and the function
+becomes honest.</p>
+<div class="callout callout--tip">
+<p class="callout__label">Tip</p>
+<p>If a function takes an array and returns a derived array, copy on the way in.
+The allocation is cheap next to the hour spent finding out why a caller's data
+drifted.</p>
+</div>
+<h2 id="views-are-the-feature-not-only-the-trap">Views are the feature, not only the trap</h2>
+<p>It would be easy to read all of the above as &quot;copy everything&quot;. That throws
+away the reason views exist.</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">Python</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-python"><span class="hljs-keyword">import</span> numpy <span class="hljs-keyword">as</span> np
+
+grid = np.<span class="hljs-title function_ invoke__">ones</span>((<span class="hljs-number">3</span>, <span class="hljs-number">4</span>), dtype=<span class="hljs-built_in">int</span>)
+grid[:, <span class="hljs-number">2</span>] = <span class="hljs-number">0</span>     <span class="hljs-comment"># assigns through a view, which is the whole point of them</span>
+<span class="hljs-built_in">print</span>(grid)</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>[[1 1 0 1]
+ [1 1 0 1]
+ [1 1 0 1]]</pre></div>
+<p>Zeroing a column of a million-row table touches only that column. No
+allocation, no copy of the other columns, no second array in memory. On a
+large array this is the difference between instant and noticeable.</p>
+<p>There is one real cost, and it is not speed:</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">Python</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-python"><span class="hljs-keyword">import</span> numpy <span class="hljs-keyword">as</span> np
+
+big = np.<span class="hljs-title function_ invoke__">arange</span>(<span class="hljs-number">1_000_000</span>)
+small = big[:<span class="hljs-number">3</span>]
+
+<span class="hljs-built_in">print</span>(small.<span class="hljs-property">nbytes</span>)
+<span class="hljs-built_in">print</span>(small.<span class="hljs-property">base</span>.<span class="hljs-property">nbytes</span>)
+<span class="hljs-built_in">print</span>(small.<span class="hljs-property">base</span> <span class="hljs-keyword">is</span> big)
+<span class="hljs-built_in">print</span>(big.<span class="hljs-property">dtype</span>)</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>24
+8000000
+True
+int64</pre></div>
+<p><code>small</code> reports 24 bytes and is keeping 8 MB alive. A view holds a reference
+to the buffer it borrows from, so the original cannot be freed while any view
+of it survives.</p>
+<p><strong>Returning a small slice of a big array is how a program leaks memory in
+NumPy.</strong> <code>return big[:3].copy()</code> releases the rest.</p>
+<h2 id="why-it-works">Why it works</h2>
+<p>An ndarray is not the numbers. It is a small header that <em>describes</em> where the
+numbers are:</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">text</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-text">data     a pointer into one flat block of memory
+dtype    how many bytes each element takes, and how to read them
+shape    (3, 4)
+strides  how many BYTES to step to move one position along each axis</code></pre></figure>
+<p>A view is a new header pointing at the same block.</p>
+<p>That explains every row of the table above. Basic slicing can always be
+expressed as a change of offset, shape and strides — <code>a[::2]</code> just doubles a
+stride — so it needs no new memory. Transposing swaps the strides, which is
+why <code>a.T.strides</code> came back as <code>(8, 24)</code> where <code>a.strides</code> was <code>(24, 8)</code>.
+Nothing moved.</p>
+<p>Fancy indexing cannot be expressed that way. <code>a[[0, 2, 1]]</code> asks for rows in
+an order no fixed step can produce, so NumPy has no choice but to allocate and
+gather. The same goes for a boolean mask, where the number of selected
+elements is not even known until the mask is read.</p>
+<p>So the rule is not arbitrary:</p>
+<blockquote>
+<p>An operation returns a view when the result can be described by new strides
+over the same memory, and a copy when it cannot.</p>
+</blockquote>
+<p><code>reshape</code> sits on the boundary, which is exactly why it is sometimes one and
+sometimes the other. Flattening <code>(2, 3)</code> row by row is a single step of 8
+bytes. Flattening its transpose is not, so that one allocates.</p>
+<p>This is also why <code>astype</code> always copies, even <code>astype(int)</code> on an int array.
+The dtype is part of how bytes are read, so a different dtype needs different
+bytes.</p>
+<h2 id="common-mistakes">Common mistakes</h2>
+<div class="table-wrap"><table><thead>
+<tr>
+<th>Mistake</th>
+<th>What happens</th>
+<th>The fix</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Expecting a slice to copy, as a list slice does</td>
+<td>writing to the slice edits the original</td>
+<td><code>.copy()</code> when you want independence</td>
+</tr>
+<tr>
+<td><code>high = a[a &gt; 5]</code> then <code>high[:] = 0</code></td>
+<td>the copy is edited and <code>a</code> is unchanged, silently</td>
+<td>one expression: <code>a[a &gt; 5] = 0</code></td>
+</tr>
+<tr>
+<td>A function slicing its argument and using <code>-=</code></td>
+<td>the caller's array changes</td>
+<td>copy on the way in: <code>table[0].copy()</code></td>
+</tr>
+<tr>
+<td>Assuming <code>reshape</code> always returns a view</td>
+<td>true until an upstream transpose makes it a copy</td>
+<td>do not depend on it; copy explicitly</td>
+</tr>
+<tr>
+<td>Using <code>may_share_memory</code> as a real answer</td>
+<td>false positives on interleaved views</td>
+<td><code>shares_memory</code> when correctness matters</td>
+</tr>
+<tr>
+<td>Returning <code>big[:3]</code> from a function</td>
+<td>the whole buffer stays alive behind 24 bytes</td>
+<td><code>return big[:3].copy()</code></td>
+</tr>
+<tr>
+<td><code>a.flatten()</code> in a hot loop</td>
+<td>copies the entire array every pass</td>
+<td><code>a.ravel()</code> when you only read it</td>
+</tr>
+<tr>
+<td>Reading <code>OWNDATA</code> as &quot;is a view of <code>a</code>&quot;</td>
+<td>it only says whether this array allocated its own buffer</td>
+<td><code>np.shares_memory(a, b)</code> names the pair</td>
+</tr>
+<tr>
+<td><code>b = a</code> and expecting a new array</td>
+<td>that is a second name, not even a view</td>
+<td><code>b = a.copy()</code></td>
+</tr>
+</tbody>
+</table></div><h2 id="practice">Practice</h2>
+<details><summary>Write a function that returns a scaled copy of the top-left 2x2 corner, without touching the caller's table.</summary>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">Python</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-python"><span class="hljs-keyword">import</span> numpy <span class="hljs-keyword">as</span> np
+
+<span class="hljs-keyword">def</span> <span class="hljs-title function_">corner_scaled</span>(<span class="hljs-params">table, factor</span>):
+    <span class="hljs-comment"># .copy() comes FIRST, so the in-place multiply below cannot reach</span>
+    <span class="hljs-comment"># the caller array. Without it, *= would scale the real table.</span>
+    corner = table[:<span class="hljs-number">2</span>, :<span class="hljs-number">2</span>].<span class="hljs-title function_ invoke__">copy</span>()
+    corner *= factor
+    <span class="hljs-keyword">return</span> corner
+
+table = np.<span class="hljs-title function_ invoke__">arange</span>(<span class="hljs-number">1</span>, <span class="hljs-number">10</span>).<span class="hljs-title function_ invoke__">reshape</span>(<span class="hljs-number">3</span>, <span class="hljs-number">3</span>)
+result = corner_scaled(table, <span class="hljs-number">10</span>)
+
+<span class="hljs-built_in">print</span>(result)
+<span class="hljs-built_in">print</span>(table)
+<span class="hljs-built_in">print</span>(np.<span class="hljs-title function_ invoke__">shares_memory</span>(table, result))</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>[[10 20]
+ [40 50]]
+[[1 2 3]
+ [4 5 6]
+ [7 8 9]]
+False</pre></div>
+<p>Three choices make this correct:</p>
+<ul>
+<li><strong>Copy before mutating, not after.</strong> <code>table[:2, :2]</code> is a view, so the
+<code>.copy()</code> has to happen before <code>*=</code> touches anything.</li>
+<li><strong><code>*=</code> rather than <code>corner = corner * factor</code>.</strong> Both work here, but the
+in-place form is the one that would have been a bug without the copy, so it
+is the one worth getting right.</li>
+<li><strong>Assert it.</strong> <code>np.shares_memory</code> printing <code>False</code> is the test. Delete the
+<code>.copy()</code> and that line prints <code>True</code> and the printed table changes.</li>
+</ul>
+</details>
+<div class="callout callout--keypoints">
+<p class="callout__label">Key points</p>
+<ul>
+<li>Basic slicing returns a <strong>view</strong>; fancy indexing and boolean masks return <strong>copies</strong>.</li>
+<li>Writing to a view writes to the original, with no error and no warning.</li>
+<li><code>np.shares_memory(a, b)</code> is exact. <code>may_share_memory</code> is fast and gives false positives.</li>
+<li><code>a[mask] = 0</code> assigns in place; <code>h = a[mask]</code> then <code>h[:] = 0</code> edits a copy and does nothing.</li>
+<li><code>reshape</code> and <code>ravel</code> are views <em>where possible</em> — never depend on it.</li>
+<li>A view keeps the whole original buffer alive, so returning a small slice leaks the big array.</li>
+<li>A view is a new header — offset, shape, strides — over the same memory. Everything above follows from that.</li>
+</ul>
+</div></div>
+<section class="faq"><h2 id="questions-people-ask">Questions people ask</h2><details class="faq__item"><summary>Does slicing a NumPy array copy it?</summary><p>No. Basic slicing returns a view that shares the original memory, which is the opposite of a Python list, where a slice is a new list. Writing to a NumPy slice writes to the original.</p></details><details class="faq__item"><summary>How do I check whether I have a view or a copy?</summary><p>Call np.shares_memory(original, result). It is exact. The flag result.flags[&#39;OWNDATA&#39;] and the attribute result.base answer the same question from the other side.</p></details><details class="faq__item"><summary>Why did assigning to a filtered array do nothing?</summary><p>Because a boolean mask returns a copy. Writing to that copy cannot reach the original. Assign in one expression instead — scores[scores &gt; 80] = 100 — so NumPy assigns in place.</p></details><details class="faq__item"><summary>Is a view slower or faster than a copy?</summary><p>Faster to make, because nothing is allocated or moved. The cost is elsewhere: a view keeps the whole original buffer alive, so a three-element view of a million-element array still holds eight megabytes.</p></details><details class="faq__item"><summary>Does reshape copy the array?</summary><p>Usually not — reshape returns a view when the new shape can be described with strides over the same memory. When it cannot, as after a transpose, it copies instead. It can be either, so check.</p></details></section>
+<aside class="ad ad--end ad--house" data-ad-placement="end"><span class="ad__mark">From our tools</span><a class="ad__house" href="https://walink.thetoolcove.com/" rel="noopener"><span class="ad__tile" aria-hidden="true">CHAT</span><span class="ad__text"><span class="ad__title">WhatsApp link builder</span><span class="ad__blurb">A click-to-chat link with the message ready.</span></span><span class="ad__cta" aria-hidden="true">Open</span></a></aside>
+<div class="trust"><p class="trust__who">Written by <strong>Vasanth M</strong> · checked against NumPy 2.5.4 on Python 3.13</p><p class="trust__date">Last reviewed <time datetime="2026-12-27">27 December 2026</time></p><a class="trust__report" href="mailto:vasanthm996@gmail.com?subject=Correction%3A%20Views%20and%20copies">Report an error on this page</a></div>
+<nav class="pn-row" aria-label="Lesson navigation"><a class="pn pn--prev" href="/numpy/arrays-vs-lists/"><span>← Previous</span><strong>Arrays vs lists</strong></a></nav></main>
+<aside class="rail"><div class="railbox"><h2 class="railbox__title">On this page</h2><nav class="toc"><a class="toc__link" href="#example">Example</a><a class="toc__link" href="#which-operations-give-a-view">Which operations give a view</a><a class="toc__link" href="#how-to-check">How to check</a><a class="toc__link" href="#the-assignment-that-vanishes">The assignment that vanishes</a><a class="toc__link" href="#the-function-that-changed-your-data">The function that changed your data</a><a class="toc__link" href="#views-are-the-feature-not-only-the-trap">Views are the feature, not only the trap</a><a class="toc__link" href="#why-it-works">Why it works</a><a class="toc__link" href="#common-mistakes">Common mistakes</a><a class="toc__link" href="#practice">Practice</a></nav></div><aside class="ad ad--rail ad--house" data-ad-placement="rail"><span class="ad__mark">From our tools</span><a class="ad__house" href="https://legal.thetoolcove.com/" rel="noopener"><span class="ad__tile" aria-hidden="true">DOC</span><span class="ad__text"><span class="ad__title">Privacy policy generator</span><span class="ad__blurb">Answer the questions, get the page.</span></span><span class="ad__cta" aria-hidden="true">Open</span></a></aside></aside>
+</div>
+<footer class="site-foot">
+  <nav class="foot-links" aria-label="Site information">
+    <a href="/about/">About</a><a href="/contact/">Contact</a>
+    <a href="/privacy/">Privacy</a><a href="/terms/">Terms</a>
+  </nav>
+  <p class="foot-note">© <span data-year>2026</span> Vasanth M · English only, worldwide · every example run before publishing</p>
+</footer>
+<script src="/assets/js/year.046f87a0.js" defer></script>
+<script src="/assets/js/app.a444d18c.js" defer></script>
+<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"Person","@id":"https://programming-learning-hub.pages.dev/#publisher","name":"Vasanth M","url":"https://programming-learning-hub.pages.dev/","description":"Vasanth M writes and reviews every page on Learn Hub."},{"@type":"WebSite","@id":"https://programming-learning-hub.pages.dev/#website","name":"Learn Hub","url":"https://programming-learning-hub.pages.dev/","description":"Programming, SQL, system design, DevOps and interview practice. Every page explains why it works, runs in your browser, and shows when it was last checked.","publisher":{"@id":"https://programming-learning-hub.pages.dev/#publisher"},"inLanguage":"en"},{"@type":"ImageObject","@id":"https://programming-learning-hub.pages.dev/numpy/views-and-copies/#primaryimage","url":"https://programming-learning-hub.pages.dev/assets/og-image.png","contentUrl":"https://programming-learning-hub.pages.dev/assets/og-image.png","width":1200,"height":630,"caption":"Views and copies"},{"@type":"WebPage","@id":"https://programming-learning-hub.pages.dev/numpy/views-and-copies/#webpage","url":"https://programming-learning-hub.pages.dev/numpy/views-and-copies/","name":"Views and copies","description":"Why slicing a NumPy array gives a window into the original instead of a copy, which operations copy instead, and how to check before you write to one.","isPartOf":{"@id":"https://programming-learning-hub.pages.dev/#website"},"primaryImageOfPage":{"@id":"https://programming-learning-hub.pages.dev/numpy/views-and-copies/#primaryimage"},"image":{"@id":"https://programming-learning-hub.pages.dev/numpy/views-and-copies/#primaryimage"},"inLanguage":"en","dateModified":"2026-12-27","breadcrumb":{"@id":"https://programming-learning-hub.pages.dev/numpy/views-and-copies/#breadcrumb"}},{"@type":"BreadcrumbList","@id":"https://programming-learning-hub.pages.dev/numpy/views-and-copies/#breadcrumb","itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":"https://programming-learning-hub.pages.dev/"},{"@type":"ListItem","position":2,"name":"Learn NumPy","item":"https://programming-learning-hub.pages.dev/numpy/"},{"@type":"ListItem","position":3,"name":"Views and copies","item":"https://programming-learning-hub.pages.dev/numpy/views-and-copies/"}]},{"@type":"FAQPage","@id":"https://programming-learning-hub.pages.dev/numpy/views-and-copies/#faq","mainEntityOfPage":{"@id":"https://programming-learning-hub.pages.dev/numpy/views-and-copies/#webpage"},"inLanguage":"en","mainEntity":[{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/numpy/views-and-copies/#faq-1","name":"Does slicing a NumPy array copy it?","acceptedAnswer":{"@type":"Answer","text":"No. Basic slicing returns a view that shares the original memory, which is the opposite of a Python list, where a slice is a new list. Writing to a NumPy slice writes to the original."}},{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/numpy/views-and-copies/#faq-2","name":"How do I check whether I have a view or a copy?","acceptedAnswer":{"@type":"Answer","text":"Call np.shares_memory(original, result). It is exact. The flag result.flags['OWNDATA'] and the attribute result.base answer the same question from the other side."}},{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/numpy/views-and-copies/#faq-3","name":"Why did assigning to a filtered array do nothing?","acceptedAnswer":{"@type":"Answer","text":"Because a boolean mask returns a copy. Writing to that copy cannot reach the original. Assign in one expression instead — scores[scores > 80] = 100 — so NumPy assigns in place."}},{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/numpy/views-and-copies/#faq-4","name":"Is a view slower or faster than a copy?","acceptedAnswer":{"@type":"Answer","text":"Faster to make, because nothing is allocated or moved. The cost is elsewhere: a view keeps the whole original buffer alive, so a three-element view of a million-element array still holds eight megabytes."}},{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/numpy/views-and-copies/#faq-5","name":"Does reshape copy the array?","acceptedAnswer":{"@type":"Answer","text":"Usually not — reshape returns a view when the new shape can be described with strides over the same memory. When it cannot, as after a transpose, it copies instead. It can be either, so check."}}]}]}</script>
+</body>
+</html>

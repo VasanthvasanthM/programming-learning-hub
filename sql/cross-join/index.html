@@ -1,0 +1,382 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>CROSS JOIN · Learn Hub</title>
+    <meta name="description" content="Every combination of two tables, the three times you actually want one, and how an accidental cross join takes a server down." />
+    <link rel="canonical" href="https://programming-learning-hub.pages.dev/sql/cross-join/" />
+    <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1" />
+    <meta property="og:type" content="article" />
+    <meta property="og:title" content="CROSS JOIN" />
+    <meta property="og:description" content="Every combination of two tables, the three times you actually want one, and how an accidental cross join takes a server down." />
+    <meta property="og:url" content="https://programming-learning-hub.pages.dev/sql/cross-join/" />
+    <meta property="og:site_name" content="Learn Hub" />
+    <meta property="og:image" content="https://programming-learning-hub.pages.dev/assets/og-image.png" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:image" content="https://programming-learning-hub.pages.dev/assets/og-image.png" />
+    <link rel="icon" href="/assets/favicon.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="/assets/icon/apple-touch-icon.png" />
+    <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#0f1216" media="(prefers-color-scheme: dark)" />
+    <link rel="stylesheet" href="/assets/css/app.ece6fca0.css" />
+    <script src="/assets/js/theme.7c9479cf.js"></script>
+</head>
+<body class="page--lesson">
+<a class="skip" href="#main">Skip to content</a>
+<header class="site-head">
+  <a class="brand" href="/"><svg class="brand__mark" viewBox="0 0 64 64" width="26" height="26" aria-hidden="true" focusable="false"><rect width="64" height="64" rx="12" fill="currentColor"/><path d="M16 20 L26 32 L16 44" fill="none" stroke="var(--paper)" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/><rect x="32" y="38" width="18" height="6" rx="3" fill="var(--paper)"/><rect x="12" y="52" width="40" height="4" rx="2" fill="var(--accent)"/></svg><span class="brand__word">learn<span>hub</span></span></a>
+  <nav class="nav" aria-label="Sections"><a class="nav__link" href="/cpp/">C++</a><a class="nav__link" href="/csharp/">C#</a><a class="nav__link" href="/css/">CSS</a><a class="nav__link" href="/devops/">DevOps</a><a class="nav__link" href="/go/">Go</a><a class="nav__link" href="/html/">HTML</a><a class="nav__link" href="/java/">Java</a><a class="nav__link" href="/javascript/">JavaScript</a><a class="nav__link" href="/k6/">K6</a><a class="nav__link" href="/lld/">LLD</a><a class="nav__link" href="/nextjs/">Next.js</a><a class="nav__link" href="/numpy/">NumPy</a><a class="nav__link" href="/python/">Python</a><a class="nav__link" href="/react/">React</a><a class="nav__link" href="/rust/">Rust</a><a class="nav__link is-current" href="/sql/" aria-current="page">SQL</a><a class="nav__link" href="/typescript/">TypeScript</a></nav>
+  <button class="theme-toggle" type="button" data-theme-toggle aria-label="Switch theme">◐</button>
+</header>
+<div class="shell">
+<aside class="side" aria-label="In this track"><a class="side__track" href="/sql/">Learn SQL, in order</a><p class="side__count" data-progress-for="sql">82 lessons</p><div class="side__bar"><i data-progress-bar="sql"></i></div><h3 class="side__block">A · Getting started</h3><ul class="side__list"><li><a href="/sql/what-a-table-is/" data-lesson="/sql/what-a-table-is/">What a table really is</a></li><li><a href="/sql/select/" data-lesson="/sql/select/">SELECT — choosing columns</a></li><li><a href="/sql/where/" data-lesson="/sql/where/">WHERE — choosing rows</a></li><li><a href="/sql/order-by/" data-lesson="/sql/order-by/">ORDER BY — putting rows in order</a></li><li><a href="/sql/limit/" data-lesson="/sql/limit/">LIMIT and OFFSET — taking a few rows</a></li><li><a href="/sql/distinct/" data-lesson="/sql/distinct/">DISTINCT — removing duplicate rows</a></li><li><a href="/sql/aliases/" data-lesson="/sql/aliases/">Aliases — naming columns and tables</a></li></ul><h3 class="side__block">B · Filtering</h3><ul class="side__list"><li><a href="/sql/comparison-operators/" data-lesson="/sql/comparison-operators/">Comparison operators</a></li><li><a href="/sql/in-operator/" data-lesson="/sql/in-operator/">IN and NOT IN</a></li><li><a href="/sql/between/" data-lesson="/sql/between/">BETWEEN — matching a range</a></li><li><a href="/sql/like-and-wildcards/" data-lesson="/sql/like-and-wildcards/">LIKE and wildcards</a></li><li><a href="/sql/null-and-is-null/" data-lesson="/sql/null-and-is-null/">NULL and IS NULL</a></li><li><a href="/sql/case-when/" data-lesson="/sql/case-when/">CASE WHEN — conditions inside a query</a></li></ul><h3 class="side__block">C · Aggregation</h3><ul class="side__list"><li><a href="/sql/aggregate-functions/" data-lesson="/sql/aggregate-functions/">COUNT, SUM, AVG, MIN and MAX</a></li><li><a href="/sql/group-by/" data-lesson="/sql/group-by/">GROUP BY — one row per group</a></li><li><a href="/sql/having/" data-lesson="/sql/having/">HAVING — filtering groups</a></li><li><a href="/sql/where-vs-having/" data-lesson="/sql/where-vs-having/">WHERE vs HAVING</a></li><li><a href="/sql/conditional-counts/" data-lesson="/sql/conditional-counts/">Counting with a condition</a></li></ul><h3 class="side__block">D · Joins</h3><ul class="side__list"><li><a href="/sql/what-a-join-is/" data-lesson="/sql/what-a-join-is/">What a join really is</a></li><li><a href="/sql/inner-join/" data-lesson="/sql/inner-join/">INNER JOIN</a></li><li><a href="/sql/left-join/" data-lesson="/sql/left-join/">LEFT JOIN</a></li><li><a href="/sql/right-and-full-outer-join/" data-lesson="/sql/right-and-full-outer-join/">RIGHT JOIN and FULL OUTER JOIN</a></li><li class="is-current"><a href="/sql/cross-join/" data-lesson="/sql/cross-join/">CROSS JOIN</a></li><li><a href="/sql/self-join/" data-lesson="/sql/self-join/">Self join — joining a table to itself</a></li><li><a href="/sql/joining-three-tables/" data-lesson="/sql/joining-three-tables/">Joining three or more tables</a></li><li><a href="/sql/join-vs-subquery/" data-lesson="/sql/join-vs-subquery/">Join vs subquery</a></li></ul><h3 class="side__block">E · Subqueries and CTEs</h3><ul class="side__list"><li><a href="/sql/scalar-subquery/" data-lesson="/sql/scalar-subquery/">Scalar subqueries</a></li><li><a href="/sql/subquery-in-where/" data-lesson="/sql/subquery-in-where/">Subqueries in WHERE</a></li><li><a href="/sql/correlated-subquery/" data-lesson="/sql/correlated-subquery/">Correlated subqueries</a></li><li><a href="/sql/exists-vs-in/" data-lesson="/sql/exists-vs-in/">EXISTS vs IN</a></li><li><a href="/sql/common-table-expressions/" data-lesson="/sql/common-table-expressions/">Common table expressions (WITH)</a></li><li><a href="/sql/recursive-cte/" data-lesson="/sql/recursive-cte/">Recursive CTEs</a></li></ul><h3 class="side__block">F · Window functions</h3><ul class="side__list"><li><a href="/sql/what-a-window-is/" data-lesson="/sql/what-a-window-is/">What a window function is</a></li><li><a href="/sql/row-number/" data-lesson="/sql/row-number/">ROW_NUMBER</a></li><li><a href="/sql/rank-vs-dense-rank/" data-lesson="/sql/rank-vs-dense-rank/">RANK vs DENSE_RANK</a></li><li><a href="/sql/partition-by/" data-lesson="/sql/partition-by/">PARTITION BY</a></li><li><a href="/sql/lag-and-lead/" data-lesson="/sql/lag-and-lead/">LAG and LEAD</a></li><li><a href="/sql/running-total/" data-lesson="/sql/running-total/">Running totals and the frame clause</a></li><li><a href="/sql/window-vs-group-by/" data-lesson="/sql/window-vs-group-by/">Window functions vs GROUP BY</a></li></ul><h3 class="side__block">G · Changing data</h3><ul class="side__list"><li><a href="/sql/insert/" data-lesson="/sql/insert/">INSERT — adding rows</a></li><li><a href="/sql/update/" data-lesson="/sql/update/">UPDATE — changing rows</a></li><li><a href="/sql/delete/" data-lesson="/sql/delete/">DELETE — removing rows</a></li><li><a href="/sql/upsert/" data-lesson="/sql/upsert/">UPSERT — insert or update</a></li><li><a href="/sql/transactions/" data-lesson="/sql/transactions/">Transactions — BEGIN, COMMIT, ROLLBACK</a></li><li><a href="/sql/acid/" data-lesson="/sql/acid/">ACID — what the guarantees actually mean</a></li></ul><h3 class="side__block">H · Schema and keys</h3><ul class="side__list"><li><a href="/sql/create-table/" data-lesson="/sql/create-table/">CREATE TABLE</a></li><li><a href="/sql/data-types/" data-lesson="/sql/data-types/">Data types — picking the right column</a></li><li><a href="/sql/primary-key/" data-lesson="/sql/primary-key/">Primary keys</a></li><li><a href="/sql/foreign-key/" data-lesson="/sql/foreign-key/">Foreign keys</a></li><li><a href="/sql/unique-and-not-null/" data-lesson="/sql/unique-and-not-null/">UNIQUE and NOT NULL</a></li><li><a href="/sql/indexes/" data-lesson="/sql/indexes/">Indexes</a></li><li><a href="/sql/normalisation/" data-lesson="/sql/normalisation/">Normalisation</a></li><li><a href="/sql/denormalisation/" data-lesson="/sql/denormalisation/">Denormalisation</a></li></ul><h3 class="side__block">I · Performance</h3><ul class="side__list"><li><a href="/sql/reading-explain/" data-lesson="/sql/reading-explain/">Reading EXPLAIN</a></li><li><a href="/sql/when-an-index-is-ignored/" data-lesson="/sql/when-an-index-is-ignored/">When an index is ignored</a></li><li><a href="/sql/n-plus-one/" data-lesson="/sql/n-plus-one/">The N+1 query problem</a></li><li><a href="/sql/select-star/" data-lesson="/sql/select-star/">Why SELECT * is a problem</a></li></ul><h3 class="side__block">J · Interview queries</h3><ul class="side__list"><li><a href="/sql/second-highest-salary/" data-lesson="/sql/second-highest-salary/">Second-highest salary</a></li><li><a href="/sql/nth-highest-salary/" data-lesson="/sql/nth-highest-salary/">Nth-highest salary</a></li><li><a href="/sql/find-duplicates/" data-lesson="/sql/find-duplicates/">Find duplicates</a></li><li><a href="/sql/delete-duplicates/" data-lesson="/sql/delete-duplicates/">Deleting duplicates</a></li><li><a href="/sql/employees-earning-more-than-manager/" data-lesson="/sql/employees-earning-more-than-manager/">Employees earning more than their manager</a></li><li><a href="/sql/department-top-earner/" data-lesson="/sql/department-top-earner/">Department top earner</a></li><li><a href="/sql/running-total-per-group/" data-lesson="/sql/running-total-per-group/">Running total per group</a></li><li><a href="/sql/month-over-month-growth/" data-lesson="/sql/month-over-month-growth/">Month-over-month growth</a></li><li><a href="/sql/gaps-and-islands/" data-lesson="/sql/gaps-and-islands/">Gaps and islands</a></li><li><a href="/sql/consecutive-login-days/" data-lesson="/sql/consecutive-login-days/">Consecutive-day streaks</a></li><li><a href="/sql/pivot-rows-to-columns/" data-lesson="/sql/pivot-rows-to-columns/">Pivoting rows into columns</a></li><li><a href="/sql/median-without-median/" data-lesson="/sql/median-without-median/">Median without a median function</a></li><li><a href="/sql/first-and-last-event/" data-lesson="/sql/first-and-last-event/">First and last event per group</a></li><li><a href="/sql/customers-with-no-orders/" data-lesson="/sql/customers-with-no-orders/">Customers with no orders</a></li><li><a href="/sql/self-join-pairs/" data-lesson="/sql/self-join-pairs/">Pairing rows with a self join</a></li><li><a href="/sql/percentage-of-total/" data-lesson="/sql/percentage-of-total/">Percentage of total</a></li><li><a href="/sql/rank-with-ties/" data-lesson="/sql/rank-with-ties/">Ranking with ties</a></li><li><a href="/sql/date-range-overlap/" data-lesson="/sql/date-range-overlap/">Finding overlapping date ranges</a></li><li><a href="/sql/cumulative-distinct-count/" data-lesson="/sql/cumulative-distinct-count/">Cumulative distinct count</a></li><li><a href="/sql/top-n-per-category/" data-lesson="/sql/top-n-per-category/">Top N per category</a></li><li><a href="/sql/dedupe-by-latest-timestamp/" data-lesson="/sql/dedupe-by-latest-timestamp/">The latest row per key</a></li><li><a href="/sql/funnel-conversion/" data-lesson="/sql/funnel-conversion/">Funnel conversion rates</a></li><li><a href="/sql/hierarchical-manager-chain/" data-lesson="/sql/hierarchical-manager-chain/">Walking a manager chain</a></li><li><a href="/sql/retention-cohort/" data-lesson="/sql/retention-cohort/">Retention cohorts</a></li><li><a href="/sql/sessionising-events-by-gap/" data-lesson="/sql/sessionising-events-by-gap/">Grouping events into sessions</a></li></ul></aside>
+<main class="main" id="main"><nav class="crumb" aria-label="Breadcrumb"><a href="/">Home</a><span class="crumb__sep" aria-hidden="true">›</span><a href="/sql/">Learn SQL, in order</a><span class="crumb__sep" aria-hidden="true">›</span><span aria-current="page">CROSS JOIN</span></nav><h1>CROSS JOIN</h1>
+<p class="meta"><span class="badge badge--ok">✓ code tested</span><span class="badge badge--ver">SQLite 3</span><span class="meta__date">Last reviewed <time datetime="2026-12-21">21 December 2026</time></span></p>
+<div class="answer"><h2 class="answer__label" id="short-answer">Short answer</h2><p>A cross join pairs every row of one table with every row of another, producing the product of the row counts. It is occasionally exactly right — generating combinations or filling gaps in a report — and far more often an accident.</p></div>
+<div class="prose"><figure class="code"><figcaption class="code__bar"><span class="code__name">SQL</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-sql"><span class="hljs-keyword">CREATE TABLE</span> sizes   (size   TEXT <span class="hljs-keyword">NOT NULL</span>);
+<span class="hljs-keyword">CREATE TABLE</span> colours (colour TEXT <span class="hljs-keyword">NOT NULL</span>);
+<span class="hljs-keyword">INSERT INTO</span> sizes   (size)   <span class="hljs-keyword">VALUES</span> (<span class="hljs-string">&#x27;S&#x27;</span>), (<span class="hljs-string">&#x27;M&#x27;</span>), (<span class="hljs-string">&#x27;L&#x27;</span>);
+<span class="hljs-keyword">INSERT INTO</span> colours (colour) <span class="hljs-keyword">VALUES</span> (<span class="hljs-string">&#x27;red&#x27;</span>), (<span class="hljs-string">&#x27;blue&#x27;</span>);</code></pre></figure>
+<aside class="ad ad--mid ad--house" data-ad-placement="mid"><span class="ad__mark">From our tools</span><a class="ad__house" href="https://legal.thetoolcove.com/" rel="noopener"><span class="ad__tile" aria-hidden="true">DOC</span><span class="ad__text"><span class="ad__title">Privacy policy generator</span><span class="ad__blurb">Answer the questions, get the page.</span></span><span class="ad__cta" aria-hidden="true">Open</span></a></aside>
+
+<figure class="code"><figcaption class="code__bar"><span class="code__name">SQL</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-sql"><span class="hljs-keyword">SELECT</span> s.size, c.colour
+<span class="hljs-keyword">FROM</span> sizes <span class="hljs-keyword">AS</span> s
+<span class="hljs-keyword">CROSS</span> <span class="hljs-keyword">JOIN</span> colours <span class="hljs-keyword">AS</span> c
+<span class="hljs-keyword">ORDER</span> <span class="hljs-keyword">BY</span> s.size, c.colour;</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>size | colour
+-----+-------
+L    | blue
+L    | red
+M    | blue
+M    | red
+S    | blue
+S    | red
+(6 rows)</pre></div>
+<p>Three sizes, two colours, six rows. No condition, so every pair survives.</p>
+<p>A cross join returns <strong>every pair</strong> — the row count is the product of the two
+tables.</p>
+<div class="table-wrap"><table><thead>
+<tr>
+<th>Tables</th>
+<th>Rows out</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>10 × 10</td>
+<td>100</td>
+</tr>
+<tr>
+<td>1,000 × 1,000</td>
+<td>1,000,000</td>
+</tr>
+</tbody>
+</table></div><p><strong>When it is the right tool</strong></p>
+<div class="table-wrap"><table><thead>
+<tr>
+<th>Use</th>
+<th>For</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Generating combinations</td>
+<td>Every size × every colour</td>
+</tr>
+<tr>
+<td>A complete grid</td>
+<td>Every month × every category, so gaps can be filled</td>
+</tr>
+<tr>
+<td>A series</td>
+<td>Numbers or dates to join against</td>
+</tr>
+</tbody>
+</table></div><div class="callout callout--warning">
+<p class="callout__label">Watch out</p>
+<p>Cross join the small <strong>distinct lists</strong>, never the base tables.</p>
+</div>
+<h2 id="the-row-count-is-a-product">The row count is a product</h2>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">SQL</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-sql"><span class="hljs-keyword">SELECT</span>
+    (<span class="hljs-keyword">SELECT</span> <span class="hljs-built_in">COUNT</span>(<span class="hljs-operator">*</span>) <span class="hljs-keyword">FROM</span> customers) <span class="hljs-keyword">AS</span> customers,
+    (<span class="hljs-keyword">SELECT</span> <span class="hljs-built_in">COUNT</span>(<span class="hljs-operator">*</span>) <span class="hljs-keyword">FROM</span> products)  <span class="hljs-keyword">AS</span> products,
+    (<span class="hljs-keyword">SELECT</span> <span class="hljs-built_in">COUNT</span>(<span class="hljs-operator">*</span>) <span class="hljs-keyword">FROM</span> customers <span class="hljs-keyword">CROSS</span> <span class="hljs-keyword">JOIN</span> products) <span class="hljs-keyword">AS</span> combinations;</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>customers | products | combinations
+----------+----------+-------------
+8         | 6        | 48
+(1 row)</pre></div>
+<p>Eight times six is forty-eight. That scales badly in a way worth internalising:</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">text</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-text">   1,000  x   1,000  =         1,000,000
+   1,000  x  10,000  =        10,000,000
+  10,000  x  10,000  =       100,000,000
+ 100,000  x 100,000  =    10,000,000,000</code></pre></figure>
+<p>A cross join between two modest tables produces more rows than the database
+can return, and it will keep trying. This is the single most effective way to
+take a production database down with one query.</p>
+<h2 id="use-1-generating-combinations">Use 1 · generating combinations</h2>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">SQL</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-sql"><span class="hljs-keyword">SELECT</span> p.name <span class="hljs-keyword">AS</span> product, s.size
+<span class="hljs-keyword">FROM</span> products <span class="hljs-keyword">AS</span> p
+<span class="hljs-keyword">CROSS</span> <span class="hljs-keyword">JOIN</span> sizes <span class="hljs-keyword">AS</span> s
+<span class="hljs-keyword">WHERE</span> p.category <span class="hljs-operator">=</span> <span class="hljs-string">&#x27;Furniture&#x27;</span>
+<span class="hljs-keyword">ORDER</span> <span class="hljs-keyword">BY</span> p.name, s.size;</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>product       | size
+--------------+-----
+Desk lamp     | L
+Desk lamp     | M
+Desk lamp     | S
+Standing desk | L
+Standing desk | M
+Standing desk | S
+(6 rows)</pre></div>
+<p>Every product in every size — a catalogue grid, a variant matrix, a test
+plan. The combinations do not exist in any table; the cross join creates
+them.</p>
+<h2 id="use-2-a-complete-grid-to-fill-gaps">Use 2 · a complete grid to fill gaps</h2>
+<p>This is the use that justifies the page.</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">SQL</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-sql"><span class="hljs-keyword">SELECT</span> o.status, p.category, <span class="hljs-built_in">SUM</span>(oi.quantity) <span class="hljs-keyword">AS</span> units
+<span class="hljs-keyword">FROM</span> order_items <span class="hljs-keyword">AS</span> oi
+<span class="hljs-keyword">JOIN</span> orders      <span class="hljs-keyword">AS</span> o <span class="hljs-keyword">ON</span> o.id <span class="hljs-operator">=</span> oi.order_id
+<span class="hljs-keyword">JOIN</span> products    <span class="hljs-keyword">AS</span> p <span class="hljs-keyword">ON</span> p.id <span class="hljs-operator">=</span> oi.product_id
+<span class="hljs-keyword">GROUP</span> <span class="hljs-keyword">BY</span> o.status, p.category
+<span class="hljs-keyword">ORDER</span> <span class="hljs-keyword">BY</span> o.status, p.category;</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>status    | category    | units
+----------+-------------+------
+cancelled | Displays    | 2
+cancelled | Furniture   | 1
+pending   | Displays    | 1
+pending   | Peripherals | 1
+shipped   | Displays    | 4
+shipped   | Furniture   | 7
+shipped   | Peripherals | 11
+(7 rows)</pre></div>
+<p>Seven rows. There are three statuses and three categories, so a complete grid
+would have nine — two combinations have no data and are therefore <strong>absent</strong>,
+not zero.</p>
+<p>A report with missing rows is usually wrong. Build the grid first, then left
+join the data onto it:</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">SQL</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-sql"><span class="hljs-keyword">SELECT</span>
+    s.status,
+    c.category,
+    <span class="hljs-built_in">COALESCE</span>(<span class="hljs-built_in">SUM</span>(oi.quantity), <span class="hljs-number">0</span>) <span class="hljs-keyword">AS</span> units
+<span class="hljs-keyword">FROM</span> (<span class="hljs-keyword">SELECT</span> <span class="hljs-keyword">DISTINCT</span> status <span class="hljs-keyword">FROM</span> orders)     <span class="hljs-keyword">AS</span> s
+<span class="hljs-keyword">CROSS</span> <span class="hljs-keyword">JOIN</span> (<span class="hljs-keyword">SELECT</span> <span class="hljs-keyword">DISTINCT</span> category <span class="hljs-keyword">FROM</span> products) <span class="hljs-keyword">AS</span> c
+<span class="hljs-keyword">LEFT</span> <span class="hljs-keyword">JOIN</span> orders      <span class="hljs-keyword">AS</span> o  <span class="hljs-keyword">ON</span> o.status <span class="hljs-operator">=</span> s.status
+<span class="hljs-keyword">LEFT</span> <span class="hljs-keyword">JOIN</span> order_items <span class="hljs-keyword">AS</span> oi <span class="hljs-keyword">ON</span> oi.order_id <span class="hljs-operator">=</span> o.id
+<span class="hljs-keyword">LEFT</span> <span class="hljs-keyword">JOIN</span> products    <span class="hljs-keyword">AS</span> p  <span class="hljs-keyword">ON</span> p.id <span class="hljs-operator">=</span> oi.product_id <span class="hljs-keyword">AND</span> p.category <span class="hljs-operator">=</span> c.category
+<span class="hljs-keyword">GROUP</span> <span class="hljs-keyword">BY</span> s.status, c.category
+<span class="hljs-keyword">ORDER</span> <span class="hljs-keyword">BY</span> s.status, c.category;</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>status    | category    | units
+----------+-------------+------
+cancelled | Displays    | 3
+cancelled | Furniture   | 3
+cancelled | Peripherals | 3
+pending   | Displays    | 2
+pending   | Furniture   | 2
+pending   | Peripherals | 2
+shipped   | Displays    | 22
+shipped   | Furniture   | 22
+shipped   | Peripherals | 22
+(9 rows)</pre></div>
+<p>Nine rows now, with explicit zeroes.</p>
+<p>Read that query carefully though — the numbers are <strong>not</strong> the same as the
+first query's. The <code>LEFT JOIN</code> chain lets a line match on status while its
+product belongs to a different category, so the quantities get counted into
+the wrong cells. The grid is right and the aggregation is wrong.</p>
+<p>The correct form aggregates first and joins the summary onto the grid:</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">SQL</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-sql"><span class="hljs-keyword">WITH</span> totals <span class="hljs-keyword">AS</span> (
+    <span class="hljs-keyword">SELECT</span> o.status, p.category, <span class="hljs-built_in">SUM</span>(oi.quantity) <span class="hljs-keyword">AS</span> units
+    <span class="hljs-keyword">FROM</span> order_items <span class="hljs-keyword">AS</span> oi
+    <span class="hljs-keyword">JOIN</span> orders      <span class="hljs-keyword">AS</span> o <span class="hljs-keyword">ON</span> o.id <span class="hljs-operator">=</span> oi.order_id
+    <span class="hljs-keyword">JOIN</span> products    <span class="hljs-keyword">AS</span> p <span class="hljs-keyword">ON</span> p.id <span class="hljs-operator">=</span> oi.product_id
+    <span class="hljs-keyword">GROUP</span> <span class="hljs-keyword">BY</span> o.status, p.category
+)
+<span class="hljs-keyword">SELECT</span>
+    s.status,
+    c.category,
+    <span class="hljs-built_in">COALESCE</span>(t.units, <span class="hljs-number">0</span>) <span class="hljs-keyword">AS</span> units
+<span class="hljs-keyword">FROM</span> (<span class="hljs-keyword">SELECT</span> <span class="hljs-keyword">DISTINCT</span> status <span class="hljs-keyword">FROM</span> orders)           <span class="hljs-keyword">AS</span> s
+<span class="hljs-keyword">CROSS</span> <span class="hljs-keyword">JOIN</span> (<span class="hljs-keyword">SELECT</span> <span class="hljs-keyword">DISTINCT</span> category <span class="hljs-keyword">FROM</span> products) <span class="hljs-keyword">AS</span> c
+<span class="hljs-keyword">LEFT</span> <span class="hljs-keyword">JOIN</span> totals <span class="hljs-keyword">AS</span> t <span class="hljs-keyword">ON</span> t.status <span class="hljs-operator">=</span> s.status <span class="hljs-keyword">AND</span> t.category <span class="hljs-operator">=</span> c.category
+<span class="hljs-keyword">ORDER</span> <span class="hljs-keyword">BY</span> s.status, c.category;</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>status    | category    | units
+----------+-------------+------
+cancelled | Displays    | 2
+cancelled | Furniture   | 1
+cancelled | Peripherals | 0
+pending   | Displays    | 1
+pending   | Furniture   | 0
+pending   | Peripherals | 1
+shipped   | Displays    | 4
+shipped   | Furniture   | 7
+shipped   | Peripherals | 11
+(9 rows)</pre></div>
+<p>Nine rows, and now the seven real totals match the first query exactly with
+two explicit zeroes added. <strong>Cross join to make the grid, aggregate
+separately, left join the two together.</strong> That is the pattern worth keeping.</p>
+<h2 id="use-3-generating-a-series">Use 3 · generating a series</h2>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">SQL</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-sql"><span class="hljs-keyword">WITH</span> <span class="hljs-keyword">RECURSIVE</span> digits(n) <span class="hljs-keyword">AS</span> (
+    <span class="hljs-keyword">SELECT</span> <span class="hljs-number">0</span>
+    <span class="hljs-keyword">UNION</span> <span class="hljs-keyword">ALL</span>
+    <span class="hljs-keyword">SELECT</span> n <span class="hljs-operator">+</span> <span class="hljs-number">1</span> <span class="hljs-keyword">FROM</span> digits <span class="hljs-keyword">WHERE</span> n <span class="hljs-operator">&lt;</span> <span class="hljs-number">9</span>
+)
+<span class="hljs-keyword">SELECT</span> a.n <span class="hljs-operator">*</span> <span class="hljs-number">10</span> <span class="hljs-operator">+</span> b.n <span class="hljs-keyword">AS</span> number
+<span class="hljs-keyword">FROM</span> digits <span class="hljs-keyword">AS</span> a
+<span class="hljs-keyword">CROSS</span> <span class="hljs-keyword">JOIN</span> digits <span class="hljs-keyword">AS</span> b
+<span class="hljs-keyword">WHERE</span> a.n <span class="hljs-operator">*</span> <span class="hljs-number">10</span> <span class="hljs-operator">+</span> b.n <span class="hljs-keyword">BETWEEN</span> <span class="hljs-number">1</span> <span class="hljs-keyword">AND</span> <span class="hljs-number">12</span>
+<span class="hljs-keyword">ORDER</span> <span class="hljs-keyword">BY</span> number;</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>number
+------
+1
+2
+3
+4
+5
+6
+7
+8
+9
+10
+11
+12
+(12 rows)</pre></div>
+<p>Ten rows crossed with ten rows gives a hundred, enough to number anything up
+to 99. Cross-join three of them and you have a thousand — the classic trick
+for generating a date series or filling a numbers table.</p>
+<h2 id="the-accident">The accident</h2>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">SQL</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-sql"><span class="hljs-keyword">SELECT</span> <span class="hljs-built_in">COUNT</span>(<span class="hljs-operator">*</span>) <span class="hljs-keyword">FROM</span> customers <span class="hljs-keyword">AS</span> c, orders <span class="hljs-keyword">AS</span> o;</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>COUNT(*)
+--------
+96
+(1 row)</pre></div>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">SQL</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-sql"><span class="hljs-keyword">SELECT</span> <span class="hljs-built_in">COUNT</span>(<span class="hljs-operator">*</span>) <span class="hljs-keyword">FROM</span> customers <span class="hljs-keyword">AS</span> c, orders <span class="hljs-keyword">AS</span> o <span class="hljs-keyword">WHERE</span> o.customer_id <span class="hljs-operator">=</span> c.id;</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>COUNT(*)
+--------
+12
+(1 row)</pre></div>
+<p>The only difference is the <code>WHERE</code>. Forget it and you get ninety-six rows
+instead of twelve — on these tables a curiosity, on real ones an outage.</p>
+<p>There is a subtler version that explicit <code>JOIN … ON</code> does not protect you
+from:</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">SQL</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-sql"><span class="hljs-keyword">SELECT</span> <span class="hljs-built_in">COUNT</span>(<span class="hljs-operator">*</span>) <span class="hljs-keyword">AS</span> <span class="hljs-keyword">rows</span>
+<span class="hljs-keyword">FROM</span> customers <span class="hljs-keyword">AS</span> c
+<span class="hljs-keyword">JOIN</span> orders    <span class="hljs-keyword">AS</span> o <span class="hljs-keyword">ON</span> <span class="hljs-number">1</span> <span class="hljs-operator">=</span> <span class="hljs-number">1</span>;</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>rows
+----
+96
+(1 row)</pre></div>
+<p>A condition that is always true is a cross join with extra syntax. The same
+thing happens with <code>ON c.id = c.id</code> — a typo where the second table's alias
+should have been.</p>
+<p><strong>The check that catches all of these is the row count.</strong> After writing a
+join, ask what the count should be, then look.</p>
+<h2 id="why-it-works">Why it works</h2>
+<p>A cross join is the relational product with no selection applied — the
+starting point every other join is defined from.</p>
+<p>That is why it needs no <code>ON</code> clause: there is nothing to filter. And it is
+why the row count is exactly the product, with no planner cleverness
+available to reduce it. An inner join can use an index to find matching rows
+directly; a cross join has no matching to do, so every pair must genuinely be
+produced. The work is proportional to the output, and the output is the
+product.</p>
+<p>The grid pattern works because of the same property from the other direction.
+A cross join is the only operation that produces combinations which do not
+exist in the data — and &quot;every status with every category, including the ones
+nobody ordered&quot; is precisely a set of combinations that does not exist in the
+data. No join of real tables can invent them; only a product can.</p>
+<h2 id="common-mistakes">Common mistakes</h2>
+<div class="table-wrap"><table><thead>
+<tr>
+<th>Mistake</th>
+<th>What happens</th>
+<th>The fix</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Comma syntax with a forgotten condition</td>
+<td>A silent product</td>
+<td>Explicit <code>JOIN ... ON</code></td>
+</tr>
+<tr>
+<td><code>ON 1 = 1</code></td>
+<td>Explicit syntax, cross-join semantics</td>
+<td>Say <code>CROSS JOIN</code> if you mean it</td>
+</tr>
+<tr>
+<td>Cross joining large tables to build a grid</td>
+<td>Millions of rows</td>
+<td>Cross join the distinct lists</td>
+</tr>
+<tr>
+<td>Aggregating across a cross-joined grid directly</td>
+<td>Rows match the wrong cells</td>
+<td>Aggregate first, then join to the grid</td>
+</tr>
+<tr>
+<td>Not checking the row count</td>
+<td>It is the only symptom</td>
+<td>Check it</td>
+</tr>
+</tbody>
+</table></div><h2 id="practice">Practice</h2>
+<details><summary>Produce a complete order-count grid: every customer against every status, zeroes included, for the first three customers.</summary>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">SQL</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-sql"><span class="hljs-keyword">WITH</span> counts <span class="hljs-keyword">AS</span> (
+    <span class="hljs-keyword">SELECT</span> customer_id, status, <span class="hljs-built_in">COUNT</span>(<span class="hljs-operator">*</span>) <span class="hljs-keyword">AS</span> orders
+    <span class="hljs-keyword">FROM</span> orders
+    <span class="hljs-keyword">GROUP</span> <span class="hljs-keyword">BY</span> customer_id, status
+)
+<span class="hljs-keyword">SELECT</span>
+    c.name,
+    s.status,
+    <span class="hljs-built_in">COALESCE</span>(n.orders, <span class="hljs-number">0</span>) <span class="hljs-keyword">AS</span> orders
+<span class="hljs-keyword">FROM</span> customers <span class="hljs-keyword">AS</span> c
+<span class="hljs-keyword">CROSS</span> <span class="hljs-keyword">JOIN</span> (<span class="hljs-keyword">SELECT</span> <span class="hljs-keyword">DISTINCT</span> status <span class="hljs-keyword">FROM</span> orders) <span class="hljs-keyword">AS</span> s
+<span class="hljs-keyword">LEFT</span> <span class="hljs-keyword">JOIN</span> counts <span class="hljs-keyword">AS</span> n <span class="hljs-keyword">ON</span> n.customer_id <span class="hljs-operator">=</span> c.id <span class="hljs-keyword">AND</span> n.status <span class="hljs-operator">=</span> s.status
+<span class="hljs-keyword">WHERE</span> c.id <span class="hljs-operator">&lt;=</span> <span class="hljs-number">3</span>
+<span class="hljs-keyword">ORDER</span> <span class="hljs-keyword">BY</span> c.id, s.status;</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>name       | status    | orders
+-----------+-----------+-------
+Ana Silva  | cancelled | 0
+Ana Silva  | pending   | 0
+Ana Silva  | shipped   | 3
+Ravi Kumar | cancelled | 1
+Ravi Kumar | pending   | 0
+Ravi Kumar | shipped   | 1
+Lin Wei    | cancelled | 0
+Lin Wei    | pending   | 1
+Lin Wei    | shipped   | 2
+(9 rows)</pre></div>
+<p>Three customers times three statuses is nine rows, every one present. Ravi
+Kumar shows <code>1</code> cancelled and <code>0</code> pending — which an inner join or a plain
+<code>GROUP BY</code> would have left out entirely, and a reader would have had to
+notice the absence rather than read the zero.</p>
+</details>
+<div class="callout callout--keypoints">
+<p class="callout__label">Key points</p>
+<ul>
+<li>A cross join produces the product of the two row counts.</li>
+<li>Deliberate uses: combinations, a complete grid to fill gaps, generating a series.</li>
+<li>An accidental one comes from comma syntax with the condition left out.</li>
+<li>Build grids from small distinct lists, not from base tables.</li>
+<li>Aggregate first and then join to the grid, or the totals land in the wrong cells.</li>
+</ul>
+</div></div>
+<section class="faq"><h2 id="questions-people-ask">Questions people ask</h2><details class="faq__item"><summary>How many rows does a cross join produce?</summary><p>The product. 1,000 rows crossed with 1,000 rows is a million; crossed with another 1,000 it is a billion. The growth is what makes the accidental version dangerous.</p></details><details class="faq__item"><summary>What causes an accidental cross join?</summary><p>Comma syntax with a forgotten WHERE condition, or a join condition that is accidentally always true. Both run without error.</p></details><details class="faq__item"><summary>Is CROSS JOIN ever the right answer?</summary><p>Yes — generating every combination, producing a complete date or category grid to left-join real data onto, and creating test data.</p></details><details class="faq__item"><summary>Is it the same as a comma?</summary><p>Yes in effect. FROM a, b and FROM a CROSS JOIN b produce the same rows; the explicit keyword says you meant it.</p></details></section>
+<aside class="ad ad--end ad--house" data-ad-placement="end"><span class="ad__mark">From our tools</span><a class="ad__house" href="https://social.thetoolcove.com/" rel="noopener"><span class="ad__tile" aria-hidden="true">CROP</span><span class="ad__text"><span class="ad__title">Aspect ratio and crop sizes</span><span class="ad__blurb">Every platform, current sizes, one table.</span></span><span class="ad__cta" aria-hidden="true">Open</span></a></aside>
+<div class="trust"><p class="trust__who">Written by <strong>Vasanth M</strong> · checked against SQLite 3</p><p class="trust__date">Last reviewed <time datetime="2026-12-21">21 December 2026</time></p><a class="trust__report" href="mailto:vasanthm996@gmail.com?subject=Correction%3A%20CROSS%20JOIN">Report an error on this page</a></div>
+<nav class="pn-row" aria-label="Lesson navigation"><a class="pn pn--prev" href="/sql/right-and-full-outer-join/"><span>← Previous</span><strong>RIGHT JOIN and FULL OUTER JOIN</strong></a><a class="pn pn--next" href="/sql/self-join/"><span>Next lesson →</span><strong>Self join — joining a table to itself</strong></a></nav></main>
+<aside class="rail"><div class="railbox"><h2 class="railbox__title">On this page</h2><nav class="toc"><a class="toc__link" href="#the-row-count-is-a-product">The row count is a product</a><a class="toc__link" href="#use-1-generating-combinations">Use 1 · generating combinations</a><a class="toc__link" href="#use-2-a-complete-grid-to-fill-gaps">Use 2 · a complete grid to fill gaps</a><a class="toc__link" href="#use-3-generating-a-series">Use 3 · generating a series</a><a class="toc__link" href="#the-accident">The accident</a><a class="toc__link" href="#why-it-works">Why it works</a><a class="toc__link" href="#common-mistakes">Common mistakes</a><a class="toc__link" href="#practice">Practice</a></nav></div><aside class="ad ad--rail ad--house" data-ad-placement="rail"><span class="ad__mark">From our tools</span><a class="ad__house" href="https://pdf.thetoolcove.com/" rel="noopener"><span class="ad__tile" aria-hidden="true">PDF</span><span class="ad__text"><span class="ad__title">Compress and merge PDFs</span><span class="ad__blurb">Runs in your browser. Nothing is uploaded.</span></span><span class="ad__cta" aria-hidden="true">Open</span></a></aside></aside>
+</div>
+<footer class="site-foot">
+  <nav class="foot-links" aria-label="Site information">
+    <a href="/about/">About</a><a href="/contact/">Contact</a>
+    <a href="/privacy/">Privacy</a><a href="/terms/">Terms</a>
+  </nav>
+  <p class="foot-note">© <span data-year>2026</span> Vasanth M · English only, worldwide · every example run before publishing</p>
+</footer>
+<script src="/assets/js/year.046f87a0.js" defer></script>
+<script src="/assets/js/app.a444d18c.js" defer></script>
+<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"Person","@id":"https://programming-learning-hub.pages.dev/#publisher","name":"Vasanth M","url":"https://programming-learning-hub.pages.dev/","description":"Vasanth M writes and reviews every page on Learn Hub."},{"@type":"WebSite","@id":"https://programming-learning-hub.pages.dev/#website","name":"Learn Hub","url":"https://programming-learning-hub.pages.dev/","description":"Programming, SQL, system design, DevOps and interview practice. Every page explains why it works, runs in your browser, and shows when it was last checked.","publisher":{"@id":"https://programming-learning-hub.pages.dev/#publisher"},"inLanguage":"en"},{"@type":"ImageObject","@id":"https://programming-learning-hub.pages.dev/sql/cross-join/#primaryimage","url":"https://programming-learning-hub.pages.dev/assets/og-image.png","contentUrl":"https://programming-learning-hub.pages.dev/assets/og-image.png","width":1200,"height":630,"caption":"CROSS JOIN"},{"@type":"WebPage","@id":"https://programming-learning-hub.pages.dev/sql/cross-join/#webpage","url":"https://programming-learning-hub.pages.dev/sql/cross-join/","name":"CROSS JOIN","description":"Every combination of two tables, the three times you actually want one, and how an accidental cross join takes a server down.","isPartOf":{"@id":"https://programming-learning-hub.pages.dev/#website"},"primaryImageOfPage":{"@id":"https://programming-learning-hub.pages.dev/sql/cross-join/#primaryimage"},"image":{"@id":"https://programming-learning-hub.pages.dev/sql/cross-join/#primaryimage"},"inLanguage":"en","dateModified":"2026-12-21","breadcrumb":{"@id":"https://programming-learning-hub.pages.dev/sql/cross-join/#breadcrumb"}},{"@type":"BreadcrumbList","@id":"https://programming-learning-hub.pages.dev/sql/cross-join/#breadcrumb","itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":"https://programming-learning-hub.pages.dev/"},{"@type":"ListItem","position":2,"name":"Learn SQL, in order","item":"https://programming-learning-hub.pages.dev/sql/"},{"@type":"ListItem","position":3,"name":"CROSS JOIN","item":"https://programming-learning-hub.pages.dev/sql/cross-join/"}]},{"@type":"FAQPage","@id":"https://programming-learning-hub.pages.dev/sql/cross-join/#faq","mainEntityOfPage":{"@id":"https://programming-learning-hub.pages.dev/sql/cross-join/#webpage"},"inLanguage":"en","mainEntity":[{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/sql/cross-join/#faq-1","name":"How many rows does a cross join produce?","acceptedAnswer":{"@type":"Answer","text":"The product. 1,000 rows crossed with 1,000 rows is a million; crossed with another 1,000 it is a billion. The growth is what makes the accidental version dangerous."}},{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/sql/cross-join/#faq-2","name":"What causes an accidental cross join?","acceptedAnswer":{"@type":"Answer","text":"Comma syntax with a forgotten WHERE condition, or a join condition that is accidentally always true. Both run without error."}},{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/sql/cross-join/#faq-3","name":"Is CROSS JOIN ever the right answer?","acceptedAnswer":{"@type":"Answer","text":"Yes — generating every combination, producing a complete date or category grid to left-join real data onto, and creating test data."}},{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/sql/cross-join/#faq-4","name":"Is it the same as a comma?","acceptedAnswer":{"@type":"Answer","text":"Yes in effect. FROM a, b and FROM a CROSS JOIN b produce the same rows; the explicit keyword says you meant it."}}]}]}</script>
+</body>
+</html>

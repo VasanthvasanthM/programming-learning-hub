@@ -1,0 +1,341 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Pointer receivers vs value receivers in Go · Learn Hub</title>
+    <meta name="description" content="When a method needs a star before its type — the rule that decides whether a method can change the struct it was called on, and why mixing the two is a bug." />
+    <link rel="canonical" href="https://programming-learning-hub.pages.dev/go/fields-vs-methods/" />
+    <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1" />
+    <meta property="og:type" content="article" />
+    <meta property="og:title" content="Pointer receivers vs value receivers in Go" />
+    <meta property="og:description" content="When a method needs a star before its type — the rule that decides whether a method can change the struct it was called on, and why mixing the two is a bug." />
+    <meta property="og:url" content="https://programming-learning-hub.pages.dev/go/fields-vs-methods/" />
+    <meta property="og:site_name" content="Learn Hub" />
+    <meta property="og:image" content="https://programming-learning-hub.pages.dev/assets/og-image.png" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:image" content="https://programming-learning-hub.pages.dev/assets/og-image.png" />
+    <link rel="icon" href="/assets/favicon.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="/assets/icon/apple-touch-icon.png" />
+    <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#0f1216" media="(prefers-color-scheme: dark)" />
+    <link rel="stylesheet" href="/assets/css/app.ece6fca0.css" />
+    <script src="/assets/js/theme.7c9479cf.js"></script>
+</head>
+<body class="page--lesson">
+<a class="skip" href="#main">Skip to content</a>
+<header class="site-head">
+  <a class="brand" href="/"><svg class="brand__mark" viewBox="0 0 64 64" width="26" height="26" aria-hidden="true" focusable="false"><rect width="64" height="64" rx="12" fill="currentColor"/><path d="M16 20 L26 32 L16 44" fill="none" stroke="var(--paper)" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/><rect x="32" y="38" width="18" height="6" rx="3" fill="var(--paper)"/><rect x="12" y="52" width="40" height="4" rx="2" fill="var(--accent)"/></svg><span class="brand__word">learn<span>hub</span></span></a>
+  <nav class="nav" aria-label="Sections"><a class="nav__link" href="/cpp/">C++</a><a class="nav__link" href="/csharp/">C#</a><a class="nav__link" href="/css/">CSS</a><a class="nav__link" href="/devops/">DevOps</a><a class="nav__link is-current" href="/go/" aria-current="page">Go</a><a class="nav__link" href="/html/">HTML</a><a class="nav__link" href="/java/">Java</a><a class="nav__link" href="/javascript/">JavaScript</a><a class="nav__link" href="/k6/">K6</a><a class="nav__link" href="/lld/">LLD</a><a class="nav__link" href="/nextjs/">Next.js</a><a class="nav__link" href="/numpy/">NumPy</a><a class="nav__link" href="/python/">Python</a><a class="nav__link" href="/react/">React</a><a class="nav__link" href="/rust/">Rust</a><a class="nav__link" href="/sql/">SQL</a><a class="nav__link" href="/typescript/">TypeScript</a></nav>
+  <button class="theme-toggle" type="button" data-theme-toggle aria-label="Switch theme">◐</button>
+</header>
+<div class="shell">
+<aside class="side" aria-label="In this track"><a class="side__track" href="/go/">Learn Go, in order</a><p class="side__count" data-progress-for="go">45 lessons</p><div class="side__bar"><i data-progress-bar="go"></i></div><h3 class="side__block">A · Getting started</h3><ul class="side__list"><li><a href="/go/what-go-is/" data-lesson="/go/what-go-is/">What Go is, and where it runs</a></li><li><a href="/go/install-and-first-program/" data-lesson="/go/install-and-first-program/">Install Go and run your first program</a></li><li><a href="/go/variables/" data-lesson="/go/variables/">Variables in Go</a></li><li><a href="/go/data-types/" data-lesson="/go/data-types/">Go data types</a></li><li><a href="/go/printing-and-input/" data-lesson="/go/printing-and-input/">Printing and reading input in Go</a></li><li><a href="/go/operators/" data-lesson="/go/operators/">Go operators</a></li><li><a href="/go/comments-and-style/" data-lesson="/go/comments-and-style/">Comments and style in Go</a></li><li><a href="/go/type-conversion/" data-lesson="/go/type-conversion/">Type conversion in Go</a></li></ul><h3 class="side__block">B · Control flow</h3><ul class="side__list"><li><a href="/go/if-else/" data-lesson="/go/if-else/">if, else if and else in Go</a></li><li><a href="/go/for-loops/" data-lesson="/go/for-loops/">for loops in Go</a></li><li><a href="/go/while-loops/" data-lesson="/go/while-loops/">Looping while a condition holds</a></li><li><a href="/go/break-and-continue/" data-lesson="/go/break-and-continue/">break and continue in Go</a></li><li><a href="/go/nested-loops/" data-lesson="/go/nested-loops/">Nested loops and labels in Go</a></li><li><a href="/go/switch/" data-lesson="/go/switch/">switch in Go</a></li></ul><h3 class="side__block">C · Data structures</h3><ul class="side__list"><li><a href="/go/strings/" data-lesson="/go/strings/">Strings in Go</a></li><li><a href="/go/slices/" data-lesson="/go/slices/">Slices in Go</a></li><li><a href="/go/arrays/" data-lesson="/go/arrays/">Arrays in Go, and how they differ from slices</a></li><li><a href="/go/maps/" data-lesson="/go/maps/">Maps in Go</a></li><li><a href="/go/sets/" data-lesson="/go/sets/">Sets in Go, built from a map</a></li><li><a href="/go/indexing-and-slicing/" data-lesson="/go/indexing-and-slicing/">Indexing and slicing in Go</a></li><li><a href="/go/looping-over-collections/" data-lesson="/go/looping-over-collections/">Looping over collections in Go</a></li><li><a href="/go/copy-vs-reference/" data-lesson="/go/copy-vs-reference/">Copy vs reference in Go</a></li></ul><h3 class="side__block">D · Functions</h3><ul class="side__list"><li><a href="/go/defining-functions/" data-lesson="/go/defining-functions/">Defining and calling functions in Go</a></li><li><a href="/go/parameters-and-defaults/" data-lesson="/go/parameters-and-defaults/">Parameters in Go, and why there are no defaults</a></li><li><a href="/go/return-values/" data-lesson="/go/return-values/">Return values in Go</a></li><li><a href="/go/scope/" data-lesson="/go/scope/">Scope and shadowing in Go</a></li><li><a href="/go/variable-arguments/" data-lesson="/go/variable-arguments/">Variadic functions in Go</a></li><li><a href="/go/closures/" data-lesson="/go/closures/">Anonymous functions and closures in Go</a></li><li><a href="/go/recursion/" data-lesson="/go/recursion/">Recursion in Go</a></li></ul><h3 class="side__block">E · Errors and files</h3><ul class="side__list"><li><a href="/go/errors-are-values/" data-lesson="/go/errors-are-values/">Errors are values in Go, not exceptions</a></li><li><a href="/go/creating-errors/" data-lesson="/go/creating-errors/">Creating and wrapping errors in Go</a></li><li><a href="/go/reading-and-writing-files/" data-lesson="/go/reading-and-writing-files/">Reading and writing files in Go</a></li><li><a href="/go/closing-resources/" data-lesson="/go/closing-resources/">defer, and closing resources properly in Go</a></li><li><a href="/go/how-to-debug/" data-lesson="/go/how-to-debug/">How to debug Go, and how to read a panic</a></li></ul><h3 class="side__block">F · Structs and interfaces</h3><ul class="side__list"><li><a href="/go/structs-and-methods/" data-lesson="/go/structs-and-methods/">Structs and methods in Go</a></li><li class="is-current"><a href="/go/fields-vs-methods/" data-lesson="/go/fields-vs-methods/">Pointer receivers vs value receivers in Go</a></li><li><a href="/go/constructor/" data-lesson="/go/constructor/">Constructors in Go, and the New function</a></li><li><a href="/go/inheritance/" data-lesson="/go/inheritance/">Embedding is not inheritance in Go</a></li><li><a href="/go/encapsulation/" data-lesson="/go/encapsulation/">Encapsulation in Go, by capital letter</a></li><li><a href="/go/equality-and-printing/" data-lesson="/go/equality-and-printing/">Comparing and printing structs in Go</a></li></ul><h3 class="side__block">G · Real code</h3><ul class="side__list"><li><a href="/go/packages-and-imports/" data-lesson="/go/packages-and-imports/">Packages and imports in Go</a></li><li><a href="/go/modules-and-packages/" data-lesson="/go/modules-and-packages/">Go modules, and installing packages</a></li><li><a href="/go/goroutines/" data-lesson="/go/goroutines/">Goroutines in Go</a></li><li><a href="/go/channels/" data-lesson="/go/channels/">Channels in Go</a></li><li><a href="/go/build-a-project/" data-lesson="/go/build-a-project/">Build a small Go project end to end</a></li></ul></aside>
+<main class="main" id="main"><nav class="crumb" aria-label="Breadcrumb"><a href="/">Home</a><span class="crumb__sep" aria-hidden="true">›</span><a href="/go/">Learn Go, in order</a><span class="crumb__sep" aria-hidden="true">›</span><span aria-current="page">Pointer receivers vs value receivers in Go</span></nav><h1>Pointer receivers vs value receivers in Go</h1>
+<p class="meta"><span class="badge badge--ok">✓ code tested</span><span class="badge badge--ver">Go 1.27</span><span class="meta__date">Last reviewed <time datetime="2026-12-24">24 December 2026</time></span></p>
+<div class="answer"><h2 class="answer__label" id="short-answer">Short answer</h2><p>A value receiver gets a copy, so it cannot change the struct. A pointer receiver gets the address, so it can. Use a pointer receiver if the method modifies anything or the struct is large, and use the same kind for every method on a type.</p></div>
+<div class="prose"><p>A method's receiver is either a <strong>value</strong> or a <strong>pointer</strong>, and the choice decides
+whether the method can change anything.</p>
+<div class="callout callout--syntax">
+<p class="callout__label">Syntax</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">go</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-go"><span class="hljs-function"><span class="hljs-keyword">func</span> <span class="hljs-params">(c Counter)</span> <span class="hljs-title">Value</span><span class="hljs-params">()</span></span> <span class="hljs-type">int</span>      <span class="hljs-comment">// value receiver — gets a COPY</span>
+<span class="hljs-function"><span class="hljs-keyword">func</span> <span class="hljs-params">(c *Counter)</span> <span class="hljs-title">Increment</span><span class="hljs-params">()</span></span>     <span class="hljs-comment">// pointer receiver — gets the ADDRESS</span></code></pre></figure>
+</div>
+<h2 id="the-difference-demonstrated">The difference, demonstrated</h2>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">main.go</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-go"><span class="hljs-keyword">package</span> main
+
+<span class="hljs-keyword">import</span> <span class="hljs-string">&quot;fmt&quot;</span>
+
+<span class="hljs-keyword">type</span> Counter <span class="hljs-keyword">struct</span> {
+	n <span class="hljs-type">int</span>
+}
+
+<span class="hljs-function"><span class="hljs-keyword">func</span> <span class="hljs-params">(c Counter)</span> <span class="hljs-title">IncrementByValue</span><span class="hljs-params">()</span></span> {
+	c.n++
+}
+
+<span class="hljs-function"><span class="hljs-keyword">func</span> <span class="hljs-params">(c *Counter)</span> <span class="hljs-title">IncrementByPointer</span><span class="hljs-params">()</span></span> {
+	c.n++
+}
+
+<span class="hljs-function"><span class="hljs-keyword">func</span> <span class="hljs-title">main</span><span class="hljs-params">()</span></span> {
+	c := Counter{}
+
+	c.IncrementByValue()
+	c.IncrementByValue()
+	fmt.Println(<span class="hljs-string">&quot;after two value calls:&quot;</span>, c.n)
+
+	c.IncrementByPointer()
+	c.IncrementByPointer()
+	fmt.Println(<span class="hljs-string">&quot;after two pointer calls:&quot;</span>, c.n)
+}</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>after two value calls: 0
+after two pointer calls: 2</pre></div>
+<aside class="ad ad--mid ad--house" data-ad-placement="mid"><span class="ad__mark">From our tools</span><a class="ad__house" href="https://rental.thetoolcove.com/" rel="noopener"><span class="ad__tile" aria-hidden="true">ROI</span><span class="ad__text"><span class="ad__title">Rental yield calculator</span><span class="ad__blurb">Gross and net yield, and the break-even rent.</span></span><span class="ad__cta" aria-hidden="true">Open</span></a></aside>
+
+<p><code>IncrementByValue</code> got a copy, incremented it, and the copy was discarded. The
+compiler says nothing — the method is legal and does exactly what it says, which is
+nothing useful.</p>
+<div class="callout callout--warning">
+<p class="callout__label">Watch out</p>
+<p>A value-receiver method that assigns to a field is almost always a bug. It compiles,
+it runs, and it silently changes nothing.</p>
+</div>
+<h2 id="go-takes-the-address-for-you">Go takes the address for you</h2>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">main.go</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-go"><span class="hljs-keyword">package</span> main
+
+<span class="hljs-keyword">import</span> <span class="hljs-string">&quot;fmt&quot;</span>
+
+<span class="hljs-keyword">type</span> Counter <span class="hljs-keyword">struct</span> {
+	n <span class="hljs-type">int</span>
+}
+
+<span class="hljs-function"><span class="hljs-keyword">func</span> <span class="hljs-params">(c *Counter)</span> <span class="hljs-title">Increment</span><span class="hljs-params">()</span></span> {
+	c.n++
+}
+
+<span class="hljs-function"><span class="hljs-keyword">func</span> <span class="hljs-title">main</span><span class="hljs-params">()</span></span> {
+	c := Counter{}
+	c.Increment()
+	fmt.Println(c.n)
+
+	p := &amp;Counter{}
+	p.Increment()
+	fmt.Println(p.n)
+}</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>1
+1</pre></div>
+<p><code>c</code> is a value and <code>Increment</code> wants a pointer, yet <code>c.Increment()</code> works. Go
+rewrites it as <code>(&amp;c).Increment()</code> because <code>c</code> is <strong>addressable</strong>.</p>
+<p>The same shortcut runs the other way: a value-receiver method can be called on a
+pointer, and Go dereferences it for you.</p>
+<p>Where it stops is a value Go cannot take the address of:</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">main.go</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-go"><span class="hljs-keyword">package</span> main
+
+<span class="hljs-keyword">type</span> Counter <span class="hljs-keyword">struct</span> {
+	n <span class="hljs-type">int</span>
+}
+
+<span class="hljs-function"><span class="hljs-keyword">func</span> <span class="hljs-params">(c *Counter)</span> <span class="hljs-title">Increment</span><span class="hljs-params">()</span></span> {
+	c.n++
+}
+
+<span class="hljs-function"><span class="hljs-keyword">func</span> <span class="hljs-title">main</span><span class="hljs-params">()</span></span> {
+	counters := <span class="hljs-keyword">map</span>[<span class="hljs-type">string</span>]Counter{<span class="hljs-string">&quot;a&quot;</span>: {}}
+	counters[<span class="hljs-string">&quot;a&quot;</span>].Increment()
+}</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre># command-line-arguments
+./main.go:13:16: cannot call pointer method Increment on Counter</pre></div>
+<p>A map element is not addressable, because a resize may move it. Store
+<code>map[string]*Counter</code> instead, or read it out, change it, and put it back.</p>
+<h2 id="do-not-mix-the-two">Do not mix the two</h2>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">main.go</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-go"><span class="hljs-keyword">package</span> main
+
+<span class="hljs-keyword">import</span> <span class="hljs-string">&quot;fmt&quot;</span>
+
+<span class="hljs-keyword">type</span> Mixed <span class="hljs-keyword">struct</span> {
+	n <span class="hljs-type">int</span>
+}
+
+<span class="hljs-function"><span class="hljs-keyword">func</span> <span class="hljs-params">(m Mixed)</span> <span class="hljs-title">Read</span><span class="hljs-params">()</span></span> <span class="hljs-type">int</span>   { <span class="hljs-keyword">return</span> m.n }
+<span class="hljs-function"><span class="hljs-keyword">func</span> <span class="hljs-params">(m *Mixed)</span> <span class="hljs-title">Write</span><span class="hljs-params">(v <span class="hljs-type">int</span>)</span></span> { m.n = v }
+
+<span class="hljs-keyword">type</span> Reader <span class="hljs-keyword">interface</span>{ Read() <span class="hljs-type">int</span> }
+<span class="hljs-keyword">type</span> Writer <span class="hljs-keyword">interface</span>{ Write(<span class="hljs-type">int</span>) }
+
+<span class="hljs-function"><span class="hljs-keyword">func</span> <span class="hljs-title">main</span><span class="hljs-params">()</span></span> {
+	<span class="hljs-keyword">var</span> r Reader = Mixed{n: <span class="hljs-number">1</span>}
+	fmt.Println(r.Read())
+
+	<span class="hljs-keyword">var</span> w Writer = &amp;Mixed{}
+	w.Write(<span class="hljs-number">5</span>)
+	fmt.Println(<span class="hljs-string">&quot;pointer satisfies Writer&quot;</span>)
+
+	_ = w
+}</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>1
+pointer satisfies Writer</pre></div>
+<p>That compiles, and it hides a sharp edge: <code>Mixed</code> satisfies <code>Reader</code> but <strong>not</strong>
+<code>Writer</code>, while <code>*Mixed</code> satisfies both. Swap the value for a pointer in the first
+line and it still works; try <code>var w Writer = Mixed{}</code> and it does not.</p>
+<p>Pick one kind per type and stay with it. If any method needs a pointer, make them all
+pointers.</p>
+<h2 id="why-it-works">Why it works</h2>
+<p>A method receiver is a parameter, so lesson 22's rule applies without exception:
+passing a value copies it, passing a pointer copies the address.</p>
+<div class="table-wrap"><table><thead>
+<tr>
+<th></th>
+<th>Value receiver</th>
+<th>Pointer receiver</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Gets</td>
+<td>a copy of the struct</td>
+<td>the struct's address</td>
+</tr>
+<tr>
+<td>Can modify the original</td>
+<td>no</td>
+<td>yes</td>
+</tr>
+<tr>
+<td>Cost for a large struct</td>
+<td>copies every field</td>
+<td>one word</td>
+</tr>
+<tr>
+<td>Called on a value</td>
+<td>directly</td>
+<td>Go takes the address</td>
+</tr>
+<tr>
+<td>Called on a pointer</td>
+<td>Go dereferences</td>
+<td>directly</td>
+</tr>
+<tr>
+<td>In the method set of</td>
+<td>the value <strong>and</strong> the pointer</td>
+<td>the pointer only</td>
+</tr>
+</tbody>
+</table></div><p>That last row is the one that matters and the one people meet last. A type's
+<strong>method set</strong> is what decides interface satisfaction:</p>
+<ul>
+<li><code>Counter</code>'s method set has only its value-receiver methods.</li>
+<li><code>*Counter</code>'s method set has <strong>both</strong>.</li>
+</ul>
+<p>So a pointer can always stand in where either is wanted, and a value cannot. This is
+why mixing receivers makes interface satisfaction depend on which of the two you are
+holding — and why the convention is to be consistent.</p>
+<p>One myth to dispose of: a pointer receiver does <strong>not</strong> force a heap allocation. Go's
+escape analysis puts the struct on the stack whenever it does not outlive the call,
+and taking its address inside a method is usually fine. <code>go build -gcflags=-m</code> prints
+those decisions.</p>
+<p>The practical rule, in order:</p>
+<ol>
+<li>Does the method modify the receiver? <strong>Pointer.</strong></li>
+<li>Is the struct large, or does it contain a <code>sync.Mutex</code>? <strong>Pointer.</strong></li>
+<li>Does any other method on the type use a pointer? <strong>Pointer, for consistency.</strong></li>
+<li>Otherwise a value receiver is fine — and for a small read-only type, nicer.</li>
+</ol>
+<div class="callout callout--keypoints">
+<p class="callout__label">Key points</p>
+<ul>
+<li>A value receiver gets a copy and cannot change the original.</li>
+<li>A pointer receiver can, and is the default when in doubt.</li>
+<li>Go takes the address or dereferences for you, but only for addressable values.</li>
+<li>A map element is not addressable, so pointer methods cannot be called on one.</li>
+<li><code>*T</code>'s method set includes value methods; <code>T</code>'s does not include pointer methods.</li>
+</ul>
+</div>
+<h2 id="common-mistakes">Common mistakes</h2>
+<div class="table-wrap"><table><thead>
+<tr>
+<th>Mistake</th>
+<th>What happens</th>
+<th>The fix</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Assigning to a field with a value receiver</td>
+<td>Changes a copy, silently</td>
+<td><code>*T</code> receiver</td>
+</tr>
+<tr>
+<td>Mixing value and pointer receivers</td>
+<td>Interface satisfaction depends on what you hold</td>
+<td>Pick one per type</td>
+</tr>
+<tr>
+<td>Calling a pointer method on a map element</td>
+<td><code>cannot call pointer method</code></td>
+<td><code>map[K]*V</code>, or read-modify-write</td>
+</tr>
+<tr>
+<td>Copying a struct with a <code>sync.Mutex</code></td>
+<td>Copies the lock; <code>go vet</code> flags it</td>
+<td>Pointer receiver, always</td>
+</tr>
+<tr>
+<td>Avoiding pointer receivers to dodge allocation</td>
+<td>Escape analysis usually keeps it on the stack</td>
+<td>Choose by semantics</td>
+</tr>
+</tbody>
+</table></div><h2 id="practice">Practice</h2>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">main.go</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-go"><span class="hljs-keyword">package</span> main
+
+<span class="hljs-keyword">import</span> <span class="hljs-string">&quot;fmt&quot;</span>
+
+<span class="hljs-keyword">type</span> Basket <span class="hljs-keyword">struct</span> {
+	Items []<span class="hljs-type">string</span>
+}
+
+<span class="hljs-function"><span class="hljs-keyword">func</span> <span class="hljs-params">(b Basket)</span> <span class="hljs-title">Add</span><span class="hljs-params">(item <span class="hljs-type">string</span>)</span></span> {
+	b.Items = <span class="hljs-built_in">append</span>(b.Items, item)
+}
+
+<span class="hljs-function"><span class="hljs-keyword">func</span> <span class="hljs-title">main</span><span class="hljs-params">()</span></span> {
+	b := Basket{}
+	b.Add(<span class="hljs-string">&quot;apple&quot;</span>)
+	fmt.Println(<span class="hljs-built_in">len</span>(b.Items))
+}</code></pre></figure>
+<details><summary>What is printed, and why?</summary>
+<p><code>0</code>. The value receiver gave <code>Add</code> a copy of the struct. <code>append</code> returned a new
+slice, which was assigned to the copy's <code>Items</code> field, and the copy was then thrown
+away.</p>
+<p>Changing the receiver to <code>(b *Basket)</code> makes it print <code>1</code>.</p>
+<p>Note that the slice being a reference type does not save you here — the method
+replaced the slice <strong>header</strong>, which lives in the struct, rather than modifying
+existing elements.</p>
+</details>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">main.go</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-go"><span class="hljs-keyword">package</span> main
+
+<span class="hljs-keyword">import</span> <span class="hljs-string">&quot;fmt&quot;</span>
+
+<span class="hljs-keyword">type</span> Temp <span class="hljs-keyword">struct</span>{ C <span class="hljs-type">float64</span> }
+
+<span class="hljs-function"><span class="hljs-keyword">func</span> <span class="hljs-params">(t Temp)</span> <span class="hljs-title">Describe</span><span class="hljs-params">()</span></span> <span class="hljs-type">string</span> {
+	<span class="hljs-keyword">if</span> t.C &gt; <span class="hljs-number">30</span> {
+		<span class="hljs-keyword">return</span> <span class="hljs-string">&quot;hot&quot;</span>
+	}
+	<span class="hljs-keyword">return</span> <span class="hljs-string">&quot;mild&quot;</span>
+}
+
+<span class="hljs-function"><span class="hljs-keyword">func</span> <span class="hljs-title">main</span><span class="hljs-params">()</span></span> {
+	t := Temp{C: <span class="hljs-number">35</span>}
+	p := &amp;t
+
+	fmt.Println(t.Describe())
+	fmt.Println(p.Describe())
+}</code></pre></figure>
+<details><summary>Why does the pointer work with a value-receiver method?</summary>
+<p>Both print <code>hot</code>. Go dereferences automatically: <code>p.Describe()</code> becomes
+<code>(*p).Describe()</code>.</p>
+<p>The shortcut works in both directions for addressable values, which is why most Go
+code never writes <code>(*p)</code> or <code>(&amp;v)</code> explicitly. The one place it does not work is the
+method-set rule for interfaces.</p>
+</details></div>
+<section class="faq"><h2 id="questions-people-ask">Questions people ask</h2><details class="faq__item"><summary>How do I choose?</summary><p>Pointer if the method changes the receiver, or the struct is large, or any other method on the type needs one. Value only for small, read-only types. When unsure, use a pointer.</p></details><details class="faq__item"><summary>Why does calling a pointer method on a value still work?</summary><p>Because Go takes the address for you when the value is addressable. c.Increment() becomes (&amp;c).Increment(). It will not do this for a value it cannot address, such as a map element.</p></details><details class="faq__item"><summary>Why should I not mix the two on one type?</summary><p>Because the method set differs. A value satisfies an interface only if the interface&#39;s methods all have value receivers, so mixing makes which-one-works depend on whether you hold a value or a pointer.</p></details><details class="faq__item"><summary>Does a pointer receiver mean the struct is on the heap?</summary><p>Not necessarily. Go&#39;s escape analysis keeps it on the stack if it does not outlive the call, so a pointer receiver is not automatically an allocation.</p></details></section>
+<aside class="ad ad--end ad--house" data-ad-placement="end"><span class="ad__mark">From our tools</span><a class="ad__house" href="https://higherlower.thetoolcove.com/" rel="noopener"><span class="ad__tile" aria-hidden="true">HI/LO</span><span class="ad__text"><span class="ad__title">Higher or Lower</span><span class="ad__blurb">Two numbers. Pick the bigger one. Lose anyway.</span></span><span class="ad__cta" aria-hidden="true">Open</span></a></aside>
+<div class="trust"><p class="trust__who">Written by <strong>Vasanth M</strong> · checked against Go 1.27</p><p class="trust__date">Last reviewed <time datetime="2026-12-24">24 December 2026</time></p><a class="trust__report" href="mailto:vasanthm996@gmail.com?subject=Correction%3A%20Pointer%20receivers%20vs%20value%20receivers%20in%20Go">Report an error on this page</a></div>
+<nav class="pn-row" aria-label="Lesson navigation"><a class="pn pn--prev" href="/go/structs-and-methods/"><span>← Previous</span><strong>Structs and methods in Go</strong></a><a class="pn pn--next" href="/go/constructor/"><span>Next lesson →</span><strong>Constructors in Go, and the New function</strong></a></nav></main>
+<aside class="rail"><div class="railbox"><h2 class="railbox__title">On this page</h2><nav class="toc"><a class="toc__link" href="#the-difference-demonstrated">The difference, demonstrated</a><a class="toc__link" href="#go-takes-the-address-for-you">Go takes the address for you</a><a class="toc__link" href="#do-not-mix-the-two">Do not mix the two</a><a class="toc__link" href="#why-it-works">Why it works</a><a class="toc__link" href="#common-mistakes">Common mistakes</a><a class="toc__link" href="#practice">Practice</a></nav></div><aside class="ad ad--rail ad--house" data-ad-placement="rail"><span class="ad__mark">From our tools</span><a class="ad__house" href="https://walink.thetoolcove.com/" rel="noopener"><span class="ad__tile" aria-hidden="true">CHAT</span><span class="ad__text"><span class="ad__title">WhatsApp link builder</span><span class="ad__blurb">A click-to-chat link with the message ready.</span></span><span class="ad__cta" aria-hidden="true">Open</span></a></aside></aside>
+</div>
+<footer class="site-foot">
+  <nav class="foot-links" aria-label="Site information">
+    <a href="/about/">About</a><a href="/contact/">Contact</a>
+    <a href="/privacy/">Privacy</a><a href="/terms/">Terms</a>
+  </nav>
+  <p class="foot-note">© <span data-year>2026</span> Vasanth M · English only, worldwide · every example run before publishing</p>
+</footer>
+<script src="/assets/js/year.046f87a0.js" defer></script>
+<script src="/assets/js/app.a444d18c.js" defer></script>
+<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"Person","@id":"https://programming-learning-hub.pages.dev/#publisher","name":"Vasanth M","url":"https://programming-learning-hub.pages.dev/","description":"Vasanth M writes and reviews every page on Learn Hub."},{"@type":"WebSite","@id":"https://programming-learning-hub.pages.dev/#website","name":"Learn Hub","url":"https://programming-learning-hub.pages.dev/","description":"Programming, SQL, system design, DevOps and interview practice. Every page explains why it works, runs in your browser, and shows when it was last checked.","publisher":{"@id":"https://programming-learning-hub.pages.dev/#publisher"},"inLanguage":"en"},{"@type":"ImageObject","@id":"https://programming-learning-hub.pages.dev/go/fields-vs-methods/#primaryimage","url":"https://programming-learning-hub.pages.dev/assets/og-image.png","contentUrl":"https://programming-learning-hub.pages.dev/assets/og-image.png","width":1200,"height":630,"caption":"Pointer receivers vs value receivers in Go"},{"@type":"WebPage","@id":"https://programming-learning-hub.pages.dev/go/fields-vs-methods/#webpage","url":"https://programming-learning-hub.pages.dev/go/fields-vs-methods/","name":"Pointer receivers vs value receivers in Go","description":"When a method needs a star before its type — the rule that decides whether a method can change the struct it was called on, and why mixing the two is a bug.","isPartOf":{"@id":"https://programming-learning-hub.pages.dev/#website"},"primaryImageOfPage":{"@id":"https://programming-learning-hub.pages.dev/go/fields-vs-methods/#primaryimage"},"image":{"@id":"https://programming-learning-hub.pages.dev/go/fields-vs-methods/#primaryimage"},"inLanguage":"en","dateModified":"2026-12-24","breadcrumb":{"@id":"https://programming-learning-hub.pages.dev/go/fields-vs-methods/#breadcrumb"}},{"@type":"BreadcrumbList","@id":"https://programming-learning-hub.pages.dev/go/fields-vs-methods/#breadcrumb","itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":"https://programming-learning-hub.pages.dev/"},{"@type":"ListItem","position":2,"name":"Learn Go, in order","item":"https://programming-learning-hub.pages.dev/go/"},{"@type":"ListItem","position":3,"name":"Pointer receivers vs value receivers in Go","item":"https://programming-learning-hub.pages.dev/go/fields-vs-methods/"}]},{"@type":"FAQPage","@id":"https://programming-learning-hub.pages.dev/go/fields-vs-methods/#faq","mainEntityOfPage":{"@id":"https://programming-learning-hub.pages.dev/go/fields-vs-methods/#webpage"},"inLanguage":"en","mainEntity":[{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/go/fields-vs-methods/#faq-1","name":"How do I choose?","acceptedAnswer":{"@type":"Answer","text":"Pointer if the method changes the receiver, or the struct is large, or any other method on the type needs one. Value only for small, read-only types. When unsure, use a pointer."}},{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/go/fields-vs-methods/#faq-2","name":"Why does calling a pointer method on a value still work?","acceptedAnswer":{"@type":"Answer","text":"Because Go takes the address for you when the value is addressable. c.Increment() becomes (&c).Increment(). It will not do this for a value it cannot address, such as a map element."}},{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/go/fields-vs-methods/#faq-3","name":"Why should I not mix the two on one type?","acceptedAnswer":{"@type":"Answer","text":"Because the method set differs. A value satisfies an interface only if the interface's methods all have value receivers, so mixing makes which-one-works depend on whether you hold a value or a pointer."}},{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/go/fields-vs-methods/#faq-4","name":"Does a pointer receiver mean the struct is on the heap?","acceptedAnswer":{"@type":"Answer","text":"Not necessarily. Go's escape analysis keeps it on the stack if it does not outlive the call, so a pointer receiver is not automatically an allocation."}}]}]}</script>
+</body>
+</html>

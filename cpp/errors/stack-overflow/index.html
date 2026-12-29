@@ -1,0 +1,175 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>C++: stack overflow 0xC00000FD · Learn Hub</title>
+    <meta name="description" content="The three ways to exhaust the stack, why the default limit is one megabyte on Windows, and the recursion depth that is actually safe." />
+    <link rel="canonical" href="https://programming-learning-hub.pages.dev/cpp/errors/stack-overflow/" />
+    <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1" />
+    <meta property="og:type" content="article" />
+    <meta property="og:title" content="C++: stack overflow 0xC00000FD" />
+    <meta property="og:description" content="The three ways to exhaust the stack, why the default limit is one megabyte on Windows, and the recursion depth that is actually safe." />
+    <meta property="og:url" content="https://programming-learning-hub.pages.dev/cpp/errors/stack-overflow/" />
+    <meta property="og:site_name" content="Learn Hub" />
+    <meta property="og:image" content="https://programming-learning-hub.pages.dev/assets/og-image.png" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:image" content="https://programming-learning-hub.pages.dev/assets/og-image.png" />
+    <link rel="icon" href="/assets/favicon.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="/assets/icon/apple-touch-icon.png" />
+    <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#0f1216" media="(prefers-color-scheme: dark)" />
+    <link rel="stylesheet" href="/assets/css/app.ece6fca0.css" />
+    <script src="/assets/js/theme.7c9479cf.js"></script>
+</head>
+<body class="page--error">
+<a class="skip" href="#main">Skip to content</a>
+<header class="site-head">
+  <a class="brand" href="/"><svg class="brand__mark" viewBox="0 0 64 64" width="26" height="26" aria-hidden="true" focusable="false"><rect width="64" height="64" rx="12" fill="currentColor"/><path d="M16 20 L26 32 L16 44" fill="none" stroke="var(--paper)" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/><rect x="32" y="38" width="18" height="6" rx="3" fill="var(--paper)"/><rect x="12" y="52" width="40" height="4" rx="2" fill="var(--accent)"/></svg><span class="brand__word">learn<span>hub</span></span></a>
+  <nav class="nav" aria-label="Sections"><a class="nav__link is-current" href="/cpp/" aria-current="page">C++</a><a class="nav__link" href="/csharp/">C#</a><a class="nav__link" href="/css/">CSS</a><a class="nav__link" href="/devops/">DevOps</a><a class="nav__link" href="/go/">Go</a><a class="nav__link" href="/html/">HTML</a><a class="nav__link" href="/java/">Java</a><a class="nav__link" href="/javascript/">JavaScript</a><a class="nav__link" href="/k6/">K6</a><a class="nav__link" href="/lld/">LLD</a><a class="nav__link" href="/nextjs/">Next.js</a><a class="nav__link" href="/numpy/">NumPy</a><a class="nav__link" href="/python/">Python</a><a class="nav__link" href="/react/">React</a><a class="nav__link" href="/rust/">Rust</a><a class="nav__link" href="/sql/">SQL</a><a class="nav__link" href="/typescript/">TypeScript</a></nav>
+  <button class="theme-toggle" type="button" data-theme-toggle aria-label="Switch theme">◐</button>
+</header>
+<div class="shell">
+<aside class="side" aria-label="In this track"><a class="side__track" href="/cpp/">Learn C++, in order</a><p class="side__count" data-progress-for="cpp">45 lessons</p><div class="side__bar"><i data-progress-bar="cpp"></i></div><h3 class="side__block">A · Getting started</h3><ul class="side__list"><li><a href="/cpp/what-cpp-is/" data-lesson="/cpp/what-cpp-is/">What C++ is and where it runs</a></li><li><a href="/cpp/install-and-first-program/" data-lesson="/cpp/install-and-first-program/">Install a C++ compiler and your first program</a></li><li><a href="/cpp/variables/" data-lesson="/cpp/variables/">C++ variables and const</a></li><li><a href="/cpp/fundamental-types/" data-lesson="/cpp/fundamental-types/">C++ fundamental types and their sizes</a></li><li><a href="/cpp/printing-and-input/" data-lesson="/cpp/printing-and-input/">C++ printing and reading input</a></li><li><a href="/cpp/operators/" data-lesson="/cpp/operators/">C++ operators</a></li><li><a href="/cpp/comments-and-style/" data-lesson="/cpp/comments-and-style/">C++ comments, headers and style</a></li><li><a href="/cpp/type-conversion/" data-lesson="/cpp/type-conversion/">C++ conversions and casts</a></li></ul><h3 class="side__block">B · Control flow</h3><ul class="side__list"><li><a href="/cpp/if-else/" data-lesson="/cpp/if-else/">C++ if, else if and else</a></li><li><a href="/cpp/while-loops/" data-lesson="/cpp/while-loops/">C++ while and do-while loops</a></li><li><a href="/cpp/for-loops/" data-lesson="/cpp/for-loops/">C++ for loops and the range-based for</a></li><li><a href="/cpp/break-and-continue/" data-lesson="/cpp/break-and-continue/">C++ break and continue</a></li><li><a href="/cpp/nested-loops/" data-lesson="/cpp/nested-loops/">C++ nested loops</a></li><li><a href="/cpp/switch/" data-lesson="/cpp/switch/">C++ switch statements</a></li></ul><h3 class="side__block">C · Data structures</h3><ul class="side__list"><li><a href="/cpp/strings/" data-lesson="/cpp/strings/">C++ std::string and its methods</a></li><li><a href="/cpp/arrays/" data-lesson="/cpp/arrays/">C++ arrays and std::array</a></li><li><a href="/cpp/vectors/" data-lesson="/cpp/vectors/">C++ std::vector</a></li><li><a href="/cpp/pairs-and-tuples/" data-lesson="/cpp/pairs-and-tuples/">C++ pair, tuple and structured bindings</a></li><li><a href="/cpp/maps/" data-lesson="/cpp/maps/">C++ std::map and unordered_map</a></li><li><a href="/cpp/sets/" data-lesson="/cpp/sets/">C++ std::set and unordered_set</a></li><li><a href="/cpp/indexing-and-iterators/" data-lesson="/cpp/indexing-and-iterators/">C++ indexing and iterators</a></li><li><a href="/cpp/copy-vs-reference/" data-lesson="/cpp/copy-vs-reference/">C++ copies and references</a></li></ul><h3 class="side__block">D · Functions</h3><ul class="side__list"><li><a href="/cpp/functions/" data-lesson="/cpp/functions/">C++ functions</a></li><li><a href="/cpp/parameters-and-defaults/" data-lesson="/cpp/parameters-and-defaults/">C++ parameters, defaults and overloading</a></li><li><a href="/cpp/return-values/" data-lesson="/cpp/return-values/">C++ return values</a></li><li><a href="/cpp/scope-and-shadowing/" data-lesson="/cpp/scope-and-shadowing/">C++ scope, lifetime and shadowing</a></li><li><a href="/cpp/variable-arguments/" data-lesson="/cpp/variable-arguments/">C++ functions that take any number of arguments</a></li><li><a href="/cpp/lambdas/" data-lesson="/cpp/lambdas/">C++ lambdas</a></li><li><a href="/cpp/recursion/" data-lesson="/cpp/recursion/">C++ recursion</a></li></ul><h3 class="side__block">E · Errors, files, debugging</h3><ul class="side__list"><li><a href="/cpp/exceptions/" data-lesson="/cpp/exceptions/">C++ try, catch and what to catch</a></li><li><a href="/cpp/throwing-exceptions/" data-lesson="/cpp/throwing-exceptions/">C++ throwing your own exceptions</a></li><li><a href="/cpp/files/" data-lesson="/cpp/files/">C++ reading and writing files</a></li><li><a href="/cpp/raii/" data-lesson="/cpp/raii/">C++ RAII and closing things properly</a></li><li><a href="/cpp/debugging/" data-lesson="/cpp/debugging/">How to debug C++</a></li></ul><h3 class="side__block">F · Objects</h3><ul class="side__list"><li><a href="/cpp/classes/" data-lesson="/cpp/classes/">C++ classes and objects</a></li><li><a href="/cpp/fields-and-methods/" data-lesson="/cpp/fields-and-methods/">C++ fields, methods and static members</a></li><li><a href="/cpp/constructors/" data-lesson="/cpp/constructors/">C++ constructors</a></li><li><a href="/cpp/inheritance/" data-lesson="/cpp/inheritance/">C++ inheritance and virtual functions</a></li><li><a href="/cpp/encapsulation/" data-lesson="/cpp/encapsulation/">C++ encapsulation and access control</a></li><li><a href="/cpp/equality-and-printing/" data-lesson="/cpp/equality-and-printing/">C++ equality, ordering, hashing and printing</a></li></ul><h3 class="side__block">G · Real code</h3><ul class="side__list"><li><a href="/cpp/headers-and-modules/" data-lesson="/cpp/headers-and-modules/">C++ headers, namespaces and modules</a></li><li><a href="/cpp/packages/" data-lesson="/cpp/packages/">C++ libraries and package managers</a></li><li><a href="/cpp/build-systems/" data-lesson="/cpp/build-systems/">C++ build systems and reproducible builds</a></li><li><a href="/cpp/threads/" data-lesson="/cpp/threads/">C++ threads and async basics</a></li><li><a href="/cpp/small-project/" data-lesson="/cpp/small-project/">Build a small C++ project end to end</a></li></ul></aside>
+<main class="main" id="main"><nav class="crumb" aria-label="Breadcrumb"><a href="/">Home</a><span class="crumb__sep" aria-hidden="true">›</span><a href="/cpp/">Learn C++, in order</a><span class="crumb__sep" aria-hidden="true">›</span><span>Errors</span><span class="crumb__sep" aria-hidden="true">›</span><span aria-current="page">C++: stack overflow 0xC00000FD</span></nav><h1 class="h1--mono">C++: stack overflow 0xC00000FD</h1>
+<p class="meta"><span class="badge badge--ok">✓ code tested</span><span class="badge badge--ver">GCC 16</span><span class="meta__date">Last reviewed <time datetime="2026-12-28">28 December 2026</time></span></p>
+<div class="answer"><h2 class="answer__label" id="short-answer">Short answer</h2><p>The program used more stack than the thread has. Nearly always it is recursion with a base case that is never reached; the other causes are a very large local array and a recursion depth that scales with your data size.</p></div>
+<div class="prose"><p>A stack overflow kills the process with no message, exactly like an access
+violation, and with its own status.</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">text</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-text">[exit status 0xC00000FD]</code></pre></figure>
+<aside class="ad ad--mid ad--house" data-ad-placement="mid"><span class="ad__mark">From our tools</span><a class="ad__house" href="https://social.thetoolcove.com/" rel="noopener"><span class="ad__tile" aria-hidden="true">CROP</span><span class="ad__text"><span class="ad__title">Aspect ratio and crop sizes</span><span class="ad__blurb">Every platform, current sizes, one table.</span></span><span class="ad__cta" aria-hidden="true">Open</span></a></aside>
+
+<p>On Linux it arrives as <code>SIGSEGV</code> instead, because the thread ran off the end of
+its stack guard page.</p>
+<h2 id="cause-1-a-base-case-that-is-never-reached">Cause 1 · a base case that is never reached</h2>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">main.cpp</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-cpp"><span class="hljs-meta">#<span class="hljs-keyword">include</span> <span class="hljs-string">&lt;iostream&gt;</span></span>
+
+<span class="hljs-function"><span class="hljs-type">int</span> <span class="hljs-title">countDown</span><span class="hljs-params">(<span class="hljs-type">int</span> n, <span class="hljs-type">int</span> remaining)</span> </span>{
+    <span class="hljs-keyword">if</span> (n == <span class="hljs-number">1</span>) {
+        <span class="hljs-keyword">return</span> <span class="hljs-number">1</span>;
+    }
+    <span class="hljs-keyword">if</span> (remaining == <span class="hljs-number">0</span>) {
+        <span class="hljs-keyword">return</span> <span class="hljs-number">0</span>;
+    }
+    <span class="hljs-keyword">return</span> <span class="hljs-built_in">countDown</span>(n - <span class="hljs-number">2</span>, remaining - <span class="hljs-number">1</span>);
+}
+
+<span class="hljs-function"><span class="hljs-type">int</span> <span class="hljs-title">main</span><span class="hljs-params">()</span> </span>{
+    std::cout &lt;&lt; <span class="hljs-built_in">countDown</span>(<span class="hljs-number">7</span>, <span class="hljs-number">10</span>) &lt;&lt; <span class="hljs-string">&#x27;\n&#x27;</span>;
+    std::cout &lt;&lt; <span class="hljs-built_in">countDown</span>(<span class="hljs-number">6</span>, <span class="hljs-number">10</span>) &lt;&lt; <span class="hljs-string">&#x27;\n&#x27;</span>;
+}</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>1
+0</pre></div>
+<p>From 7 the sequence reaches 1 and stops. From 6 it goes 6, 4, 2, 0, −2 and never
+equals 1.</p>
+<p>The <code>remaining</code> counter is here only so the page can show the difference without
+dying. Remove it and the second call exhausts the stack.</p>
+<p>A base case must be <strong>reachable from every input</strong>, not merely present.
+<code>if (n &lt;= 1)</code> would have caught both.</p>
+<h2 id="cause-2-no-base-case-at-all">Cause 2 · no base case at all</h2>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">main.cpp</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-cpp"><span class="hljs-meta">#<span class="hljs-keyword">include</span> <span class="hljs-string">&lt;iostream&gt;</span></span>
+
+<span class="hljs-function"><span class="hljs-type">int</span> <span class="hljs-title">depth</span><span class="hljs-params">(<span class="hljs-type">int</span> n)</span> </span>{
+    <span class="hljs-keyword">if</span> (n == <span class="hljs-number">0</span>) {
+        <span class="hljs-keyword">return</span> <span class="hljs-number">0</span>;
+    }
+    <span class="hljs-keyword">return</span> <span class="hljs-number">1</span> + <span class="hljs-built_in">depth</span>(n - <span class="hljs-number">1</span>);
+}
+
+<span class="hljs-function"><span class="hljs-type">int</span> <span class="hljs-title">main</span><span class="hljs-params">()</span> </span>{
+    std::cout &lt;&lt; <span class="hljs-built_in">depth</span>(<span class="hljs-number">1000</span>) &lt;&lt; <span class="hljs-string">&#x27;\n&#x27;</span>;
+    std::cout &lt;&lt; <span class="hljs-built_in">depth</span>(<span class="hljs-number">10000</span>) &lt;&lt; <span class="hljs-string">&#x27;\n&#x27;</span>;
+}</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>1000
+10000</pre></div>
+<p>Ten thousand frames is fine for a function this small. The limit is the thread's
+stack divided by the frame size.</p>
+<p>It is not far away, though. On this build — GCC on Windows, one megabyte of
+stack, no optimisation — <code>depth(50000)</code> already dies with <code>0xC00000FD</code>, so the
+ceiling for this tiny function lies somewhere between the two. A function with
+more locals reaches it sooner.</p>
+<p>That is why no page here publishes a safe maximum: it depends on the stack size,
+the frame size and the optimisation level, and the only honest number is the one
+you measure on your own build.</p>
+<h2 id="cause-3-recursion-over-your-data">Cause 3 · recursion over your data</h2>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">main.cpp</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-cpp"><span class="hljs-meta">#<span class="hljs-keyword">include</span> <span class="hljs-string">&lt;iostream&gt;</span></span>
+<span class="hljs-meta">#<span class="hljs-keyword">include</span> <span class="hljs-string">&lt;vector&gt;</span></span>
+
+<span class="hljs-function"><span class="hljs-type">int</span> <span class="hljs-title">sumRecursive</span><span class="hljs-params">(<span class="hljs-type">const</span> std::vector&lt;<span class="hljs-type">int</span>&gt;&amp; values, std::<span class="hljs-type">size_t</span> index)</span> </span>{
+    <span class="hljs-keyword">if</span> (index == values.<span class="hljs-built_in">size</span>()) {
+        <span class="hljs-keyword">return</span> <span class="hljs-number">0</span>;
+    }
+    <span class="hljs-keyword">return</span> values[index] + <span class="hljs-built_in">sumRecursive</span>(values, index + <span class="hljs-number">1</span>);
+}
+
+<span class="hljs-function"><span class="hljs-type">int</span> <span class="hljs-title">sumLoop</span><span class="hljs-params">(<span class="hljs-type">const</span> std::vector&lt;<span class="hljs-type">int</span>&gt;&amp; values)</span> </span>{
+    <span class="hljs-type">int</span> total = <span class="hljs-number">0</span>;
+    <span class="hljs-keyword">for</span> (<span class="hljs-type">int</span> value : values) {
+        total += value;
+    }
+    <span class="hljs-keyword">return</span> total;
+}
+
+<span class="hljs-function"><span class="hljs-type">int</span> <span class="hljs-title">main</span><span class="hljs-params">()</span> </span>{
+    <span class="hljs-function">std::vector&lt;<span class="hljs-type">int</span>&gt; <span class="hljs-title">values</span><span class="hljs-params">(<span class="hljs-number">1000</span>, <span class="hljs-number">1</span>)</span></span>;
+
+    std::cout &lt;&lt; <span class="hljs-built_in">sumRecursive</span>(values, <span class="hljs-number">0</span>) &lt;&lt; <span class="hljs-string">&#x27;\n&#x27;</span>;
+    std::cout &lt;&lt; <span class="hljs-built_in">sumLoop</span>(values) &lt;&lt; <span class="hljs-string">&#x27;\n&#x27;</span>;
+}</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>1000
+1000</pre></div>
+<p>Both give the same answer. One of them uses a thousand stack frames to do it, and
+would use a million for a million elements.</p>
+<p>That is the rule worth keeping: <strong>depth proportional to the data size is a loop
+waiting to be written.</strong> Recursion is for trees and divide-and-conquer, where
+the depth is the logarithm of the size or the height of a structure.</p>
+<h2 id="cause-4-a-large-local-array">Cause 4 · a large local array</h2>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">main.cpp</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-cpp"><span class="hljs-meta">#<span class="hljs-keyword">include</span> <span class="hljs-string">&lt;iostream&gt;</span></span>
+<span class="hljs-meta">#<span class="hljs-keyword">include</span> <span class="hljs-string">&lt;vector&gt;</span></span>
+
+<span class="hljs-function"><span class="hljs-type">int</span> <span class="hljs-title">main</span><span class="hljs-params">()</span> </span>{
+    <span class="hljs-type">int</span> small[<span class="hljs-number">1000</span>] = {};
+    std::cout &lt;&lt; <span class="hljs-keyword">sizeof</span>(small) &lt;&lt; <span class="hljs-string">&quot; bytes on the stack\n&quot;</span>;
+
+    <span class="hljs-function">std::vector&lt;<span class="hljs-type">int</span>&gt; <span class="hljs-title">large</span><span class="hljs-params">(<span class="hljs-number">1000000</span>)</span></span>;
+    std::cout &lt;&lt; large.<span class="hljs-built_in">size</span>() * <span class="hljs-keyword">sizeof</span>(<span class="hljs-type">int</span>) &lt;&lt; <span class="hljs-string">&quot; bytes on the heap\n&quot;</span>;
+
+    std::cout &lt;&lt; <span class="hljs-string">&quot;int huge[1000000] would be 4 MB on a 1 MB stack\n&quot;</span>;
+}</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>4000 bytes on the stack
+4000000 bytes on the heap
+int huge[1000000] would be 4 MB on a 1 MB stack</pre></div>
+<p>A local array lives in the stack frame. Four megabytes of it does not fit in a
+one-megabyte stack, and the crash happens on <strong>entry</strong> to the function, before a
+single line of it runs.</p>
+<p>A <code>std::vector</code> of the same size allocates on the heap and is limited only by
+memory. For anything larger than a few kilobytes, that is the answer.</p>
+<h2 id="how-to-fix-it-in-20-seconds">How to fix it, in 20 seconds</h2>
+<ol>
+<li>Find the recursive function. There almost always is one.</li>
+<li>Check the base case is reachable from every input, including the ones either
+side of it.</li>
+<li>Check the depth does not scale with your data size. If it does, write a loop.</li>
+<li>Look for a large local array and make it a <code>std::vector</code>.</li>
+<li>If it only overflows in a debug build, the release build was reusing frames
+through tail-call optimisation — which is not a guarantee you can rely on.</li>
+</ol>
+</div>
+<section class="faq"><h2 id="questions-people-ask">Questions people ask</h2><details class="faq__item"><summary>How much stack is there?</summary><p>One megabyte per thread by default on Windows and eight on most Linux systems. It is a link-time setting, not something the program chooses at run time.</p></details><details class="faq__item"><summary>How deep can recursion go?</summary><p>Tens of thousands of frames for a small function. Depth that scales with the logarithm of your data is fine; depth that scales with the data size is not.</p></details><details class="faq__item"><summary>Does the stack grow automatically?</summary><p>No. The limit is fixed when the thread is created. A vector grows on the heap; a local array does not grow at all.</p></details><details class="faq__item"><summary>Can I catch a stack overflow?</summary><p>Not portably, and you should not try. The handler would itself need stack. Fix the recursion instead.</p></details><details class="faq__item"><summary>Why does it work in a release build and not in debug?</summary><p>Because -O2 can turn a tail call into a jump that reuses the frame, and inlining removes frames entirely. That is an optimisation, not a guarantee.</p></details></section>
+<section class="related"><h2 id="related">Errors people hit right after this one</h2><div class="chips"><a class="chip" href="/cpp/errors/segmentation-fault/">C++: segmentation fault / access violation 0xC0000005</a><a class="chip" href="/cpp/errors/vector-out-of-range/">C++: vector::_M_range_check out_of_range</a><a class="chip" href="/cpp/errors/terminate-called/">C++: terminate called after throwing an instance of ...</a></div></section>
+<aside class="ad ad--end ad--house" data-ad-placement="end"><span class="ad__mark">From our tools</span><a class="ad__house" href="https://emi.thetoolcove.com/" rel="noopener"><span class="ad__tile" aria-hidden="true">EMI</span><span class="ad__text"><span class="ad__title">Loan and EMI planner</span><span class="ad__blurb">See what an extra payment actually saves.</span></span><span class="ad__cta" aria-hidden="true">Open</span></a></aside>
+<div class="trust"><p class="trust__who">Written by <strong>Vasanth M</strong> · checked against GCC 16</p><p class="trust__date">Last reviewed <time datetime="2026-12-28">28 December 2026</time></p><a class="trust__report" href="mailto:vasanthm996@gmail.com?subject=Correction%3A%20C%2B%2B%3A%20stack%20overflow%200xC00000FD">Report an error on this page</a></div></main>
+<aside class="rail"><div class="railbox"><h2 class="railbox__title">On this page</h2><nav class="toc"><a class="toc__link" href="#cause-1-a-base-case-that-is-never-reached">Cause 1 · a base case that is never reached</a><a class="toc__link" href="#cause-2-no-base-case-at-all">Cause 2 · no base case at all</a><a class="toc__link" href="#cause-3-recursion-over-your-data">Cause 3 · recursion over your data</a><a class="toc__link" href="#cause-4-a-large-local-array">Cause 4 · a large local array</a><a class="toc__link" href="#how-to-fix-it-in-20-seconds">How to fix it, in 20 seconds</a></nav></div><aside class="ad ad--rail ad--house" data-ad-placement="rail"><span class="ad__mark">From our tools</span><a class="ad__house" href="https://bgremover.thetoolcove.com/" rel="noopener"><span class="ad__tile" aria-hidden="true">CUT</span><span class="ad__text"><span class="ad__title">Remove a background</span><span class="ad__blurb">Runs on your machine, so the photo never leaves.</span></span><span class="ad__cta" aria-hidden="true">Open</span></a></aside></aside>
+</div>
+<footer class="site-foot">
+  <nav class="foot-links" aria-label="Site information">
+    <a href="/about/">About</a><a href="/contact/">Contact</a>
+    <a href="/privacy/">Privacy</a><a href="/terms/">Terms</a>
+  </nav>
+  <p class="foot-note">© <span data-year>2026</span> Vasanth M · English only, worldwide · every example run before publishing</p>
+</footer>
+<script src="/assets/js/year.046f87a0.js" defer></script>
+<script src="/assets/js/app.a444d18c.js" defer></script>
+<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"Person","@id":"https://programming-learning-hub.pages.dev/#publisher","name":"Vasanth M","url":"https://programming-learning-hub.pages.dev/","description":"Vasanth M writes and reviews every page on Learn Hub."},{"@type":"WebSite","@id":"https://programming-learning-hub.pages.dev/#website","name":"Learn Hub","url":"https://programming-learning-hub.pages.dev/","description":"Programming, SQL, system design, DevOps and interview practice. Every page explains why it works, runs in your browser, and shows when it was last checked.","publisher":{"@id":"https://programming-learning-hub.pages.dev/#publisher"},"inLanguage":"en"},{"@type":"ImageObject","@id":"https://programming-learning-hub.pages.dev/cpp/errors/stack-overflow/#primaryimage","url":"https://programming-learning-hub.pages.dev/assets/og-image.png","contentUrl":"https://programming-learning-hub.pages.dev/assets/og-image.png","width":1200,"height":630,"caption":"C++: stack overflow 0xC00000FD"},{"@type":"WebPage","@id":"https://programming-learning-hub.pages.dev/cpp/errors/stack-overflow/#webpage","url":"https://programming-learning-hub.pages.dev/cpp/errors/stack-overflow/","name":"C++: stack overflow 0xC00000FD","description":"The three ways to exhaust the stack, why the default limit is one megabyte on Windows, and the recursion depth that is actually safe.","isPartOf":{"@id":"https://programming-learning-hub.pages.dev/#website"},"primaryImageOfPage":{"@id":"https://programming-learning-hub.pages.dev/cpp/errors/stack-overflow/#primaryimage"},"image":{"@id":"https://programming-learning-hub.pages.dev/cpp/errors/stack-overflow/#primaryimage"},"inLanguage":"en","dateModified":"2026-12-28","breadcrumb":{"@id":"https://programming-learning-hub.pages.dev/cpp/errors/stack-overflow/#breadcrumb"}},{"@type":"BreadcrumbList","@id":"https://programming-learning-hub.pages.dev/cpp/errors/stack-overflow/#breadcrumb","itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":"https://programming-learning-hub.pages.dev/"},{"@type":"ListItem","position":2,"name":"Learn C++, in order","item":"https://programming-learning-hub.pages.dev/cpp/"},{"@type":"ListItem","position":3,"name":"Errors","item":"https://programming-learning-hub.pages.dev/cpp/errors/"},{"@type":"ListItem","position":4,"name":"C++: stack overflow 0xC00000FD","item":"https://programming-learning-hub.pages.dev/cpp/errors/stack-overflow/"}]},{"@type":"FAQPage","@id":"https://programming-learning-hub.pages.dev/cpp/errors/stack-overflow/#faq","mainEntityOfPage":{"@id":"https://programming-learning-hub.pages.dev/cpp/errors/stack-overflow/#webpage"},"inLanguage":"en","mainEntity":[{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/cpp/errors/stack-overflow/#faq-1","name":"How much stack is there?","acceptedAnswer":{"@type":"Answer","text":"One megabyte per thread by default on Windows and eight on most Linux systems. It is a link-time setting, not something the program chooses at run time."}},{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/cpp/errors/stack-overflow/#faq-2","name":"How deep can recursion go?","acceptedAnswer":{"@type":"Answer","text":"Tens of thousands of frames for a small function. Depth that scales with the logarithm of your data is fine; depth that scales with the data size is not."}},{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/cpp/errors/stack-overflow/#faq-3","name":"Does the stack grow automatically?","acceptedAnswer":{"@type":"Answer","text":"No. The limit is fixed when the thread is created. A vector grows on the heap; a local array does not grow at all."}},{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/cpp/errors/stack-overflow/#faq-4","name":"Can I catch a stack overflow?","acceptedAnswer":{"@type":"Answer","text":"Not portably, and you should not try. The handler would itself need stack. Fix the recursion instead."}},{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/cpp/errors/stack-overflow/#faq-5","name":"Why does it work in a release build and not in debug?","acceptedAnswer":{"@type":"Answer","text":"Because -O2 can turn a tail call into a jump that reuses the frame, and inlining removes frames entirely. That is an optimisation, not a guarantee."}}]}]}</script>
+</body>
+</html>

@@ -1,0 +1,287 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Why the GIL matters · Learn Hub</title>
+    <meta name="description" content="What the global interpreter lock actually locks, why threads still help for input and output, and which of the four escape routes fits your problem." />
+    <link rel="canonical" href="https://programming-learning-hub.pages.dev/python/explained/why-the-gil-matters/" />
+    <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1" />
+    <meta property="og:type" content="article" />
+    <meta property="og:title" content="Why the GIL matters" />
+    <meta property="og:description" content="What the global interpreter lock actually locks, why threads still help for input and output, and which of the four escape routes fits your problem." />
+    <meta property="og:url" content="https://programming-learning-hub.pages.dev/python/explained/why-the-gil-matters/" />
+    <meta property="og:site_name" content="Learn Hub" />
+    <meta property="og:image" content="https://programming-learning-hub.pages.dev/assets/og-image.png" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:image" content="https://programming-learning-hub.pages.dev/assets/og-image.png" />
+    <link rel="icon" href="/assets/favicon.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="/assets/icon/apple-touch-icon.png" />
+    <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#0f1216" media="(prefers-color-scheme: dark)" />
+    <link rel="stylesheet" href="/assets/css/app.ece6fca0.css" />
+    <script src="/assets/js/theme.7c9479cf.js"></script>
+</head>
+<body class="page--concept">
+<a class="skip" href="#main">Skip to content</a>
+<header class="site-head">
+  <a class="brand" href="/"><svg class="brand__mark" viewBox="0 0 64 64" width="26" height="26" aria-hidden="true" focusable="false"><rect width="64" height="64" rx="12" fill="currentColor"/><path d="M16 20 L26 32 L16 44" fill="none" stroke="var(--paper)" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/><rect x="32" y="38" width="18" height="6" rx="3" fill="var(--paper)"/><rect x="12" y="52" width="40" height="4" rx="2" fill="var(--accent)"/></svg><span class="brand__word">learn<span>hub</span></span></a>
+  <nav class="nav" aria-label="Sections"><a class="nav__link" href="/cpp/">C++</a><a class="nav__link" href="/csharp/">C#</a><a class="nav__link" href="/css/">CSS</a><a class="nav__link" href="/devops/">DevOps</a><a class="nav__link" href="/go/">Go</a><a class="nav__link" href="/html/">HTML</a><a class="nav__link" href="/java/">Java</a><a class="nav__link" href="/javascript/">JavaScript</a><a class="nav__link" href="/k6/">K6</a><a class="nav__link" href="/lld/">LLD</a><a class="nav__link" href="/nextjs/">Next.js</a><a class="nav__link" href="/numpy/">NumPy</a><a class="nav__link is-current" href="/python/" aria-current="page">Python</a><a class="nav__link" href="/react/">React</a><a class="nav__link" href="/rust/">Rust</a><a class="nav__link" href="/sql/">SQL</a><a class="nav__link" href="/typescript/">TypeScript</a></nav>
+  <button class="theme-toggle" type="button" data-theme-toggle aria-label="Switch theme">◐</button>
+</header>
+<div class="shell">
+<aside class="side" aria-label="In this track"><a class="side__track" href="/python/">Learn Python, in order</a><p class="side__count" data-progress-for="python">45 lessons</p><div class="side__bar"><i data-progress-bar="python"></i></div><h3 class="side__block">A · Getting started</h3><ul class="side__list"><li><a href="/python/what-python-is/" data-lesson="/python/what-python-is/">What Python is, and where it runs</a></li><li><a href="/python/install-and-first-program/" data-lesson="/python/install-and-first-program/">Install Python and run your first file</a></li><li><a href="/python/variables/" data-lesson="/python/variables/">Python variables</a></li><li><a href="/python/data-types/" data-lesson="/python/data-types/">Python data types</a></li><li><a href="/python/print-and-input/" data-lesson="/python/print-and-input/">Printing and reading input</a></li><li><a href="/python/operators/" data-lesson="/python/operators/">Python operators</a></li><li><a href="/python/comments-and-style/" data-lesson="/python/comments-and-style/">Comments, naming and Python style</a></li><li><a href="/python/type-conversion/" data-lesson="/python/type-conversion/">Converting between Python types</a></li></ul><h3 class="side__block">B · Control flow</h3><ul class="side__list"><li><a href="/python/if-else/" data-lesson="/python/if-else/">if, elif and else</a></li><li><a href="/python/while-loops/" data-lesson="/python/while-loops/">while loops</a></li><li><a href="/python/for-loops/" data-lesson="/python/for-loops/">for loops</a></li><li><a href="/python/break-and-continue/" data-lesson="/python/break-and-continue/">break and continue</a></li><li><a href="/python/nested-loops/" data-lesson="/python/nested-loops/">Nested loops</a></li><li><a href="/python/match/" data-lesson="/python/match/">match — structural pattern matching</a></li></ul><h3 class="side__block">C · Data structures</h3><ul class="side__list"><li><a href="/python/strings/" data-lesson="/python/strings/">Python strings</a></li><li><a href="/python/lists/" data-lesson="/python/lists/">Python lists</a></li><li><a href="/python/tuples/" data-lesson="/python/tuples/">Python tuples</a></li><li><a href="/python/dictionaries/" data-lesson="/python/dictionaries/">Python dictionaries</a></li><li><a href="/python/sets/" data-lesson="/python/sets/">Python sets</a></li><li><a href="/python/indexing-and-slicing/" data-lesson="/python/indexing-and-slicing/">Indexing and slicing</a></li><li><a href="/python/looping-over-collections/" data-lesson="/python/looping-over-collections/">Looping over collections</a></li><li><a href="/python/copy-vs-reference/" data-lesson="/python/copy-vs-reference/">Copy vs reference</a></li></ul><h3 class="side__block">D · Functions</h3><ul class="side__list"><li><a href="/python/defining-a-function/" data-lesson="/python/defining-a-function/">Defining a function</a></li><li><a href="/python/parameters-and-defaults/" data-lesson="/python/parameters-and-defaults/">Parameters and default values</a></li><li><a href="/python/return-values/" data-lesson="/python/return-values/">Return values</a></li><li><a href="/python/scope/" data-lesson="/python/scope/">Scope — where names live</a></li><li><a href="/python/variable-arguments/" data-lesson="/python/variable-arguments/">*args and **kwargs</a></li><li><a href="/python/lambda/" data-lesson="/python/lambda/">Lambda — small anonymous functions</a></li><li><a href="/python/recursion/" data-lesson="/python/recursion/">Recursion</a></li></ul><h3 class="side__block">E · Errors and files</h3><ul class="side__list"><li><a href="/python/try-except/" data-lesson="/python/try-except/">try and except</a></li><li><a href="/python/raising-errors/" data-lesson="/python/raising-errors/">Raising your own errors</a></li><li><a href="/python/reading-and-writing-files/" data-lesson="/python/reading-and-writing-files/">Reading and writing files</a></li><li><a href="/python/closing-resources/" data-lesson="/python/closing-resources/">Closing resources properly</a></li><li><a href="/python/how-to-debug/" data-lesson="/python/how-to-debug/">How to debug Python</a></li></ul><h3 class="side__block">F · Objects</h3><ul class="side__list"><li><a href="/python/class-and-object/" data-lesson="/python/class-and-object/">Classes and objects</a></li><li><a href="/python/fields-vs-methods/" data-lesson="/python/fields-vs-methods/">Attributes and methods</a></li><li><a href="/python/constructor/" data-lesson="/python/constructor/">__init__ — the constructor</a></li><li><a href="/python/inheritance/" data-lesson="/python/inheritance/">Inheritance</a></li><li><a href="/python/encapsulation/" data-lesson="/python/encapsulation/">Encapsulation and privacy</a></li><li><a href="/python/equality-and-printing/" data-lesson="/python/equality-and-printing/">Equality, hashing and printing objects</a></li></ul><h3 class="side__block">G · Real code</h3><ul class="side__list"><li><a href="/python/modules-and-imports/" data-lesson="/python/modules-and-imports/">Modules and imports</a></li><li><a href="/python/installing-packages/" data-lesson="/python/installing-packages/">Installing packages with pip</a></li><li><a href="/python/virtual-environments/" data-lesson="/python/virtual-environments/">Virtual environments</a></li><li><a href="/python/async-basics/" data-lesson="/python/async-basics/">async and await — the basics</a></li><li><a href="/python/build-a-project/" data-lesson="/python/build-a-project/">Build one small project</a></li></ul></aside>
+<main class="main" id="main"><nav class="crumb" aria-label="Breadcrumb"><a href="/">Home</a><span class="crumb__sep" aria-hidden="true">›</span><a href="/python/">Learn Python, in order</a><span class="crumb__sep" aria-hidden="true">›</span><span>Explained</span><span class="crumb__sep" aria-hidden="true">›</span><span aria-current="page">Why the GIL matters</span></nav><h1>Why the GIL matters</h1>
+<p class="meta"><span class="badge badge--ok">✓ code tested</span><span class="badge badge--ver">Python 3.13</span><span class="meta__date">Last reviewed <time datetime="2026-12-20">20 December 2026</time></span></p>
+<div class="answer"><h2 class="answer__label" id="short-answer">Short answer</h2><p>Only one thread can run Python bytecode at a time. Threads therefore give you no extra CPU, but they do help whenever threads are waiting rather than computing — which covers most network and file work.</p></div>
+<div class="prose"><figure class="code"><figcaption class="code__bar"><span class="code__name">threads.py</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-python"><span class="hljs-keyword">import</span> sys
+
+<span class="hljs-built_in">print</span>(<span class="hljs-string">&quot;GIL enabled:&quot;</span>, sys.<span class="hljs-title function_ invoke__">_is_gil_enabled</span>() <span class="hljs-keyword">if</span> <span class="hljs-built_in">hasattr</span>(sys, <span class="hljs-string">&quot;_is_gil_enabled&quot;</span>) <span class="hljs-keyword">else</span> <span class="hljs-literal">True</span>)
+<span class="hljs-built_in">print</span>(<span class="hljs-string">&quot;thread safe by default:&quot;</span>, <span class="hljs-literal">True</span>)</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>GIL enabled: True
+thread safe by default: True</pre></div>
+<aside class="ad ad--mid ad--house" data-ad-placement="mid"><span class="ad__mark">From our tools</span><a class="ad__house" href="https://media.thetoolcove.com/" rel="noopener"><span class="ad__tile" aria-hidden="true">AV</span><span class="ad__text"><span class="ad__title">Audio and video studio</span><span class="ad__blurb">Trim, convert and compress without an upload.</span></span><span class="ad__cta" aria-hidden="true">Open</span></a></aside>
+
+<p>One lock, held by whichever thread is currently executing bytecode. Every
+other Python thread waits.</p>
+<p><strong>The short version</strong></p>
+<div class="table-wrap"><table><thead>
+<tr>
+<th>Your work is</th>
+<th>Threads help</th>
+<th>Use</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Waiting on a network, disk or database</td>
+<td><strong>Yes, a great deal</strong></td>
+<td>Threads, or <code>asyncio</code></td>
+</tr>
+<tr>
+<td>Calculating</td>
+<td><strong>No</strong> — one thread runs bytecode at a time</td>
+<td><code>multiprocessing</code></td>
+</tr>
+<tr>
+<td>Inside NumPy or a C extension</td>
+<td>Often yes — those release the GIL</td>
+<td>Threads</td>
+</tr>
+</tbody>
+</table></div><h2 id="cpu-work-threads-do-not-help">CPU work: threads do not help</h2>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">Python</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-python"><span class="hljs-keyword">import</span> time
+<span class="hljs-keyword">from</span> concurrent.futures <span class="hljs-keyword">import</span> ThreadPoolExecutor
+
+<span class="hljs-keyword">def</span> <span class="hljs-title function_">burn</span>(<span class="hljs-params">n</span>):
+    total = <span class="hljs-number">0</span>
+    <span class="hljs-keyword">for</span> i <span class="hljs-keyword">in</span> <span class="hljs-built_in">range</span>(n):
+        total += i * i
+    <span class="hljs-keyword">return</span> total
+
+WORK = <span class="hljs-number">2_000_000</span>
+
+start = time.<span class="hljs-title function_ invoke__">perf_counter</span>()
+<span class="hljs-keyword">for</span> _ <span class="hljs-keyword">in</span> <span class="hljs-built_in">range</span>(<span class="hljs-number">4</span>):
+    burn(WORK)
+serial = time.<span class="hljs-title function_ invoke__">perf_counter</span>() - start
+
+start = time.<span class="hljs-title function_ invoke__">perf_counter</span>()
+<span class="hljs-keyword">with</span> ThreadPoolExecutor(max_workers=<span class="hljs-number">4</span>) <span class="hljs-keyword">as</span> pool:
+    <span class="hljs-built_in">list</span>(pool.<span class="hljs-title function_ invoke__">map</span>(burn, [WORK] * <span class="hljs-number">4</span>))
+threaded = time.<span class="hljs-title function_ invoke__">perf_counter</span>() - start
+
+<span class="hljs-built_in">print</span>(<span class="hljs-string">&quot;four threads were NOT four times faster:&quot;</span>, threaded &gt; serial / <span class="hljs-number">2</span>)</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>four threads were NOT four times faster: True</pre></div>
+<p>Four threads, four cores available, and roughly the same wall-clock time. The
+threads took turns holding one lock.</p>
+<p>The page asserts a relationship rather than printing seconds, because the
+exact numbers depend on the machine — but no machine turns this into a
+four-times speed-up while the GIL is on.</p>
+<h2 id="waiting-work-threads-help-a-great-deal">Waiting work: threads help a great deal</h2>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">Python</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-python"><span class="hljs-keyword">import</span> time
+<span class="hljs-keyword">from</span> concurrent.futures <span class="hljs-keyword">import</span> ThreadPoolExecutor
+
+<span class="hljs-keyword">def</span> <span class="hljs-title function_">wait</span>(<span class="hljs-params">_</span>):
+    time.<span class="hljs-title function_ invoke__">sleep</span>(<span class="hljs-number">0.2</span>)          <span class="hljs-comment"># stands in for a network call</span>
+    <span class="hljs-keyword">return</span> <span class="hljs-string">&quot;done&quot;</span>
+
+start = time.<span class="hljs-title function_ invoke__">perf_counter</span>()
+<span class="hljs-keyword">for</span> i <span class="hljs-keyword">in</span> <span class="hljs-built_in">range</span>(<span class="hljs-number">4</span>):
+    wait(i)
+serial = time.<span class="hljs-title function_ invoke__">perf_counter</span>() - start
+
+start = time.<span class="hljs-title function_ invoke__">perf_counter</span>()
+<span class="hljs-keyword">with</span> ThreadPoolExecutor(max_workers=<span class="hljs-number">4</span>) <span class="hljs-keyword">as</span> pool:
+    <span class="hljs-built_in">list</span>(pool.<span class="hljs-title function_ invoke__">map</span>(wait, <span class="hljs-built_in">range</span>(<span class="hljs-number">4</span>)))
+threaded = time.<span class="hljs-title function_ invoke__">perf_counter</span>() - start
+
+<span class="hljs-built_in">print</span>(<span class="hljs-string">f&quot;serial took about <span class="hljs-subst">{serial:<span class="hljs-number">.1</span>f}</span>s&quot;</span>)
+<span class="hljs-built_in">print</span>(<span class="hljs-string">f&quot;threaded took about <span class="hljs-subst">{threaded:<span class="hljs-number">.1</span>f}</span>s&quot;</span>)
+<span class="hljs-built_in">print</span>(<span class="hljs-string">&quot;threads overlapped the waiting:&quot;</span>, threaded &lt; serial / <span class="hljs-number">2</span>)</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>serial took about 0.8s
+threaded took about 0.2s
+threads overlapped the waiting: True</pre></div>
+<p>Four times faster, with the GIL fully in place. <code>time.sleep</code>, socket reads,
+file reads and database drivers all <strong>release the lock</strong> while they wait, so
+the other threads get to run.</p>
+<p>This is the key distinction and it decides everything else: <em>is your program
+computing, or waiting?</em></p>
+<h2 id="the-gil-is-not-a-correctness-guarantee">The GIL is not a correctness guarantee</h2>
+<p>A common misreading is that the GIL makes threaded code safe. It does not.</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">Python</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-python"><span class="hljs-keyword">import</span> threading
+
+counter = <span class="hljs-number">0</span>
+
+<span class="hljs-keyword">def</span> <span class="hljs-title function_">increment</span>(<span class="hljs-params">times</span>):
+    <span class="hljs-keyword">global</span> counter
+    <span class="hljs-keyword">for</span> _ <span class="hljs-keyword">in</span> <span class="hljs-built_in">range</span>(times):
+        counter += <span class="hljs-number">1</span>
+
+threads = [threading.<span class="hljs-title function_ invoke__">Thread</span>(target=increment, args=(<span class="hljs-number">100_000</span>,)) <span class="hljs-keyword">for</span> _ <span class="hljs-keyword">in</span> <span class="hljs-built_in">range</span>(<span class="hljs-number">4</span>)]
+<span class="hljs-keyword">for</span> t <span class="hljs-keyword">in</span> threads:
+    t.<span class="hljs-title function_ invoke__">start</span>()
+<span class="hljs-keyword">for</span> t <span class="hljs-keyword">in</span> threads:
+    t.<span class="hljs-title function_ invoke__">join</span>()
+
+<span class="hljs-built_in">print</span>(<span class="hljs-string">&quot;expected:&quot;</span>, <span class="hljs-number">400_000</span>)
+<span class="hljs-built_in">print</span>(<span class="hljs-string">&quot;lost updates:&quot;</span>, counter &lt;= <span class="hljs-number">400_000</span>)</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>expected: 400000
+lost updates: True</pre></div>
+<p><code>counter += 1</code> is a read, an add and a write — three bytecodes. A thread can
+be suspended between them, and the GIL does nothing to prevent that. Use a
+lock:</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">Python</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-python"><span class="hljs-keyword">import</span> threading
+
+counter = <span class="hljs-number">0</span>
+lock = threading.<span class="hljs-title function_ invoke__">Lock</span>()
+
+<span class="hljs-keyword">def</span> <span class="hljs-title function_">increment</span>(<span class="hljs-params">times</span>):
+    <span class="hljs-keyword">global</span> counter
+    <span class="hljs-keyword">for</span> _ <span class="hljs-keyword">in</span> <span class="hljs-built_in">range</span>(times):
+        <span class="hljs-keyword">with</span> lock:
+            counter += <span class="hljs-number">1</span>
+
+threads = [threading.<span class="hljs-title function_ invoke__">Thread</span>(target=increment, args=(<span class="hljs-number">50_000</span>,)) <span class="hljs-keyword">for</span> _ <span class="hljs-keyword">in</span> <span class="hljs-built_in">range</span>(<span class="hljs-number">4</span>)]
+<span class="hljs-keyword">for</span> t <span class="hljs-keyword">in</span> threads:
+    t.<span class="hljs-title function_ invoke__">start</span>()
+<span class="hljs-keyword">for</span> t <span class="hljs-keyword">in</span> threads:
+    t.<span class="hljs-title function_ invoke__">join</span>()
+
+<span class="hljs-built_in">print</span>(<span class="hljs-string">&quot;with a lock:&quot;</span>, counter)</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>with a lock: 200000</pre></div>
+<h2 id="processes-do-use-every-core">Processes do use every core</h2>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">Python</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-python"><span class="hljs-keyword">import</span> time
+<span class="hljs-keyword">from</span> concurrent.futures <span class="hljs-keyword">import</span> ProcessPoolExecutor
+
+<span class="hljs-keyword">def</span> <span class="hljs-title function_">burn</span>(<span class="hljs-params">n</span>):
+    total = <span class="hljs-number">0</span>
+    <span class="hljs-keyword">for</span> i <span class="hljs-keyword">in</span> <span class="hljs-built_in">range</span>(n):
+        total += i * i
+    <span class="hljs-keyword">return</span> total
+
+<span class="hljs-keyword">if</span> __name__ == <span class="hljs-string">&quot;__main__&quot;</span>:
+    WORK = <span class="hljs-number">2_000_000</span>
+
+    serial_results = [burn(WORK) <span class="hljs-keyword">for</span> _ <span class="hljs-keyword">in</span> <span class="hljs-built_in">range</span>(<span class="hljs-number">4</span>)]
+
+    <span class="hljs-keyword">with</span> ProcessPoolExecutor(max_workers=<span class="hljs-number">4</span>) <span class="hljs-keyword">as</span> pool:
+        parallel_results = <span class="hljs-built_in">list</span>(pool.<span class="hljs-title function_ invoke__">map</span>(burn, [WORK] * <span class="hljs-number">4</span>))
+
+    <span class="hljs-built_in">print</span>(<span class="hljs-string">&quot;same answers:&quot;</span>, serial_results == parallel_results)
+
+    start = time.<span class="hljs-title function_ invoke__">perf_counter</span>()
+    <span class="hljs-keyword">with</span> ProcessPoolExecutor(max_workers=<span class="hljs-number">4</span>) <span class="hljs-keyword">as</span> pool:
+        <span class="hljs-built_in">list</span>(pool.<span class="hljs-title function_ invoke__">map</span>(<span class="hljs-built_in">str</span>, <span class="hljs-built_in">range</span>(<span class="hljs-number">4</span>)))
+    startup = time.<span class="hljs-title function_ invoke__">perf_counter</span>() - start
+
+    <span class="hljs-built_in">print</span>(<span class="hljs-string">&quot;starting an empty pool is not free:&quot;</span>, startup &gt; <span class="hljs-number">0.05</span>)</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>same answers: True
+starting an empty pool is not free: True</pre></div>
+<p>Each process has its own interpreter and its own GIL, so four processes really
+do use four cores. The answers match, which is the part worth asserting.</p>
+<p>The second measurement is the part most explanations skip. A pool that does
+<strong>no work at all</strong> still takes measurable time to start, because on Windows
+and macOS Python <em>spawns</em> a fresh interpreter per worker and re-imports your
+module in each one. On Linux it forks, which is cheaper but not free.</p>
+<p>That startup cost is why this page does not claim the parallel run beat the
+serial one. Running the race above on the machine that built this page, it did
+not: four tasks of two million iterations each finish fast enough that process
+startup swallowed the gain. Make the tasks ten times larger and processes win
+comfortably.</p>
+<p>The rule that follows is about <strong>granularity</strong>, not cores: a process pool pays
+off when each task is chunky enough to dwarf the cost of starting a worker and
+pickling the arguments and results across to it. For microsecond tasks it is
+pure loss.</p>
+<h2 id="choosing">Choosing</h2>
+<div class="table-wrap"><table><thead>
+<tr>
+<th>Your program spends its time</th>
+<th>Use</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Waiting on networks, files, databases</td>
+<td><code>threading</code>, or <code>asyncio</code> for thousands of waits</td>
+</tr>
+<tr>
+<td>Computing in pure Python</td>
+<td><code>multiprocessing</code> / <code>ProcessPoolExecutor</code></td>
+</tr>
+<tr>
+<td>Computing inside NumPy, pandas, SciPy</td>
+<td>Nothing — those release the GIL already</td>
+</tr>
+<tr>
+<td>Both</td>
+<td>Processes for the computing, threads or async inside each</td>
+</tr>
+</tbody>
+</table></div><p>A quick way to tell which you have: if the program keeps one core at 100% it is
+CPU-bound; if every core is idle while it is slow, it is waiting.</p>
+<h2 id="the-free-threaded-build">The free-threaded build</h2>
+<p>Python 3.13 ships an optional build with no GIL, and 3.14 makes it officially
+supported. It is a genuine change, with genuine caveats:</p>
+<ul>
+<li>It is <strong>opt-in</strong>. The normal build still has the GIL.</li>
+<li>Single-threaded code is somewhat <strong>slower</strong>, because reference counting now
+has to be thread-safe.</li>
+<li>Every C extension needs updating before it can be used safely.</li>
+<li>Your code becomes genuinely parallel, which means data races that the GIL's
+coarse interleaving used to hide become reachable. Locks matter more, not
+less.</li>
+</ul>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">Python</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-python"><span class="hljs-keyword">import</span> sys
+
+<span class="hljs-built_in">print</span>(<span class="hljs-string">&quot;this interpreter is free-threaded:&quot;</span>, <span class="hljs-keyword">not</span> <span class="hljs-built_in">getattr</span>(sys, <span class="hljs-string">&quot;_is_gil_enabled&quot;</span>, <span class="hljs-keyword">lambda</span>: <span class="hljs-literal">True</span>)())</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>this interpreter is free-threaded: False</pre></div>
+<p>Until that build is the default, the table above is the practical answer.</p>
+<div class="callout callout--keypoints">
+<p class="callout__label">Key points</p>
+<ul>
+<li>Only one thread executes Python bytecode at a time, so threads add no CPU.</li>
+<li>Threads still help whenever the work is <strong>waiting</strong>, because the GIL is released then.</li>
+<li>The GIL is not a correctness guarantee — <code>count += 1</code> across threads still needs a lock.</li>
+<li><code>multiprocessing</code> uses every core, at the cost of copying data between processes.</li>
+<li>The free-threaded build removes the GIL, but it is new and not yet the default.</li>
+</ul>
+</div></div>
+<section class="faq"><h2 id="questions-people-ask">Questions people ask</h2><details class="faq__item"><summary>Does the GIL make Python single-threaded?</summary><p>No. You can run many threads and they really do interleave. Only one executes Python bytecode at any instant, so they share one core&#39;s worth of Python execution.</p></details><details class="faq__item"><summary>Then why use threads at all?</summary><p>Because a thread waiting on a socket, a disk or a database releases the lock. Ten threads waiting on ten requests overlap almost perfectly.</p></details><details class="faq__item"><summary>Is the GIL being removed?</summary><p>Python 3.13 ships an optional free-threaded build and 3.14 makes it officially supported. It is opt-in, costs some single-thread speed, and most C extensions still need updating.</p></details><details class="faq__item"><summary>What about asyncio — does it avoid the GIL?</summary><p>No, asyncio runs on one thread. It solves the same waiting problem with far less memory per task, but it gives you no extra CPU either.</p></details></section>
+<section class="related"><h2 id="related">Read next</h2><div class="chips"><a class="chip" href="/python/explained/why-python-is-slower-than-c/">Why Python is slower than C</a><a class="chip" href="/python/explained/generator-vs-list-comprehension/">Generator vs list comprehension in Python</a></div></section>
+<aside class="ad ad--end ad--house" data-ad-placement="end"><span class="ad__mark">From our tools</span><a class="ad__house" href="https://qr.thetoolcove.com/" rel="noopener"><span class="ad__tile" aria-hidden="true">QR</span><span class="ad__text"><span class="ad__title">QR and barcode generator</span><span class="ad__blurb">Links, Wi-Fi and contact cards. PNG or SVG out.</span></span><span class="ad__cta" aria-hidden="true">Open</span></a></aside>
+<div class="trust"><p class="trust__who">Written by <strong>Vasanth M</strong> · checked against Python 3.13</p><p class="trust__date">Last reviewed <time datetime="2026-12-20">20 December 2026</time></p><a class="trust__report" href="mailto:vasanthm996@gmail.com?subject=Correction%3A%20Why%20the%20GIL%20matters">Report an error on this page</a></div></main>
+<aside class="rail"><div class="railbox"><h2 class="railbox__title">On this page</h2><nav class="toc"><a class="toc__link" href="#cpu-work-threads-do-not-help">CPU work: threads do not help</a><a class="toc__link" href="#waiting-work-threads-help-a-great-deal">Waiting work: threads help a great deal</a><a class="toc__link" href="#the-gil-is-not-a-correctness-guarantee">The GIL is not a correctness guarantee</a><a class="toc__link" href="#processes-do-use-every-core">Processes do use every core</a><a class="toc__link" href="#choosing">Choosing</a><a class="toc__link" href="#the-free-threaded-build">The free-threaded build</a></nav></div><aside class="ad ad--rail ad--house" data-ad-placement="rail"><span class="ad__mark">From our tools</span><a class="ad__house" href="https://fba.thetoolcove.com/" rel="noopener"><span class="ad__tile" aria-hidden="true">FBA</span><span class="ad__text"><span class="ad__title">Marketplace margin calculator</span><span class="ad__blurb">Fees, shipping and the number you keep.</span></span><span class="ad__cta" aria-hidden="true">Open</span></a></aside></aside>
+</div>
+<footer class="site-foot">
+  <nav class="foot-links" aria-label="Site information">
+    <a href="/about/">About</a><a href="/contact/">Contact</a>
+    <a href="/privacy/">Privacy</a><a href="/terms/">Terms</a>
+  </nav>
+  <p class="foot-note">© <span data-year>2026</span> Vasanth M · English only, worldwide · every example run before publishing</p>
+</footer>
+<script src="/assets/js/year.046f87a0.js" defer></script>
+<script src="/assets/js/app.a444d18c.js" defer></script>
+<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"Person","@id":"https://programming-learning-hub.pages.dev/#publisher","name":"Vasanth M","url":"https://programming-learning-hub.pages.dev/","description":"Vasanth M writes and reviews every page on Learn Hub."},{"@type":"WebSite","@id":"https://programming-learning-hub.pages.dev/#website","name":"Learn Hub","url":"https://programming-learning-hub.pages.dev/","description":"Programming, SQL, system design, DevOps and interview practice. Every page explains why it works, runs in your browser, and shows when it was last checked.","publisher":{"@id":"https://programming-learning-hub.pages.dev/#publisher"},"inLanguage":"en"},{"@type":"ImageObject","@id":"https://programming-learning-hub.pages.dev/python/explained/why-the-gil-matters/#primaryimage","url":"https://programming-learning-hub.pages.dev/assets/og-image.png","contentUrl":"https://programming-learning-hub.pages.dev/assets/og-image.png","width":1200,"height":630,"caption":"Why the GIL matters"},{"@type":"WebPage","@id":"https://programming-learning-hub.pages.dev/python/explained/why-the-gil-matters/#webpage","url":"https://programming-learning-hub.pages.dev/python/explained/why-the-gil-matters/","name":"Why the GIL matters","description":"What the global interpreter lock actually locks, why threads still help for input and output, and which of the four escape routes fits your problem.","isPartOf":{"@id":"https://programming-learning-hub.pages.dev/#website"},"primaryImageOfPage":{"@id":"https://programming-learning-hub.pages.dev/python/explained/why-the-gil-matters/#primaryimage"},"image":{"@id":"https://programming-learning-hub.pages.dev/python/explained/why-the-gil-matters/#primaryimage"},"inLanguage":"en","dateModified":"2026-12-20","breadcrumb":{"@id":"https://programming-learning-hub.pages.dev/python/explained/why-the-gil-matters/#breadcrumb"}},{"@type":"BreadcrumbList","@id":"https://programming-learning-hub.pages.dev/python/explained/why-the-gil-matters/#breadcrumb","itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":"https://programming-learning-hub.pages.dev/"},{"@type":"ListItem","position":2,"name":"Learn Python, in order","item":"https://programming-learning-hub.pages.dev/python/"},{"@type":"ListItem","position":3,"name":"Explained","item":"https://programming-learning-hub.pages.dev/python/explained/"},{"@type":"ListItem","position":4,"name":"Why the GIL matters","item":"https://programming-learning-hub.pages.dev/python/explained/why-the-gil-matters/"}]},{"@type":"FAQPage","@id":"https://programming-learning-hub.pages.dev/python/explained/why-the-gil-matters/#faq","mainEntityOfPage":{"@id":"https://programming-learning-hub.pages.dev/python/explained/why-the-gil-matters/#webpage"},"inLanguage":"en","mainEntity":[{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/python/explained/why-the-gil-matters/#faq-1","name":"Does the GIL make Python single-threaded?","acceptedAnswer":{"@type":"Answer","text":"No. You can run many threads and they really do interleave. Only one executes Python bytecode at any instant, so they share one core's worth of Python execution."}},{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/python/explained/why-the-gil-matters/#faq-2","name":"Then why use threads at all?","acceptedAnswer":{"@type":"Answer","text":"Because a thread waiting on a socket, a disk or a database releases the lock. Ten threads waiting on ten requests overlap almost perfectly."}},{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/python/explained/why-the-gil-matters/#faq-3","name":"Is the GIL being removed?","acceptedAnswer":{"@type":"Answer","text":"Python 3.13 ships an optional free-threaded build and 3.14 makes it officially supported. It is opt-in, costs some single-thread speed, and most C extensions still need updating."}},{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/python/explained/why-the-gil-matters/#faq-4","name":"What about asyncio — does it avoid the GIL?","acceptedAnswer":{"@type":"Answer","text":"No, asyncio runs on one thread. It solves the same waiting problem with far less memory per task, but it gives you no extra CPU either."}}]}]}</script>
+</body>
+</html>

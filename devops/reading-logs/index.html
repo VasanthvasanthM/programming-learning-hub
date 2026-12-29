@@ -1,0 +1,435 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Reading logs on Linux — commands with examples · Learn Hub</title>
+    <meta name="description" content="Find the problem in a log file with tail, grep and journalctl, and learn to read response times as percentiles instead of as an average." />
+    <link rel="canonical" href="https://programming-learning-hub.pages.dev/devops/reading-logs/" />
+    <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1" />
+    <meta property="og:type" content="article" />
+    <meta property="og:title" content="Reading logs on Linux — commands with examples" />
+    <meta property="og:description" content="Find the problem in a log file with tail, grep and journalctl, and learn to read response times as percentiles instead of as an average." />
+    <meta property="og:url" content="https://programming-learning-hub.pages.dev/devops/reading-logs/" />
+    <meta property="og:site_name" content="Learn Hub" />
+    <meta property="og:image" content="https://programming-learning-hub.pages.dev/assets/og-image.png" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:image" content="https://programming-learning-hub.pages.dev/assets/og-image.png" />
+    <link rel="icon" href="/assets/favicon.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="/assets/icon/apple-touch-icon.png" />
+    <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#0f1216" media="(prefers-color-scheme: dark)" />
+    <link rel="stylesheet" href="/assets/css/app.ece6fca0.css" />
+    <script src="/assets/js/theme.7c9479cf.js"></script>
+</head>
+<body class="page--lesson">
+<a class="skip" href="#main">Skip to content</a>
+<header class="site-head">
+  <a class="brand" href="/"><svg class="brand__mark" viewBox="0 0 64 64" width="26" height="26" aria-hidden="true" focusable="false"><rect width="64" height="64" rx="12" fill="currentColor"/><path d="M16 20 L26 32 L16 44" fill="none" stroke="var(--paper)" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/><rect x="32" y="38" width="18" height="6" rx="3" fill="var(--paper)"/><rect x="12" y="52" width="40" height="4" rx="2" fill="var(--accent)"/></svg><span class="brand__word">learn<span>hub</span></span></a>
+  <nav class="nav" aria-label="Sections"><a class="nav__link" href="/cpp/">C++</a><a class="nav__link" href="/csharp/">C#</a><a class="nav__link" href="/css/">CSS</a><a class="nav__link is-current" href="/devops/" aria-current="page">DevOps</a><a class="nav__link" href="/go/">Go</a><a class="nav__link" href="/html/">HTML</a><a class="nav__link" href="/java/">Java</a><a class="nav__link" href="/javascript/">JavaScript</a><a class="nav__link" href="/k6/">K6</a><a class="nav__link" href="/lld/">LLD</a><a class="nav__link" href="/nextjs/">Next.js</a><a class="nav__link" href="/numpy/">NumPy</a><a class="nav__link" href="/python/">Python</a><a class="nav__link" href="/react/">React</a><a class="nav__link" href="/rust/">Rust</a><a class="nav__link" href="/sql/">SQL</a><a class="nav__link" href="/typescript/">TypeScript</a></nav>
+  <button class="theme-toggle" type="button" data-theme-toggle aria-label="Switch theme">◐</button>
+</header>
+<div class="shell">
+<aside class="side" aria-label="In this track"><a class="side__track" href="/devops/">Learn DevOps, in order</a><p class="side__count" data-progress-for="devops">74 lessons</p><div class="side__bar"><i data-progress-bar="devops"></i></div><h3 class="side__block">A · Linux and networking</h3><ul class="side__list"><li><a href="/devops/files-and-permissions/" data-lesson="/devops/files-and-permissions/">Linux files and permissions — commands with examples</a></li><li><a href="/devops/processes-and-signals/" data-lesson="/devops/processes-and-signals/">Linux processes and signals — commands with examples</a></li><li><a href="/devops/ssh-and-keys/" data-lesson="/devops/ssh-and-keys/">SSH and keys — commands with examples</a></li><li><a href="/devops/bash-scripting-basics/" data-lesson="/devops/bash-scripting-basics/">Bash scripting basics — commands with examples</a></li><li><a href="/devops/cron-and-systemd/" data-lesson="/devops/cron-and-systemd/">Cron and systemd — commands with examples</a></li><li class="is-current"><a href="/devops/reading-logs/" data-lesson="/devops/reading-logs/">Reading logs on Linux — commands with examples</a></li><li><a href="/devops/ports-dns-and-curl/" data-lesson="/devops/ports-dns-and-curl/">Ports, DNS and curl — commands with examples</a></li><li><a href="/devops/environment-variables-and-secrets/" data-lesson="/devops/environment-variables-and-secrets/">Environment variables and secrets — commands with examples</a></li></ul><h3 class="side__block">B · Git</h3><ul class="side__list"><li><a href="/devops/commits-and-branches/" data-lesson="/devops/commits-and-branches/">Git commits and branches — commands with examples</a></li><li><a href="/devops/merge-vs-rebase/" data-lesson="/devops/merge-vs-rebase/">Git merge vs rebase — commands with examples</a></li><li><a href="/devops/resolving-conflicts/" data-lesson="/devops/resolving-conflicts/">Resolving Git merge conflicts — commands with examples</a></li><li><a href="/devops/reset-revert-restore/" data-lesson="/devops/reset-revert-restore/">Git reset vs revert vs restore — undo with examples</a></li><li><a href="/devops/pull-request-flow/" data-lesson="/devops/pull-request-flow/">The pull request flow — Git commands with examples</a></li><li><a href="/devops/tags-and-releases/" data-lesson="/devops/tags-and-releases/">Git tags and releases — commands with examples</a></li></ul><h3 class="side__block">C · Docker</h3><ul class="side__list"><li><a href="/devops/image-vs-container/" data-lesson="/devops/image-vs-container/">Docker image vs container — commands with examples</a></li><li><a href="/devops/writing-a-dockerfile/" data-lesson="/devops/writing-a-dockerfile/">Writing a Dockerfile — instructions with examples</a></li><li><a href="/devops/layers-and-build-cache/" data-lesson="/devops/layers-and-build-cache/">Docker layers and the build cache — with examples</a></li><li><a href="/devops/volumes-and-persistence/" data-lesson="/devops/volumes-and-persistence/">Docker volumes and persistence — commands with examples</a></li><li><a href="/devops/networks-and-port-mapping/" data-lesson="/devops/networks-and-port-mapping/">Docker networks and port mapping — commands with examples</a></li><li><a href="/devops/docker-compose/" data-lesson="/devops/docker-compose/">Docker Compose — commands and file reference with examples</a></li><li><a href="/devops/multi-stage-builds/" data-lesson="/devops/multi-stage-builds/">Docker multi-stage builds — with examples</a></li><li><a href="/devops/shrinking-an-image/" data-lesson="/devops/shrinking-an-image/">Shrinking a Docker image — techniques with examples</a></li><li><a href="/devops/containers-vs-virtual-machines/" data-lesson="/devops/containers-vs-virtual-machines/">Containers vs virtual machines — the real difference</a></li></ul><h3 class="side__block">D · CI/CD</h3><ul class="side__list"><li><a href="/devops/what-ci-actually-is/" data-lesson="/devops/what-ci-actually-is/">What continuous integration actually is</a></li><li><a href="/devops/first-github-actions-workflow/" data-lesson="/devops/first-github-actions-workflow/">A first GitHub Actions workflow — with examples</a></li><li><a href="/devops/build-test-deploy/" data-lesson="/devops/build-test-deploy/">Build, test and deploy — chaining jobs with examples</a></li><li><a href="/devops/secrets-in-ci/" data-lesson="/devops/secrets-in-ci/">Secrets in CI — commands and examples</a></li><li><a href="/devops/caching-dependencies-in-ci/" data-lesson="/devops/caching-dependencies-in-ci/">Caching dependencies in CI — with examples</a></li><li><a href="/devops/matrix-builds/" data-lesson="/devops/matrix-builds/">Matrix builds in GitHub Actions — with examples</a></li><li><a href="/devops/green-pipeline-nothing-ran/" data-lesson="/devops/green-pipeline-nothing-ran/">Why a green pipeline can mean nothing ran</a></li></ul><h3 class="side__block">E · Kubernetes</h3><ul class="side__list"><li><a href="/devops/why-kubernetes-and-when-not-to/" data-lesson="/devops/why-kubernetes-and-when-not-to/">Why Kubernetes, and when not to use it</a></li><li><a href="/devops/pods/" data-lesson="/devops/pods/">Kubernetes pods — manifest and commands with examples</a></li><li><a href="/devops/deployments-and-replicas/" data-lesson="/devops/deployments-and-replicas/">Kubernetes deployments and replicas — with examples</a></li><li><a href="/devops/services/" data-lesson="/devops/services/">Kubernetes services — manifest and commands with examples</a></li><li><a href="/devops/ingress/" data-lesson="/devops/ingress/">Kubernetes ingress — manifest and commands with examples</a></li><li><a href="/devops/configmaps-and-secrets/" data-lesson="/devops/configmaps-and-secrets/">Kubernetes ConfigMaps and Secrets — with examples</a></li><li><a href="/devops/liveness-and-readiness-probes/" data-lesson="/devops/liveness-and-readiness-probes/">Kubernetes liveness and readiness probes — with examples</a></li><li><a href="/devops/autoscaling/" data-lesson="/devops/autoscaling/">Kubernetes autoscaling — HPA manifest and commands</a></li><li><a href="/devops/init-containers-and-sidecars/" data-lesson="/devops/init-containers-and-sidecars/">Kubernetes init containers and sidecars — with examples</a></li><li><a href="/devops/taints-tolerations-and-node-selection/" data-lesson="/devops/taints-tolerations-and-node-selection/">Kubernetes taints, tolerations and node selection</a></li><li><a href="/devops/persistent-volumes-and-claims/" data-lesson="/devops/persistent-volumes-and-claims/">Kubernetes persistent volumes and claims — with examples</a></li><li><a href="/devops/jobs-and-cronjobs/" data-lesson="/devops/jobs-and-cronjobs/">Kubernetes Jobs and CronJobs — manifest and commands</a></li><li><a href="/devops/statefulsets-and-daemonsets/" data-lesson="/devops/statefulsets-and-daemonsets/">Kubernetes StatefulSets and DaemonSets — with examples</a></li><li><a href="/devops/namespaces-quotas-and-rbac/" data-lesson="/devops/namespaces-quotas-and-rbac/">Kubernetes namespaces, quotas and RBAC — with examples</a></li></ul><h3 class="side__block">F · Helm</h3><ul class="side__list"><li><a href="/devops/what-helm-is/" data-lesson="/devops/what-helm-is/">What Helm is — charts, releases and commands</a></li><li><a href="/devops/chart-structure-and-values/" data-lesson="/devops/chart-structure-and-values/">Helm chart structure and values — with examples</a></li><li><a href="/devops/writing-helm-templates/" data-lesson="/devops/writing-helm-templates/">Writing Helm templates — functions and examples</a></li><li><a href="/devops/helm-named-templates/" data-lesson="/devops/helm-named-templates/">Helm named templates and helpers — with examples</a></li><li><a href="/devops/helm-control-flow/" data-lesson="/devops/helm-control-flow/">Helm control flow — if, range and with, with examples</a></li><li><a href="/devops/helm-upgrades-and-rollbacks/" data-lesson="/devops/helm-upgrades-and-rollbacks/">Helm upgrades and rollbacks — commands with examples</a></li><li><a href="/devops/helm-dependencies-and-subcharts/" data-lesson="/devops/helm-dependencies-and-subcharts/">Helm dependencies and subcharts — with examples</a></li><li><a href="/devops/helm-hooks-and-debugging/" data-lesson="/devops/helm-hooks-and-debugging/">Helm hooks and debugging — commands with examples</a></li></ul><h3 class="side__block">G · Terraform</h3><ul class="side__list"><li><a href="/devops/why-infrastructure-as-code/" data-lesson="/devops/why-infrastructure-as-code/">Why infrastructure as code</a></li><li><a href="/devops/terraform-basics/" data-lesson="/devops/terraform-basics/">Terraform basics — commands with examples</a></li><li><a href="/devops/terraform-variables-and-outputs/" data-lesson="/devops/terraform-variables-and-outputs/">Terraform variables, outputs and expressions</a></li><li><a href="/devops/terraform-count-for-each-lifecycle/" data-lesson="/devops/terraform-count-for-each-lifecycle/">Terraform count, for_each and lifecycle</a></li><li><a href="/devops/terraform-state-and-locking/" data-lesson="/devops/terraform-state-and-locking/">Terraform state files and locking</a></li><li><a href="/devops/terraform-modules-and-reuse/" data-lesson="/devops/terraform-modules-and-reuse/">Terraform modules and reuse — with examples</a></li></ul><h3 class="side__block">H · Jenkins</h3><ul class="side__list"><li><a href="/devops/what-jenkins-is/" data-lesson="/devops/what-jenkins-is/">What Jenkins is — controller, agents and executors</a></li><li><a href="/devops/your-first-jenkinsfile/" data-lesson="/devops/your-first-jenkinsfile/">Your first Jenkinsfile — declarative pipeline basics</a></li><li><a href="/devops/jenkins-agents-and-labels/" data-lesson="/devops/jenkins-agents-and-labels/">Jenkins agents, labels and workspaces — with examples</a></li><li><a href="/devops/jenkins-stages-parallel-and-when/" data-lesson="/devops/jenkins-stages-parallel-and-when/">Jenkins parallel stages and when conditions</a></li><li><a href="/devops/jenkins-credentials/" data-lesson="/devops/jenkins-credentials/">Credentials in Jenkins — withCredentials and masking</a></li><li><a href="/devops/jenkins-post-and-build-result/" data-lesson="/devops/jenkins-post-and-build-result/">Jenkins post, retry, timeout and build result</a></li><li><a href="/devops/jenkins-triggers-and-cron/" data-lesson="/devops/jenkins-triggers-and-cron/">Jenkins triggers — webhooks, polling and the H in cron</a></li><li><a href="/devops/jenkins-shared-libraries/" data-lesson="/devops/jenkins-shared-libraries/">Jenkins shared libraries — reusing pipeline code</a></li></ul><h3 class="side__block">I · Ansible</h3><ul class="side__list"><li><a href="/devops/what-ansible-is/" data-lesson="/devops/what-ansible-is/">What Ansible is, and how the inventory picks hosts</a></li><li><a href="/devops/your-first-ansible-playbook/" data-lesson="/devops/your-first-ansible-playbook/">Your first Ansible playbook, and what idempotence means</a></li><li><a href="/devops/ansible-modules-you-actually-use/" data-lesson="/devops/ansible-modules-you-actually-use/">The Ansible modules you actually use</a></li><li><a href="/devops/ansible-variables-and-precedence/" data-lesson="/devops/ansible-variables-and-precedence/">Ansible variables and the precedence ladder</a></li><li><a href="/devops/ansible-facts-and-templates/" data-lesson="/devops/ansible-facts-and-templates/">Ansible facts and templates — with examples</a></li><li><a href="/devops/ansible-loops-conditions-handlers/" data-lesson="/devops/ansible-loops-conditions-handlers/">Ansible loops, conditions and handlers</a></li><li><a href="/devops/ansible-roles-and-reuse/" data-lesson="/devops/ansible-roles-and-reuse/">Ansible roles and reuse — structure and variables</a></li><li><a href="/devops/ansible-rolling-updates/" data-lesson="/devops/ansible-rolling-updates/">Ansible rolling updates — serial, forks and failure</a></li></ul></aside>
+<main class="main" id="main"><nav class="crumb" aria-label="Breadcrumb"><a href="/">Home</a><span class="crumb__sep" aria-hidden="true">›</span><a href="/devops/">Learn DevOps, in order</a><span class="crumb__sep" aria-hidden="true">›</span><span aria-current="page">Reading logs on Linux — commands with examples</span></nav><h1>Reading logs on Linux — commands with examples</h1>
+<p class="meta"><span class="badge badge--ok">✓ code tested</span><span class="badge badge--ver">bash 5.2</span><span class="meta__date">Last reviewed <time datetime="2026-12-27">27 December 2026</time></span></p>
+<div class="answer"><h2 class="answer__label" id="short-answer">Short answer</h2><p>Use tail -f to watch a log as it happens, grep to find the lines that matter, and journalctl -u for anything systemd runs. When a log shows response times, read the 95th percentile rather than the average, because an average hides the slow requests users actually complain about.</p></div>
+<div class="prose"><p>When something breaks, the answer is almost always in a log. The difficulty is
+never a shortage of lines — it is finding the twenty that matter among fifty
+thousand.</p>
+<p>On this page you will learn how to:</p>
+<ul>
+<li>follow a live log without losing it to rotation</li>
+<li>use <code>grep</code> context to turn one error line into a story</li>
+<li>build the &quot;which endpoint fails most&quot; pipeline</li>
+<li>read a systemd service's logs, which are often not in a file at all</li>
+<li>why the average response time hides the problem and the p95 shows it</li>
+</ul>
+<div class="callout callout--syntax">
+<p class="callout__label">Syntax</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">bash</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-bash"><span class="hljs-built_in">tail</span> <span class="hljs-attr">-F</span> &lt;file&gt;                  <span class="hljs-comment"># follow, surviving rotation</span>
+grep <span class="hljs-attr">-B</span> 5 <span class="hljs-attr">-A</span> 5 &lt;text&gt; &lt;file&gt;    <span class="hljs-comment"># the match plus its context</span>
+journalctl <span class="hljs-attr">-u</span> &lt;service&gt; <span class="hljs-attr">-f</span>      <span class="hljs-comment"># the same, for systemd</span></code></pre></figure>
+<p>Pattern first, then the file. <code>-B</code> is before, <code>-A</code> is after.</p>
+</div>
+<h2 id="the-commands-at-a-glance">The commands at a glance</h2>
+<div class="table-wrap"><table><thead>
+<tr>
+<th>Command</th>
+<th>What it does</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>tail -f &lt;file&gt;</code></td>
+<td>Watch new lines as they are written</td>
+</tr>
+<tr>
+<td><code>tail -n 100 &lt;file&gt;</code></td>
+<td>The last 100 lines</td>
+</tr>
+<tr>
+<td><code>grep &lt;text&gt; &lt;file&gt;</code></td>
+<td>Find lines containing something</td>
+</tr>
+<tr>
+<td><code>grep -B 5 -A 5</code></td>
+<td>Show the lines around each match</td>
+</tr>
+<tr>
+<td><code>grep -c &lt;text&gt;</code></td>
+<td>Count matches instead of printing them</td>
+</tr>
+<tr>
+<td><code>journalctl -u &lt;name&gt;</code></td>
+<td>Read a systemd service's logs</td>
+</tr>
+<tr>
+<td><code>less &lt;file&gt;</code></td>
+<td>Page through a large file without loading it all</td>
+</tr>
+</tbody>
+</table></div><h2 id="tail-watch-what-is-happening-now">tail — watch what is happening now</h2>
+<p><strong>What it does.</strong> Prints the end of a file, and with <code>-f</code> keeps printing as new
+lines arrive. This is what you leave open in a second terminal while you
+reproduce a problem.</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">bash</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-bash">$ <span class="hljs-built_in">tail</span> <span class="hljs-attr">-n</span> 5 /var/log/shop-api/app.log
+2026-03-01T11:13:58Z INFO  GET /products 200 42ms
+2026-03-01T11:14:01Z INFO  GET /products/812 200 38ms
+2026-03-01T11:14:02Z WARN  slow query: products_by_category took 1840ms
+2026-03-01T11:14:03Z ERROR database connection lost
+2026-03-01T11:14:03Z ERROR GET /checkout 500 2104ms</code></pre></figure>
+<aside class="ad ad--mid ad--house" data-ad-placement="mid"><span class="ad__mark">From our tools</span><a class="ad__house" href="https://pdf.thetoolcove.com/" rel="noopener"><span class="ad__tile" aria-hidden="true">PDF</span><span class="ad__text"><span class="ad__title">Compress and merge PDFs</span><span class="ad__blurb">Runs in your browser. Nothing is uploaded.</span></span><span class="ad__cta" aria-hidden="true">Open</span></a></aside>
+
+<figure class="code"><figcaption class="code__bar"><span class="code__name">bash</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-bash">$ <span class="hljs-built_in">tail</span> <span class="hljs-attr">-f</span> /var/log/shop-api/app.log
+2026-03-01T11:14:09Z INFO  GET /products 200 44ms
+2026-03-01T11:14:11Z INFO  POST /cart 201 61ms</code></pre></figure>
+<p>It stays open and prints each new line. Press Ctrl+C to stop.</p>
+<div class="callout callout--warning">
+<p class="callout__label">Watch out</p>
+<p>Use <code>-F</code>, not <code>-f</code>, on a server. Logs get rotated — renamed and replaced — and
+lower-case <code>-f</code> stays attached to the old file, so it silently stops showing
+you anything. Capital <code>-F</code> follows the <em>name</em>.</p>
+</div>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">bash</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-bash">$ <span class="hljs-built_in">tail</span> <span class="hljs-attr">-F</span> /var/log/shop-api/app.log</code></pre></figure>
+<h2 id="grep-find-the-lines-that-matter">grep — find the lines that matter</h2>
+<p><strong>What it does.</strong> Prints lines matching a pattern. This is the command you will
+use most.</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">bash</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-bash">$ grep ERROR /var/log/shop-api/app.log
+2026-03-01T11:14:03Z ERROR database connection lost
+2026-03-01T11:14:03Z ERROR GET /checkout 500 2104ms
+2026-03-01T11:19:44Z ERROR GET /checkout 500 2088ms
+$ grep <span class="hljs-attr">-c</span> ERROR /var/log/shop-api/app.log
+3</code></pre></figure>
+<div class="callout callout--tip">
+<p class="callout__label">Tip</p>
+<p>The option that changes everything is context. An error line alone rarely
+explains itself — the cause is above it and the consequence below.</p>
+</div>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">bash</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-bash">$ grep <span class="hljs-attr">-B</span> 3 <span class="hljs-attr">-A</span> 1 <span class="hljs-string">&quot;connection lost&quot;</span> /var/log/shop-api/app.log
+2026-03-01T11:13:58Z INFO  GET /products 200 42ms
+2026-03-01T11:14:01Z INFO  GET /products/812 200 38ms
+2026-03-01T11:14:02Z WARN  slow query: products_by_category took 1840ms
+2026-03-01T11:14:03Z ERROR database connection lost
+2026-03-01T11:14:03Z ERROR GET /checkout 500 2104ms</code></pre></figure>
+<p>Now it reads as a story rather than an isolated complaint: a query got slow,
+then the connection dropped, then checkout failed. The <code>WARN</code> line above is the
+real clue, and a bare <code>grep ERROR</code> would never have shown it to you.</p>
+<div class="table-wrap"><table><thead>
+<tr>
+<th>Option</th>
+<th>What it does</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>-i</code></td>
+<td>Ignore case</td>
+</tr>
+<tr>
+<td><code>-c</code></td>
+<td>Count matches</td>
+</tr>
+<tr>
+<td><code>-v</code></td>
+<td>Invert: show lines that do <strong>not</strong> match</td>
+</tr>
+<tr>
+<td><code>-B n</code> / <code>-A n</code> / <code>-C n</code></td>
+<td>n lines before, after, or both</td>
+</tr>
+<tr>
+<td><code>-r</code></td>
+<td>Search a whole directory</td>
+</tr>
+<tr>
+<td><code>-E</code></td>
+<td>Use extended patterns, so you can match one of several words</td>
+</tr>
+</tbody>
+</table></div><p><code>-v</code> is more useful than it sounds. Removing the noise is often faster than
+finding the signal:</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">bash</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-bash">$ grep <span class="hljs-attr">-v</span> <span class="hljs-string">&quot;GET /health&quot;</span> /var/log/shop-api/app.log | <span class="hljs-built_in">tail</span> <span class="hljs-attr">-3</span></code></pre></figure>
+<h2 id="combining-them">Combining them</h2>
+<p>Most real log work is two or three of these joined with a pipe.</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">bash</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-bash">$ grep ERROR /var/log/shop-api/app.log | <span class="hljs-built_in">tail</span> <span class="hljs-attr">-20</span>
+$ grep <span class="hljs-attr">-c</span> <span class="hljs-string">&quot; 500 &quot;</span> /var/log/shop-api/app.log
+$ <span class="hljs-built_in">tail</span> <span class="hljs-attr">-F</span> /var/log/shop-api/app.log | grep <span class="hljs-attr">--line-buffered</span> ERROR</code></pre></figure>
+<div class="callout callout--note">
+<p class="callout__label">Note</p>
+<p><code>--line-buffered</code> matters in that last one. Without it, <code>grep</code> collects output
+into blocks before printing, so a live follow appears frozen for a minute at a
+time.</p>
+</div>
+<p>Counting which endpoints fail most:</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">bash</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-bash">$ grep <span class="hljs-string">&quot; 500 &quot;</span> /var/log/shop-api/app.log | awk <span class="hljs-string">&#x27;{print $4}&#x27;</span> | <span class="hljs-built_in">sort</span> | <span class="hljs-built_in">uniq</span> <span class="hljs-attr">-c</span> | <span class="hljs-built_in">sort</span> <span class="hljs-attr">-rn</span>
+     18 /checkout
+      4 /cart
+      1 /products</code></pre></figure>
+<p>That pipeline — <code>grep</code>, pick a field, <code>sort</code>, <code>uniq -c</code>, <code>sort -rn</code> — answers
+&quot;which thing is failing most?&quot; and is worth memorising as a shape.</p>
+<h2 id="journalctl-logs-for-anything-systemd-runs">journalctl — logs for anything systemd runs</h2>
+<p><strong>What it does.</strong> Services started by systemd usually do not write a file at
+all; their output goes to the journal.</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">bash</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-bash">$ journalctl <span class="hljs-attr">-u</span> shop-api <span class="hljs-attr">--since</span> <span class="hljs-string">&quot;30 min ago&quot;</span> <span class="hljs-attr">-n</span> 5
+Mar 01 11:14:02 shop-server shop-api[812]: WARN  slow query: products_by_category took 1840ms
+Mar 01 11:14:03 shop-server shop-api[812]: ERROR database connection lost
+Mar 01 11:14:03 shop-server systemd[1]: shop-api.service: Main process exited, code=exited, status=1/FAILURE
+Mar 01 11:14:08 shop-server systemd[1]: shop-api.service: Scheduled restart job, restart counter is at 3.
+Mar 01 11:14:08 shop-server shop-api[1109]: Listening on port 8080</code></pre></figure>
+<div class="callout callout--note">
+<p class="callout__label">Note</p>
+<p>The journal interleaves the <strong>service's</strong> output with <strong>systemd's</strong> own
+messages, so you see the crash and the restart together. A plain log file
+would only show the first half.</p>
+</div>
+<div class="table-wrap"><table><thead>
+<tr>
+<th>Option</th>
+<th>What it does</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>-u &lt;name&gt;</code></td>
+<td>One service</td>
+</tr>
+<tr>
+<td><code>-f</code></td>
+<td>Follow, like <code>tail -f</code></td>
+</tr>
+<tr>
+<td><code>--since &quot;1 hour ago&quot;</code></td>
+<td>Time-filtered</td>
+</tr>
+<tr>
+<td><code>-p err</code></td>
+<td>Errors and worse only</td>
+</tr>
+<tr>
+<td><code>-n 50</code></td>
+<td>The last 50 lines</td>
+</tr>
+<tr>
+<td><code>-o short-iso</code></td>
+<td>Timestamps as full dates, easier to correlate</td>
+</tr>
+</tbody>
+</table></div><h2 id="why-it-works-the-average-hides-the-problem">Why it works — the average hides the problem</h2>
+<p>Logs full of response times tempt you into computing an average. Do not. An
+average is pulled around by the bulk of fast requests and tells you almost
+nothing about the experience people complain about.</p>
+<p>Here is a realistic minute of traffic, parsed from log lines, with both figures
+side by side:</p>
+<p>Here is a small access log, really processed. Nineteen requests, with the
+path, the status and the time in milliseconds:</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">shell</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-shell"><span class="hljs-meta prompt_">#</span><span class="language-bash">!/usr/bin/env bash</span>
+<span class="hljs-meta prompt_"># </span><span class="language-bash">A small access <span class="hljs-built_in">log</span>: path, status, milliseconds.</span>
+cat &gt; access.log &lt;&lt;&#x27;LOG&#x27;
+/            200   31
+/            200   38
+/products    200   44
+/            200   29
+/products    200   51
+/            200   35
+/products    200   47
+/            200   33
+/checkout    500 2104
+/products    200   42
+/            200   36
+/products    200   49
+/checkout    500 2088
+/            200   40
+/products    200   45
+/            200   37
+/products    200   52
+/            200   41
+/products    200   48
+LOG
+
+echo &quot;requests:        $(wc -l &lt; access.log)&quot;
+echo &quot;failed:          $(awk &#x27;$2 &gt;= 500&#x27; access.log | wc -l)&quot;
+echo
+
+echo &quot;slowest 3:&quot;
+sort -k3 -rn access.log | head -3
+
+echo
+sort -n -k3 access.log | awk -v n=&quot;$(wc -l &lt; access.log)&quot; &#x27;
+  { ms[NR] = $3 }
+  END {
+    printf &quot;average:  %6.0f ms\n&quot;, avg()
+    printf &quot;median:   %6.0f ms\n&quot;, ms[int((n + 1) / 2)]
+    printf &quot;p95:      %6.0f ms\n&quot;, ms[int(n * 0.95 + 0.5)]
+    printf &quot;slowest:  %6.0f ms\n&quot;, ms[n]
+  }
+  function avg(  i, t) { for (i = 1; i &lt;= n; i++) t += ms[i]; return t / n }&#x27;</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>requests:        19
+failed:          2
+
+slowest 3:
+/checkout    500 2104
+/checkout    500 2088
+/products    200   52
+
+average:     257 ms
+median:       42 ms
+p95:        2088 ms
+slowest:    2104 ms
+$ echo $?
+0</pre></div>
+<p>Read the four numbers at the bottom against each other.</p>
+<div class="table-wrap"><table><thead>
+<tr>
+<th>Number</th>
+<th>Value</th>
+<th>What it tells you</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>average</td>
+<td>257 ms</td>
+<td>Nothing useful. Two outliers dragged it up by a factor of six</td>
+</tr>
+<tr>
+<td>median</td>
+<td>42 ms</td>
+<td>What a typical request actually took</td>
+</tr>
+<tr>
+<td>p95</td>
+<td>2088 ms</td>
+<td>What the slowest 1 in 20 took</td>
+</tr>
+<tr>
+<td>slowest</td>
+<td>2104 ms</td>
+<td>The worst single request</td>
+</tr>
+</tbody>
+</table></div><div class="callout callout--warning">
+<p class="callout__label">Watch out</p>
+<p>The average is the trap. At 257 ms this service looks acceptable, and no
+typical user has ever waited that long. The median says 42 ms and the p95
+says 2088 ms, so the truth is &quot;fast for almost everyone, unusable for some&quot;.
+An average cannot express that, and an average is what most dashboards show
+by default.</p>
+</div>
+<p>Both slow requests are <code>/checkout</code>, and both returned 500. That is the whole
+finding, and <code>sort -k3 -rn | head -3</code> found it in one line.</p>
+<div class="callout callout--tip">
+<p class="callout__label">Tip</p>
+<p>Sort by duration before you do anything else. The slowest handful of requests
+usually share a path or a status code, and that shared field is the bug.</p>
+</div>
+<p>The average says 259 ms, which nobody would investigate — it reads as a slightly
+sluggish but healthy service. The median says 42 ms, so a typical request is
+genuinely fast. The p95 says 2104 ms, which is a broken checkout. <strong>The average
+is arithmetic about a system; the percentile is about a user.</strong></p>
+<p>This is also why the same pipeline is worth running before you read any log in
+detail: <code>grep</code> the errors, count them, and check the slow tail. It takes ten
+seconds and tells you whether you are looking at a glitch or an outage.</p>
+<h2 id="common-mistakes">Common mistakes</h2>
+<div class="table-wrap"><table><thead>
+<tr>
+<th>Mistake</th>
+<th>What happens</th>
+<th>The fix</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>tail -f</code> on a rotated log</td>
+<td>It follows a file nothing writes to any more, and the app looks silent</td>
+<td><code>tail -F</code>, which follows the name</td>
+</tr>
+<tr>
+<td>Reading only the matching line</td>
+<td>The cause sits a few lines above and you never see it</td>
+<td><code>grep -B 5 -A 5</code></td>
+</tr>
+<tr>
+<td><code>cat</code> on a large log</td>
+<td>Everything scrolls past and fills the terminal buffer</td>
+<td><code>less</code>, <code>tail</code> or <code>grep</code></td>
+</tr>
+<tr>
+<td>Hunting for a file for a systemd service</td>
+<td>Many services write nothing to disk</td>
+<td><code>journalctl -u &lt;service&gt;</code></td>
+</tr>
+<tr>
+<td>Reporting the average response time</td>
+<td>It hides the exact requests people are complaining about</td>
+<td>Give the p95 as well, always</td>
+</tr>
+<tr>
+<td>Piping a follow into <code>grep</code> unbuffered</td>
+<td>The output appears to stall for a minute at a time</td>
+<td><code>grep --line-buffered</code></td>
+</tr>
+</tbody>
+</table></div><h2 id="practice">Practice</h2>
+<p>Users report that the site is &quot;sometimes slow&quot;. You have a log where each line
+ends with a response time. Which commands do you run first, and what do you
+expect them to tell you?</p>
+<p>Start by checking whether anything is actually failing, and how often:</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">bash</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-bash">$ grep <span class="hljs-attr">-c</span> <span class="hljs-string">&quot; 500 &quot;</span> /var/log/shop-api/app.log
+$ grep <span class="hljs-string">&quot; 500 &quot;</span> /var/log/shop-api/app.log | awk <span class="hljs-string">&#x27;{print $4}&#x27;</span> | <span class="hljs-built_in">sort</span> | <span class="hljs-built_in">uniq</span> <span class="hljs-attr">-c</span> | <span class="hljs-built_in">sort</span> <span class="hljs-attr">-rn</span></code></pre></figure>
+<p>If one endpoint dominates that list, you already know where to look. Then get
+the slow tail rather than the average, because &quot;sometimes slow&quot; is exactly the
+shape of a problem an average cannot see:</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">bash</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-bash">$ awk <span class="hljs-string">&#x27;{print $NF}&#x27;</span> /var/log/shop-api/app.log | <span class="hljs-built_in">tr</span> <span class="hljs-attr">-d</span> <span class="hljs-string">&#x27;ms&#x27;</span> | <span class="hljs-built_in">sort</span> <span class="hljs-attr">-n</span> | <span class="hljs-built_in">tail</span> <span class="hljs-attr">-20</span></code></pre></figure>
+<p>Finally read the context around the worst one with <code>grep -B 5 -A 5</code>. &quot;Sometimes
+slow&quot; almost always turns out to be one endpoint, one query, or one dependency
+timing out — and the warning line just above the error is usually what names it.</p>
+<div class="callout callout--keypoints">
+<p class="callout__label">Key points</p>
+<ul>
+<li><code>tail -F</code> follows the <strong>name</strong>, so it survives rotation; <code>-f</code> silently stops at the old file.</li>
+<li>A bare <code>grep ERROR</code> hides the cause — <code>-B 5 -A 5</code> shows the warning above it that explains it.</li>
+<li><code>grep | awk | sort | uniq -c | sort -rn</code> answers &quot;which thing fails most&quot; and is worth memorising as a shape.</li>
+<li>A systemd service often writes no file; <code>journalctl -u</code> also interleaves systemd's own crash and restart lines.</li>
+<li>The average is arithmetic about a system; the percentile is about a user. Report the p95.</li>
+<li><code>--line-buffered</code> keeps a followed log flowing when you pipe it into <code>grep</code>.</li>
+</ul>
+</div></div>
+<section class="faq"><h2 id="questions-people-ask">Questions people ask</h2><details class="faq__item"><summary>Where are the logs on a Linux server?</summary><p>Under /var/log for most things, with the application often writing its own file there. Anything started by systemd goes to the journal instead, which you read with journalctl -u servicename rather than by opening a file.</p></details><details class="faq__item"><summary>What is the difference between tail -f and tail -F?</summary><p>Lowercase f follows the file you opened. Uppercase F follows the filename, so it keeps working after log rotation replaces the file. On a server with rotation, use -F.</p></details><details class="faq__item"><summary>Why should I not use the average response time?</summary><p>Because one very slow request barely moves the average but is exactly what a user notices. The 95th percentile tells you what the slowest one in twenty experienced, which is much closer to how people describe the problem.</p></details><details class="faq__item"><summary>How do I find the error that caused a failure?</summary><p>Search for the error, then read the lines around it with grep -B 5 -A 5, because the cause is usually just above and the consequence just below. A single matching line on its own rarely tells you enough.</p></details></section>
+<aside class="ad ad--end ad--house" data-ad-placement="end"><span class="ad__mark">From our tools</span><a class="ad__house" href="https://time.thetoolcove.com/" rel="noopener"><span class="ad__tile" aria-hidden="true">TIME</span><span class="ad__text"><span class="ad__title">Time, date and age tools</span><span class="ad__blurb">Differences, timezones and working days.</span></span><span class="ad__cta" aria-hidden="true">Open</span></a></aside>
+<div class="trust"><p class="trust__who">Written by <strong>Vasanth M</strong> · checked against bash 5.2</p><p class="trust__date">Last reviewed <time datetime="2026-12-27">27 December 2026</time></p><a class="trust__report" href="mailto:vasanthm996@gmail.com?subject=Correction%3A%20Reading%20logs%20on%20Linux%20%E2%80%94%20commands%20with%20examples">Report an error on this page</a></div>
+<nav class="pn-row" aria-label="Lesson navigation"><a class="pn pn--prev" href="/devops/cron-and-systemd/"><span>← Previous</span><strong>Cron and systemd — commands with examples</strong></a><a class="pn pn--next" href="/devops/ports-dns-and-curl/"><span>Next lesson →</span><strong>Ports, DNS and curl — commands with examples</strong></a></nav></main>
+<aside class="rail"><div class="railbox"><h2 class="railbox__title">On this page</h2><nav class="toc"><a class="toc__link" href="#the-commands-at-a-glance">The commands at a glance</a><a class="toc__link" href="#tail-watch-what-is-happening-now">tail — watch what is happening now</a><a class="toc__link" href="#grep-find-the-lines-that-matter">grep — find the lines that matter</a><a class="toc__link" href="#combining-them">Combining them</a><a class="toc__link" href="#journalctl-logs-for-anything-systemd-runs">journalctl — logs for anything systemd runs</a><a class="toc__link" href="#why-it-works-the-average-hides-the-problem">Why it works — the average hides the problem</a><a class="toc__link" href="#common-mistakes">Common mistakes</a><a class="toc__link" href="#practice">Practice</a></nav></div><aside class="ad ad--rail ad--house" data-ad-placement="rail"><span class="ad__mark">From our tools</span><a class="ad__house" href="https://waves.thetoolcove.com/" rel="noopener"><span class="ad__tile" aria-hidden="true">SVG</span><span class="ad__text"><span class="ad__title">CSS wave and blob generator</span><span class="ad__blurb">Copy the SVG or the CSS. No account.</span></span><span class="ad__cta" aria-hidden="true">Open</span></a></aside></aside>
+</div>
+<footer class="site-foot">
+  <nav class="foot-links" aria-label="Site information">
+    <a href="/about/">About</a><a href="/contact/">Contact</a>
+    <a href="/privacy/">Privacy</a><a href="/terms/">Terms</a>
+  </nav>
+  <p class="foot-note">© <span data-year>2026</span> Vasanth M · English only, worldwide · every example run before publishing</p>
+</footer>
+<script src="/assets/js/year.046f87a0.js" defer></script>
+<script src="/assets/js/app.a444d18c.js" defer></script>
+<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"Person","@id":"https://programming-learning-hub.pages.dev/#publisher","name":"Vasanth M","url":"https://programming-learning-hub.pages.dev/","description":"Vasanth M writes and reviews every page on Learn Hub."},{"@type":"WebSite","@id":"https://programming-learning-hub.pages.dev/#website","name":"Learn Hub","url":"https://programming-learning-hub.pages.dev/","description":"Programming, SQL, system design, DevOps and interview practice. Every page explains why it works, runs in your browser, and shows when it was last checked.","publisher":{"@id":"https://programming-learning-hub.pages.dev/#publisher"},"inLanguage":"en"},{"@type":"ImageObject","@id":"https://programming-learning-hub.pages.dev/devops/reading-logs/#primaryimage","url":"https://programming-learning-hub.pages.dev/assets/og-image.png","contentUrl":"https://programming-learning-hub.pages.dev/assets/og-image.png","width":1200,"height":630,"caption":"Reading logs on Linux — commands with examples"},{"@type":"WebPage","@id":"https://programming-learning-hub.pages.dev/devops/reading-logs/#webpage","url":"https://programming-learning-hub.pages.dev/devops/reading-logs/","name":"Reading logs on Linux — commands with examples","description":"Find the problem in a log file with tail, grep and journalctl, and learn to read response times as percentiles instead of as an average.","isPartOf":{"@id":"https://programming-learning-hub.pages.dev/#website"},"primaryImageOfPage":{"@id":"https://programming-learning-hub.pages.dev/devops/reading-logs/#primaryimage"},"image":{"@id":"https://programming-learning-hub.pages.dev/devops/reading-logs/#primaryimage"},"inLanguage":"en","dateModified":"2026-12-27","breadcrumb":{"@id":"https://programming-learning-hub.pages.dev/devops/reading-logs/#breadcrumb"}},{"@type":"BreadcrumbList","@id":"https://programming-learning-hub.pages.dev/devops/reading-logs/#breadcrumb","itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":"https://programming-learning-hub.pages.dev/"},{"@type":"ListItem","position":2,"name":"Learn DevOps, in order","item":"https://programming-learning-hub.pages.dev/devops/"},{"@type":"ListItem","position":3,"name":"Reading logs on Linux — commands with examples","item":"https://programming-learning-hub.pages.dev/devops/reading-logs/"}]},{"@type":"FAQPage","@id":"https://programming-learning-hub.pages.dev/devops/reading-logs/#faq","mainEntityOfPage":{"@id":"https://programming-learning-hub.pages.dev/devops/reading-logs/#webpage"},"inLanguage":"en","mainEntity":[{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/devops/reading-logs/#faq-1","name":"Where are the logs on a Linux server?","acceptedAnswer":{"@type":"Answer","text":"Under /var/log for most things, with the application often writing its own file there. Anything started by systemd goes to the journal instead, which you read with journalctl -u servicename rather than by opening a file."}},{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/devops/reading-logs/#faq-2","name":"What is the difference between tail -f and tail -F?","acceptedAnswer":{"@type":"Answer","text":"Lowercase f follows the file you opened. Uppercase F follows the filename, so it keeps working after log rotation replaces the file. On a server with rotation, use -F."}},{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/devops/reading-logs/#faq-3","name":"Why should I not use the average response time?","acceptedAnswer":{"@type":"Answer","text":"Because one very slow request barely moves the average but is exactly what a user notices. The 95th percentile tells you what the slowest one in twenty experienced, which is much closer to how people describe the problem."}},{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/devops/reading-logs/#faq-4","name":"How do I find the error that caused a failure?","acceptedAnswer":{"@type":"Answer","text":"Search for the error, then read the lines around it with grep -B 5 -A 5, because the cause is usually just above and the consequence just below. A single matching line on its own rarely tells you enough."}}]}]}</script>
+</body>
+</html>

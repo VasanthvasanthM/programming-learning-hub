@@ -1,0 +1,592 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Ansible loops, conditions and handlers · Learn Hub</title>
+    <meta name="description" content="How loop and when work together, why handlers run once at the end, and the failure that stops your handlers firing at all." />
+    <link rel="canonical" href="https://programming-learning-hub.pages.dev/devops/ansible-loops-conditions-handlers/" />
+    <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1" />
+    <meta property="og:type" content="article" />
+    <meta property="og:title" content="Ansible loops, conditions and handlers" />
+    <meta property="og:description" content="How loop and when work together, why handlers run once at the end, and the failure that stops your handlers firing at all." />
+    <meta property="og:url" content="https://programming-learning-hub.pages.dev/devops/ansible-loops-conditions-handlers/" />
+    <meta property="og:site_name" content="Learn Hub" />
+    <meta property="og:image" content="https://programming-learning-hub.pages.dev/assets/og-image.png" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:image" content="https://programming-learning-hub.pages.dev/assets/og-image.png" />
+    <link rel="icon" href="/assets/favicon.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="/assets/icon/apple-touch-icon.png" />
+    <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#0f1216" media="(prefers-color-scheme: dark)" />
+    <link rel="stylesheet" href="/assets/css/app.ece6fca0.css" />
+    <script src="/assets/js/theme.7c9479cf.js"></script>
+</head>
+<body class="page--lesson">
+<a class="skip" href="#main">Skip to content</a>
+<header class="site-head">
+  <a class="brand" href="/"><svg class="brand__mark" viewBox="0 0 64 64" width="26" height="26" aria-hidden="true" focusable="false"><rect width="64" height="64" rx="12" fill="currentColor"/><path d="M16 20 L26 32 L16 44" fill="none" stroke="var(--paper)" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/><rect x="32" y="38" width="18" height="6" rx="3" fill="var(--paper)"/><rect x="12" y="52" width="40" height="4" rx="2" fill="var(--accent)"/></svg><span class="brand__word">learn<span>hub</span></span></a>
+  <nav class="nav" aria-label="Sections"><a class="nav__link" href="/cpp/">C++</a><a class="nav__link" href="/csharp/">C#</a><a class="nav__link" href="/css/">CSS</a><a class="nav__link is-current" href="/devops/" aria-current="page">DevOps</a><a class="nav__link" href="/go/">Go</a><a class="nav__link" href="/html/">HTML</a><a class="nav__link" href="/java/">Java</a><a class="nav__link" href="/javascript/">JavaScript</a><a class="nav__link" href="/k6/">K6</a><a class="nav__link" href="/lld/">LLD</a><a class="nav__link" href="/nextjs/">Next.js</a><a class="nav__link" href="/numpy/">NumPy</a><a class="nav__link" href="/python/">Python</a><a class="nav__link" href="/react/">React</a><a class="nav__link" href="/rust/">Rust</a><a class="nav__link" href="/sql/">SQL</a><a class="nav__link" href="/typescript/">TypeScript</a></nav>
+  <button class="theme-toggle" type="button" data-theme-toggle aria-label="Switch theme">◐</button>
+</header>
+<div class="shell">
+<aside class="side" aria-label="In this track"><a class="side__track" href="/devops/">Learn DevOps, in order</a><p class="side__count" data-progress-for="devops">74 lessons</p><div class="side__bar"><i data-progress-bar="devops"></i></div><h3 class="side__block">A · Linux and networking</h3><ul class="side__list"><li><a href="/devops/files-and-permissions/" data-lesson="/devops/files-and-permissions/">Linux files and permissions — commands with examples</a></li><li><a href="/devops/processes-and-signals/" data-lesson="/devops/processes-and-signals/">Linux processes and signals — commands with examples</a></li><li><a href="/devops/ssh-and-keys/" data-lesson="/devops/ssh-and-keys/">SSH and keys — commands with examples</a></li><li><a href="/devops/bash-scripting-basics/" data-lesson="/devops/bash-scripting-basics/">Bash scripting basics — commands with examples</a></li><li><a href="/devops/cron-and-systemd/" data-lesson="/devops/cron-and-systemd/">Cron and systemd — commands with examples</a></li><li><a href="/devops/reading-logs/" data-lesson="/devops/reading-logs/">Reading logs on Linux — commands with examples</a></li><li><a href="/devops/ports-dns-and-curl/" data-lesson="/devops/ports-dns-and-curl/">Ports, DNS and curl — commands with examples</a></li><li><a href="/devops/environment-variables-and-secrets/" data-lesson="/devops/environment-variables-and-secrets/">Environment variables and secrets — commands with examples</a></li></ul><h3 class="side__block">B · Git</h3><ul class="side__list"><li><a href="/devops/commits-and-branches/" data-lesson="/devops/commits-and-branches/">Git commits and branches — commands with examples</a></li><li><a href="/devops/merge-vs-rebase/" data-lesson="/devops/merge-vs-rebase/">Git merge vs rebase — commands with examples</a></li><li><a href="/devops/resolving-conflicts/" data-lesson="/devops/resolving-conflicts/">Resolving Git merge conflicts — commands with examples</a></li><li><a href="/devops/reset-revert-restore/" data-lesson="/devops/reset-revert-restore/">Git reset vs revert vs restore — undo with examples</a></li><li><a href="/devops/pull-request-flow/" data-lesson="/devops/pull-request-flow/">The pull request flow — Git commands with examples</a></li><li><a href="/devops/tags-and-releases/" data-lesson="/devops/tags-and-releases/">Git tags and releases — commands with examples</a></li></ul><h3 class="side__block">C · Docker</h3><ul class="side__list"><li><a href="/devops/image-vs-container/" data-lesson="/devops/image-vs-container/">Docker image vs container — commands with examples</a></li><li><a href="/devops/writing-a-dockerfile/" data-lesson="/devops/writing-a-dockerfile/">Writing a Dockerfile — instructions with examples</a></li><li><a href="/devops/layers-and-build-cache/" data-lesson="/devops/layers-and-build-cache/">Docker layers and the build cache — with examples</a></li><li><a href="/devops/volumes-and-persistence/" data-lesson="/devops/volumes-and-persistence/">Docker volumes and persistence — commands with examples</a></li><li><a href="/devops/networks-and-port-mapping/" data-lesson="/devops/networks-and-port-mapping/">Docker networks and port mapping — commands with examples</a></li><li><a href="/devops/docker-compose/" data-lesson="/devops/docker-compose/">Docker Compose — commands and file reference with examples</a></li><li><a href="/devops/multi-stage-builds/" data-lesson="/devops/multi-stage-builds/">Docker multi-stage builds — with examples</a></li><li><a href="/devops/shrinking-an-image/" data-lesson="/devops/shrinking-an-image/">Shrinking a Docker image — techniques with examples</a></li><li><a href="/devops/containers-vs-virtual-machines/" data-lesson="/devops/containers-vs-virtual-machines/">Containers vs virtual machines — the real difference</a></li></ul><h3 class="side__block">D · CI/CD</h3><ul class="side__list"><li><a href="/devops/what-ci-actually-is/" data-lesson="/devops/what-ci-actually-is/">What continuous integration actually is</a></li><li><a href="/devops/first-github-actions-workflow/" data-lesson="/devops/first-github-actions-workflow/">A first GitHub Actions workflow — with examples</a></li><li><a href="/devops/build-test-deploy/" data-lesson="/devops/build-test-deploy/">Build, test and deploy — chaining jobs with examples</a></li><li><a href="/devops/secrets-in-ci/" data-lesson="/devops/secrets-in-ci/">Secrets in CI — commands and examples</a></li><li><a href="/devops/caching-dependencies-in-ci/" data-lesson="/devops/caching-dependencies-in-ci/">Caching dependencies in CI — with examples</a></li><li><a href="/devops/matrix-builds/" data-lesson="/devops/matrix-builds/">Matrix builds in GitHub Actions — with examples</a></li><li><a href="/devops/green-pipeline-nothing-ran/" data-lesson="/devops/green-pipeline-nothing-ran/">Why a green pipeline can mean nothing ran</a></li></ul><h3 class="side__block">E · Kubernetes</h3><ul class="side__list"><li><a href="/devops/why-kubernetes-and-when-not-to/" data-lesson="/devops/why-kubernetes-and-when-not-to/">Why Kubernetes, and when not to use it</a></li><li><a href="/devops/pods/" data-lesson="/devops/pods/">Kubernetes pods — manifest and commands with examples</a></li><li><a href="/devops/deployments-and-replicas/" data-lesson="/devops/deployments-and-replicas/">Kubernetes deployments and replicas — with examples</a></li><li><a href="/devops/services/" data-lesson="/devops/services/">Kubernetes services — manifest and commands with examples</a></li><li><a href="/devops/ingress/" data-lesson="/devops/ingress/">Kubernetes ingress — manifest and commands with examples</a></li><li><a href="/devops/configmaps-and-secrets/" data-lesson="/devops/configmaps-and-secrets/">Kubernetes ConfigMaps and Secrets — with examples</a></li><li><a href="/devops/liveness-and-readiness-probes/" data-lesson="/devops/liveness-and-readiness-probes/">Kubernetes liveness and readiness probes — with examples</a></li><li><a href="/devops/autoscaling/" data-lesson="/devops/autoscaling/">Kubernetes autoscaling — HPA manifest and commands</a></li><li><a href="/devops/init-containers-and-sidecars/" data-lesson="/devops/init-containers-and-sidecars/">Kubernetes init containers and sidecars — with examples</a></li><li><a href="/devops/taints-tolerations-and-node-selection/" data-lesson="/devops/taints-tolerations-and-node-selection/">Kubernetes taints, tolerations and node selection</a></li><li><a href="/devops/persistent-volumes-and-claims/" data-lesson="/devops/persistent-volumes-and-claims/">Kubernetes persistent volumes and claims — with examples</a></li><li><a href="/devops/jobs-and-cronjobs/" data-lesson="/devops/jobs-and-cronjobs/">Kubernetes Jobs and CronJobs — manifest and commands</a></li><li><a href="/devops/statefulsets-and-daemonsets/" data-lesson="/devops/statefulsets-and-daemonsets/">Kubernetes StatefulSets and DaemonSets — with examples</a></li><li><a href="/devops/namespaces-quotas-and-rbac/" data-lesson="/devops/namespaces-quotas-and-rbac/">Kubernetes namespaces, quotas and RBAC — with examples</a></li></ul><h3 class="side__block">F · Helm</h3><ul class="side__list"><li><a href="/devops/what-helm-is/" data-lesson="/devops/what-helm-is/">What Helm is — charts, releases and commands</a></li><li><a href="/devops/chart-structure-and-values/" data-lesson="/devops/chart-structure-and-values/">Helm chart structure and values — with examples</a></li><li><a href="/devops/writing-helm-templates/" data-lesson="/devops/writing-helm-templates/">Writing Helm templates — functions and examples</a></li><li><a href="/devops/helm-named-templates/" data-lesson="/devops/helm-named-templates/">Helm named templates and helpers — with examples</a></li><li><a href="/devops/helm-control-flow/" data-lesson="/devops/helm-control-flow/">Helm control flow — if, range and with, with examples</a></li><li><a href="/devops/helm-upgrades-and-rollbacks/" data-lesson="/devops/helm-upgrades-and-rollbacks/">Helm upgrades and rollbacks — commands with examples</a></li><li><a href="/devops/helm-dependencies-and-subcharts/" data-lesson="/devops/helm-dependencies-and-subcharts/">Helm dependencies and subcharts — with examples</a></li><li><a href="/devops/helm-hooks-and-debugging/" data-lesson="/devops/helm-hooks-and-debugging/">Helm hooks and debugging — commands with examples</a></li></ul><h3 class="side__block">G · Terraform</h3><ul class="side__list"><li><a href="/devops/why-infrastructure-as-code/" data-lesson="/devops/why-infrastructure-as-code/">Why infrastructure as code</a></li><li><a href="/devops/terraform-basics/" data-lesson="/devops/terraform-basics/">Terraform basics — commands with examples</a></li><li><a href="/devops/terraform-variables-and-outputs/" data-lesson="/devops/terraform-variables-and-outputs/">Terraform variables, outputs and expressions</a></li><li><a href="/devops/terraform-count-for-each-lifecycle/" data-lesson="/devops/terraform-count-for-each-lifecycle/">Terraform count, for_each and lifecycle</a></li><li><a href="/devops/terraform-state-and-locking/" data-lesson="/devops/terraform-state-and-locking/">Terraform state files and locking</a></li><li><a href="/devops/terraform-modules-and-reuse/" data-lesson="/devops/terraform-modules-and-reuse/">Terraform modules and reuse — with examples</a></li></ul><h3 class="side__block">H · Jenkins</h3><ul class="side__list"><li><a href="/devops/what-jenkins-is/" data-lesson="/devops/what-jenkins-is/">What Jenkins is — controller, agents and executors</a></li><li><a href="/devops/your-first-jenkinsfile/" data-lesson="/devops/your-first-jenkinsfile/">Your first Jenkinsfile — declarative pipeline basics</a></li><li><a href="/devops/jenkins-agents-and-labels/" data-lesson="/devops/jenkins-agents-and-labels/">Jenkins agents, labels and workspaces — with examples</a></li><li><a href="/devops/jenkins-stages-parallel-and-when/" data-lesson="/devops/jenkins-stages-parallel-and-when/">Jenkins parallel stages and when conditions</a></li><li><a href="/devops/jenkins-credentials/" data-lesson="/devops/jenkins-credentials/">Credentials in Jenkins — withCredentials and masking</a></li><li><a href="/devops/jenkins-post-and-build-result/" data-lesson="/devops/jenkins-post-and-build-result/">Jenkins post, retry, timeout and build result</a></li><li><a href="/devops/jenkins-triggers-and-cron/" data-lesson="/devops/jenkins-triggers-and-cron/">Jenkins triggers — webhooks, polling and the H in cron</a></li><li><a href="/devops/jenkins-shared-libraries/" data-lesson="/devops/jenkins-shared-libraries/">Jenkins shared libraries — reusing pipeline code</a></li></ul><h3 class="side__block">I · Ansible</h3><ul class="side__list"><li><a href="/devops/what-ansible-is/" data-lesson="/devops/what-ansible-is/">What Ansible is, and how the inventory picks hosts</a></li><li><a href="/devops/your-first-ansible-playbook/" data-lesson="/devops/your-first-ansible-playbook/">Your first Ansible playbook, and what idempotence means</a></li><li><a href="/devops/ansible-modules-you-actually-use/" data-lesson="/devops/ansible-modules-you-actually-use/">The Ansible modules you actually use</a></li><li><a href="/devops/ansible-variables-and-precedence/" data-lesson="/devops/ansible-variables-and-precedence/">Ansible variables and the precedence ladder</a></li><li><a href="/devops/ansible-facts-and-templates/" data-lesson="/devops/ansible-facts-and-templates/">Ansible facts and templates — with examples</a></li><li class="is-current"><a href="/devops/ansible-loops-conditions-handlers/" data-lesson="/devops/ansible-loops-conditions-handlers/">Ansible loops, conditions and handlers</a></li><li><a href="/devops/ansible-roles-and-reuse/" data-lesson="/devops/ansible-roles-and-reuse/">Ansible roles and reuse — structure and variables</a></li><li><a href="/devops/ansible-rolling-updates/" data-lesson="/devops/ansible-rolling-updates/">Ansible rolling updates — serial, forks and failure</a></li></ul></aside>
+<main class="main" id="main"><nav class="crumb" aria-label="Breadcrumb"><a href="/">Home</a><span class="crumb__sep" aria-hidden="true">›</span><a href="/devops/">Learn DevOps, in order</a><span class="crumb__sep" aria-hidden="true">›</span><span aria-current="page">Ansible loops, conditions and handlers</span></nav><h1>Ansible loops, conditions and handlers</h1>
+<p class="meta"><span class="meta__date">Last reviewed <time datetime="2026-12-27">27 December 2026</time></span></p>
+<div class="answer"><h2 class="answer__label" id="short-answer">Short answer</h2><p>A handler runs once at the end of a play, only if a task that notified it actually reported changed. That is what makes a restart happen when configuration changes and not otherwise, and it is also why a failure later in the play can stop the handler running at all.</p></div>
+<div class="prose"><p>Three directives do most of the work in a real playbook:</p>
+<ul>
+<li><code>loop</code> repeats a task</li>
+<li><code>when</code> decides if it runs</li>
+<li><code>notify</code> saves work for the end</li>
+</ul>
+<p>Handlers are the one that changes how you write playbooks.</p>
+<div class="callout callout--note">
+<p class="callout__label">Note</p>
+<p>Nothing on this page can be run here, so there is no captured output. Ansible is
+not supported as a control node on Windows, and this machine has no Linux host to
+run it from.</p>
+<p>The tables below are worked examples, and the commands are transcripts.</p>
+</div>
+<p>On this page you will learn how to:</p>
+<ul>
+<li>repeat a task with <code>loop</code>, and recognise when the module takes a list instead</li>
+<li>write a <code>when</code> condition — the one place that takes no curly braces</li>
+<li>notify a handler, and see why it runs once, at the end</li>
+<li>stop a later failure throwing away handlers that were already queued</li>
+<li>decide for yourself what counts as <code>changed</code> and what counts as <code>failed</code></li>
+</ul>
+<div class="callout callout--syntax">
+<p class="callout__label">Syntax</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">YAML</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-yaml">    <span class="hljs-bullet">-</span> <span class="hljs-attr">name:</span> <span class="hljs-string">&lt;a</span> <span class="hljs-string">task</span> <span class="hljs-string">that</span> <span class="hljs-string">changes</span> <span class="hljs-string">something&gt;</span>
+      <span class="hljs-string">&lt;module&gt;:</span>
+        <span class="hljs-string">&lt;parameter&gt;:</span> <span class="hljs-string">&lt;value&gt;</span>
+      <span class="hljs-attr">notify:</span> <span class="hljs-string">&lt;handler</span> <span class="hljs-string">name&gt;</span>
+
+  <span class="hljs-attr">handlers:</span>
+    <span class="hljs-bullet">-</span> <span class="hljs-attr">name:</span> <span class="hljs-string">&lt;handler</span> <span class="hljs-string">name&gt;</span>
+      <span class="hljs-attr">ansible.builtin.service:</span>
+        <span class="hljs-attr">name:</span> <span class="hljs-string">&lt;service&gt;</span>
+        <span class="hljs-attr">state:</span> <span class="hljs-string">reloaded</span></code></pre></figure>
+<p>The two names must match exactly. The handler runs once, at the end, and only if
+the task reported <code>changed</code>.</p>
+</div>
+<h2 id="at-a-glance">At a glance</h2>
+<div class="table-wrap"><table><thead>
+<tr>
+<th>Directive</th>
+<th>Does</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>loop:</code></td>
+<td>Repeat the task for each item</td>
+</tr>
+<tr>
+<td><code>loop_control:</code></td>
+<td>Tidy up the loop output</td>
+</tr>
+<tr>
+<td><code>when:</code></td>
+<td>Run only if the condition is true</td>
+</tr>
+<tr>
+<td><code>register:</code></td>
+<td>Save the result into a variable</td>
+</tr>
+<tr>
+<td><code>notify:</code></td>
+<td>Queue a handler, if this task changed</td>
+</tr>
+<tr>
+<td><code>handlers:</code></td>
+<td>Tasks that run <strong>once, at the end</strong></td>
+</tr>
+<tr>
+<td><code>changed_when:</code></td>
+<td>Decide what counts as a change</td>
+</tr>
+<tr>
+<td><code>failed_when:</code></td>
+<td>Decide what counts as a failure</td>
+</tr>
+</tbody>
+</table></div><h2 id="loop"><code>loop</code></h2>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">YAML</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-yaml">    <span class="hljs-bullet">-</span> <span class="hljs-attr">name:</span> <span class="hljs-string">Install</span> <span class="hljs-string">the</span> <span class="hljs-string">build</span> <span class="hljs-string">tools</span>
+      <span class="hljs-attr">ansible.builtin.package:</span>
+        <span class="hljs-attr">name:</span> <span class="hljs-string">&quot;<span class="hljs-template-variable">{{ item }}</span>&quot;</span>
+        <span class="hljs-attr">state:</span> <span class="hljs-string">present</span>
+      <span class="hljs-attr">loop:</span>
+        <span class="hljs-bullet">-</span> <span class="hljs-string">git</span>
+        <span class="hljs-bullet">-</span> <span class="hljs-string">make</span>
+        <span class="hljs-bullet">-</span> <span class="hljs-string">gcc</span>
+
+    <span class="hljs-bullet">-</span> <span class="hljs-attr">name:</span> <span class="hljs-string">Create</span> <span class="hljs-string">the</span> <span class="hljs-string">service</span> <span class="hljs-string">directories</span>
+      <span class="hljs-attr">ansible.builtin.file:</span>
+        <span class="hljs-attr">path:</span> <span class="hljs-string">&quot;<span class="hljs-template-variable">{{ item.path }}</span>&quot;</span>
+        <span class="hljs-attr">state:</span> <span class="hljs-string">directory</span>
+        <span class="hljs-attr">mode:</span> <span class="hljs-string">&quot;<span class="hljs-template-variable">{{ item.mode }}</span>&quot;</span>
+      <span class="hljs-attr">loop:</span>
+        <span class="hljs-bullet">-</span> { <span class="hljs-attr">path:</span> <span class="hljs-string">/srv/shop-api</span>,      <span class="hljs-attr">mode:</span> <span class="hljs-string">&#x27;0755&#x27;</span> }
+        <span class="hljs-bullet">-</span> { <span class="hljs-attr">path:</span> <span class="hljs-string">/srv/shop-api/logs</span>, <span class="hljs-attr">mode:</span> <span class="hljs-string">&#x27;0750&#x27;</span> }
+      <span class="hljs-attr">loop_control:</span>
+        <span class="hljs-attr">label:</span> <span class="hljs-string">&quot;<span class="hljs-template-variable">{{ item.path }}</span>&quot;</span></code></pre></figure>
+<aside class="ad ad--mid ad--house" data-ad-placement="mid"><span class="ad__mark">From our tools</span><a class="ad__house" href="https://walink.thetoolcove.com/" rel="noopener"><span class="ad__tile" aria-hidden="true">CHAT</span><span class="ad__text"><span class="ad__title">WhatsApp link builder</span><span class="ad__blurb">A click-to-chat link with the message ready.</span></span><span class="ad__cta" aria-hidden="true">Open</span></a></aside>
+
+<div class="callout callout--tip">
+<p class="callout__label">Tip</p>
+<p>Add <code>loop_control.label</code> whenever you loop over dictionaries. Without it Ansible
+prints the whole dictionary on every pass, and a six-item loop fills the screen.</p>
+</div>
+<div class="callout callout--warning">
+<p class="callout__label">Watch out</p>
+<p>Many modules take a list directly, and that is faster. The first example above is
+better written as one task with <code>name: [git, make, gcc]</code> — one round trip instead
+of three. Loop only when the module genuinely needs one item at a time.</p>
+</div>
+<div class="table-wrap"><table><thead>
+<tr>
+<th>Loop over</th>
+<th>Use</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>A list</td>
+<td><code>loop: &quot;{{ my_list }}&quot;</code></td>
+</tr>
+<tr>
+<td>A dictionary</td>
+<td><code>loop: &quot;{{ my_dict | dict2items }}&quot;</code>, then <code>item.key</code> / <code>item.value</code></td>
+</tr>
+<tr>
+<td>Nested lists</td>
+<td><code>loop: &quot;{{ a | product(b) | list }}&quot;</code></td>
+</tr>
+<tr>
+<td>Earlier results</td>
+<td><code>loop: &quot;{{ earlier.results }}&quot;</code></td>
+</tr>
+</tbody>
+</table></div><h2 id="when"><code>when</code></h2>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">YAML</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-yaml">    <span class="hljs-bullet">-</span> <span class="hljs-attr">name:</span> <span class="hljs-string">Install</span> <span class="hljs-string">the</span> <span class="hljs-string">Debian-only</span> <span class="hljs-string">package</span>
+      <span class="hljs-attr">ansible.builtin.package:</span>
+        <span class="hljs-attr">name:</span> <span class="hljs-string">apt-transport-https</span>
+        <span class="hljs-attr">state:</span> <span class="hljs-string">present</span>
+      <span class="hljs-attr">when:</span> <span class="hljs-string">ansible_distribution</span> <span class="hljs-string">==</span> <span class="hljs-string">&#x27;Ubuntu&#x27;</span>
+
+    <span class="hljs-bullet">-</span> <span class="hljs-attr">name:</span> <span class="hljs-string">Check</span> <span class="hljs-string">whether</span> <span class="hljs-string">the</span> <span class="hljs-string">application</span> <span class="hljs-string">is</span> <span class="hljs-string">deployed</span>
+      <span class="hljs-attr">ansible.builtin.stat:</span>
+        <span class="hljs-attr">path:</span> <span class="hljs-string">/srv/shop-api/current</span>
+      <span class="hljs-attr">register:</span> <span class="hljs-string">deployed</span>
+
+    <span class="hljs-bullet">-</span> <span class="hljs-attr">name:</span> <span class="hljs-string">Run</span> <span class="hljs-string">the</span> <span class="hljs-string">first-time</span> <span class="hljs-string">setup</span>
+      <span class="hljs-attr">ansible.builtin.command:</span> <span class="hljs-string">/srv/shop-api/bin/setup</span>
+      <span class="hljs-attr">when:</span> <span class="hljs-string">not</span> <span class="hljs-string">deployed.stat.exists</span></code></pre></figure>
+<p>A <code>when</code> condition takes no curly braces:</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">YAML</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-yaml"><span class="hljs-attr">when:</span> <span class="hljs-string">ansible_distribution</span> <span class="hljs-string">==</span> <span class="hljs-string">&#x27;Ubuntu&#x27;</span>            <span class="hljs-comment"># correct</span>
+<span class="hljs-attr">when:</span> <span class="hljs-string">&quot;<span class="hljs-template-variable">{{ ansible_distribution == &#x27;Ubuntu&#x27; }}</span>&quot;</span>    <span class="hljs-comment"># works, but warns</span></code></pre></figure>
+<div class="callout callout--warning">
+<p class="callout__label">Watch out</p>
+<p><code>when</code> is already an expression, so the braces are redundant and Ansible warns
+about them. This is the opposite of the rule everywhere else in a playbook, which
+is exactly why it keeps catching people.</p>
+</div>
+<p>A list of conditions is combined with AND — every one must be true:</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">YAML</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-yaml">      <span class="hljs-attr">when:</span>
+        <span class="hljs-bullet">-</span> <span class="hljs-string">ansible_distribution</span> <span class="hljs-string">==</span> <span class="hljs-string">&#x27;Ubuntu&#x27;</span>
+        <span class="hljs-bullet">-</span> <span class="hljs-string">ansible_distribution_major_version</span> <span class="hljs-string">|</span> <span class="hljs-string">int</span> <span class="hljs-string">&gt;=</span> <span class="hljs-number">22</span></code></pre></figure>
+<div class="callout callout--warning">
+<p class="callout__label">Watch out</p>
+<p>A skipped task is not a failure. It prints <code>skipping:</code> and the play carries on, so
+a condition that quietly stops matching gives you a successful run that did less
+than you think. Read the <code>skipped</code> count in the recap.</p>
+</div>
+<h2 id="why-it-works">Why it works</h2>
+<p>A handler is a task with three rules:</p>
+<ol>
+<li>It runs only if something notified it.</li>
+<li>It runs <strong>once</strong>, however many tasks notified it.</li>
+<li>It runs <strong>after all the tasks</strong>, not where it was notified.</li>
+</ol>
+<p>That design has one purpose: restart the service if any of its config changed —
+once, after all of it has changed.</p>
+<p>Here is a play with three config tasks and two handlers, in five situations:</p>
+<p>The walk-through below is a worked example rather than captured output, for the
+reason given at the top of the page:</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">text</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-text">first run: everything changed
+  changed    Write nginx.conf
+  changed    Write shop-api.conf
+  changed    Write the unit file
+  ok         Ensure it is running
+  notified: [&#x27;Reload nginx&#x27;, &#x27;Restart shop-api&#x27;]
+  HANDLERS RUN: [&#x27;Reload nginx&#x27;, &#x27;Restart shop-api&#x27;]
+
+second run: nothing changed
+  ok         Write nginx.conf
+  ok         Write shop-api.conf
+  ok         Write the unit file
+  ok         Ensure it is running
+  notified: nothing
+  HANDLERS RUN: none
+
+one config file edited
+  ok         Write nginx.conf
+  changed    Write shop-api.conf
+  ok         Write the unit file
+  ok         Ensure it is running
+  notified: [&#x27;Reload nginx&#x27;, &#x27;Restart shop-api&#x27;]
+  HANDLERS RUN: [&#x27;Reload nginx&#x27;, &#x27;Restart shop-api&#x27;]
+
+a later task fails
+  changed    Write nginx.conf
+  changed    Write shop-api.conf
+  changed    Write the unit file
+  FAILED     Ensure it is running
+  notified: [&#x27;Reload nginx&#x27;, &#x27;Restart shop-api&#x27;]
+  HANDLERS RUN: none
+
+same, with force_handlers
+  changed    Write nginx.conf
+  changed    Write shop-api.conf
+  changed    Write the unit file
+  FAILED     Ensure it is running
+  notified: [&#x27;Reload nginx&#x27;, &#x27;Restart shop-api&#x27;]
+  HANDLERS RUN: [&#x27;Reload nginx&#x27;, &#x27;Restart shop-api&#x27;]
+
+three things to notice:
+  1. &#x27;Reload nginx&#x27; was notified twice in run 1 and ran once.
+  2. nothing changed in run 2, so no handler ran at all.
+  3. a failure before the end threw away handlers that were already
+     notified -- the config changed and the service was never reloaded.</code></pre></figure>
+<p>Read the five situations as one table:</p>
+<div class="table-wrap"><table><thead>
+<tr>
+<th>Situation</th>
+<th>Handlers notified</th>
+<th>Handlers that run</th>
+<th>Why</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Everything changed</td>
+<td>Both, one of them twice</td>
+<td>Both, once each</td>
+<td>A handler runs once per play however often it is notified</td>
+</tr>
+<tr>
+<td>Nothing changed</td>
+<td>None</td>
+<td>None</td>
+<td>No task reported <code>changed</code>, so nothing was queued</td>
+</tr>
+<tr>
+<td>One config file edited</td>
+<td>Both</td>
+<td>Both</td>
+<td>That single task notifies both handlers</td>
+</tr>
+<tr>
+<td>A later task fails</td>
+<td>Both</td>
+<td><strong>None</strong></td>
+<td>The play never reached the handler section</td>
+</tr>
+<tr>
+<td>The same, with <code>force_handlers</code></td>
+<td>Both</td>
+<td>Both</td>
+<td>The queue is flushed even after a failure</td>
+</tr>
+</tbody>
+</table></div><p>The first row is the whole point of handlers: three config files can all ask for
+the same restart and get exactly one. The second row is the contrast with a plain
+<code>service: state=restarted</code> task, which bounces the service whether anything
+changed or not.</p>
+<div class="callout callout--warning">
+<p class="callout__label">Watch out</p>
+<p>The fourth row is the dangerous one. Two config files were rewritten, both
+handlers were queued, and then a later task failed — so the handlers never ran.
+The machine is now in the worst available state: <strong>new</strong> configuration on disk,
+<strong>old</strong> configuration in the running process. The next restart, for any reason at
+all, picks up changes nobody is expecting.</p>
+</div>
+<p>The fifth row is the fix, and it is one line on the play:</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">YAML</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-yaml"><span class="hljs-bullet">-</span> <span class="hljs-attr">name:</span> <span class="hljs-string">Configure</span> <span class="hljs-string">the</span> <span class="hljs-string">web</span> <span class="hljs-string">servers</span>
+  <span class="hljs-attr">hosts:</span> <span class="hljs-string">web</span>
+  <span class="hljs-attr">force_handlers:</span> <span class="hljs-literal">true</span>
+  <span class="hljs-attr">tasks:</span>
+    <span class="hljs-string">...</span></code></pre></figure>
+<p>Now the handlers run even though the play failed.</p>
+<div class="callout callout--note">
+<p class="callout__label">Note</p>
+<p>Handlers run in the order they are <em>defined</em>, not the order they were notified.
+<em>Reload nginx</em> ran first in every situation above simply because it is first in
+the <code>handlers:</code> section.</p>
+</div>
+<h2 id="writing-handlers">Writing handlers</h2>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">YAML</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-yaml">  <span class="hljs-attr">handlers:</span>
+    <span class="hljs-bullet">-</span> <span class="hljs-attr">name:</span> <span class="hljs-string">Reload</span> <span class="hljs-string">nginx</span>
+      <span class="hljs-attr">ansible.builtin.service:</span>
+        <span class="hljs-attr">name:</span> <span class="hljs-string">nginx</span>
+        <span class="hljs-attr">state:</span> <span class="hljs-string">reloaded</span>
+
+    <span class="hljs-bullet">-</span> <span class="hljs-attr">name:</span> <span class="hljs-string">Restart</span> <span class="hljs-string">shop-api</span>
+      <span class="hljs-attr">ansible.builtin.service:</span>
+        <span class="hljs-attr">name:</span> <span class="hljs-string">shop-api</span>
+        <span class="hljs-attr">state:</span> <span class="hljs-string">restarted</span></code></pre></figure>
+<p>The handler's <code>name</code> is its ID. So <code>notify: Reload nginx</code> must match it exactly.</p>
+<div class="callout callout--warning">
+<p class="callout__label">Watch out</p>
+<p>A typo in a <code>notify</code> name means the handler never runs. Ansible does warn you, but
+only once the play has ended — by which time the configuration is on disk and the
+service was never reloaded.</p>
+</div>
+<h3 id="listen-one-notify-several-handlers"><code>listen</code> — one notify, several handlers</h3>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">YAML</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-yaml">  <span class="hljs-attr">handlers:</span>
+    <span class="hljs-bullet">-</span> <span class="hljs-attr">name:</span> <span class="hljs-string">Reload</span> <span class="hljs-string">nginx</span>
+      <span class="hljs-attr">ansible.builtin.service:</span> { <span class="hljs-attr">name:</span> <span class="hljs-string">nginx</span>, <span class="hljs-attr">state:</span> <span class="hljs-string">reloaded</span> }
+      <span class="hljs-attr">listen:</span> <span class="hljs-string">web</span> <span class="hljs-string">stack</span> <span class="hljs-string">changed</span>
+
+    <span class="hljs-bullet">-</span> <span class="hljs-attr">name:</span> <span class="hljs-string">Restart</span> <span class="hljs-string">shop-api</span>
+      <span class="hljs-attr">ansible.builtin.service:</span> { <span class="hljs-attr">name:</span> <span class="hljs-string">shop-api</span>, <span class="hljs-attr">state:</span> <span class="hljs-string">restarted</span> }
+      <span class="hljs-attr">listen:</span> <span class="hljs-string">web</span> <span class="hljs-string">stack</span> <span class="hljs-string">changed</span></code></pre></figure>
+<p>Now <code>notify: web stack changed</code> fires both.</p>
+<div class="callout callout--tip">
+<p class="callout__label">Tip</p>
+<p>Your tasks no longer need to know which services exist. That is how a role offers
+a restart without exposing its internals — and how you add a second service to the
+stack later without editing every task that notifies it.</p>
+</div>
+<h2 id="changed-when-and-failed-when"><code>changed_when</code> and <code>failed_when</code></h2>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">YAML</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-yaml">    <span class="hljs-bullet">-</span> <span class="hljs-attr">name:</span> <span class="hljs-string">Check</span> <span class="hljs-string">the</span> <span class="hljs-string">application</span> <span class="hljs-string">health</span>
+      <span class="hljs-attr">ansible.builtin.command:</span> <span class="hljs-string">curl</span> <span class="hljs-string">-fsS</span> <span class="hljs-string">localhost:8080/health</span>
+      <span class="hljs-attr">register:</span> <span class="hljs-string">health</span>
+      <span class="hljs-attr">changed_when:</span> <span class="hljs-literal">false</span>
+      <span class="hljs-attr">failed_when:</span> <span class="hljs-string">health.rc</span> <span class="hljs-type">!=</span> <span class="hljs-number">0</span> <span class="hljs-string">or</span> <span class="hljs-string">&#x27;ok&#x27;</span> <span class="hljs-string">not</span> <span class="hljs-string">in</span> <span class="hljs-string">health.stdout</span>
+
+    <span class="hljs-bullet">-</span> <span class="hljs-attr">name:</span> <span class="hljs-string">Apply</span> <span class="hljs-string">the</span> <span class="hljs-string">database</span> <span class="hljs-string">migration</span>
+      <span class="hljs-attr">ansible.builtin.command:</span> <span class="hljs-string">/srv/shop-api/bin/migrate</span>
+      <span class="hljs-attr">register:</span> <span class="hljs-string">migrate</span>
+      <span class="hljs-attr">changed_when:</span> <span class="hljs-string">&quot;&#x27;Applied&#x27; in migrate.stdout&quot;</span></code></pre></figure>
+<div class="table-wrap"><table><thead>
+<tr>
+<th>Directive</th>
+<th>Answers</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>when</code></td>
+<td>Should this task run at all?</td>
+</tr>
+<tr>
+<td><code>changed_when</code></td>
+<td>Did it change anything?</td>
+</tr>
+<tr>
+<td><code>failed_when</code></td>
+<td>Does this count as a failure?</td>
+</tr>
+</tbody>
+</table></div><div class="callout callout--tip">
+<p class="callout__label">Tip</p>
+<p>The migration example is the pattern worth copying. The tool prints <code>Applied 3 migrations</code> or <code>Nothing to apply</code>, so testing its output is what makes the task
+honest — and means any handler it notifies fires only when something really
+changed.</p>
+</div>
+<h2 id="the-commands">The commands</h2>
+<div class="table-wrap"><table><thead>
+<tr>
+<th>Command</th>
+<th>Does</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>--force-handlers</code></td>
+<td>Run queued handlers even though the play failed</td>
+</tr>
+<tr>
+<td><code>--tags</code> / <code>--skip-tags</code></td>
+<td>Filter tasks. Handlers still fire from what ran.</td>
+</tr>
+<tr>
+<td><code>-v</code></td>
+<td>Show each result, including why <code>when</code> skipped a task</td>
+</tr>
+<tr>
+<td><code>--check</code></td>
+<td>See which handlers would fire</td>
+</tr>
+<tr>
+<td><code>--start-at-task 'name'</code></td>
+<td>Skip ahead — also skips earlier notifications</td>
+</tr>
+</tbody>
+</table></div><figure class="code"><figcaption class="code__bar"><span class="code__name">bash</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-bash">$ ansible-playbook site.yml <span class="hljs-attr">--force-handlers</span>
+
+TASK [Write shop-api.conf] *****************************************************
+changed: [web-1]
+
+TASK [Ensure it is running] ****************************************************
+fatal: [web-1]: FAILED! =&gt; {<span class="hljs-string">&quot;msg&quot;</span>: <span class="hljs-string">&quot;Unable to start service shop-api&quot;</span>}
+
+RUNNING HANDLER [Reload nginx] *************************************************
+changed: [web-1]
+
+PLAY RECAP *********************************************************************
+web-1   : ok=2    changed=2    unreachable=0    failed=1</code></pre></figure>
+<p>The handler ran <strong>after</strong> the failure. That is the point.</p>
+<p>Note the recap still says <code>failed=1</code>. Forcing handlers does not pretend the play
+worked. It just stops the server being left half-configured.</p>
+<div class="callout callout--tip">
+<p class="callout__label">Tip</p>
+<p>Put <code>force_handlers: true</code> in the play itself for anything that configures a
+running service. Keep the command-line flag for one-off runs of somebody else's
+playbook, where you cannot edit the file.</p>
+</div>
+<h3 id="why-did-when-skip-my-task">Why did <code>when</code> skip my task?</h3>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">bash</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-bash">$ ansible-playbook site.yml <span class="hljs-attr">-v</span>
+
+TASK [Install the Debian-only package] ******************************************
+skipping: [db-1] =&gt; {<span class="hljs-string">&quot;changed&quot;</span>: <span class="hljs-literal">false</span>, <span class="hljs-string">&quot;false_condition&quot;</span>: <span class="hljs-string">&quot;ansible_distribution == &#x27;Ubuntu&#x27;&quot;</span>, <span class="hljs-string">&quot;skip_reason&quot;</span>: <span class="hljs-string">&quot;Conditional result was False&quot;</span>}</code></pre></figure>
+<div class="callout callout--tip">
+<p class="callout__label">Tip</p>
+<p><code>false_condition</code> names the exact expression that came out false. On a task with
+three conditions, that one field saves you from guessing which.</p>
+</div>
+<h2 id="real-world-scenarios">Real-world scenarios</h2>
+<p><strong>&quot;The config changed but the service was never reloaded.&quot;</strong></p>
+<p>A later task failed, so the play stopped before the handlers. Add
+<code>force_handlers: true</code>.</p>
+<p><strong>&quot;Our service restarts on every run.&quot;</strong></p>
+<p>A task that always reports <code>changed</code> is notifying the handler. Fix the task.</p>
+<p><strong>&quot;I notified the same handler four times and it ran once.&quot;</strong></p>
+<p>Correct. That is the design.</p>
+<p><strong>&quot;My handler runs before one it depends on.&quot;</strong></p>
+<p>Handlers run in definition order. Reorder the <code>handlers:</code> section.</p>
+<p><strong>&quot;<code>when</code> with braces gives a warning.&quot;</strong></p>
+<p>Drop the <code>{{ }}</code>. It is already an expression.</p>
+<p><strong>&quot;A loop over a dictionary fails.&quot;</strong></p>
+<p>Add <code>| dict2items</code>, then use <code>item.key</code> and <code>item.value</code>.</p>
+<h2 id="common-mistakes">Common mistakes</h2>
+<div class="table-wrap"><table><thead>
+<tr>
+<th>Mistake</th>
+<th>What happens</th>
+<th>The fix</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>No <code>force_handlers</code> on a play that configures a running service</td>
+<td>A later failure leaves new configuration on disk and the old one in the running process</td>
+<td><code>force_handlers: true</code> on the play</td>
+</tr>
+<tr>
+<td>A typo in a <code>notify</code> name</td>
+<td>The handler never runs, and the warning only appears when the play ends</td>
+<td>Copy the handler's <code>name</code> exactly, or group handlers behind a <code>listen</code> name</td>
+</tr>
+<tr>
+<td>Expecting handlers in notification order</td>
+<td>A handler runs before the one it depends on</td>
+<td>They run in definition order — reorder the <code>handlers:</code> section</td>
+</tr>
+<tr>
+<td><code>{{ }}</code> around a <code>when</code> condition</td>
+<td>It works but warns, because <code>when</code> is already an expression</td>
+<td>Write the bare expression: <code>when: ansible_distribution == 'Ubuntu'</code></td>
+</tr>
+<tr>
+<td>Looping where the module accepts a list</td>
+<td>Three round trips where one would do</td>
+<td><code>name: [git, make, gcc]</code> in a single task</td>
+</tr>
+<tr>
+<td>No <code>loop_control.label</code> on a dictionary loop</td>
+<td>Ansible prints the whole dictionary on every pass and the output is unreadable</td>
+<td><code>loop_control: {label: &quot;{{ item.path }}&quot;}</code></td>
+</tr>
+<tr>
+<td>A <code>state: restarted</code> task where a handler belongs</td>
+<td>The service is bounced on every run, changed or not</td>
+<td>Notify a handler from the task that writes the config</td>
+</tr>
+<tr>
+<td>Checking a handler's result in the same play</td>
+<td>The check runs before the handler, so it tests the old process</td>
+<td>Put the verification in a second play</td>
+</tr>
+</tbody>
+</table></div><h2 id="practice">Practice</h2>
+<p>A playbook writes three config files. Each notifies <em>Restart the application</em>.</p>
+<p>The last task is a health check. It fails, because the application is still
+running the old config.</p>
+<p>What is wrong?</p>
+<p><strong>The health check runs too early.</strong></p>
+<p>Handlers run <em>after</em> all tasks. So when the check runs, the config files are on
+disk and the application has not restarted yet.</p>
+<p>The check asks &quot;is the new config live?&quot; before anything made it live. It fails on
+every run where the config changed — exactly backwards.</p>
+<div class="callout callout--warning">
+<p class="callout__label">Watch out</p>
+<p>It causes a second, worse problem too. The failed check fails the play, and the
+failure comes before the handler section, so the restart never happens at all.
+That is the fourth row of the table above: new config on disk, old process
+running.</p>
+</div>
+<p><strong>The fix is a second play:</strong></p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">YAML</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-yaml"><span class="hljs-bullet">-</span> <span class="hljs-attr">name:</span> <span class="hljs-string">Configure</span> <span class="hljs-string">the</span> <span class="hljs-string">web</span> <span class="hljs-string">servers</span>
+  <span class="hljs-attr">hosts:</span> <span class="hljs-string">web</span>
+  <span class="hljs-attr">force_handlers:</span> <span class="hljs-literal">true</span>
+  <span class="hljs-attr">tasks:</span> [ <span class="hljs-string">...</span> ]
+  <span class="hljs-attr">handlers:</span> [ <span class="hljs-string">...</span> ]
+
+<span class="hljs-bullet">-</span> <span class="hljs-attr">name:</span> <span class="hljs-string">Verify</span> <span class="hljs-string">the</span> <span class="hljs-string">web</span> <span class="hljs-string">servers</span>
+  <span class="hljs-attr">hosts:</span> <span class="hljs-string">web</span>
+  <span class="hljs-attr">tasks:</span>
+    <span class="hljs-bullet">-</span> <span class="hljs-attr">name:</span> <span class="hljs-string">Check</span> <span class="hljs-string">the</span> <span class="hljs-string">application</span> <span class="hljs-string">health</span>
+      <span class="hljs-attr">ansible.builtin.uri:</span>
+        <span class="hljs-attr">url:</span> <span class="hljs-string">&quot;http://<span class="hljs-template-variable">{{ ansible_default_ipv4.address }}</span>:8080/health&quot;</span>
+        <span class="hljs-attr">status_code:</span> <span class="hljs-number">200</span>
+      <span class="hljs-attr">retries:</span> <span class="hljs-number">5</span>
+      <span class="hljs-attr">delay:</span> <span class="hljs-number">3</span></code></pre></figure>
+<div class="callout callout--tip">
+<p class="callout__label">Tip</p>
+<p>Anything that checks the result of a handler cannot live in the same play as that
+handler. Configure in one play, verify in the next.</p>
+</div>
+<div class="callout callout--keypoints">
+<p class="callout__label">Key points</p>
+<ul>
+<li>A handler runs only if a notifying task reported <code>changed</code>, once per play, after every task.</li>
+<li>Handlers run in the order they are <strong>defined</strong>, not the order they were notified.</li>
+<li>A failure before the end of the play throws the whole handler queue away — <code>force_handlers: true</code> is the fix.</li>
+<li>A <code>notify</code> name that does not match a handler name fails silently until the play ends.</li>
+<li><code>when</code> is already an expression, so it takes no <code>{{ }}</code>; a list of conditions means AND.</li>
+<li>A skipped task is not a failure, so a condition that stops matching gives you a successful run that did less.</li>
+<li>Anything that checks the result of a handler belongs in a second play, because handlers have not run yet in the first.</li>
+</ul>
+</div></div>
+<section class="faq"><h2 id="questions-people-ask">Questions people ask</h2><details class="faq__item"><summary>Why did my handler not run?</summary><p>Either no notifying task reported changed, or the play failed before reaching the end. Handlers run after all tasks, so a failure on a later task means the handler never fires unless force-handlers is set.</p></details><details class="faq__item"><summary>Does notifying a handler twice run it twice?</summary><p>No. A handler runs once per play no matter how many tasks notify it, which is exactly what you want when several config files all need the same service restarted.</p></details><details class="faq__item"><summary>In what order do handlers run?</summary><p>In the order they are defined in the handlers section, not the order they were notified. That trips people up when one handler must run before another, and listen is the usual way to control it.</p></details><details class="faq__item"><summary>How do I loop over a dictionary?</summary><p>Use the dict2items filter to turn it into a list of key and value pairs. Looping directly over a dictionary is not supported, and that filter is the standard way around it.</p></details><details class="faq__item"><summary>What is the difference between when and failed_when?</summary><p>when decides whether the task runs at all and reports skipped if false. failed_when decides whether a task that already ran counts as a failure, which is how you handle a command whose exit code does not mean what Ansible assumes.</p></details></section>
+<aside class="ad ad--end ad--house" data-ad-placement="end"><span class="ad__mark">From our tools</span><a class="ad__house" href="https://runner.thetoolcove.com/" rel="noopener"><span class="ad__tile" aria-hidden="true">RUN</span><span class="ad__text"><span class="ad__title">Endless runner</span><span class="ad__blurb">One button. Ten seconds. Back to work.</span></span><span class="ad__cta" aria-hidden="true">Open</span></a></aside>
+<div class="trust"><p class="trust__who">Written by <strong>Vasanth M</strong></p><p class="trust__date">Last reviewed <time datetime="2026-12-27">27 December 2026</time></p><a class="trust__report" href="mailto:vasanthm996@gmail.com?subject=Correction%3A%20Ansible%20loops%2C%20conditions%20and%20handlers">Report an error on this page</a></div>
+<nav class="pn-row" aria-label="Lesson navigation"><a class="pn pn--prev" href="/devops/ansible-facts-and-templates/"><span>← Previous</span><strong>Ansible facts and templates — with examples</strong></a><a class="pn pn--next" href="/devops/ansible-roles-and-reuse/"><span>Next lesson →</span><strong>Ansible roles and reuse — structure and variables</strong></a></nav></main>
+<aside class="rail"><div class="railbox"><h2 class="railbox__title">On this page</h2><nav class="toc"><a class="toc__link" href="#at-a-glance">At a glance</a><a class="toc__link" href="#loop">`loop`</a><a class="toc__link" href="#when">`when`</a><a class="toc__link" href="#why-it-works">Why it works</a><a class="toc__link" href="#writing-handlers">Writing handlers</a><a class="toc__link" href="#changed-when-and-failed-when">`changed_when` and `failed_when`</a><a class="toc__link" href="#the-commands">The commands</a><a class="toc__link" href="#real-world-scenarios">Real-world scenarios</a><a class="toc__link" href="#common-mistakes">Common mistakes</a><a class="toc__link" href="#practice">Practice</a></nav></div><aside class="ad ad--rail ad--house" data-ad-placement="rail"><span class="ad__mark">From our tools</span><a class="ad__house" href="https://rental.thetoolcove.com/" rel="noopener"><span class="ad__tile" aria-hidden="true">ROI</span><span class="ad__text"><span class="ad__title">Rental yield calculator</span><span class="ad__blurb">Gross and net yield, and the break-even rent.</span></span><span class="ad__cta" aria-hidden="true">Open</span></a></aside></aside>
+</div>
+<footer class="site-foot">
+  <nav class="foot-links" aria-label="Site information">
+    <a href="/about/">About</a><a href="/contact/">Contact</a>
+    <a href="/privacy/">Privacy</a><a href="/terms/">Terms</a>
+  </nav>
+  <p class="foot-note">© <span data-year>2026</span> Vasanth M · English only, worldwide · every example run before publishing</p>
+</footer>
+<script src="/assets/js/year.046f87a0.js" defer></script>
+<script src="/assets/js/app.a444d18c.js" defer></script>
+<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"Person","@id":"https://programming-learning-hub.pages.dev/#publisher","name":"Vasanth M","url":"https://programming-learning-hub.pages.dev/","description":"Vasanth M writes and reviews every page on Learn Hub."},{"@type":"WebSite","@id":"https://programming-learning-hub.pages.dev/#website","name":"Learn Hub","url":"https://programming-learning-hub.pages.dev/","description":"Programming, SQL, system design, DevOps and interview practice. Every page explains why it works, runs in your browser, and shows when it was last checked.","publisher":{"@id":"https://programming-learning-hub.pages.dev/#publisher"},"inLanguage":"en"},{"@type":"ImageObject","@id":"https://programming-learning-hub.pages.dev/devops/ansible-loops-conditions-handlers/#primaryimage","url":"https://programming-learning-hub.pages.dev/assets/og-image.png","contentUrl":"https://programming-learning-hub.pages.dev/assets/og-image.png","width":1200,"height":630,"caption":"Ansible loops, conditions and handlers"},{"@type":"WebPage","@id":"https://programming-learning-hub.pages.dev/devops/ansible-loops-conditions-handlers/#webpage","url":"https://programming-learning-hub.pages.dev/devops/ansible-loops-conditions-handlers/","name":"Ansible loops, conditions and handlers","description":"How loop and when work together, why handlers run once at the end, and the failure that stops your handlers firing at all.","isPartOf":{"@id":"https://programming-learning-hub.pages.dev/#website"},"primaryImageOfPage":{"@id":"https://programming-learning-hub.pages.dev/devops/ansible-loops-conditions-handlers/#primaryimage"},"image":{"@id":"https://programming-learning-hub.pages.dev/devops/ansible-loops-conditions-handlers/#primaryimage"},"inLanguage":"en","dateModified":"2026-12-27","breadcrumb":{"@id":"https://programming-learning-hub.pages.dev/devops/ansible-loops-conditions-handlers/#breadcrumb"}},{"@type":"BreadcrumbList","@id":"https://programming-learning-hub.pages.dev/devops/ansible-loops-conditions-handlers/#breadcrumb","itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":"https://programming-learning-hub.pages.dev/"},{"@type":"ListItem","position":2,"name":"Learn DevOps, in order","item":"https://programming-learning-hub.pages.dev/devops/"},{"@type":"ListItem","position":3,"name":"Ansible loops, conditions and handlers","item":"https://programming-learning-hub.pages.dev/devops/ansible-loops-conditions-handlers/"}]},{"@type":"FAQPage","@id":"https://programming-learning-hub.pages.dev/devops/ansible-loops-conditions-handlers/#faq","mainEntityOfPage":{"@id":"https://programming-learning-hub.pages.dev/devops/ansible-loops-conditions-handlers/#webpage"},"inLanguage":"en","mainEntity":[{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/devops/ansible-loops-conditions-handlers/#faq-1","name":"Why did my handler not run?","acceptedAnswer":{"@type":"Answer","text":"Either no notifying task reported changed, or the play failed before reaching the end. Handlers run after all tasks, so a failure on a later task means the handler never fires unless force-handlers is set."}},{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/devops/ansible-loops-conditions-handlers/#faq-2","name":"Does notifying a handler twice run it twice?","acceptedAnswer":{"@type":"Answer","text":"No. A handler runs once per play no matter how many tasks notify it, which is exactly what you want when several config files all need the same service restarted."}},{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/devops/ansible-loops-conditions-handlers/#faq-3","name":"In what order do handlers run?","acceptedAnswer":{"@type":"Answer","text":"In the order they are defined in the handlers section, not the order they were notified. That trips people up when one handler must run before another, and listen is the usual way to control it."}},{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/devops/ansible-loops-conditions-handlers/#faq-4","name":"How do I loop over a dictionary?","acceptedAnswer":{"@type":"Answer","text":"Use the dict2items filter to turn it into a list of key and value pairs. Looping directly over a dictionary is not supported, and that filter is the standard way around it."}},{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/devops/ansible-loops-conditions-handlers/#faq-5","name":"What is the difference between when and failed_when?","acceptedAnswer":{"@type":"Answer","text":"when decides whether the task runs at all and reports skipped if false. failed_when decides whether a task that already ran counts as a failure, which is how you handle a command whose exit code does not mean what Ansible assumes."}}]}]}</script>
+</body>
+</html>

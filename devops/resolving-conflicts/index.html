@@ -1,0 +1,511 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Resolving Git merge conflicts — commands with examples · Learn Hub</title>
+    <meta name="description" content="What the conflict markers mean, the commands that show you both sides, and how to finish or abandon a conflicted merge — with a real example of each." />
+    <link rel="canonical" href="https://programming-learning-hub.pages.dev/devops/resolving-conflicts/" />
+    <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1" />
+    <meta property="og:type" content="article" />
+    <meta property="og:title" content="Resolving Git merge conflicts — commands with examples" />
+    <meta property="og:description" content="What the conflict markers mean, the commands that show you both sides, and how to finish or abandon a conflicted merge — with a real example of each." />
+    <meta property="og:url" content="https://programming-learning-hub.pages.dev/devops/resolving-conflicts/" />
+    <meta property="og:site_name" content="Learn Hub" />
+    <meta property="og:image" content="https://programming-learning-hub.pages.dev/assets/og-image.png" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:image" content="https://programming-learning-hub.pages.dev/assets/og-image.png" />
+    <link rel="icon" href="/assets/favicon.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="/assets/icon/apple-touch-icon.png" />
+    <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#0f1216" media="(prefers-color-scheme: dark)" />
+    <link rel="stylesheet" href="/assets/css/app.ece6fca0.css" />
+    <script src="/assets/js/theme.7c9479cf.js"></script>
+</head>
+<body class="page--lesson">
+<a class="skip" href="#main">Skip to content</a>
+<header class="site-head">
+  <a class="brand" href="/"><svg class="brand__mark" viewBox="0 0 64 64" width="26" height="26" aria-hidden="true" focusable="false"><rect width="64" height="64" rx="12" fill="currentColor"/><path d="M16 20 L26 32 L16 44" fill="none" stroke="var(--paper)" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/><rect x="32" y="38" width="18" height="6" rx="3" fill="var(--paper)"/><rect x="12" y="52" width="40" height="4" rx="2" fill="var(--accent)"/></svg><span class="brand__word">learn<span>hub</span></span></a>
+  <nav class="nav" aria-label="Sections"><a class="nav__link" href="/cpp/">C++</a><a class="nav__link" href="/csharp/">C#</a><a class="nav__link" href="/css/">CSS</a><a class="nav__link is-current" href="/devops/" aria-current="page">DevOps</a><a class="nav__link" href="/go/">Go</a><a class="nav__link" href="/html/">HTML</a><a class="nav__link" href="/java/">Java</a><a class="nav__link" href="/javascript/">JavaScript</a><a class="nav__link" href="/k6/">K6</a><a class="nav__link" href="/lld/">LLD</a><a class="nav__link" href="/nextjs/">Next.js</a><a class="nav__link" href="/numpy/">NumPy</a><a class="nav__link" href="/python/">Python</a><a class="nav__link" href="/react/">React</a><a class="nav__link" href="/rust/">Rust</a><a class="nav__link" href="/sql/">SQL</a><a class="nav__link" href="/typescript/">TypeScript</a></nav>
+  <button class="theme-toggle" type="button" data-theme-toggle aria-label="Switch theme">◐</button>
+</header>
+<div class="shell">
+<aside class="side" aria-label="In this track"><a class="side__track" href="/devops/">Learn DevOps, in order</a><p class="side__count" data-progress-for="devops">74 lessons</p><div class="side__bar"><i data-progress-bar="devops"></i></div><h3 class="side__block">A · Linux and networking</h3><ul class="side__list"><li><a href="/devops/files-and-permissions/" data-lesson="/devops/files-and-permissions/">Linux files and permissions — commands with examples</a></li><li><a href="/devops/processes-and-signals/" data-lesson="/devops/processes-and-signals/">Linux processes and signals — commands with examples</a></li><li><a href="/devops/ssh-and-keys/" data-lesson="/devops/ssh-and-keys/">SSH and keys — commands with examples</a></li><li><a href="/devops/bash-scripting-basics/" data-lesson="/devops/bash-scripting-basics/">Bash scripting basics — commands with examples</a></li><li><a href="/devops/cron-and-systemd/" data-lesson="/devops/cron-and-systemd/">Cron and systemd — commands with examples</a></li><li><a href="/devops/reading-logs/" data-lesson="/devops/reading-logs/">Reading logs on Linux — commands with examples</a></li><li><a href="/devops/ports-dns-and-curl/" data-lesson="/devops/ports-dns-and-curl/">Ports, DNS and curl — commands with examples</a></li><li><a href="/devops/environment-variables-and-secrets/" data-lesson="/devops/environment-variables-and-secrets/">Environment variables and secrets — commands with examples</a></li></ul><h3 class="side__block">B · Git</h3><ul class="side__list"><li><a href="/devops/commits-and-branches/" data-lesson="/devops/commits-and-branches/">Git commits and branches — commands with examples</a></li><li><a href="/devops/merge-vs-rebase/" data-lesson="/devops/merge-vs-rebase/">Git merge vs rebase — commands with examples</a></li><li class="is-current"><a href="/devops/resolving-conflicts/" data-lesson="/devops/resolving-conflicts/">Resolving Git merge conflicts — commands with examples</a></li><li><a href="/devops/reset-revert-restore/" data-lesson="/devops/reset-revert-restore/">Git reset vs revert vs restore — undo with examples</a></li><li><a href="/devops/pull-request-flow/" data-lesson="/devops/pull-request-flow/">The pull request flow — Git commands with examples</a></li><li><a href="/devops/tags-and-releases/" data-lesson="/devops/tags-and-releases/">Git tags and releases — commands with examples</a></li></ul><h3 class="side__block">C · Docker</h3><ul class="side__list"><li><a href="/devops/image-vs-container/" data-lesson="/devops/image-vs-container/">Docker image vs container — commands with examples</a></li><li><a href="/devops/writing-a-dockerfile/" data-lesson="/devops/writing-a-dockerfile/">Writing a Dockerfile — instructions with examples</a></li><li><a href="/devops/layers-and-build-cache/" data-lesson="/devops/layers-and-build-cache/">Docker layers and the build cache — with examples</a></li><li><a href="/devops/volumes-and-persistence/" data-lesson="/devops/volumes-and-persistence/">Docker volumes and persistence — commands with examples</a></li><li><a href="/devops/networks-and-port-mapping/" data-lesson="/devops/networks-and-port-mapping/">Docker networks and port mapping — commands with examples</a></li><li><a href="/devops/docker-compose/" data-lesson="/devops/docker-compose/">Docker Compose — commands and file reference with examples</a></li><li><a href="/devops/multi-stage-builds/" data-lesson="/devops/multi-stage-builds/">Docker multi-stage builds — with examples</a></li><li><a href="/devops/shrinking-an-image/" data-lesson="/devops/shrinking-an-image/">Shrinking a Docker image — techniques with examples</a></li><li><a href="/devops/containers-vs-virtual-machines/" data-lesson="/devops/containers-vs-virtual-machines/">Containers vs virtual machines — the real difference</a></li></ul><h3 class="side__block">D · CI/CD</h3><ul class="side__list"><li><a href="/devops/what-ci-actually-is/" data-lesson="/devops/what-ci-actually-is/">What continuous integration actually is</a></li><li><a href="/devops/first-github-actions-workflow/" data-lesson="/devops/first-github-actions-workflow/">A first GitHub Actions workflow — with examples</a></li><li><a href="/devops/build-test-deploy/" data-lesson="/devops/build-test-deploy/">Build, test and deploy — chaining jobs with examples</a></li><li><a href="/devops/secrets-in-ci/" data-lesson="/devops/secrets-in-ci/">Secrets in CI — commands and examples</a></li><li><a href="/devops/caching-dependencies-in-ci/" data-lesson="/devops/caching-dependencies-in-ci/">Caching dependencies in CI — with examples</a></li><li><a href="/devops/matrix-builds/" data-lesson="/devops/matrix-builds/">Matrix builds in GitHub Actions — with examples</a></li><li><a href="/devops/green-pipeline-nothing-ran/" data-lesson="/devops/green-pipeline-nothing-ran/">Why a green pipeline can mean nothing ran</a></li></ul><h3 class="side__block">E · Kubernetes</h3><ul class="side__list"><li><a href="/devops/why-kubernetes-and-when-not-to/" data-lesson="/devops/why-kubernetes-and-when-not-to/">Why Kubernetes, and when not to use it</a></li><li><a href="/devops/pods/" data-lesson="/devops/pods/">Kubernetes pods — manifest and commands with examples</a></li><li><a href="/devops/deployments-and-replicas/" data-lesson="/devops/deployments-and-replicas/">Kubernetes deployments and replicas — with examples</a></li><li><a href="/devops/services/" data-lesson="/devops/services/">Kubernetes services — manifest and commands with examples</a></li><li><a href="/devops/ingress/" data-lesson="/devops/ingress/">Kubernetes ingress — manifest and commands with examples</a></li><li><a href="/devops/configmaps-and-secrets/" data-lesson="/devops/configmaps-and-secrets/">Kubernetes ConfigMaps and Secrets — with examples</a></li><li><a href="/devops/liveness-and-readiness-probes/" data-lesson="/devops/liveness-and-readiness-probes/">Kubernetes liveness and readiness probes — with examples</a></li><li><a href="/devops/autoscaling/" data-lesson="/devops/autoscaling/">Kubernetes autoscaling — HPA manifest and commands</a></li><li><a href="/devops/init-containers-and-sidecars/" data-lesson="/devops/init-containers-and-sidecars/">Kubernetes init containers and sidecars — with examples</a></li><li><a href="/devops/taints-tolerations-and-node-selection/" data-lesson="/devops/taints-tolerations-and-node-selection/">Kubernetes taints, tolerations and node selection</a></li><li><a href="/devops/persistent-volumes-and-claims/" data-lesson="/devops/persistent-volumes-and-claims/">Kubernetes persistent volumes and claims — with examples</a></li><li><a href="/devops/jobs-and-cronjobs/" data-lesson="/devops/jobs-and-cronjobs/">Kubernetes Jobs and CronJobs — manifest and commands</a></li><li><a href="/devops/statefulsets-and-daemonsets/" data-lesson="/devops/statefulsets-and-daemonsets/">Kubernetes StatefulSets and DaemonSets — with examples</a></li><li><a href="/devops/namespaces-quotas-and-rbac/" data-lesson="/devops/namespaces-quotas-and-rbac/">Kubernetes namespaces, quotas and RBAC — with examples</a></li></ul><h3 class="side__block">F · Helm</h3><ul class="side__list"><li><a href="/devops/what-helm-is/" data-lesson="/devops/what-helm-is/">What Helm is — charts, releases and commands</a></li><li><a href="/devops/chart-structure-and-values/" data-lesson="/devops/chart-structure-and-values/">Helm chart structure and values — with examples</a></li><li><a href="/devops/writing-helm-templates/" data-lesson="/devops/writing-helm-templates/">Writing Helm templates — functions and examples</a></li><li><a href="/devops/helm-named-templates/" data-lesson="/devops/helm-named-templates/">Helm named templates and helpers — with examples</a></li><li><a href="/devops/helm-control-flow/" data-lesson="/devops/helm-control-flow/">Helm control flow — if, range and with, with examples</a></li><li><a href="/devops/helm-upgrades-and-rollbacks/" data-lesson="/devops/helm-upgrades-and-rollbacks/">Helm upgrades and rollbacks — commands with examples</a></li><li><a href="/devops/helm-dependencies-and-subcharts/" data-lesson="/devops/helm-dependencies-and-subcharts/">Helm dependencies and subcharts — with examples</a></li><li><a href="/devops/helm-hooks-and-debugging/" data-lesson="/devops/helm-hooks-and-debugging/">Helm hooks and debugging — commands with examples</a></li></ul><h3 class="side__block">G · Terraform</h3><ul class="side__list"><li><a href="/devops/why-infrastructure-as-code/" data-lesson="/devops/why-infrastructure-as-code/">Why infrastructure as code</a></li><li><a href="/devops/terraform-basics/" data-lesson="/devops/terraform-basics/">Terraform basics — commands with examples</a></li><li><a href="/devops/terraform-variables-and-outputs/" data-lesson="/devops/terraform-variables-and-outputs/">Terraform variables, outputs and expressions</a></li><li><a href="/devops/terraform-count-for-each-lifecycle/" data-lesson="/devops/terraform-count-for-each-lifecycle/">Terraform count, for_each and lifecycle</a></li><li><a href="/devops/terraform-state-and-locking/" data-lesson="/devops/terraform-state-and-locking/">Terraform state files and locking</a></li><li><a href="/devops/terraform-modules-and-reuse/" data-lesson="/devops/terraform-modules-and-reuse/">Terraform modules and reuse — with examples</a></li></ul><h3 class="side__block">H · Jenkins</h3><ul class="side__list"><li><a href="/devops/what-jenkins-is/" data-lesson="/devops/what-jenkins-is/">What Jenkins is — controller, agents and executors</a></li><li><a href="/devops/your-first-jenkinsfile/" data-lesson="/devops/your-first-jenkinsfile/">Your first Jenkinsfile — declarative pipeline basics</a></li><li><a href="/devops/jenkins-agents-and-labels/" data-lesson="/devops/jenkins-agents-and-labels/">Jenkins agents, labels and workspaces — with examples</a></li><li><a href="/devops/jenkins-stages-parallel-and-when/" data-lesson="/devops/jenkins-stages-parallel-and-when/">Jenkins parallel stages and when conditions</a></li><li><a href="/devops/jenkins-credentials/" data-lesson="/devops/jenkins-credentials/">Credentials in Jenkins — withCredentials and masking</a></li><li><a href="/devops/jenkins-post-and-build-result/" data-lesson="/devops/jenkins-post-and-build-result/">Jenkins post, retry, timeout and build result</a></li><li><a href="/devops/jenkins-triggers-and-cron/" data-lesson="/devops/jenkins-triggers-and-cron/">Jenkins triggers — webhooks, polling and the H in cron</a></li><li><a href="/devops/jenkins-shared-libraries/" data-lesson="/devops/jenkins-shared-libraries/">Jenkins shared libraries — reusing pipeline code</a></li></ul><h3 class="side__block">I · Ansible</h3><ul class="side__list"><li><a href="/devops/what-ansible-is/" data-lesson="/devops/what-ansible-is/">What Ansible is, and how the inventory picks hosts</a></li><li><a href="/devops/your-first-ansible-playbook/" data-lesson="/devops/your-first-ansible-playbook/">Your first Ansible playbook, and what idempotence means</a></li><li><a href="/devops/ansible-modules-you-actually-use/" data-lesson="/devops/ansible-modules-you-actually-use/">The Ansible modules you actually use</a></li><li><a href="/devops/ansible-variables-and-precedence/" data-lesson="/devops/ansible-variables-and-precedence/">Ansible variables and the precedence ladder</a></li><li><a href="/devops/ansible-facts-and-templates/" data-lesson="/devops/ansible-facts-and-templates/">Ansible facts and templates — with examples</a></li><li><a href="/devops/ansible-loops-conditions-handlers/" data-lesson="/devops/ansible-loops-conditions-handlers/">Ansible loops, conditions and handlers</a></li><li><a href="/devops/ansible-roles-and-reuse/" data-lesson="/devops/ansible-roles-and-reuse/">Ansible roles and reuse — structure and variables</a></li><li><a href="/devops/ansible-rolling-updates/" data-lesson="/devops/ansible-rolling-updates/">Ansible rolling updates — serial, forks and failure</a></li></ul></aside>
+<main class="main" id="main"><nav class="crumb" aria-label="Breadcrumb"><a href="/">Home</a><span class="crumb__sep" aria-hidden="true">›</span><a href="/devops/">Learn DevOps, in order</a><span class="crumb__sep" aria-hidden="true">›</span><span aria-current="page">Resolving Git merge conflicts — commands with examples</span></nav><h1>Resolving Git merge conflicts — commands with examples</h1>
+<p class="meta"><span class="badge badge--ok">✓ code tested</span><span class="badge badge--ver">git 2.47</span><span class="meta__date">Last reviewed <time datetime="2026-12-25">25 December 2026</time></span></p>
+<div class="answer"><h2 class="answer__label" id="short-answer">Short answer</h2><p>A conflict happens when two branches changed the same lines, so Git cannot choose. It writes both versions into the file between markers and stops. You edit the file to what it should be, remove the markers, run git add to mark it resolved, then git commit. git merge --abort undoes the whole thing.</p></div>
+<div class="prose"><p>A conflict is Git asking you a question. Two branches changed the same lines.
+Git cannot tell which is right, so it stops and asks. Nothing is broken and
+nothing is lost.</p>
+<p>Every session below was really run against a genuinely conflicted merge. The
+commit names are real, and the same on every machine.</p>
+<p>On this page you will learn how to:</p>
+<ul>
+<li>find the conflicted files and read what <code>git status</code> is telling you</li>
+<li>read the three conflict markers, and which side is which</li>
+<li>print all three versions cleanly, including the ancestor most people forget</li>
+<li>finish a merge, or abandon it with nothing left behind</li>
+</ul>
+<div class="callout callout--syntax">
+<p class="callout__label">Syntax</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">bash</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-bash">git status                 <span class="hljs-comment"># which files, and how to finish or abort</span>
+git show :1:&lt;file&gt;         <span class="hljs-comment"># the version both sides started from</span>
+git add &lt;file&gt;             <span class="hljs-comment"># mark one file resolved</span>
+git commit                 <span class="hljs-comment"># finish the merge</span></code></pre></figure>
+<p>Edit, <code>add</code>, <code>commit</code>. <code>git merge --abort</code> undoes all of it.</p>
+</div>
+<h2 id="the-commands-at-a-glance">The commands at a glance</h2>
+<div class="table-wrap"><table><thead>
+<tr>
+<th>Command</th>
+<th>What it does</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>git status</code></td>
+<td>List which files are conflicted, and how to finish</td>
+</tr>
+<tr>
+<td><code>git status --short</code></td>
+<td>The same, as <code>UU</code> codes</td>
+</tr>
+<tr>
+<td><code>git show :1:&lt;file&gt;</code></td>
+<td>The common version both sides started from</td>
+</tr>
+<tr>
+<td><code>git show :2:&lt;file&gt;</code></td>
+<td>Your side of the conflict</td>
+</tr>
+<tr>
+<td><code>git show :3:&lt;file&gt;</code></td>
+<td>The incoming side</td>
+</tr>
+<tr>
+<td><code>git add &lt;file&gt;</code></td>
+<td>Mark a file as resolved</td>
+</tr>
+<tr>
+<td><code>git commit</code></td>
+<td>Finish the merge</td>
+</tr>
+<tr>
+<td><code>git merge --abort</code></td>
+<td>Cancel the merge and restore everything</td>
+</tr>
+</tbody>
+</table></div><h2 id="how-a-conflict-happens-and-what-git-then-tells-you">How a conflict happens, and what Git then tells you</h2>
+<p>Two branches rewrote the same opening-hours line. Merging them leaves Git with
+nothing to choose between:</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">git</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-git">git init -q shop-site &amp;&amp; cd shop-site
+printf &#39;&lt;h1&gt;Riverside Books&lt;/h1&gt;\n&lt;p&gt;Open seven days a week.&lt;/p&gt;\n&#39; &gt; index.html
+git add index.html &amp;&amp; git commit -q -m &quot;Add the opening hours line&quot;
+git switch -q -c new-hours
+printf &#39;&lt;h1&gt;Riverside Books&lt;/h1&gt;\n&lt;p&gt;Open 9am to 8pm, every day.&lt;/p&gt;\n&#39; &gt; index.html
+git commit -q -am &quot;Update the opening hours&quot;
+git switch -q main
+printf &#39;&lt;h1&gt;Riverside Books&lt;/h1&gt;\n&lt;p&gt;Open daily, 10:00-18:00 UTC.&lt;/p&gt;\n&#39; &gt; index.html
+git commit -q -am &quot;Clarify the opening hours&quot;
+git merge new-hours
+git status
+git status --short
+cat index.html</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>$ git init -q shop-site &amp;&amp; cd shop-site
+$ printf &#39;&lt;h1&gt;Riverside Books&lt;/h1&gt;\n&lt;p&gt;Open seven days a week.&lt;/p&gt;\n&#39; &gt; index.html
+$ git add index.html &amp;&amp; git commit -q -m &quot;Add the opening hours line&quot;
+$ git switch -q -c new-hours
+$ printf &#39;&lt;h1&gt;Riverside Books&lt;/h1&gt;\n&lt;p&gt;Open 9am to 8pm, every day.&lt;/p&gt;\n&#39; &gt; index.html
+$ git commit -q -am &quot;Update the opening hours&quot;
+$ git switch -q main
+$ printf &#39;&lt;h1&gt;Riverside Books&lt;/h1&gt;\n&lt;p&gt;Open daily, 10:00-18:00 UTC.&lt;/p&gt;\n&#39; &gt; index.html
+$ git commit -q -am &quot;Clarify the opening hours&quot;
+$ git merge new-hours
+Auto-merging index.html
+CONFLICT (content): Merge conflict in index.html
+Automatic merge failed; fix conflicts and then commit the result.
+$ git status
+On branch main
+You have unmerged paths.
+  (fix conflicts and run &quot;git commit&quot;)
+  (use &quot;git merge --abort&quot; to abort the merge)
+
+Unmerged paths:
+  (use &quot;git add &lt;file&gt;...&quot; to mark resolution)
+	both modified:   index.html
+
+no changes added to commit (use &quot;git add&quot; and/or &quot;git commit -a&quot;)
+$ git status --short
+UU index.html
+$ cat index.html
+&lt;h1&gt;Riverside Books&lt;/h1&gt;
+&lt;&lt;&lt;&lt;&lt;&lt;&lt; HEAD
+&lt;p&gt;Open daily, 10:00-18:00 UTC.&lt;/p&gt;
+=======
+&lt;p&gt;Open 9am to 8pm, every day.&lt;/p&gt;
+&gt;&gt;&gt;&gt;&gt;&gt;&gt; new-hours</pre></div>
+<aside class="ad ad--mid ad--house" data-ad-placement="mid"><span class="ad__mark">From our tools</span><a class="ad__house" href="https://gst.thetoolcove.com/" rel="noopener"><span class="ad__tile" aria-hidden="true">GST</span><span class="ad__text"><span class="ad__title">GST and sales-tax calculator</span><span class="ad__blurb">Add it, strip it, or work back to the margin.</span></span><span class="ad__cta" aria-hidden="true">Open</span></a></aside>
+
+<p>&quot;Auto-merging&quot; means Git tried. It combines changes to different parts of a file
+perfectly well on its own. It stops only where two changes overlap.</p>
+<p>During a conflict <code>git status</code> becomes a set of instructions. It names the state
+(<em>unmerged paths</em>), the file, how to finish and how to give up. <code>UU</code> is the
+short form, and it means <strong>U</strong>nmerged on both sides.</p>
+<p>Git has written both versions into the file, divided by three markers:</p>
+<div class="table-wrap"><table><thead>
+<tr>
+<th>Marker</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>&lt;&lt;&lt;&lt;&lt;&lt;&lt; HEAD</code></td>
+<td>Below this is <strong>your</strong> version — the branch you are standing on</td>
+</tr>
+<tr>
+<td><code>=======</code></td>
+<td>The dividing line between the two</td>
+</tr>
+<tr>
+<td><code>&gt;&gt;&gt;&gt;&gt;&gt;&gt; new-hours</code></td>
+<td>Above this is the <strong>incoming</strong> version, from that branch</td>
+</tr>
+</tbody>
+</table></div><p>The heading line is untouched, so only the overlapping part is in question.</p>
+<div class="callout callout--warning">
+<p class="callout__label">Watch out</p>
+<p><code>HEAD</code> means &quot;where I am standing&quot;, not &quot;my branch&quot;. During a <em>rebase</em> you stand
+on the branch being replayed onto. So <code>HEAD</code> is the <strong>other</strong> person's work, and
+the incoming side is yours. Check <code>git status</code> before assuming.</p>
+</div>
+<h2 id="git-show-1-2-3-see-all-three-versions-then-finish">git show :1: :2: :3: — see all three versions, then finish</h2>
+<p><strong>What it does.</strong> Reading markers in a long file is unpleasant. Git keeps all
+three versions separately, and prints each one on its own.</p>
+<p>Once the file says what it should, <code>git add</code> tells Git you have dealt with it.
+<code>git commit</code> then finishes the merge:</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">git</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-git">git init -q shop-site &amp;&amp; cd shop-site
+printf &#39;&lt;h1&gt;Riverside Books&lt;/h1&gt;\n&lt;p&gt;Open seven days a week.&lt;/p&gt;\n&#39; &gt; index.html
+git add index.html &amp;&amp; git commit -q -m &quot;Add the opening hours line&quot;
+git switch -q -c new-hours
+printf &#39;&lt;h1&gt;Riverside Books&lt;/h1&gt;\n&lt;p&gt;Open 9am to 8pm, every day.&lt;/p&gt;\n&#39; &gt; index.html
+git commit -q -am &quot;Update the opening hours&quot;
+git switch -q main
+printf &#39;&lt;h1&gt;Riverside Books&lt;/h1&gt;\n&lt;p&gt;Open daily, 10:00-18:00 UTC.&lt;/p&gt;\n&#39; &gt; index.html
+git commit -q -am &quot;Clarify the opening hours&quot;
+git merge new-hours
+git show :1:index.html
+git show :2:index.html
+git show :3:index.html
+printf &#39;&lt;h1&gt;Riverside Books&lt;/h1&gt;\n&lt;p&gt;Open daily, 09:00-20:00 UTC.&lt;/p&gt;\n&#39; &gt; index.html
+git add index.html
+git status --short
+git commit --no-edit
+git log --oneline --graph</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>$ git init -q shop-site &amp;&amp; cd shop-site
+$ printf &#39;&lt;h1&gt;Riverside Books&lt;/h1&gt;\n&lt;p&gt;Open seven days a week.&lt;/p&gt;\n&#39; &gt; index.html
+$ git add index.html &amp;&amp; git commit -q -m &quot;Add the opening hours line&quot;
+$ git switch -q -c new-hours
+$ printf &#39;&lt;h1&gt;Riverside Books&lt;/h1&gt;\n&lt;p&gt;Open 9am to 8pm, every day.&lt;/p&gt;\n&#39; &gt; index.html
+$ git commit -q -am &quot;Update the opening hours&quot;
+$ git switch -q main
+$ printf &#39;&lt;h1&gt;Riverside Books&lt;/h1&gt;\n&lt;p&gt;Open daily, 10:00-18:00 UTC.&lt;/p&gt;\n&#39; &gt; index.html
+$ git commit -q -am &quot;Clarify the opening hours&quot;
+$ git merge new-hours
+Auto-merging index.html
+CONFLICT (content): Merge conflict in index.html
+Automatic merge failed; fix conflicts and then commit the result.
+$ git show :1:index.html
+&lt;h1&gt;Riverside Books&lt;/h1&gt;
+&lt;p&gt;Open seven days a week.&lt;/p&gt;
+$ git show :2:index.html
+&lt;h1&gt;Riverside Books&lt;/h1&gt;
+&lt;p&gt;Open daily, 10:00-18:00 UTC.&lt;/p&gt;
+$ git show :3:index.html
+&lt;h1&gt;Riverside Books&lt;/h1&gt;
+&lt;p&gt;Open 9am to 8pm, every day.&lt;/p&gt;
+$ printf &#39;&lt;h1&gt;Riverside Books&lt;/h1&gt;\n&lt;p&gt;Open daily, 09:00-20:00 UTC.&lt;/p&gt;\n&#39; &gt; index.html
+$ git add index.html
+$ git status --short
+M  index.html
+$ git commit --no-edit
+[main 67980f8] Merge branch &#39;new-hours&#39;
+$ git log --oneline --graph
+*   67980f8 Merge branch &#39;new-hours&#39;
+|\
+| * a8999d0 Update the opening hours
+* | faf917a Clarify the opening hours
+|/
+* 3d31850 Add the opening hours line</pre></div>
+<div class="table-wrap"><table><thead>
+<tr>
+<th>Number</th>
+<th>Which version</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>:1:</code></td>
+<td>The common ancestor — what both sides started from</td>
+</tr>
+<tr>
+<td><code>:2:</code></td>
+<td>Your side (the <code>HEAD</code> half of the markers)</td>
+</tr>
+<tr>
+<td><code>:3:</code></td>
+<td>The incoming side</td>
+</tr>
+</tbody>
+</table></div><p>The ancestor said &quot;Open seven days a week&quot;. One person added times, the other
+made the times precise and added a time zone. Neither was reverting the other,
+so the right answer combines them. That is what the resolved line does.</p>
+<p>The <code>UU</code> became <code>M </code> once staged. That is how you know Git accepts the file as
+resolved.</p>
+<div class="callout callout--tip">
+<p class="callout__label">Tip</p>
+<p><code>:1:</code> is the one people forget, and it is the most useful. Seeing where both
+sides started tells you <em>what each person was trying to change</em>. That is the
+information you actually need.</p>
+</div>
+<div class="callout callout--note">
+<p class="callout__label">Note</p>
+<p>In a rebase, the finishing command is <code>git rebase --continue</code> instead of
+<code>git commit</code>.</p>
+</div>
+<h2 id="git-merge-abort-undo-the-whole-thing">git merge --abort — undo the whole thing</h2>
+<p><strong>What it does.</strong> Puts everything back exactly as it was before the merge. This
+is the escape hatch, and knowing it exists is what makes conflicts stop being
+frightening.</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">git</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-git">git init -q shop-site &amp;&amp; cd shop-site
+printf &#39;&lt;h1&gt;Riverside Books&lt;/h1&gt;\n&lt;p&gt;Open seven days a week.&lt;/p&gt;\n&#39; &gt; index.html
+git add index.html &amp;&amp; git commit -q -m &quot;Add the opening hours line&quot;
+git switch -q -c new-hours
+printf &#39;&lt;h1&gt;Riverside Books&lt;/h1&gt;\n&lt;p&gt;Open 9am to 8pm, every day.&lt;/p&gt;\n&#39; &gt; index.html
+git commit -q -am &quot;Update the opening hours&quot;
+git switch -q main
+printf &#39;&lt;h1&gt;Riverside Books&lt;/h1&gt;\n&lt;p&gt;Open daily, 10:00-18:00 UTC.&lt;/p&gt;\n&#39; &gt; index.html
+git commit -q -am &quot;Clarify the opening hours&quot;
+git merge new-hours
+git merge --abort
+git status --short
+cat index.html</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>$ git init -q shop-site &amp;&amp; cd shop-site
+$ printf &#39;&lt;h1&gt;Riverside Books&lt;/h1&gt;\n&lt;p&gt;Open seven days a week.&lt;/p&gt;\n&#39; &gt; index.html
+$ git add index.html &amp;&amp; git commit -q -m &quot;Add the opening hours line&quot;
+$ git switch -q -c new-hours
+$ printf &#39;&lt;h1&gt;Riverside Books&lt;/h1&gt;\n&lt;p&gt;Open 9am to 8pm, every day.&lt;/p&gt;\n&#39; &gt; index.html
+$ git commit -q -am &quot;Update the opening hours&quot;
+$ git switch -q main
+$ printf &#39;&lt;h1&gt;Riverside Books&lt;/h1&gt;\n&lt;p&gt;Open daily, 10:00-18:00 UTC.&lt;/p&gt;\n&#39; &gt; index.html
+$ git commit -q -am &quot;Clarify the opening hours&quot;
+$ git merge new-hours
+Auto-merging index.html
+CONFLICT (content): Merge conflict in index.html
+Automatic merge failed; fix conflicts and then commit the result.
+$ git merge --abort
+$ git status --short
+$ cat index.html
+&lt;h1&gt;Riverside Books&lt;/h1&gt;
+&lt;p&gt;Open daily, 10:00-18:00 UTC.&lt;/p&gt;</pre></div>
+<p><code>git status --short</code> printed nothing, which means a clean tree. The file is back
+to your version with no trace of the merge. Use <code>git rebase --abort</code> for the
+same effect during a rebase.</p>
+<h2 id="why-it-works-git-compares-three-versions-not-two">Why it works — Git compares three versions, not two</h2>
+<p>Git does not compare your file against the other file. It compares both against
+the version they <strong>both started from</strong> — the common ancestor, which is <code>:1:</code>
+above. That is a three-way merge. It is why Git can combine most changes with no
+help at all.</p>
+<p>For each chunk of the file Git asks two questions. Only the last case is a
+conflict:</p>
+<div class="table-wrap"><table><thead>
+<tr>
+<th>Did your side change it?</th>
+<th>Did their side change it?</th>
+<th>Result</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>No</td>
+<td>No</td>
+<td>Keep it as it is</td>
+</tr>
+<tr>
+<td>Yes</td>
+<td>No</td>
+<td>Take your change</td>
+</tr>
+<tr>
+<td>No</td>
+<td>Yes</td>
+<td>Take their change</td>
+</tr>
+<tr>
+<td>Yes</td>
+<td>Yes, identically</td>
+<td>Take it once</td>
+</tr>
+<tr>
+<td>Yes</td>
+<td>Yes, differently</td>
+<td><strong>Conflict</strong></td>
+</tr>
+</tbody>
+</table></div><p>Here is that on a six-line file. Both branches rewrote line 2, and only the
+incoming branch touched line 6:</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">git</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-git">git init -q shop-site &amp;&amp; cd shop-site
+printf &#39;Riverside Books\nOpen seven days a week\nNew and second-hand\nReading room upstairs\nCafe next door\nFree delivery\n&#39; &gt; about.txt
+git add about.txt &amp;&amp; git commit -q -m &quot;Add the shop notes&quot;
+git switch -q -c new-hours
+printf &#39;Riverside Books\nOpen 9am to 8pm, every day\nNew and second-hand\nReading room upstairs\nCafe next door\nFree delivery over 20 pounds\n&#39; &gt; about.txt
+git commit -q -am &quot;Update the hours and the delivery note&quot;
+git switch -q main
+printf &#39;Riverside Books\nOpen daily, 10:00-18:00 UTC\nNew and second-hand\nReading room upstairs\nCafe next door\nFree delivery\n&#39; &gt; about.txt
+git commit -q -am &quot;Clarify the opening hours&quot;
+git merge new-hours
+cat about.txt</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>$ git init -q shop-site &amp;&amp; cd shop-site
+$ printf &#39;Riverside Books\nOpen seven days a week\nNew and second-hand\nReading room upstairs\nCafe next door\nFree delivery\n&#39; &gt; about.txt
+$ git add about.txt &amp;&amp; git commit -q -m &quot;Add the shop notes&quot;
+$ git switch -q -c new-hours
+$ printf &#39;Riverside Books\nOpen 9am to 8pm, every day\nNew and second-hand\nReading room upstairs\nCafe next door\nFree delivery over 20 pounds\n&#39; &gt; about.txt
+$ git commit -q -am &quot;Update the hours and the delivery note&quot;
+$ git switch -q main
+$ printf &#39;Riverside Books\nOpen daily, 10:00-18:00 UTC\nNew and second-hand\nReading room upstairs\nCafe next door\nFree delivery\n&#39; &gt; about.txt
+$ git commit -q -am &quot;Clarify the opening hours&quot;
+$ git merge new-hours
+Auto-merging about.txt
+CONFLICT (content): Merge conflict in about.txt
+Automatic merge failed; fix conflicts and then commit the result.
+$ cat about.txt
+Riverside Books
+&lt;&lt;&lt;&lt;&lt;&lt;&lt; HEAD
+Open daily, 10:00-18:00 UTC
+=======
+Open 9am to 8pm, every day
+&gt;&gt;&gt;&gt;&gt;&gt;&gt; new-hours
+New and second-hand
+Reading room upstairs
+Cafe next door
+Free delivery over 20 pounds</pre></div>
+<p>Look at the last line. Only the incoming branch changed it, so their version was
+taken with no question asked. Lines 3 to 5 were untouched by both and kept. Only
+line 2, which both sides rewrote differently, became a conflict.</p>
+<div class="callout callout--warning">
+<p class="callout__label">Watch out</p>
+<p>Git works in <strong>chunks of lines, not single lines</strong>. Put the delivery change
+directly beside the hours change and both land inside one conflict. No unchanged
+line separates them, so nothing ends the chunk. The rules above are right; the
+unit they apply to is a chunk.</p>
+</div>
+<h2 id="what-this-looks-like-when-it-breaks">What this looks like when it breaks</h2>
+<p><strong>You committed the markers.</strong> The commonest real accident — the merge succeeds
+and the broken text ships.</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">bash</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-bash">$ grep <span class="hljs-attr">-rn</span> <span class="hljs-string">&#x27;&lt;&lt;&lt;&lt;&lt;&lt;&lt;&#x27;</span> .
+./index.html:2:&lt;&lt;&lt;&lt;&lt;&lt;&lt; <span class="hljs-string">HEAD</span></code></pre></figure>
+<div class="callout callout--tip">
+<p class="callout__label">Tip</p>
+<p>Run that before committing a resolution. Better, make it impossible. A
+pre-commit hook or a CI step that greps for <code>&lt;&lt;&lt;&lt;&lt;&lt;&lt;</code> catches it for the whole
+team, forever.</p>
+</div>
+<p><strong>You tried to commit without staging.</strong></p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">bash</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-bash">$ git commit <span class="hljs-attr">-m</span> <span class="hljs-string">&quot;Fix the conflict&quot;</span>
+U	index.html
+error: Committing is not possible because you have unmerged files.
+hint: Fix them up <span class="hljs-keyword">in</span> the work tree, and <span class="hljs-keyword">then</span> use <span class="hljs-string">&#x27;git add/rm &lt;file&gt;&#x27;</span>
+hint: as appropriate to mark resolution and make the commit.
+fatal: Exiting because of an unresolved conflict.</code></pre></figure>
+<p>Git will not let you commit a half-resolved merge. <code>git add</code> the file first.</p>
+<h2 id="common-mistakes">Common mistakes</h2>
+<div class="table-wrap"><table><thead>
+<tr>
+<th>Mistake</th>
+<th>What happens</th>
+<th>The fix</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Picking a side to make it go away</td>
+<td>A colleague's intent is silently discarded</td>
+<td>Read <code>:1:</code> first and find out what each side was changing</td>
+</tr>
+<tr>
+<td>Leaving the markers in</td>
+<td>Git commits <code>&lt;&lt;&lt;&lt;&lt;&lt;&lt; HEAD</code> as ordinary text and it ships</td>
+<td><code>grep -rn '&lt;&lt;&lt;&lt;&lt;&lt;&lt;' .</code>, or a pre-commit hook for the whole team</td>
+</tr>
+<tr>
+<td>Resolving, then not testing</td>
+<td>Two changes that each worked alone can break together</td>
+<td>Run the tests after resolving, not after pushing</td>
+</tr>
+<tr>
+<td>Assuming <code>HEAD</code> means &quot;my branch&quot; in a rebase</td>
+<td>It is the branch being replayed <strong>onto</strong> — the other person's work</td>
+<td>Check <code>git status</code> for &quot;rebase in progress&quot;</td>
+</tr>
+<tr>
+<td>Letting a branch run for weeks</td>
+<td>Conflicts grow with the distance between branches</td>
+<td>Bring <code>main</code> in regularly: several trivial conflicts beat one enormous one</td>
+</tr>
+<tr>
+<td>Committing without staging</td>
+<td><code>error: Committing is not possible because you have unmerged files</code></td>
+<td><code>git add</code> each resolved file</td>
+</tr>
+</tbody>
+</table></div><h2 id="practice">Practice</h2>
+<p>You run <code>git merge new-pricing</code> and get a conflict in <code>prices.txt</code>. Before
+editing anything, you run:</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">bash</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-bash">$ git show :1:prices.txt
+paperback 9
+hardback 19
+$ git show :2:prices.txt
+paperback 10
+hardback 19
+$ git show :3:prices.txt
+paperback 9
+hardback 21</code></pre></figure>
+<p>What should the resolved file be?</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">text</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-text">paperback 10
+hardback 21</code></pre></figure>
+<p>Compare each line with the ancestor. Your side raised the paperback price and
+left the hardback alone. Their side raised the hardback price and left the
+paperback alone.</p>
+<p>Neither change conflicts with the <em>intent</em> of the other. The two lines landed in
+one conflict only because they sit next to each other. The answer keeps both
+increases, and picking one side would throw away a real price change.</p>
+<div class="callout callout--keypoints">
+<p class="callout__label">Key points</p>
+<ul>
+<li>A conflict is a question, not a breakage — Git stops only where two changes overlap.</li>
+<li><code>UU</code> in <code>git status --short</code> is the code to look for.</li>
+<li><code>:1:</code> is the common ancestor and the most useful of the three versions: it shows what each side was <em>trying</em> to change.</li>
+<li><code>HEAD</code> means &quot;where I am standing&quot;, so during a <strong>rebase</strong> the <code>HEAD</code> side is the other person's work.</li>
+<li>Git decides in chunks of lines, so two nearby changes can land in one conflict.</li>
+<li><code>git add</code> does not check for markers. Grep for <code>&lt;&lt;&lt;&lt;&lt;&lt;&lt;</code> before you commit, or have CI do it.</li>
+<li><code>git merge --abort</code> and <code>git rebase --abort</code> put everything back exactly as it was.</li>
+</ul>
+</div></div>
+<section class="faq"><h2 id="questions-people-ask">Questions people ask</h2><details class="faq__item"><summary>Does a conflict mean I did something wrong?</summary><p>No. It means two people edited the same lines and Git is refusing to guess which is right. It is Git asking a question, not reporting a fault, and answering it is normal everyday work.</p></details><details class="faq__item"><summary>What do HEAD and the branch name in the markers mean?</summary><p>The part under the HEAD marker is the version on the branch you are standing on. The part under the other name is the version coming in from the branch you are merging. In a rebase these are swapped, which catches people out.</p></details><details class="faq__item"><summary>How do I undo a merge that went wrong?</summary><p>While the conflict is still unresolved, git merge --abort restores everything exactly as it was. If you already committed the merge, git reset --hard HEAD~1 removes it, as long as you have not pushed.</p></details><details class="faq__item"><summary>Do I have to pick one side?</summary><p>No, and usually you should not. The right answer is often a combination of both, or something new that satisfies the intent of each change. Taking one side wholesale is how a colleague&#39;s work quietly disappears.</p></details><details class="faq__item"><summary>Why did the same conflict appear again during a rebase?</summary><p>Because a rebase replays your commits one at a time, so a file that several of your commits touched can conflict on each of them. Turning on git config rerere.enabled true makes Git remember your resolution and reuse it.</p></details></section>
+<aside class="ad ad--end ad--house" data-ad-placement="end"><span class="ad__mark">From our tools</span><a class="ad__house" href="https://text.thetoolcove.com/" rel="noopener"><span class="ad__tile" aria-hidden="true">TXT</span><span class="ad__text"><span class="ad__title">Text and copywriting toolkit</span><span class="ad__blurb">Case, counts, slugs and cleanup in one place.</span></span><span class="ad__cta" aria-hidden="true">Open</span></a></aside>
+<div class="trust"><p class="trust__who">Written by <strong>Vasanth M</strong> · checked against git 2.47</p><p class="trust__date">Last reviewed <time datetime="2026-12-25">25 December 2026</time></p><a class="trust__report" href="mailto:vasanthm996@gmail.com?subject=Correction%3A%20Resolving%20Git%20merge%20conflicts%20%E2%80%94%20commands%20with%20examples">Report an error on this page</a></div>
+<nav class="pn-row" aria-label="Lesson navigation"><a class="pn pn--prev" href="/devops/merge-vs-rebase/"><span>← Previous</span><strong>Git merge vs rebase — commands with examples</strong></a><a class="pn pn--next" href="/devops/reset-revert-restore/"><span>Next lesson →</span><strong>Git reset vs revert vs restore — undo with examples</strong></a></nav></main>
+<aside class="rail"><div class="railbox"><h2 class="railbox__title">On this page</h2><nav class="toc"><a class="toc__link" href="#the-commands-at-a-glance">The commands at a glance</a><a class="toc__link" href="#how-a-conflict-happens-and-what-git-then-tells-you">How a conflict happens, and what Git then tells you</a><a class="toc__link" href="#git-show-1-2-3-see-all-three-versions-then-finish">git show :1: :2: :3: — see all three versions, then finish</a><a class="toc__link" href="#git-merge-abort-undo-the-whole-thing">git merge --abort — undo the whole thing</a><a class="toc__link" href="#why-it-works-git-compares-three-versions-not-two">Why it works — Git compares three versions, not two</a><a class="toc__link" href="#what-this-looks-like-when-it-breaks">What this looks like when it breaks</a><a class="toc__link" href="#common-mistakes">Common mistakes</a><a class="toc__link" href="#practice">Practice</a></nav></div><aside class="ad ad--rail ad--house" data-ad-placement="rail"><span class="ad__mark">From our tools</span><a class="ad__house" href="https://gst.thetoolcove.com/" rel="noopener"><span class="ad__tile" aria-hidden="true">GST</span><span class="ad__text"><span class="ad__title">GST and sales-tax calculator</span><span class="ad__blurb">Add it, strip it, or work back to the margin.</span></span><span class="ad__cta" aria-hidden="true">Open</span></a></aside></aside>
+</div>
+<footer class="site-foot">
+  <nav class="foot-links" aria-label="Site information">
+    <a href="/about/">About</a><a href="/contact/">Contact</a>
+    <a href="/privacy/">Privacy</a><a href="/terms/">Terms</a>
+  </nav>
+  <p class="foot-note">© <span data-year>2026</span> Vasanth M · English only, worldwide · every example run before publishing</p>
+</footer>
+<script src="/assets/js/year.046f87a0.js" defer></script>
+<script src="/assets/js/app.a444d18c.js" defer></script>
+<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"Person","@id":"https://programming-learning-hub.pages.dev/#publisher","name":"Vasanth M","url":"https://programming-learning-hub.pages.dev/","description":"Vasanth M writes and reviews every page on Learn Hub."},{"@type":"WebSite","@id":"https://programming-learning-hub.pages.dev/#website","name":"Learn Hub","url":"https://programming-learning-hub.pages.dev/","description":"Programming, SQL, system design, DevOps and interview practice. Every page explains why it works, runs in your browser, and shows when it was last checked.","publisher":{"@id":"https://programming-learning-hub.pages.dev/#publisher"},"inLanguage":"en"},{"@type":"ImageObject","@id":"https://programming-learning-hub.pages.dev/devops/resolving-conflicts/#primaryimage","url":"https://programming-learning-hub.pages.dev/assets/og-image.png","contentUrl":"https://programming-learning-hub.pages.dev/assets/og-image.png","width":1200,"height":630,"caption":"Resolving Git merge conflicts — commands with examples"},{"@type":"WebPage","@id":"https://programming-learning-hub.pages.dev/devops/resolving-conflicts/#webpage","url":"https://programming-learning-hub.pages.dev/devops/resolving-conflicts/","name":"Resolving Git merge conflicts — commands with examples","description":"What the conflict markers mean, the commands that show you both sides, and how to finish or abandon a conflicted merge — with a real example of each.","isPartOf":{"@id":"https://programming-learning-hub.pages.dev/#website"},"primaryImageOfPage":{"@id":"https://programming-learning-hub.pages.dev/devops/resolving-conflicts/#primaryimage"},"image":{"@id":"https://programming-learning-hub.pages.dev/devops/resolving-conflicts/#primaryimage"},"inLanguage":"en","dateModified":"2026-12-25","breadcrumb":{"@id":"https://programming-learning-hub.pages.dev/devops/resolving-conflicts/#breadcrumb"}},{"@type":"BreadcrumbList","@id":"https://programming-learning-hub.pages.dev/devops/resolving-conflicts/#breadcrumb","itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":"https://programming-learning-hub.pages.dev/"},{"@type":"ListItem","position":2,"name":"Learn DevOps, in order","item":"https://programming-learning-hub.pages.dev/devops/"},{"@type":"ListItem","position":3,"name":"Resolving Git merge conflicts — commands with examples","item":"https://programming-learning-hub.pages.dev/devops/resolving-conflicts/"}]},{"@type":"FAQPage","@id":"https://programming-learning-hub.pages.dev/devops/resolving-conflicts/#faq","mainEntityOfPage":{"@id":"https://programming-learning-hub.pages.dev/devops/resolving-conflicts/#webpage"},"inLanguage":"en","mainEntity":[{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/devops/resolving-conflicts/#faq-1","name":"Does a conflict mean I did something wrong?","acceptedAnswer":{"@type":"Answer","text":"No. It means two people edited the same lines and Git is refusing to guess which is right. It is Git asking a question, not reporting a fault, and answering it is normal everyday work."}},{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/devops/resolving-conflicts/#faq-2","name":"What do HEAD and the branch name in the markers mean?","acceptedAnswer":{"@type":"Answer","text":"The part under the HEAD marker is the version on the branch you are standing on. The part under the other name is the version coming in from the branch you are merging. In a rebase these are swapped, which catches people out."}},{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/devops/resolving-conflicts/#faq-3","name":"How do I undo a merge that went wrong?","acceptedAnswer":{"@type":"Answer","text":"While the conflict is still unresolved, git merge --abort restores everything exactly as it was. If you already committed the merge, git reset --hard HEAD~1 removes it, as long as you have not pushed."}},{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/devops/resolving-conflicts/#faq-4","name":"Do I have to pick one side?","acceptedAnswer":{"@type":"Answer","text":"No, and usually you should not. The right answer is often a combination of both, or something new that satisfies the intent of each change. Taking one side wholesale is how a colleague's work quietly disappears."}},{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/devops/resolving-conflicts/#faq-5","name":"Why did the same conflict appear again during a rebase?","acceptedAnswer":{"@type":"Answer","text":"Because a rebase replays your commits one at a time, so a file that several of your commits touched can conflict on each of them. Turning on git config rerere.enabled true makes Git remember your resolution and reuse it."}}]}]}</script>
+</body>
+</html>

@@ -1,0 +1,556 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Kubernetes namespaces, quotas and RBAC — with examples · Learn Hub</title>
+    <meta name="description" content="Divide a cluster with namespaces, cap what each may use with ResourceQuota and LimitRange, and control who may do what with Roles and RoleBindings." />
+    <link rel="canonical" href="https://programming-learning-hub.pages.dev/devops/namespaces-quotas-and-rbac/" />
+    <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1" />
+    <meta property="og:type" content="article" />
+    <meta property="og:title" content="Kubernetes namespaces, quotas and RBAC — with examples" />
+    <meta property="og:description" content="Divide a cluster with namespaces, cap what each may use with ResourceQuota and LimitRange, and control who may do what with Roles and RoleBindings." />
+    <meta property="og:url" content="https://programming-learning-hub.pages.dev/devops/namespaces-quotas-and-rbac/" />
+    <meta property="og:site_name" content="Learn Hub" />
+    <meta property="og:image" content="https://programming-learning-hub.pages.dev/assets/og-image.png" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:image" content="https://programming-learning-hub.pages.dev/assets/og-image.png" />
+    <link rel="icon" href="/assets/favicon.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="/assets/icon/apple-touch-icon.png" />
+    <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#0f1216" media="(prefers-color-scheme: dark)" />
+    <link rel="stylesheet" href="/assets/css/app.ece6fca0.css" />
+    <script src="/assets/js/theme.7c9479cf.js"></script>
+</head>
+<body class="page--lesson">
+<a class="skip" href="#main">Skip to content</a>
+<header class="site-head">
+  <a class="brand" href="/"><svg class="brand__mark" viewBox="0 0 64 64" width="26" height="26" aria-hidden="true" focusable="false"><rect width="64" height="64" rx="12" fill="currentColor"/><path d="M16 20 L26 32 L16 44" fill="none" stroke="var(--paper)" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/><rect x="32" y="38" width="18" height="6" rx="3" fill="var(--paper)"/><rect x="12" y="52" width="40" height="4" rx="2" fill="var(--accent)"/></svg><span class="brand__word">learn<span>hub</span></span></a>
+  <nav class="nav" aria-label="Sections"><a class="nav__link" href="/cpp/">C++</a><a class="nav__link" href="/csharp/">C#</a><a class="nav__link" href="/css/">CSS</a><a class="nav__link is-current" href="/devops/" aria-current="page">DevOps</a><a class="nav__link" href="/go/">Go</a><a class="nav__link" href="/html/">HTML</a><a class="nav__link" href="/java/">Java</a><a class="nav__link" href="/javascript/">JavaScript</a><a class="nav__link" href="/k6/">K6</a><a class="nav__link" href="/lld/">LLD</a><a class="nav__link" href="/nextjs/">Next.js</a><a class="nav__link" href="/numpy/">NumPy</a><a class="nav__link" href="/python/">Python</a><a class="nav__link" href="/react/">React</a><a class="nav__link" href="/rust/">Rust</a><a class="nav__link" href="/sql/">SQL</a><a class="nav__link" href="/typescript/">TypeScript</a></nav>
+  <button class="theme-toggle" type="button" data-theme-toggle aria-label="Switch theme">◐</button>
+</header>
+<div class="shell">
+<aside class="side" aria-label="In this track"><a class="side__track" href="/devops/">Learn DevOps, in order</a><p class="side__count" data-progress-for="devops">74 lessons</p><div class="side__bar"><i data-progress-bar="devops"></i></div><h3 class="side__block">A · Linux and networking</h3><ul class="side__list"><li><a href="/devops/files-and-permissions/" data-lesson="/devops/files-and-permissions/">Linux files and permissions — commands with examples</a></li><li><a href="/devops/processes-and-signals/" data-lesson="/devops/processes-and-signals/">Linux processes and signals — commands with examples</a></li><li><a href="/devops/ssh-and-keys/" data-lesson="/devops/ssh-and-keys/">SSH and keys — commands with examples</a></li><li><a href="/devops/bash-scripting-basics/" data-lesson="/devops/bash-scripting-basics/">Bash scripting basics — commands with examples</a></li><li><a href="/devops/cron-and-systemd/" data-lesson="/devops/cron-and-systemd/">Cron and systemd — commands with examples</a></li><li><a href="/devops/reading-logs/" data-lesson="/devops/reading-logs/">Reading logs on Linux — commands with examples</a></li><li><a href="/devops/ports-dns-and-curl/" data-lesson="/devops/ports-dns-and-curl/">Ports, DNS and curl — commands with examples</a></li><li><a href="/devops/environment-variables-and-secrets/" data-lesson="/devops/environment-variables-and-secrets/">Environment variables and secrets — commands with examples</a></li></ul><h3 class="side__block">B · Git</h3><ul class="side__list"><li><a href="/devops/commits-and-branches/" data-lesson="/devops/commits-and-branches/">Git commits and branches — commands with examples</a></li><li><a href="/devops/merge-vs-rebase/" data-lesson="/devops/merge-vs-rebase/">Git merge vs rebase — commands with examples</a></li><li><a href="/devops/resolving-conflicts/" data-lesson="/devops/resolving-conflicts/">Resolving Git merge conflicts — commands with examples</a></li><li><a href="/devops/reset-revert-restore/" data-lesson="/devops/reset-revert-restore/">Git reset vs revert vs restore — undo with examples</a></li><li><a href="/devops/pull-request-flow/" data-lesson="/devops/pull-request-flow/">The pull request flow — Git commands with examples</a></li><li><a href="/devops/tags-and-releases/" data-lesson="/devops/tags-and-releases/">Git tags and releases — commands with examples</a></li></ul><h3 class="side__block">C · Docker</h3><ul class="side__list"><li><a href="/devops/image-vs-container/" data-lesson="/devops/image-vs-container/">Docker image vs container — commands with examples</a></li><li><a href="/devops/writing-a-dockerfile/" data-lesson="/devops/writing-a-dockerfile/">Writing a Dockerfile — instructions with examples</a></li><li><a href="/devops/layers-and-build-cache/" data-lesson="/devops/layers-and-build-cache/">Docker layers and the build cache — with examples</a></li><li><a href="/devops/volumes-and-persistence/" data-lesson="/devops/volumes-and-persistence/">Docker volumes and persistence — commands with examples</a></li><li><a href="/devops/networks-and-port-mapping/" data-lesson="/devops/networks-and-port-mapping/">Docker networks and port mapping — commands with examples</a></li><li><a href="/devops/docker-compose/" data-lesson="/devops/docker-compose/">Docker Compose — commands and file reference with examples</a></li><li><a href="/devops/multi-stage-builds/" data-lesson="/devops/multi-stage-builds/">Docker multi-stage builds — with examples</a></li><li><a href="/devops/shrinking-an-image/" data-lesson="/devops/shrinking-an-image/">Shrinking a Docker image — techniques with examples</a></li><li><a href="/devops/containers-vs-virtual-machines/" data-lesson="/devops/containers-vs-virtual-machines/">Containers vs virtual machines — the real difference</a></li></ul><h3 class="side__block">D · CI/CD</h3><ul class="side__list"><li><a href="/devops/what-ci-actually-is/" data-lesson="/devops/what-ci-actually-is/">What continuous integration actually is</a></li><li><a href="/devops/first-github-actions-workflow/" data-lesson="/devops/first-github-actions-workflow/">A first GitHub Actions workflow — with examples</a></li><li><a href="/devops/build-test-deploy/" data-lesson="/devops/build-test-deploy/">Build, test and deploy — chaining jobs with examples</a></li><li><a href="/devops/secrets-in-ci/" data-lesson="/devops/secrets-in-ci/">Secrets in CI — commands and examples</a></li><li><a href="/devops/caching-dependencies-in-ci/" data-lesson="/devops/caching-dependencies-in-ci/">Caching dependencies in CI — with examples</a></li><li><a href="/devops/matrix-builds/" data-lesson="/devops/matrix-builds/">Matrix builds in GitHub Actions — with examples</a></li><li><a href="/devops/green-pipeline-nothing-ran/" data-lesson="/devops/green-pipeline-nothing-ran/">Why a green pipeline can mean nothing ran</a></li></ul><h3 class="side__block">E · Kubernetes</h3><ul class="side__list"><li><a href="/devops/why-kubernetes-and-when-not-to/" data-lesson="/devops/why-kubernetes-and-when-not-to/">Why Kubernetes, and when not to use it</a></li><li><a href="/devops/pods/" data-lesson="/devops/pods/">Kubernetes pods — manifest and commands with examples</a></li><li><a href="/devops/deployments-and-replicas/" data-lesson="/devops/deployments-and-replicas/">Kubernetes deployments and replicas — with examples</a></li><li><a href="/devops/services/" data-lesson="/devops/services/">Kubernetes services — manifest and commands with examples</a></li><li><a href="/devops/ingress/" data-lesson="/devops/ingress/">Kubernetes ingress — manifest and commands with examples</a></li><li><a href="/devops/configmaps-and-secrets/" data-lesson="/devops/configmaps-and-secrets/">Kubernetes ConfigMaps and Secrets — with examples</a></li><li><a href="/devops/liveness-and-readiness-probes/" data-lesson="/devops/liveness-and-readiness-probes/">Kubernetes liveness and readiness probes — with examples</a></li><li><a href="/devops/autoscaling/" data-lesson="/devops/autoscaling/">Kubernetes autoscaling — HPA manifest and commands</a></li><li><a href="/devops/init-containers-and-sidecars/" data-lesson="/devops/init-containers-and-sidecars/">Kubernetes init containers and sidecars — with examples</a></li><li><a href="/devops/taints-tolerations-and-node-selection/" data-lesson="/devops/taints-tolerations-and-node-selection/">Kubernetes taints, tolerations and node selection</a></li><li><a href="/devops/persistent-volumes-and-claims/" data-lesson="/devops/persistent-volumes-and-claims/">Kubernetes persistent volumes and claims — with examples</a></li><li><a href="/devops/jobs-and-cronjobs/" data-lesson="/devops/jobs-and-cronjobs/">Kubernetes Jobs and CronJobs — manifest and commands</a></li><li><a href="/devops/statefulsets-and-daemonsets/" data-lesson="/devops/statefulsets-and-daemonsets/">Kubernetes StatefulSets and DaemonSets — with examples</a></li><li class="is-current"><a href="/devops/namespaces-quotas-and-rbac/" data-lesson="/devops/namespaces-quotas-and-rbac/">Kubernetes namespaces, quotas and RBAC — with examples</a></li></ul><h3 class="side__block">F · Helm</h3><ul class="side__list"><li><a href="/devops/what-helm-is/" data-lesson="/devops/what-helm-is/">What Helm is — charts, releases and commands</a></li><li><a href="/devops/chart-structure-and-values/" data-lesson="/devops/chart-structure-and-values/">Helm chart structure and values — with examples</a></li><li><a href="/devops/writing-helm-templates/" data-lesson="/devops/writing-helm-templates/">Writing Helm templates — functions and examples</a></li><li><a href="/devops/helm-named-templates/" data-lesson="/devops/helm-named-templates/">Helm named templates and helpers — with examples</a></li><li><a href="/devops/helm-control-flow/" data-lesson="/devops/helm-control-flow/">Helm control flow — if, range and with, with examples</a></li><li><a href="/devops/helm-upgrades-and-rollbacks/" data-lesson="/devops/helm-upgrades-and-rollbacks/">Helm upgrades and rollbacks — commands with examples</a></li><li><a href="/devops/helm-dependencies-and-subcharts/" data-lesson="/devops/helm-dependencies-and-subcharts/">Helm dependencies and subcharts — with examples</a></li><li><a href="/devops/helm-hooks-and-debugging/" data-lesson="/devops/helm-hooks-and-debugging/">Helm hooks and debugging — commands with examples</a></li></ul><h3 class="side__block">G · Terraform</h3><ul class="side__list"><li><a href="/devops/why-infrastructure-as-code/" data-lesson="/devops/why-infrastructure-as-code/">Why infrastructure as code</a></li><li><a href="/devops/terraform-basics/" data-lesson="/devops/terraform-basics/">Terraform basics — commands with examples</a></li><li><a href="/devops/terraform-variables-and-outputs/" data-lesson="/devops/terraform-variables-and-outputs/">Terraform variables, outputs and expressions</a></li><li><a href="/devops/terraform-count-for-each-lifecycle/" data-lesson="/devops/terraform-count-for-each-lifecycle/">Terraform count, for_each and lifecycle</a></li><li><a href="/devops/terraform-state-and-locking/" data-lesson="/devops/terraform-state-and-locking/">Terraform state files and locking</a></li><li><a href="/devops/terraform-modules-and-reuse/" data-lesson="/devops/terraform-modules-and-reuse/">Terraform modules and reuse — with examples</a></li></ul><h3 class="side__block">H · Jenkins</h3><ul class="side__list"><li><a href="/devops/what-jenkins-is/" data-lesson="/devops/what-jenkins-is/">What Jenkins is — controller, agents and executors</a></li><li><a href="/devops/your-first-jenkinsfile/" data-lesson="/devops/your-first-jenkinsfile/">Your first Jenkinsfile — declarative pipeline basics</a></li><li><a href="/devops/jenkins-agents-and-labels/" data-lesson="/devops/jenkins-agents-and-labels/">Jenkins agents, labels and workspaces — with examples</a></li><li><a href="/devops/jenkins-stages-parallel-and-when/" data-lesson="/devops/jenkins-stages-parallel-and-when/">Jenkins parallel stages and when conditions</a></li><li><a href="/devops/jenkins-credentials/" data-lesson="/devops/jenkins-credentials/">Credentials in Jenkins — withCredentials and masking</a></li><li><a href="/devops/jenkins-post-and-build-result/" data-lesson="/devops/jenkins-post-and-build-result/">Jenkins post, retry, timeout and build result</a></li><li><a href="/devops/jenkins-triggers-and-cron/" data-lesson="/devops/jenkins-triggers-and-cron/">Jenkins triggers — webhooks, polling and the H in cron</a></li><li><a href="/devops/jenkins-shared-libraries/" data-lesson="/devops/jenkins-shared-libraries/">Jenkins shared libraries — reusing pipeline code</a></li></ul><h3 class="side__block">I · Ansible</h3><ul class="side__list"><li><a href="/devops/what-ansible-is/" data-lesson="/devops/what-ansible-is/">What Ansible is, and how the inventory picks hosts</a></li><li><a href="/devops/your-first-ansible-playbook/" data-lesson="/devops/your-first-ansible-playbook/">Your first Ansible playbook, and what idempotence means</a></li><li><a href="/devops/ansible-modules-you-actually-use/" data-lesson="/devops/ansible-modules-you-actually-use/">The Ansible modules you actually use</a></li><li><a href="/devops/ansible-variables-and-precedence/" data-lesson="/devops/ansible-variables-and-precedence/">Ansible variables and the precedence ladder</a></li><li><a href="/devops/ansible-facts-and-templates/" data-lesson="/devops/ansible-facts-and-templates/">Ansible facts and templates — with examples</a></li><li><a href="/devops/ansible-loops-conditions-handlers/" data-lesson="/devops/ansible-loops-conditions-handlers/">Ansible loops, conditions and handlers</a></li><li><a href="/devops/ansible-roles-and-reuse/" data-lesson="/devops/ansible-roles-and-reuse/">Ansible roles and reuse — structure and variables</a></li><li><a href="/devops/ansible-rolling-updates/" data-lesson="/devops/ansible-rolling-updates/">Ansible rolling updates — serial, forks and failure</a></li></ul></aside>
+<main class="main" id="main"><nav class="crumb" aria-label="Breadcrumb"><a href="/">Home</a><span class="crumb__sep" aria-hidden="true">›</span><a href="/devops/">Learn DevOps, in order</a><span class="crumb__sep" aria-hidden="true">›</span><span aria-current="page">Kubernetes namespaces, quotas and RBAC — with examples</span></nav><h1>Kubernetes namespaces, quotas and RBAC — with examples</h1>
+<p class="meta"><span class="badge badge--ok">✓ code tested</span><span class="badge badge--ver">kubectl 1.32</span><span class="meta__date">Last reviewed <time datetime="2026-12-27">27 December 2026</time></span></p>
+<div class="answer"><h2 class="answer__label" id="short-answer">Short answer</h2><p>A namespace groups objects and scopes their names, so two teams can both have a service called api. A ResourceQuota caps what a namespace may request in total, a LimitRange supplies per-pod defaults, and RBAC decides which accounts may perform which verbs on which resources.</p></div>
+<div class="prose"><p>A cluster shared by several teams or environments needs three separate things,
+and they are often confused with one another:</p>
+<ul>
+<li><strong>Namespaces</strong> scope <em>names</em> and give you something to attach rules to.</li>
+<li><strong>ResourceQuota and LimitRange</strong> cap <em>how much</em> a namespace may consume.</li>
+<li><strong>RBAC</strong> controls <em>who may do what</em>.</li>
+</ul>
+<div class="callout callout--note">
+<p class="callout__label">Note</p>
+<p>A namespace on its own enforces nothing. It is the handle the other two grab.</p>
+</div>
+<p>On this page you will learn how to:</p>
+<ul>
+<li>keep namespaces, quotas and RBAC apart — they do three different jobs</li>
+<li>pair a ResourceQuota with a LimitRange, and why one without the other fails silently</li>
+<li>read the four RBAC objects, and the two verbs people always miss</li>
+<li>test a permission before granting it</li>
+</ul>
+<div class="callout callout--syntax">
+<p class="callout__label">Syntax</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">bash</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-bash">kubectl auth can-i &lt;verb&gt; &lt;resource&gt; <span class="hljs-attr">-n</span> &lt;namespace&gt;
+kubectl auth can-i <span class="hljs-attr">--list</span> <span class="hljs-attr">-n</span> &lt;namespace&gt; <span class="hljs-attr">--as</span>=&lt;subject&gt;</code></pre></figure>
+<p>Ask before you grant. <code>--as</code> checks somebody else's access.</p>
+</div>
+<h2 id="the-commands-at-a-glance">The commands at a glance</h2>
+<div class="table-wrap"><table><thead>
+<tr>
+<th>Command</th>
+<th>What it does</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>kubectl get namespaces</code></td>
+<td>List them</td>
+</tr>
+<tr>
+<td><code>kubectl get pods -n &lt;ns&gt;</code></td>
+<td>Work in one namespace</td>
+</tr>
+<tr>
+<td><code>kubectl get pods -A</code></td>
+<td>Across every namespace</td>
+</tr>
+<tr>
+<td><code>kubectl config set-context --current --namespace=&lt;ns&gt;</code></td>
+<td>Change the default</td>
+</tr>
+<tr>
+<td><code>kubectl get resourcequota -n &lt;ns&gt;</code></td>
+<td><strong>Used against hard limits</strong></td>
+</tr>
+<tr>
+<td><code>kubectl describe limitrange -n &lt;ns&gt;</code></td>
+<td>Per-pod defaults and bounds</td>
+</tr>
+<tr>
+<td><code>kubectl auth can-i &lt;verb&gt; &lt;resource&gt;</code></td>
+<td>Test a permission</td>
+</tr>
+<tr>
+<td><code>kubectl auth can-i --list -n &lt;ns&gt;</code></td>
+<td>Everything you may do there</td>
+</tr>
+</tbody>
+</table></div><h2 id="namespaces">Namespaces</h2>
+<p><strong>What they do.</strong> Group objects and scope their names.</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">bash</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-bash">$ kubectl create namespace shop-staging
+namespace/shop-staging created
+$ kubectl get namespaces
+NAME              STATUS   AGE
+default           Active   22d
+kube-system       Active   22d
+kube-public       Active   22d
+shop-production   Active   4d
+shop-staging      Active   6s</code></pre></figure>
+<aside class="ad ad--mid ad--house" data-ad-placement="mid"><span class="ad__mark">From our tools</span><a class="ad__house" href="https://guess.thetoolcove.com/" rel="noopener"><span class="ad__tile" aria-hidden="true">PRICE</span><span class="ad__text"><span class="ad__title">Price Guessr</span><span class="ad__blurb">Guess the price. Harder than it sounds.</span></span><span class="ad__cta" aria-hidden="true">Open</span></a></aside>
+
+<p>Names are unique <strong>per namespace</strong>, so the same Service name can exist twice:</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">bash</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-bash">$ kubectl get svc <span class="hljs-attr">-A</span> | grep shop-api
+shop-production   shop-api   ClusterIP   10.96.142.88   &lt;none&gt;   80/TCP
+shop-staging      shop-api   ClusterIP   10.96.201.14   &lt;none&gt;   80/TCP</code></pre></figure>
+<p>Cross-namespace DNS uses the longer form, which the services lesson introduced:</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">bash</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-bash">$ kubectl <span class="hljs-built_in">exec</span> <span class="hljs-attr">-n</span> shop-staging deploy/shop-web <span class="hljs-attr">--</span> wget <span class="hljs-attr">-qO-</span> http://shop-api/health
+{<span class="hljs-string">&quot;status&quot;</span>:<span class="hljs-string">&quot;ok&quot;</span>,<span class="hljs-string">&quot;env&quot;</span>:<span class="hljs-string">&quot;staging&quot;</span>}
+$ kubectl <span class="hljs-built_in">exec</span> <span class="hljs-attr">-n</span> shop-staging deploy/shop-web <span class="hljs-attr">--</span> wget <span class="hljs-attr">-qO-</span> http://shop-api.shop-production/health
+{<span class="hljs-string">&quot;status&quot;</span>:<span class="hljs-string">&quot;ok&quot;</span>,<span class="hljs-string">&quot;env&quot;</span>:<span class="hljs-string">&quot;production&quot;</span>}</code></pre></figure>
+<div class="callout callout--warning">
+<p class="callout__label">Watch out</p>
+<p>That second command working is the point about isolation. Nothing stopped a
+staging pod from reaching production — namespaces do not isolate the network. For
+that you need a <code>NetworkPolicy</code>.</p>
+</div>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">YAML</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-yaml"><span class="hljs-attr">apiVersion:</span> <span class="hljs-string">networking.k8s.io/v1</span>
+<span class="hljs-attr">kind:</span> <span class="hljs-string">NetworkPolicy</span>
+<span class="hljs-attr">metadata:</span>
+  <span class="hljs-attr">name:</span> <span class="hljs-string">deny-other-namespaces</span>
+  <span class="hljs-attr">namespace:</span> <span class="hljs-string">shop-production</span>
+<span class="hljs-attr">spec:</span>
+  <span class="hljs-attr">podSelector:</span> {}
+  <span class="hljs-attr">policyTypes:</span> [<span class="hljs-string">Ingress</span>]
+  <span class="hljs-attr">ingress:</span>
+    <span class="hljs-bullet">-</span> <span class="hljs-attr">from:</span>
+        <span class="hljs-bullet">-</span> <span class="hljs-attr">podSelector:</span> {}        <span class="hljs-comment"># only pods in this namespace</span></code></pre></figure>
+<div class="callout callout--warning">
+<p class="callout__label">Watch out</p>
+<p>A NetworkPolicy needs a CNI that implements it. With one that does not, the object
+applies cleanly and enforces nothing — the same trap as an Ingress with no
+controller.</p>
+</div>
+<p>Note also that some objects are <strong>not</strong> namespaced at all:</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">bash</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-bash">$ kubectl api-resources <span class="hljs-attr">--namespaced</span>=<span class="hljs-literal">false</span> | <span class="hljs-built_in">head</span> <span class="hljs-attr">-5</span>
+NAME                 SHORTNAMES   APIVERSION   NAMESPACED   KIND
+namespaces           ns           v1           <span class="hljs-literal">false</span>        Namespace
+nodes                no           v1           <span class="hljs-literal">false</span>        Node
+persistentvolumes    pv           v1           <span class="hljs-literal">false</span>        PersistentVolume
+clusterroles                      rbac.../v1   <span class="hljs-literal">false</span>        ClusterRole</code></pre></figure>
+<div class="callout callout--note">
+<p class="callout__label">Note</p>
+<p>PersistentVolumes are cluster-scoped while PersistentVolumeClaims are not, which
+is why a claim can only bind within its own namespace.</p>
+</div>
+<h2 id="resourcequota">ResourceQuota</h2>
+<p><strong>What it does.</strong> Caps the total a namespace may request or create.</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">YAML</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-yaml"><span class="hljs-attr">apiVersion:</span> <span class="hljs-string">v1</span>
+<span class="hljs-attr">kind:</span> <span class="hljs-string">ResourceQuota</span>
+<span class="hljs-attr">metadata:</span>
+  <span class="hljs-attr">name:</span> <span class="hljs-string">shop-staging-quota</span>
+  <span class="hljs-attr">namespace:</span> <span class="hljs-string">shop-staging</span>
+<span class="hljs-attr">spec:</span>
+  <span class="hljs-attr">hard:</span>
+    <span class="hljs-attr">requests.cpu:</span> <span class="hljs-string">&quot;4&quot;</span>
+    <span class="hljs-attr">requests.memory:</span> <span class="hljs-string">8Gi</span>
+    <span class="hljs-attr">limits.cpu:</span> <span class="hljs-string">&quot;8&quot;</span>
+    <span class="hljs-attr">limits.memory:</span> <span class="hljs-string">16Gi</span>
+    <span class="hljs-attr">pods:</span> <span class="hljs-string">&quot;20&quot;</span>
+    <span class="hljs-attr">persistentvolumeclaims:</span> <span class="hljs-string">&quot;5&quot;</span>
+    <span class="hljs-attr">services.loadbalancers:</span> <span class="hljs-string">&quot;1&quot;</span></code></pre></figure>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">bash</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-bash">$ kubectl get resourcequota <span class="hljs-attr">-n</span> shop-staging
+NAME                 AGE   REQUEST                                              LIMIT
+shop-staging-quota   1m    persistentvolumeclaims: 2/5, pods: 7/20,
+                           requests.cpu: 1200m/4, requests.memory: 2304Mi/8Gi   limits.cpu: 3/8, limits.memory: 5Gi/16Gi</code></pre></figure>
+<div class="callout callout--tip">
+<p class="callout__label">Tip</p>
+<p>Used against hard, for every counted resource. That output is the single most
+useful thing here: when a deploy starts failing, it tells you which dimension ran
+out.</p>
+</div>
+<p><code>services.loadbalancers: &quot;1&quot;</code> is worth noticing. Quotas cap <em>object counts</em> as
+well as compute. That is how you stop a team creating twelve cloud load
+balancers by accident.</p>
+<div class="callout callout--warning">
+<p class="callout__label">Watch out</p>
+<p>Once a quota caps <code>requests.cpu</code> or <code>requests.memory</code>, every pod in that namespace
+must declare them.</p>
+</div>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">bash</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-bash">$ kubectl apply <span class="hljs-attr">-f</span> deployment.yaml
+deployment.apps/shop-worker created
+$ kubectl get pods <span class="hljs-attr">-n</span> shop-staging
+No resources found <span class="hljs-keyword">in</span> shop-staging namespace.
+$ kubectl describe rs <span class="hljs-attr">-n</span> shop-staging shop-worker-5f8d2c1a | <span class="hljs-built_in">tail</span> <span class="hljs-attr">-2</span>
+  Warning  FailedCreate  8s  replicaset-controller  Error creating: pods
+           <span class="hljs-string">&quot;shop-worker-5f8d2c1a-&quot;</span> is forbidden: failed quota: shop-staging-quota:
+           must specify limits.cpu <span class="hljs-keyword">for</span>: worker; limits.memory <span class="hljs-keyword">for</span>: worker</code></pre></figure>
+<div class="callout callout--warning">
+<p class="callout__label">Watch out</p>
+<p>The Deployment was accepted and no pods exist. Nothing is wrong with the
+Deployment — the ReplicaSet is being refused, and the message only appears if you
+look at the ReplicaSet rather than the Deployment. This is one of the most
+confusing failures in Kubernetes, and a LimitRange prevents it.</p>
+</div>
+<h2 id="limitrange">LimitRange</h2>
+<p><strong>What it does.</strong> Supplies default requests and limits for pods that omit them,
+and bounds what they may ask for.</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">YAML</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-yaml"><span class="hljs-attr">apiVersion:</span> <span class="hljs-string">v1</span>
+<span class="hljs-attr">kind:</span> <span class="hljs-string">LimitRange</span>
+<span class="hljs-attr">metadata:</span>
+  <span class="hljs-attr">name:</span> <span class="hljs-string">shop-staging-defaults</span>
+  <span class="hljs-attr">namespace:</span> <span class="hljs-string">shop-staging</span>
+<span class="hljs-attr">spec:</span>
+  <span class="hljs-attr">limits:</span>
+    <span class="hljs-bullet">-</span> <span class="hljs-attr">type:</span> <span class="hljs-string">Container</span>
+      <span class="hljs-attr">default:</span>                 <span class="hljs-comment"># becomes limits</span>
+        <span class="hljs-attr">cpu:</span> <span class="hljs-string">&quot;500m&quot;</span>
+        <span class="hljs-attr">memory:</span> <span class="hljs-string">512Mi</span>
+      <span class="hljs-attr">defaultRequest:</span>          <span class="hljs-comment"># becomes requests</span>
+        <span class="hljs-attr">cpu:</span> <span class="hljs-string">&quot;100m&quot;</span>
+        <span class="hljs-attr">memory:</span> <span class="hljs-string">128Mi</span>
+      <span class="hljs-attr">max:</span>
+        <span class="hljs-attr">cpu:</span> <span class="hljs-string">&quot;2&quot;</span>
+        <span class="hljs-attr">memory:</span> <span class="hljs-string">4Gi</span>
+      <span class="hljs-attr">min:</span>
+        <span class="hljs-attr">cpu:</span> <span class="hljs-string">&quot;10m&quot;</span>
+        <span class="hljs-attr">memory:</span> <span class="hljs-string">16Mi</span></code></pre></figure>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">bash</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-bash">$ kubectl apply <span class="hljs-attr">-f</span> limitrange.yaml
+limitrange/shop-staging-defaults created
+$ kubectl apply <span class="hljs-attr">-f</span> deployment.yaml
+deployment.apps/shop-worker created
+$ kubectl get pods <span class="hljs-attr">-n</span> shop-staging <span class="hljs-attr">-l</span> app=shop-worker
+NAME                          READY   STATUS    RESTARTS   AGE
+shop-worker-5f8d2c1a-k2m4x    1/1     Running   0          6s
+$ kubectl get pod <span class="hljs-attr">-n</span> shop-staging shop-worker-5f8d2c1a-k2m4x \
+    <span class="hljs-attr">-o</span> jsonpath=<span class="hljs-string">&#x27;{.spec.containers[0].resources}&#x27;</span>
+{<span class="hljs-string">&quot;limits&quot;</span>:{<span class="hljs-string">&quot;cpu&quot;</span>:<span class="hljs-string">&quot;500m&quot;</span>,<span class="hljs-string">&quot;memory&quot;</span>:<span class="hljs-string">&quot;512Mi&quot;</span>},<span class="hljs-string">&quot;requests&quot;</span>:{<span class="hljs-string">&quot;cpu&quot;</span>:<span class="hljs-string">&quot;100m&quot;</span>,<span class="hljs-string">&quot;memory&quot;</span>:<span class="hljs-string">&quot;128Mi&quot;</span>}}</code></pre></figure>
+<p>The same manifest now works. The pod declared nothing; the LimitRange filled it
+in. <code>max</code> also means a single pod cannot swallow the whole namespace quota.</p>
+<div class="callout callout--tip">
+<p class="callout__label">Tip</p>
+<p>Pair a ResourceQuota with a LimitRange, always. A quota without defaults rejects
+every manifest that does not set resources, and the rejection is hidden one object
+down.</p>
+</div>
+<h2 id="rbac-who-may-do-what">RBAC — who may do what</h2>
+<p><strong>What it does.</strong> Four object types, and the shape is simple once you see it.</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">text</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-text">   SUBJECT                 BINDING                 ROLE
+   who                     joins them              what is allowed
+
+   User alice      --+
+   Group devs      --+--&gt;  RoleBinding      --&gt;    Role
+   ServiceAccount  --+     (in a namespace)        (verbs on resources,
+                                                    in that namespace)
+
+                           ClusterRoleBinding --&gt;  ClusterRole
+                           (cluster-wide)          (verbs on resources,
+                                                    anywhere, plus nodes/PVs)</code></pre></figure>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">YAML</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-yaml"><span class="hljs-attr">apiVersion:</span> <span class="hljs-string">rbac.authorization.k8s.io/v1</span>
+<span class="hljs-attr">kind:</span> <span class="hljs-string">Role</span>
+<span class="hljs-attr">metadata:</span>
+  <span class="hljs-attr">namespace:</span> <span class="hljs-string">shop-staging</span>
+  <span class="hljs-attr">name:</span> <span class="hljs-string">deploy-manager</span>
+<span class="hljs-attr">rules:</span>
+  <span class="hljs-bullet">-</span> <span class="hljs-attr">apiGroups:</span> [<span class="hljs-string">&quot;apps&quot;</span>]
+    <span class="hljs-attr">resources:</span> [<span class="hljs-string">&quot;deployments&quot;</span>]
+    <span class="hljs-attr">verbs:</span> [<span class="hljs-string">&quot;get&quot;</span>, <span class="hljs-string">&quot;list&quot;</span>, <span class="hljs-string">&quot;watch&quot;</span>, <span class="hljs-string">&quot;create&quot;</span>, <span class="hljs-string">&quot;update&quot;</span>, <span class="hljs-string">&quot;patch&quot;</span>]
+  <span class="hljs-bullet">-</span> <span class="hljs-attr">apiGroups:</span> [<span class="hljs-string">&quot;&quot;</span>]
+    <span class="hljs-attr">resources:</span> [<span class="hljs-string">&quot;pods&quot;</span>, <span class="hljs-string">&quot;pods/log&quot;</span>]
+    <span class="hljs-attr">verbs:</span> [<span class="hljs-string">&quot;get&quot;</span>, <span class="hljs-string">&quot;list&quot;</span>, <span class="hljs-string">&quot;watch&quot;</span>]
+  <span class="hljs-bullet">-</span> <span class="hljs-attr">apiGroups:</span> [<span class="hljs-string">&quot;&quot;</span>]
+    <span class="hljs-attr">resources:</span> [<span class="hljs-string">&quot;configmaps&quot;</span>]
+    <span class="hljs-attr">verbs:</span> [<span class="hljs-string">&quot;get&quot;</span>, <span class="hljs-string">&quot;list&quot;</span>]
+<span class="hljs-meta">---</span>
+<span class="hljs-attr">apiVersion:</span> <span class="hljs-string">rbac.authorization.k8s.io/v1</span>
+<span class="hljs-attr">kind:</span> <span class="hljs-string">RoleBinding</span>
+<span class="hljs-attr">metadata:</span>
+  <span class="hljs-attr">namespace:</span> <span class="hljs-string">shop-staging</span>
+  <span class="hljs-attr">name:</span> <span class="hljs-string">devs-deploy-staging</span>
+<span class="hljs-attr">subjects:</span>
+  <span class="hljs-bullet">-</span> <span class="hljs-attr">kind:</span> <span class="hljs-string">Group</span>
+    <span class="hljs-attr">name:</span> <span class="hljs-string">developers</span>
+    <span class="hljs-attr">apiGroup:</span> <span class="hljs-string">rbac.authorization.k8s.io</span>
+<span class="hljs-attr">roleRef:</span>
+  <span class="hljs-attr">kind:</span> <span class="hljs-string">Role</span>
+  <span class="hljs-attr">name:</span> <span class="hljs-string">deploy-manager</span>
+  <span class="hljs-attr">apiGroup:</span> <span class="hljs-string">rbac.authorization.k8s.io</span></code></pre></figure>
+<div class="table-wrap"><table><thead>
+<tr>
+<th>Field</th>
+<th>What it does</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>apiGroups</code></td>
+<td><code>&quot;&quot;</code> is the core group (pods, services, secrets)</td>
+</tr>
+<tr>
+<td><code>resources</code></td>
+<td>Plural, lower case. <code>pods/log</code> is a subresource.</td>
+</tr>
+<tr>
+<td><code>verbs</code></td>
+<td><code>get</code> <code>list</code> <code>watch</code> <code>create</code> <code>update</code> <code>patch</code> <code>delete</code></td>
+</tr>
+<tr>
+<td><code>subjects</code></td>
+<td>Users, Groups or ServiceAccounts</td>
+</tr>
+<tr>
+<td><code>roleRef</code></td>
+<td>The Role or ClusterRole to grant. <strong>Immutable.</strong></td>
+</tr>
+</tbody>
+</table></div><p>Two details that catch people:</p>
+<div class="table-wrap"><table><thead>
+<tr>
+<th>Detail</th>
+<th>What it looks like</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>list</code> is not implied by <code>get</code></td>
+<td>You can fetch a pod whose name you know, and <code>kubectl get pods</code> is forbidden</td>
+</tr>
+<tr>
+<td><code>pods/log</code> is a separate resource</td>
+<td><code>kubectl get pods</code> works and <code>kubectl logs</code> does not</td>
+</tr>
+</tbody>
+</table></div><h2 id="testing-permissions">Testing permissions</h2>
+<p><strong>What it does.</strong> <code>kubectl auth can-i</code> answers before you hand a role to anyone.</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">bash</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-bash">$ kubectl auth can-i create deployments <span class="hljs-attr">-n</span> shop-staging
+<span class="hljs-built_in">yes</span>
+$ kubectl auth can-i delete deployments <span class="hljs-attr">-n</span> shop-staging
+no
+$ kubectl auth can-i get secrets <span class="hljs-attr">-n</span> shop-staging
+no</code></pre></figure>
+<p>And for somebody else, by impersonation:</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">bash</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-bash">$ kubectl auth can-i create deployments <span class="hljs-attr">-n</span> shop-staging <span class="hljs-attr">--as</span>=system:serviceaccount:shop-staging:ci
+<span class="hljs-built_in">yes</span>
+$ kubectl auth can-i get secrets <span class="hljs-attr">-n</span> shop-production <span class="hljs-attr">--as</span>=system:serviceaccount:shop-staging:ci
+no
+$ kubectl auth can-i <span class="hljs-attr">--list</span> <span class="hljs-attr">-n</span> shop-staging <span class="hljs-attr">--as</span>=system:serviceaccount:shop-staging:ci
+Resources                     Non-Resource URLs   Resource Names   Verbs
+deployments.apps              []                  []               [get list watch create update patch]
+pods                          []                  []               [get list watch]
+pods/log                      []                  []               [get list watch]
+configmaps                    []                  []               [get list]</code></pre></figure>
+<div class="callout callout--tip">
+<p class="callout__label">Tip</p>
+<p><code>--as</code> requires impersonation rights, which cluster administrators have. It is the
+right way to verify a role rather than logging in as the service account.</p>
+</div>
+<h2 id="why-it-works-both-quota-and-rbac-are-matching-rules">Why it works — both quota and RBAC are matching rules</h2>
+<p>Admission is two independent gates: RBAC decides whether you may <em>ask</em>, and the
+quota decides whether the cluster can <em>afford</em> it. Running both over a set of
+requests shows where each one bites:</p>
+<p>There is no cluster here, so admission is a worked example. A quota of
+<code>requests.cpu: 4000m</code> and <code>pods: 20</code>, with 7 pods and 1200m already in use:</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">text</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-text">   request              decision
+   ----------------------------------------------------------
+   shop-web   x3        admitted
+   shop-worker x2       admitted (defaults supplied by LimitRange)
+   shop-batch x8        REFUSED: requests.cpu 1200 + 3200 &gt; 4000
+   shop-many  x14       REFUSED: pods 7 + 14 &gt; 20</code></pre></figure>
+<p>A quota is checked at <strong>admission</strong>, so the refusal arrives when the pod is
+created, not later.</p>
+<div class="callout callout--warning">
+<p class="callout__label">Watch out</p>
+<p>Once a ResourceQuota sets <code>requests.cpu</code>, every pod in that namespace <strong>must</strong>
+declare one. A pod with no requests is refused outright unless a <code>LimitRange</code>
+supplies a default, which is why the two are almost always deployed together.</p>
+</div>
+<p>RBAC is the same shape of rule. A Role lists verbs and resources, a RoleBinding
+attaches it to a subject, and anything not listed is denied. There is no deny
+rule, because there is nothing to deny.</p>
+<p>The objects are verifiable locally:</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">kubectl</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-kubectl">kubectl create namespace shop --dry-run=client -o yaml
+kubectl create quota shop-quota --hard=cpu=2,memory=4Gi,pods=10 --dry-run=client -o yaml
+kubectl create serviceaccount shop-api --dry-run=client -o yaml</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>$ kubectl create namespace shop --dry-run=client -o yaml
+apiVersion: v1
+kind: Namespace
+metadata:
+  creationTimestamp: null
+  name: shop
+spec: {}
+status: {}
+$ kubectl create quota shop-quota --hard=cpu=2,memory=4Gi,pods=10 --dry-run=client -o yaml
+apiVersion: v1
+kind: ResourceQuota
+metadata:
+  creationTimestamp: null
+  name: shop-quota
+spec:
+  hard:
+    cpu: &quot;2&quot;
+    memory: 4Gi
+    pods: &quot;10&quot;
+status: {}
+$ kubectl create serviceaccount shop-api --dry-run=client -o yaml
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  creationTimestamp: null
+  name: shop-api</pre></div>
+<p>Three objects, no cluster. Note that <code>quota</code> renders its numbers as <strong>strings</strong>:
+<code>cpu: &quot;2&quot;</code> and <code>pods: &quot;10&quot;</code>.</p>
+<p>Kubernetes quantities are strings, which is why an unquoted number in a
+hand-written quota is a frequent complaint.</p>
+<p><code>kubectl create role</code> is the one generator here that does <strong>not</strong> work offline.
+It contacts the API server to resolve <code>--resource=pods</code> to an API group, so the
+Role manifest below is hand-written.</p>
+<p>Three things that output settles.</p>
+<p><strong>The LimitRange is what makes <code>shop-worker</code> work.</strong> Without it the pod declares
+nothing, the quota has nothing to count, and it is refused — with the message
+hidden on the ReplicaSet.</p>
+<p><strong>A quota can be exceeded on any dimension independently.</strong> <code>shop-batch</code> fits the
+pod count easily and fails on CPU; <code>shop-many</code> uses trivial CPU and fails on the
+pod count. The <code>kubectl get resourcequota</code> output tells you which.</p>
+<div class="callout callout--warning">
+<p class="callout__label">Watch out</p>
+<p>RBAC has no deny. Permissions are the union of every binding that applies, so you
+cannot subtract access by adding a rule — you have to find and remove the binding
+that grants it. That is the single most important property to internalise before
+writing roles.</p>
+</div>
+<h2 id="real-world-scenarios">Real-world scenarios</h2>
+<p><strong>&quot;The Deployment exists but there are no pods and no error.&quot;</strong></p>
+<p>A quota is refusing the pods. The Deployment is fine; look at the ReplicaSet:</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">bash</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-bash">$ kubectl describe rs <span class="hljs-attr">-n</span> shop-staging | grep <span class="hljs-attr">-A2</span> FailedCreate</code></pre></figure>
+<p>Nine times in ten it is missing requests, and a LimitRange is the fix.</p>
+<p><strong>&quot;<code>kubectl get pods</code> works but <code>kubectl logs</code> is forbidden.&quot;</strong></p>
+<p><code>pods/log</code> is a separate resource from <code>pods</code>. Add it to the role.</p>
+<p><strong>&quot;A developer can see a pod if they know its name but cannot list pods.&quot;</strong></p>
+<p>The role grants <code>get</code> without <code>list</code>. They are independent verbs.</p>
+<p><strong>&quot;We added a deny rule and it did nothing.&quot;</strong></p>
+<p>There is no deny in RBAC. Find the binding that grants the access —
+<code>kubectl get rolebindings,clusterrolebindings -A -o wide</code> — and remove the
+subject from it.</p>
+<p><strong>&quot;Deleting a namespace is stuck in <code>Terminating</code>.&quot;</strong></p>
+<p>Something in it has a finalizer that is not completing, often a custom resource
+whose controller is gone.</p>
+<p>Find what remains with <code>kubectl get all -n &lt;ns&gt;</code>, then
+<code>kubectl api-resources --verbs=list --namespaced -o name</code>.</p>
+<div class="callout callout--warning">
+<p class="callout__label">Watch out</p>
+<p>Forcibly clearing finalizers is a last resort and leaves orphaned cloud resources
+behind.</p>
+</div>
+<p><strong>&quot;Staging reached production and nobody noticed.&quot;</strong></p>
+<p>Namespaces do not isolate the network. Add a NetworkPolicy, then confirm your CNI
+enforces it. Test with a pod rather than trusting that the object exists.</p>
+<p><strong>&quot;Which ServiceAccount is my pod using?&quot;</strong></p>
+<div class="callout callout--note">
+<p class="callout__label">Note</p>
+<p><code>default</code> in its namespace, unless you set <code>serviceAccountName</code>. The <code>default</code>
+account has almost no permissions, which is right — but it also means a pod that
+needs to talk to the API must be given an account deliberately.</p>
+</div>
+<h2 id="common-mistakes">Common mistakes</h2>
+<div class="table-wrap"><table><thead>
+<tr>
+<th>Mistake</th>
+<th>What happens</th>
+<th>The fix</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>A ResourceQuota with no LimitRange</td>
+<td>Every manifest without resources is refused, and the error hides on the ReplicaSet</td>
+<td>Add a LimitRange with <code>defaultRequest</code></td>
+</tr>
+<tr>
+<td>Expecting a namespace to isolate traffic</td>
+<td>A staging pod reaches production and nothing stops it</td>
+<td>A NetworkPolicy, on a CNI that enforces it</td>
+</tr>
+<tr>
+<td>Granting <code>get</code> on secrets broadly</td>
+<td>It is equivalent to handing over every value in the namespace</td>
+<td>Withhold it, or move the values to an external manager</td>
+</tr>
+<tr>
+<td>Granting <code>get</code> without <code>list</code></td>
+<td><code>kubectl</code> half works: you can fetch a pod by name and not enumerate them</td>
+<td>They are independent verbs</td>
+</tr>
+<tr>
+<td>Forgetting <code>pods/log</code></td>
+<td><code>kubectl get pods</code> works and <code>kubectl logs</code> is forbidden</td>
+<td>Add the subresource to the role</td>
+</tr>
+<tr>
+<td>Trying to deny with RBAC</td>
+<td>Nothing happens; there is no deny rule</td>
+<td>Find the binding with <code>kubectl get rolebindings,clusterrolebindings -A -o wide</code> and remove the subject</td>
+</tr>
+<tr>
+<td>A NetworkPolicy on a CNI that ignores it</td>
+<td>The object applies cleanly and enforces nothing</td>
+<td>Test it with a real pod, not by reading the manifest</td>
+</tr>
+</tbody>
+</table></div><h2 id="practice">Practice</h2>
+<p>A namespace has <code>requests.cpu: &quot;4&quot;</code> in its quota and currently uses 1200m across
+7 pods. A team applies a Deployment with <code>replicas: 3</code> and no resource fields,
+and there is no LimitRange. What happens, and where do they see it?</p>
+<p><strong>No pods are created</strong>, and <code>kubectl get deployments</code> shows <code>0/3</code> with no
+obvious error. The quota caps <code>requests.cpu</code>, so every pod must declare a CPU
+request; these declare nothing, so the ReplicaSet controller is refused at
+admission.</p>
+<p>They see it only by looking one level down:
+<code>kubectl describe rs -n &lt;ns&gt;</code> shows
+<code>forbidden: failed quota: must specify requests.cpu</code>. The Deployment itself
+reports nothing useful, which is why this wastes so much time.</p>
+<p>Two fixes, and you want both. Add a <strong>LimitRange</strong> with <code>defaultRequest</code>, so
+manifests that omit resources still get sensible values. That solves it for
+everyone, not just this team. Then set requests explicitly in the Deployment. The right value for <em>this</em>
+workload is a decision somebody should make, not inherit.</p>
+<div class="callout callout--keypoints">
+<p class="callout__label">Key points</p>
+<ul>
+<li>A namespace scopes <strong>names</strong> and gives the other two something to attach to. It enforces nothing by itself.</li>
+<li>Namespaces do not isolate the network — that needs a NetworkPolicy, and a CNI that implements it.</li>
+<li>A ResourceQuota on <code>requests.*</code> means every pod must declare them, and the refusal appears on the <strong>ReplicaSet</strong>, not the Deployment.</li>
+<li>A LimitRange supplies the defaults that make those manifests work. Always pair the two.</li>
+<li><code>list</code> is not implied by <code>get</code>, and <code>pods/log</code> is a separate resource from <code>pods</code>.</li>
+<li>RBAC is purely additive: there is no deny. To remove access you remove the binding that grants it.</li>
+</ul>
+</div></div>
+<section class="faq"><h2 id="questions-people-ask">Questions people ask</h2><details class="faq__item"><summary>Does a namespace isolate anything by itself?</summary><p>No. It scopes names and gives you something to attach quotas and permissions to, but pods in different namespaces can still reach each other over the network. Network isolation needs NetworkPolicy.</p></details><details class="faq__item"><summary>Why did my pod get rejected for having no resource limits?</summary><p>Because a ResourceQuota that caps CPU or memory requires every pod to declare them. Without a request there is nothing to count against the quota, so the pod is refused. A LimitRange supplies defaults and fixes it.</p></details><details class="faq__item"><summary>What is the difference between a Role and a ClusterRole?</summary><p>A Role grants permissions inside one namespace; a ClusterRole grants them cluster-wide or covers cluster-scoped resources such as nodes. A RoleBinding can attach a ClusterRole to a single namespace, which is the common pattern.</p></details><details class="faq__item"><summary>How do I check what I am allowed to do?</summary><p>kubectl auth can-i answers for yourself, and adding --as impersonates another user or service account. It is the quickest way to test a Role before handing it to anyone.</p></details><details class="faq__item"><summary>Is granting get on secrets dangerous?</summary><p>Yes. Reading a Secret gives you its value, because the contents are only base64-encoded. Granting get on secrets in a namespace is equivalent to handing over every credential in it.</p></details></section>
+<aside class="ad ad--end ad--house" data-ad-placement="end"><span class="ad__mark">From our tools</span><a class="ad__house" href="https://media.thetoolcove.com/" rel="noopener"><span class="ad__tile" aria-hidden="true">AV</span><span class="ad__text"><span class="ad__title">Audio and video studio</span><span class="ad__blurb">Trim, convert and compress without an upload.</span></span><span class="ad__cta" aria-hidden="true">Open</span></a></aside>
+<div class="trust"><p class="trust__who">Written by <strong>Vasanth M</strong> · checked against kubectl 1.32</p><p class="trust__date">Last reviewed <time datetime="2026-12-27">27 December 2026</time></p><a class="trust__report" href="mailto:vasanthm996@gmail.com?subject=Correction%3A%20Kubernetes%20namespaces%2C%20quotas%20and%20RBAC%20%E2%80%94%20with%20examples">Report an error on this page</a></div>
+<nav class="pn-row" aria-label="Lesson navigation"><a class="pn pn--prev" href="/devops/statefulsets-and-daemonsets/"><span>← Previous</span><strong>Kubernetes StatefulSets and DaemonSets — with examples</strong></a><a class="pn pn--next" href="/devops/what-helm-is/"><span>Next lesson →</span><strong>What Helm is — charts, releases and commands</strong></a></nav></main>
+<aside class="rail"><div class="railbox"><h2 class="railbox__title">On this page</h2><nav class="toc"><a class="toc__link" href="#the-commands-at-a-glance">The commands at a glance</a><a class="toc__link" href="#namespaces">Namespaces</a><a class="toc__link" href="#resourcequota">ResourceQuota</a><a class="toc__link" href="#limitrange">LimitRange</a><a class="toc__link" href="#rbac-who-may-do-what">RBAC — who may do what</a><a class="toc__link" href="#testing-permissions">Testing permissions</a><a class="toc__link" href="#why-it-works-both-quota-and-rbac-are-matching-rules">Why it works — both quota and RBAC are matching rules</a><a class="toc__link" href="#real-world-scenarios">Real-world scenarios</a><a class="toc__link" href="#common-mistakes">Common mistakes</a><a class="toc__link" href="#practice">Practice</a></nav></div><aside class="ad ad--rail ad--house" data-ad-placement="rail"><span class="ad__mark">From our tools</span><a class="ad__house" href="https://walink.thetoolcove.com/" rel="noopener"><span class="ad__tile" aria-hidden="true">CHAT</span><span class="ad__text"><span class="ad__title">WhatsApp link builder</span><span class="ad__blurb">A click-to-chat link with the message ready.</span></span><span class="ad__cta" aria-hidden="true">Open</span></a></aside></aside>
+</div>
+<footer class="site-foot">
+  <nav class="foot-links" aria-label="Site information">
+    <a href="/about/">About</a><a href="/contact/">Contact</a>
+    <a href="/privacy/">Privacy</a><a href="/terms/">Terms</a>
+  </nav>
+  <p class="foot-note">© <span data-year>2026</span> Vasanth M · English only, worldwide · every example run before publishing</p>
+</footer>
+<script src="/assets/js/year.046f87a0.js" defer></script>
+<script src="/assets/js/app.a444d18c.js" defer></script>
+<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"Person","@id":"https://programming-learning-hub.pages.dev/#publisher","name":"Vasanth M","url":"https://programming-learning-hub.pages.dev/","description":"Vasanth M writes and reviews every page on Learn Hub."},{"@type":"WebSite","@id":"https://programming-learning-hub.pages.dev/#website","name":"Learn Hub","url":"https://programming-learning-hub.pages.dev/","description":"Programming, SQL, system design, DevOps and interview practice. Every page explains why it works, runs in your browser, and shows when it was last checked.","publisher":{"@id":"https://programming-learning-hub.pages.dev/#publisher"},"inLanguage":"en"},{"@type":"ImageObject","@id":"https://programming-learning-hub.pages.dev/devops/namespaces-quotas-and-rbac/#primaryimage","url":"https://programming-learning-hub.pages.dev/assets/og-image.png","contentUrl":"https://programming-learning-hub.pages.dev/assets/og-image.png","width":1200,"height":630,"caption":"Kubernetes namespaces, quotas and RBAC — with examples"},{"@type":"WebPage","@id":"https://programming-learning-hub.pages.dev/devops/namespaces-quotas-and-rbac/#webpage","url":"https://programming-learning-hub.pages.dev/devops/namespaces-quotas-and-rbac/","name":"Kubernetes namespaces, quotas and RBAC — with examples","description":"Divide a cluster with namespaces, cap what each may use with ResourceQuota and LimitRange, and control who may do what with Roles and RoleBindings.","isPartOf":{"@id":"https://programming-learning-hub.pages.dev/#website"},"primaryImageOfPage":{"@id":"https://programming-learning-hub.pages.dev/devops/namespaces-quotas-and-rbac/#primaryimage"},"image":{"@id":"https://programming-learning-hub.pages.dev/devops/namespaces-quotas-and-rbac/#primaryimage"},"inLanguage":"en","dateModified":"2026-12-27","breadcrumb":{"@id":"https://programming-learning-hub.pages.dev/devops/namespaces-quotas-and-rbac/#breadcrumb"}},{"@type":"BreadcrumbList","@id":"https://programming-learning-hub.pages.dev/devops/namespaces-quotas-and-rbac/#breadcrumb","itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":"https://programming-learning-hub.pages.dev/"},{"@type":"ListItem","position":2,"name":"Learn DevOps, in order","item":"https://programming-learning-hub.pages.dev/devops/"},{"@type":"ListItem","position":3,"name":"Kubernetes namespaces, quotas and RBAC — with examples","item":"https://programming-learning-hub.pages.dev/devops/namespaces-quotas-and-rbac/"}]},{"@type":"FAQPage","@id":"https://programming-learning-hub.pages.dev/devops/namespaces-quotas-and-rbac/#faq","mainEntityOfPage":{"@id":"https://programming-learning-hub.pages.dev/devops/namespaces-quotas-and-rbac/#webpage"},"inLanguage":"en","mainEntity":[{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/devops/namespaces-quotas-and-rbac/#faq-1","name":"Does a namespace isolate anything by itself?","acceptedAnswer":{"@type":"Answer","text":"No. It scopes names and gives you something to attach quotas and permissions to, but pods in different namespaces can still reach each other over the network. Network isolation needs NetworkPolicy."}},{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/devops/namespaces-quotas-and-rbac/#faq-2","name":"Why did my pod get rejected for having no resource limits?","acceptedAnswer":{"@type":"Answer","text":"Because a ResourceQuota that caps CPU or memory requires every pod to declare them. Without a request there is nothing to count against the quota, so the pod is refused. A LimitRange supplies defaults and fixes it."}},{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/devops/namespaces-quotas-and-rbac/#faq-3","name":"What is the difference between a Role and a ClusterRole?","acceptedAnswer":{"@type":"Answer","text":"A Role grants permissions inside one namespace; a ClusterRole grants them cluster-wide or covers cluster-scoped resources such as nodes. A RoleBinding can attach a ClusterRole to a single namespace, which is the common pattern."}},{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/devops/namespaces-quotas-and-rbac/#faq-4","name":"How do I check what I am allowed to do?","acceptedAnswer":{"@type":"Answer","text":"kubectl auth can-i answers for yourself, and adding --as impersonates another user or service account. It is the quickest way to test a Role before handing it to anyone."}},{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/devops/namespaces-quotas-and-rbac/#faq-5","name":"Is granting get on secrets dangerous?","acceptedAnswer":{"@type":"Answer","text":"Yes. Reading a Secret gives you its value, because the contents are only base64-encoded. Granting get on secrets in a namespace is equivalent to handing over every credential in it."}}]}]}</script>
+</body>
+</html>

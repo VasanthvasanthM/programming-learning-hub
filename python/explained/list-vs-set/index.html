@@ -1,0 +1,279 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>list vs set in Python · Learn Hub</title>
+    <meta name="description" content="Why `in` is thousands of times faster on a set, what you give up to get that, and the three questions that decide which one you need." />
+    <link rel="canonical" href="https://programming-learning-hub.pages.dev/python/explained/list-vs-set/" />
+    <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1" />
+    <meta property="og:type" content="article" />
+    <meta property="og:title" content="list vs set in Python" />
+    <meta property="og:description" content="Why `in` is thousands of times faster on a set, what you give up to get that, and the three questions that decide which one you need." />
+    <meta property="og:url" content="https://programming-learning-hub.pages.dev/python/explained/list-vs-set/" />
+    <meta property="og:site_name" content="Learn Hub" />
+    <meta property="og:image" content="https://programming-learning-hub.pages.dev/assets/og-image.png" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:image" content="https://programming-learning-hub.pages.dev/assets/og-image.png" />
+    <link rel="icon" href="/assets/favicon.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="/assets/icon/apple-touch-icon.png" />
+    <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#0f1216" media="(prefers-color-scheme: dark)" />
+    <link rel="stylesheet" href="/assets/css/app.ece6fca0.css" />
+    <script src="/assets/js/theme.7c9479cf.js"></script>
+</head>
+<body class="page--concept">
+<a class="skip" href="#main">Skip to content</a>
+<header class="site-head">
+  <a class="brand" href="/"><svg class="brand__mark" viewBox="0 0 64 64" width="26" height="26" aria-hidden="true" focusable="false"><rect width="64" height="64" rx="12" fill="currentColor"/><path d="M16 20 L26 32 L16 44" fill="none" stroke="var(--paper)" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/><rect x="32" y="38" width="18" height="6" rx="3" fill="var(--paper)"/><rect x="12" y="52" width="40" height="4" rx="2" fill="var(--accent)"/></svg><span class="brand__word">learn<span>hub</span></span></a>
+  <nav class="nav" aria-label="Sections"><a class="nav__link" href="/cpp/">C++</a><a class="nav__link" href="/csharp/">C#</a><a class="nav__link" href="/css/">CSS</a><a class="nav__link" href="/devops/">DevOps</a><a class="nav__link" href="/go/">Go</a><a class="nav__link" href="/html/">HTML</a><a class="nav__link" href="/java/">Java</a><a class="nav__link" href="/javascript/">JavaScript</a><a class="nav__link" href="/k6/">K6</a><a class="nav__link" href="/lld/">LLD</a><a class="nav__link" href="/nextjs/">Next.js</a><a class="nav__link" href="/numpy/">NumPy</a><a class="nav__link is-current" href="/python/" aria-current="page">Python</a><a class="nav__link" href="/react/">React</a><a class="nav__link" href="/rust/">Rust</a><a class="nav__link" href="/sql/">SQL</a><a class="nav__link" href="/typescript/">TypeScript</a></nav>
+  <button class="theme-toggle" type="button" data-theme-toggle aria-label="Switch theme">◐</button>
+</header>
+<div class="shell">
+<aside class="side" aria-label="In this track"><a class="side__track" href="/python/">Learn Python, in order</a><p class="side__count" data-progress-for="python">45 lessons</p><div class="side__bar"><i data-progress-bar="python"></i></div><h3 class="side__block">A · Getting started</h3><ul class="side__list"><li><a href="/python/what-python-is/" data-lesson="/python/what-python-is/">What Python is, and where it runs</a></li><li><a href="/python/install-and-first-program/" data-lesson="/python/install-and-first-program/">Install Python and run your first file</a></li><li><a href="/python/variables/" data-lesson="/python/variables/">Python variables</a></li><li><a href="/python/data-types/" data-lesson="/python/data-types/">Python data types</a></li><li><a href="/python/print-and-input/" data-lesson="/python/print-and-input/">Printing and reading input</a></li><li><a href="/python/operators/" data-lesson="/python/operators/">Python operators</a></li><li><a href="/python/comments-and-style/" data-lesson="/python/comments-and-style/">Comments, naming and Python style</a></li><li><a href="/python/type-conversion/" data-lesson="/python/type-conversion/">Converting between Python types</a></li></ul><h3 class="side__block">B · Control flow</h3><ul class="side__list"><li><a href="/python/if-else/" data-lesson="/python/if-else/">if, elif and else</a></li><li><a href="/python/while-loops/" data-lesson="/python/while-loops/">while loops</a></li><li><a href="/python/for-loops/" data-lesson="/python/for-loops/">for loops</a></li><li><a href="/python/break-and-continue/" data-lesson="/python/break-and-continue/">break and continue</a></li><li><a href="/python/nested-loops/" data-lesson="/python/nested-loops/">Nested loops</a></li><li><a href="/python/match/" data-lesson="/python/match/">match — structural pattern matching</a></li></ul><h3 class="side__block">C · Data structures</h3><ul class="side__list"><li><a href="/python/strings/" data-lesson="/python/strings/">Python strings</a></li><li><a href="/python/lists/" data-lesson="/python/lists/">Python lists</a></li><li><a href="/python/tuples/" data-lesson="/python/tuples/">Python tuples</a></li><li><a href="/python/dictionaries/" data-lesson="/python/dictionaries/">Python dictionaries</a></li><li><a href="/python/sets/" data-lesson="/python/sets/">Python sets</a></li><li><a href="/python/indexing-and-slicing/" data-lesson="/python/indexing-and-slicing/">Indexing and slicing</a></li><li><a href="/python/looping-over-collections/" data-lesson="/python/looping-over-collections/">Looping over collections</a></li><li><a href="/python/copy-vs-reference/" data-lesson="/python/copy-vs-reference/">Copy vs reference</a></li></ul><h3 class="side__block">D · Functions</h3><ul class="side__list"><li><a href="/python/defining-a-function/" data-lesson="/python/defining-a-function/">Defining a function</a></li><li><a href="/python/parameters-and-defaults/" data-lesson="/python/parameters-and-defaults/">Parameters and default values</a></li><li><a href="/python/return-values/" data-lesson="/python/return-values/">Return values</a></li><li><a href="/python/scope/" data-lesson="/python/scope/">Scope — where names live</a></li><li><a href="/python/variable-arguments/" data-lesson="/python/variable-arguments/">*args and **kwargs</a></li><li><a href="/python/lambda/" data-lesson="/python/lambda/">Lambda — small anonymous functions</a></li><li><a href="/python/recursion/" data-lesson="/python/recursion/">Recursion</a></li></ul><h3 class="side__block">E · Errors and files</h3><ul class="side__list"><li><a href="/python/try-except/" data-lesson="/python/try-except/">try and except</a></li><li><a href="/python/raising-errors/" data-lesson="/python/raising-errors/">Raising your own errors</a></li><li><a href="/python/reading-and-writing-files/" data-lesson="/python/reading-and-writing-files/">Reading and writing files</a></li><li><a href="/python/closing-resources/" data-lesson="/python/closing-resources/">Closing resources properly</a></li><li><a href="/python/how-to-debug/" data-lesson="/python/how-to-debug/">How to debug Python</a></li></ul><h3 class="side__block">F · Objects</h3><ul class="side__list"><li><a href="/python/class-and-object/" data-lesson="/python/class-and-object/">Classes and objects</a></li><li><a href="/python/fields-vs-methods/" data-lesson="/python/fields-vs-methods/">Attributes and methods</a></li><li><a href="/python/constructor/" data-lesson="/python/constructor/">__init__ — the constructor</a></li><li><a href="/python/inheritance/" data-lesson="/python/inheritance/">Inheritance</a></li><li><a href="/python/encapsulation/" data-lesson="/python/encapsulation/">Encapsulation and privacy</a></li><li><a href="/python/equality-and-printing/" data-lesson="/python/equality-and-printing/">Equality, hashing and printing objects</a></li></ul><h3 class="side__block">G · Real code</h3><ul class="side__list"><li><a href="/python/modules-and-imports/" data-lesson="/python/modules-and-imports/">Modules and imports</a></li><li><a href="/python/installing-packages/" data-lesson="/python/installing-packages/">Installing packages with pip</a></li><li><a href="/python/virtual-environments/" data-lesson="/python/virtual-environments/">Virtual environments</a></li><li><a href="/python/async-basics/" data-lesson="/python/async-basics/">async and await — the basics</a></li><li><a href="/python/build-a-project/" data-lesson="/python/build-a-project/">Build one small project</a></li></ul></aside>
+<main class="main" id="main"><nav class="crumb" aria-label="Breadcrumb"><a href="/">Home</a><span class="crumb__sep" aria-hidden="true">›</span><a href="/python/">Learn Python, in order</a><span class="crumb__sep" aria-hidden="true">›</span><span>Explained</span><span class="crumb__sep" aria-hidden="true">›</span><span aria-current="page">list vs set in Python</span></nav><h1>list vs set in Python</h1>
+<p class="meta"><span class="badge badge--ok">✓ code tested</span><span class="badge badge--ver">Python 3.13</span><span class="meta__date">Last reviewed <time datetime="2026-12-20">20 December 2026</time></span></p>
+<div class="answer"><h2 class="answer__label" id="short-answer">Short answer</h2><p>A set hashes its contents, so membership is instant and duplicates are impossible. The cost is that it has no order, no indexing, and cannot hold anything unhashable such as a list.</p></div>
+<div class="prose"><figure class="code"><figcaption class="code__bar"><span class="code__name">membership.py</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-python">names_list = [<span class="hljs-string">&quot;ana&quot;</span>, <span class="hljs-string">&quot;ravi&quot;</span>, <span class="hljs-string">&quot;lin&quot;</span>]
+names_set = {<span class="hljs-string">&quot;ana&quot;</span>, <span class="hljs-string">&quot;ravi&quot;</span>, <span class="hljs-string">&quot;lin&quot;</span>}
+
+<span class="hljs-built_in">print</span>(<span class="hljs-string">&quot;ravi&quot;</span> <span class="hljs-keyword">in</span> names_list, <span class="hljs-string">&quot;ravi&quot;</span> <span class="hljs-keyword">in</span> names_set)
+<span class="hljs-built_in">print</span>(names_list[<span class="hljs-number">0</span>])
+
+<span class="hljs-keyword">try</span>:
+    <span class="hljs-built_in">print</span>(names_set[<span class="hljs-number">0</span>])
+<span class="hljs-keyword">except</span> TypeError <span class="hljs-keyword">as</span> error:
+    <span class="hljs-built_in">print</span>(<span class="hljs-string">f&quot;<span class="hljs-subst">{<span class="hljs-built_in">type</span>(error).__name__}</span>: <span class="hljs-subst">{error}</span>&quot;</span>)</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>True True
+ana
+TypeError: &#39;set&#39; object is not subscriptable</pre></div>
+<aside class="ad ad--mid ad--house" data-ad-placement="mid"><span class="ad__mark">From our tools</span><a class="ad__house" href="https://image.thetoolcove.com/" rel="noopener"><span class="ad__tile" aria-hidden="true">IMG</span><span class="ad__text"><span class="ad__title">Convert HEIC, WebP and PNG</span><span class="ad__blurb">Drag a photo in, pick a format, download it.</span></span><span class="ad__cta" aria-hidden="true">Open</span></a></aside>
+
+<p>Both answer the membership question. Only one answers it quickly, and only one
+can be indexed.</p>
+<p><strong>The short version</strong></p>
+<div class="table-wrap"><table><thead>
+<tr>
+<th></th>
+<th><code>list</code></th>
+<th><code>set</code></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>x in collection</code></td>
+<td>Scans every item</td>
+<td><strong>One step</strong>, any size</td>
+</tr>
+<tr>
+<td>Order</td>
+<td>Kept</td>
+<td>None</td>
+</tr>
+<tr>
+<td>Duplicates</td>
+<td>Allowed</td>
+<td>Dropped</td>
+</tr>
+<tr>
+<td>Indexing — <code>c[0]</code></td>
+<td>Yes</td>
+<td>No</td>
+</tr>
+<tr>
+<td>Can hold a list</td>
+<td>Yes</td>
+<td>No — items must be hashable</td>
+</tr>
+<tr>
+<td>Empty literal</td>
+<td><code>[]</code></td>
+<td><code>set()</code>, <strong>not</strong> <code>{}</code></td>
+</tr>
+</tbody>
+</table></div><h2 id="why-in-is-different">Why <code>in</code> is different</h2>
+<p>A list compares against each element in turn. A set hashes the value and looks
+in one place.</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">Python</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-python"><span class="hljs-keyword">import</span> time
+
+values = <span class="hljs-built_in">list</span>(<span class="hljs-built_in">range</span>(<span class="hljs-number">100_000</span>))
+as_set = <span class="hljs-built_in">set</span>(values)
+
+start = time.<span class="hljs-title function_ invoke__">perf_counter</span>()
+<span class="hljs-keyword">for</span> _ <span class="hljs-keyword">in</span> <span class="hljs-built_in">range</span>(<span class="hljs-number">200</span>):
+    _ = <span class="hljs-number">99_999</span> <span class="hljs-keyword">in</span> values
+list_time = time.<span class="hljs-title function_ invoke__">perf_counter</span>() - start
+
+start = time.<span class="hljs-title function_ invoke__">perf_counter</span>()
+<span class="hljs-keyword">for</span> _ <span class="hljs-keyword">in</span> <span class="hljs-built_in">range</span>(<span class="hljs-number">200</span>):
+    _ = <span class="hljs-number">99_999</span> <span class="hljs-keyword">in</span> as_set
+set_time = time.<span class="hljs-title function_ invoke__">perf_counter</span>() - start
+
+<span class="hljs-built_in">print</span>(<span class="hljs-string">&quot;the set was at least 100x faster:&quot;</span>, set_time * <span class="hljs-number">100</span> &lt; list_time)</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>the set was at least 100x faster: True</pre></div>
+<p>The page asserts a ratio rather than printing seconds, because the seconds
+depend on the machine. The shape does not: a list scan is <strong>O(n)</strong> and grows
+with the data, a set lookup is <strong>O(1)</strong> and does not.</p>
+<p>That is the whole argument. Everything below is about what it costs you.</p>
+<h2 id="side-by-side">Side by side</h2>
+<div class="table-wrap"><table><thead>
+<tr>
+<th></th>
+<th><code>list</code></th>
+<th><code>set</code></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>x in collection</code></td>
+<td>O(n) — scans</td>
+<td>O(1) — hashes</td>
+</tr>
+<tr>
+<td>Keeps order</td>
+<td>yes</td>
+<td>no</td>
+</tr>
+<tr>
+<td>Allows duplicates</td>
+<td>yes</td>
+<td>no</td>
+</tr>
+<tr>
+<td>Indexable, sliceable</td>
+<td>yes</td>
+<td>no</td>
+</tr>
+<tr>
+<td>Can hold lists or dicts</td>
+<td>yes</td>
+<td>no — contents must be hashable</td>
+</tr>
+<tr>
+<td>Syntax</td>
+<td><code>[1, 2]</code></td>
+<td><code>{1, 2}</code> — and <code>set()</code> for empty</td>
+</tr>
+</tbody>
+</table></div><h2 id="the-empty-set-trap">The empty-set trap</h2>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">Python</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-python">empty_dict = {}
+empty_set = <span class="hljs-built_in">set</span>()
+
+<span class="hljs-built_in">print</span>(<span class="hljs-built_in">type</span>(empty_dict), <span class="hljs-built_in">type</span>(empty_set))
+<span class="hljs-built_in">print</span>(<span class="hljs-built_in">type</span>({<span class="hljs-number">1</span>, <span class="hljs-number">2</span>}), <span class="hljs-built_in">type</span>({<span class="hljs-string">&quot;a&quot;</span>: <span class="hljs-number">1</span>}))</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>&lt;class &#39;dict&#39;&gt; &lt;class &#39;set&#39;&gt;
+&lt;class &#39;set&#39;&gt; &lt;class &#39;dict&#39;&gt;</pre></div>
+<p><code>{}</code> is an empty <strong>dict</strong>. There is no literal for an empty set, so it has to
+be <code>set()</code>.</p>
+<h2 id="duplicates-and-order">Duplicates and order</h2>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">Python</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-python">raw = [<span class="hljs-string">&quot;b&quot;</span>, <span class="hljs-string">&quot;a&quot;</span>, <span class="hljs-string">&quot;c&quot;</span>, <span class="hljs-string">&quot;a&quot;</span>, <span class="hljs-string">&quot;b&quot;</span>]
+
+<span class="hljs-built_in">print</span>(<span class="hljs-string">&quot;set drops duplicates and order:&quot;</span>, <span class="hljs-built_in">sorted</span>(<span class="hljs-built_in">set</span>(raw)))
+<span class="hljs-built_in">print</span>(<span class="hljs-string">&quot;dict.fromkeys keeps order:     &quot;</span>, <span class="hljs-built_in">list</span>(<span class="hljs-built_in">dict</span>.<span class="hljs-title function_ invoke__">fromkeys</span>(raw)))
+<span class="hljs-built_in">print</span>(<span class="hljs-string">&quot;original is untouched:         &quot;</span>, raw)
+
+<span class="hljs-built_in">print</span>(<span class="hljs-string">&quot;count needs a list:&quot;</span>, raw.<span class="hljs-title function_ invoke__">count</span>(<span class="hljs-string">&quot;a&quot;</span>))
+<span class="hljs-built_in">print</span>(<span class="hljs-string">&quot;set has no count:  &quot;</span>, <span class="hljs-built_in">hasattr</span>(<span class="hljs-built_in">set</span>(raw), <span class="hljs-string">&quot;count&quot;</span>))</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>set drops duplicates and order: [&#39;a&#39;, &#39;b&#39;, &#39;c&#39;]
+dict.fromkeys keeps order:      [&#39;b&#39;, &#39;a&#39;, &#39;c&#39;]
+original is untouched:          [&#39;b&#39;, &#39;a&#39;, &#39;c&#39;, &#39;a&#39;, &#39;b&#39;]
+count needs a list: 2
+set has no count:   False</pre></div>
+<p>Note the first line is printed through <code>sorted</code>, deliberately. A set has no
+order to print, and relying on how one happens to display is a bug waiting for
+a different Python version.</p>
+<p><code>dict.fromkeys</code> is the idiom for &quot;unique, in the order I first saw them&quot;.</p>
+<h2 id="what-sets-do-that-lists-cannot">What sets do that lists cannot</h2>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">Python</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-python">monday = {<span class="hljs-string">&quot;ana&quot;</span>, <span class="hljs-string">&quot;ravi&quot;</span>, <span class="hljs-string">&quot;lin&quot;</span>}
+tuesday = {<span class="hljs-string">&quot;ravi&quot;</span>, <span class="hljs-string">&quot;lin&quot;</span>, <span class="hljs-string">&quot;sam&quot;</span>}
+
+<span class="hljs-built_in">print</span>(<span class="hljs-string">&quot;both days: &quot;</span>, <span class="hljs-built_in">sorted</span>(monday &amp; tuesday))
+<span class="hljs-built_in">print</span>(<span class="hljs-string">&quot;either day:&quot;</span>, <span class="hljs-built_in">sorted</span>(monday | tuesday))
+<span class="hljs-built_in">print</span>(<span class="hljs-string">&quot;monday only:&quot;</span>, <span class="hljs-built_in">sorted</span>(monday - tuesday))
+<span class="hljs-built_in">print</span>(<span class="hljs-string">&quot;exactly one day:&quot;</span>, <span class="hljs-built_in">sorted</span>(monday ^ tuesday))
+
+<span class="hljs-built_in">print</span>(<span class="hljs-string">&quot;is a subset:&quot;</span>, {<span class="hljs-string">&quot;ana&quot;</span>} &lt;= monday)
+<span class="hljs-built_in">print</span>(<span class="hljs-string">&quot;no overlap: &quot;</span>, monday.<span class="hljs-title function_ invoke__">isdisjoint</span>({<span class="hljs-string">&quot;zoe&quot;</span>}))</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>both days:  [&#39;lin&#39;, &#39;ravi&#39;]
+either day: [&#39;ana&#39;, &#39;lin&#39;, &#39;ravi&#39;, &#39;sam&#39;]
+monday only: [&#39;ana&#39;]
+exactly one day: [&#39;ana&#39;, &#39;sam&#39;]
+is a subset: True
+no overlap:  True</pre></div>
+<p>Doing any of those with lists means nested loops. With sets it is one
+operator, and it runs at set speed.</p>
+<h2 id="what-cannot-go-in-a-set">What cannot go in a set</h2>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">Python</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-python"><span class="hljs-keyword">try</span>:
+    {[<span class="hljs-number">1</span>, <span class="hljs-number">2</span>], [<span class="hljs-number">3</span>, <span class="hljs-number">4</span>]}
+<span class="hljs-keyword">except</span> TypeError <span class="hljs-keyword">as</span> error:
+    <span class="hljs-built_in">print</span>(<span class="hljs-string">f&quot;<span class="hljs-subst">{<span class="hljs-built_in">type</span>(error).__name__}</span>: <span class="hljs-subst">{error}</span>&quot;</span>)
+
+<span class="hljs-built_in">print</span>(<span class="hljs-built_in">sorted</span>({(<span class="hljs-number">1</span>, <span class="hljs-number">2</span>), (<span class="hljs-number">3</span>, <span class="hljs-number">4</span>)}))
+
+<span class="hljs-keyword">try</span>:
+    {{<span class="hljs-string">&quot;a&quot;</span>: <span class="hljs-number">1</span>}}
+<span class="hljs-keyword">except</span> TypeError <span class="hljs-keyword">as</span> error:
+    <span class="hljs-built_in">print</span>(<span class="hljs-string">f&quot;dicts too: <span class="hljs-subst">{error}</span>&quot;</span>)
+
+<span class="hljs-built_in">print</span>(<span class="hljs-string">&quot;frozenset can nest:&quot;</span>, <span class="hljs-built_in">frozenset</span>({<span class="hljs-number">1</span>, <span class="hljs-number">2</span>}) <span class="hljs-keyword">in</span> {<span class="hljs-built_in">frozenset</span>({<span class="hljs-number">1</span>, <span class="hljs-number">2</span>})})</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>TypeError: unhashable type: &#39;list&#39;
+[(1, 2), (3, 4)]
+dicts too: unhashable type: &#39;dict&#39;
+frozenset can nest: True</pre></div>
+<p>Convert inner lists to tuples, and inner sets to <code>frozenset</code>, and the problem
+goes away.</p>
+<h2 id="the-pattern-worth-recognising">The pattern worth recognising</h2>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">Python</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-python">allowed = [<span class="hljs-string">&quot;admin&quot;</span>, <span class="hljs-string">&quot;editor&quot;</span>, <span class="hljs-string">&quot;viewer&quot;</span>] * <span class="hljs-number">300</span>
+requests = [<span class="hljs-string">&quot;editor&quot;</span>, <span class="hljs-string">&quot;guest&quot;</span>, <span class="hljs-string">&quot;admin&quot;</span>] * <span class="hljs-number">50</span>
+
+slow = [r <span class="hljs-keyword">for</span> r <span class="hljs-keyword">in</span> requests <span class="hljs-keyword">if</span> r <span class="hljs-keyword">in</span> allowed]
+
+allowed_set = <span class="hljs-built_in">set</span>(allowed)
+fast = [r <span class="hljs-keyword">for</span> r <span class="hljs-keyword">in</span> requests <span class="hljs-keyword">if</span> r <span class="hljs-keyword">in</span> allowed_set]
+
+<span class="hljs-built_in">print</span>(<span class="hljs-string">&quot;same answer:&quot;</span>, slow == fast, <span class="hljs-built_in">len</span>(fast))</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>same answer: True 100</pre></div>
+<p>One extra line — <code>set(allowed)</code> — and the lookup inside the comprehension
+stops scanning 900 items every time. This is the single highest-value
+refactor in this entire comparison, and it is usually a one-line change.</p>
+<p>Build the set <strong>outside</strong> the loop. Building it inside is worse than the list
+you started with.</p>
+<h2 id="choosing">Choosing</h2>
+<p>Three questions, in order:</p>
+<ol>
+<li><strong>Do I need to look things up by value?</strong> If yes, and more than a few
+times, use a set.</li>
+<li><strong>Do duplicates matter?</strong> If they must be kept, or counted, use a list.</li>
+<li><strong>Does order matter?</strong> If yes, use a list — or <code>dict.fromkeys</code> when you
+need unique <em>and</em> ordered.</li>
+</ol>
+<p>If the answer is &quot;I need fast lookup <em>and</em> order&quot;, you want a dict: keys give
+you set-speed membership and insertion order at the same time.</p>
+<div class="callout callout--keypoints">
+<p class="callout__label">Key points</p>
+<ul>
+<li>The reason to pick a set is <code>in</code> — one step regardless of size, against a full scan.</li>
+<li>Sets have no order and no positions, so <code>my_set[0]</code> is an error.</li>
+<li>Items must be hashable: a tuple can go in, a list cannot.</li>
+<li><code>{}</code> is an empty dict; <code>set()</code> is the empty set.</li>
+<li>A loop that scans a list to test membership is the pattern a set replaces.</li>
+</ul>
+</div></div>
+<section class="faq"><h2 id="questions-people-ask">Questions people ask</h2><details class="faq__item"><summary>When should I switch a list to a set?</summary><p>As soon as you write `in` against it inside a loop. That is the pattern that turns a fast program into a slow one as the data grows.</p></details><details class="faq__item"><summary>Does a set keep insertion order?</summary><p>No. Dictionaries have kept insertion order since Python 3.7; sets never have. If you need order and uniqueness, use dict.fromkeys.</p></details><details class="faq__item"><summary>Can a set hold lists?</summary><p>No, because a list is unhashable. Convert the inner lists to tuples first.</p></details><details class="faq__item"><summary>Is a set always better for lookups?</summary><p>For more than a handful of items, yes. Below about five elements a list scan can win, and building the set costs one pass — so it only pays if you look things up more than once.</p></details></section>
+<section class="related"><h2 id="related">Read next</h2><div class="chips"><a class="chip" href="/python/explained/list-vs-tuple/">list vs tuple in Python</a><a class="chip" href="/python/explained/why-lists-are-mutable-and-tuples-are-not/">Why lists are mutable and tuples are not</a></div></section>
+<aside class="ad ad--end ad--house" data-ad-placement="end"><span class="ad__mark">From our tools</span><a class="ad__house" href="https://runner.thetoolcove.com/" rel="noopener"><span class="ad__tile" aria-hidden="true">RUN</span><span class="ad__text"><span class="ad__title">Endless runner</span><span class="ad__blurb">One button. Ten seconds. Back to work.</span></span><span class="ad__cta" aria-hidden="true">Open</span></a></aside>
+<div class="trust"><p class="trust__who">Written by <strong>Vasanth M</strong> · checked against Python 3.13</p><p class="trust__date">Last reviewed <time datetime="2026-12-20">20 December 2026</time></p><a class="trust__report" href="mailto:vasanthm996@gmail.com?subject=Correction%3A%20list%20vs%20set%20in%20Python">Report an error on this page</a></div></main>
+<aside class="rail"><div class="railbox"><h2 class="railbox__title">On this page</h2><nav class="toc"><a class="toc__link" href="#why-in-is-different">Why `in` is different</a><a class="toc__link" href="#side-by-side">Side by side</a><a class="toc__link" href="#the-empty-set-trap">The empty-set trap</a><a class="toc__link" href="#duplicates-and-order">Duplicates and order</a><a class="toc__link" href="#what-sets-do-that-lists-cannot">What sets do that lists cannot</a><a class="toc__link" href="#what-cannot-go-in-a-set">What cannot go in a set</a><a class="toc__link" href="#the-pattern-worth-recognising">The pattern worth recognising</a><a class="toc__link" href="#choosing">Choosing</a></nav></div><aside class="ad ad--rail ad--house" data-ad-placement="rail"><span class="ad__mark">From our tools</span><a class="ad__house" href="https://guess.thetoolcove.com/" rel="noopener"><span class="ad__tile" aria-hidden="true">PRICE</span><span class="ad__text"><span class="ad__title">Price Guessr</span><span class="ad__blurb">Guess the price. Harder than it sounds.</span></span><span class="ad__cta" aria-hidden="true">Open</span></a></aside></aside>
+</div>
+<footer class="site-foot">
+  <nav class="foot-links" aria-label="Site information">
+    <a href="/about/">About</a><a href="/contact/">Contact</a>
+    <a href="/privacy/">Privacy</a><a href="/terms/">Terms</a>
+  </nav>
+  <p class="foot-note">© <span data-year>2026</span> Vasanth M · English only, worldwide · every example run before publishing</p>
+</footer>
+<script src="/assets/js/year.046f87a0.js" defer></script>
+<script src="/assets/js/app.a444d18c.js" defer></script>
+<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"Person","@id":"https://programming-learning-hub.pages.dev/#publisher","name":"Vasanth M","url":"https://programming-learning-hub.pages.dev/","description":"Vasanth M writes and reviews every page on Learn Hub."},{"@type":"WebSite","@id":"https://programming-learning-hub.pages.dev/#website","name":"Learn Hub","url":"https://programming-learning-hub.pages.dev/","description":"Programming, SQL, system design, DevOps and interview practice. Every page explains why it works, runs in your browser, and shows when it was last checked.","publisher":{"@id":"https://programming-learning-hub.pages.dev/#publisher"},"inLanguage":"en"},{"@type":"ImageObject","@id":"https://programming-learning-hub.pages.dev/python/explained/list-vs-set/#primaryimage","url":"https://programming-learning-hub.pages.dev/assets/og-image.png","contentUrl":"https://programming-learning-hub.pages.dev/assets/og-image.png","width":1200,"height":630,"caption":"list vs set in Python"},{"@type":"WebPage","@id":"https://programming-learning-hub.pages.dev/python/explained/list-vs-set/#webpage","url":"https://programming-learning-hub.pages.dev/python/explained/list-vs-set/","name":"list vs set in Python","description":"Why `in` is thousands of times faster on a set, what you give up to get that, and the three questions that decide which one you need.","isPartOf":{"@id":"https://programming-learning-hub.pages.dev/#website"},"primaryImageOfPage":{"@id":"https://programming-learning-hub.pages.dev/python/explained/list-vs-set/#primaryimage"},"image":{"@id":"https://programming-learning-hub.pages.dev/python/explained/list-vs-set/#primaryimage"},"inLanguage":"en","dateModified":"2026-12-20","breadcrumb":{"@id":"https://programming-learning-hub.pages.dev/python/explained/list-vs-set/#breadcrumb"}},{"@type":"BreadcrumbList","@id":"https://programming-learning-hub.pages.dev/python/explained/list-vs-set/#breadcrumb","itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":"https://programming-learning-hub.pages.dev/"},{"@type":"ListItem","position":2,"name":"Learn Python, in order","item":"https://programming-learning-hub.pages.dev/python/"},{"@type":"ListItem","position":3,"name":"Explained","item":"https://programming-learning-hub.pages.dev/python/explained/"},{"@type":"ListItem","position":4,"name":"list vs set in Python","item":"https://programming-learning-hub.pages.dev/python/explained/list-vs-set/"}]},{"@type":"FAQPage","@id":"https://programming-learning-hub.pages.dev/python/explained/list-vs-set/#faq","mainEntityOfPage":{"@id":"https://programming-learning-hub.pages.dev/python/explained/list-vs-set/#webpage"},"inLanguage":"en","mainEntity":[{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/python/explained/list-vs-set/#faq-1","name":"When should I switch a list to a set?","acceptedAnswer":{"@type":"Answer","text":"As soon as you write `in` against it inside a loop. That is the pattern that turns a fast program into a slow one as the data grows."}},{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/python/explained/list-vs-set/#faq-2","name":"Does a set keep insertion order?","acceptedAnswer":{"@type":"Answer","text":"No. Dictionaries have kept insertion order since Python 3.7; sets never have. If you need order and uniqueness, use dict.fromkeys."}},{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/python/explained/list-vs-set/#faq-3","name":"Can a set hold lists?","acceptedAnswer":{"@type":"Answer","text":"No, because a list is unhashable. Convert the inner lists to tuples first."}},{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/python/explained/list-vs-set/#faq-4","name":"Is a set always better for lookups?","acceptedAnswer":{"@type":"Answer","text":"For more than a handful of items, yes. Below about five elements a list scan can win, and building the set costs one pass — so it only pays if you look things up more than once."}}]}]}</script>
+</body>
+</html>

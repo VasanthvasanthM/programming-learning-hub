@@ -1,0 +1,231 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>tsc vs Node — why running it proves nothing · Learn Hub</title>
+    <meta name="description" content="Node runs TypeScript files without checking the types. Here is the proof, why the two tools disagree, and what it means for your build pipeline." />
+    <link rel="canonical" href="https://programming-learning-hub.pages.dev/typescript/tsc-vs-node/" />
+    <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1" />
+    <meta property="og:type" content="article" />
+    <meta property="og:title" content="tsc vs Node — why running it proves nothing" />
+    <meta property="og:description" content="Node runs TypeScript files without checking the types. Here is the proof, why the two tools disagree, and what it means for your build pipeline." />
+    <meta property="og:url" content="https://programming-learning-hub.pages.dev/typescript/tsc-vs-node/" />
+    <meta property="og:site_name" content="Learn Hub" />
+    <meta property="og:image" content="https://programming-learning-hub.pages.dev/assets/og-image.png" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:image" content="https://programming-learning-hub.pages.dev/assets/og-image.png" />
+    <link rel="icon" href="/assets/favicon.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="/assets/icon/apple-touch-icon.png" />
+    <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#0f1216" media="(prefers-color-scheme: dark)" />
+    <link rel="stylesheet" href="/assets/css/app.ece6fca0.css" />
+    <script src="/assets/js/theme.7c9479cf.js"></script>
+</head>
+<body class="page--lesson">
+<a class="skip" href="#main">Skip to content</a>
+<header class="site-head">
+  <a class="brand" href="/"><svg class="brand__mark" viewBox="0 0 64 64" width="26" height="26" aria-hidden="true" focusable="false"><rect width="64" height="64" rx="12" fill="currentColor"/><path d="M16 20 L26 32 L16 44" fill="none" stroke="var(--paper)" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/><rect x="32" y="38" width="18" height="6" rx="3" fill="var(--paper)"/><rect x="12" y="52" width="40" height="4" rx="2" fill="var(--accent)"/></svg><span class="brand__word">learn<span>hub</span></span></a>
+  <nav class="nav" aria-label="Sections"><a class="nav__link" href="/cpp/">C++</a><a class="nav__link" href="/csharp/">C#</a><a class="nav__link" href="/css/">CSS</a><a class="nav__link" href="/devops/">DevOps</a><a class="nav__link" href="/go/">Go</a><a class="nav__link" href="/html/">HTML</a><a class="nav__link" href="/java/">Java</a><a class="nav__link" href="/javascript/">JavaScript</a><a class="nav__link" href="/k6/">K6</a><a class="nav__link" href="/lld/">LLD</a><a class="nav__link" href="/nextjs/">Next.js</a><a class="nav__link" href="/numpy/">NumPy</a><a class="nav__link" href="/python/">Python</a><a class="nav__link" href="/react/">React</a><a class="nav__link" href="/rust/">Rust</a><a class="nav__link" href="/sql/">SQL</a><a class="nav__link is-current" href="/typescript/" aria-current="page">TypeScript</a></nav>
+  <button class="theme-toggle" type="button" data-theme-toggle aria-label="Switch theme">◐</button>
+</header>
+<div class="shell">
+<aside class="side" aria-label="In this track"><a class="side__track" href="/typescript/">Learn TypeScript</a><p class="side__count" data-progress-for="typescript">12 lessons</p><div class="side__bar"><i data-progress-bar="typescript"></i></div><h3 class="side__block">A · Why types</h3><ul class="side__list"><li><a href="/typescript/what-typescript-is/" data-lesson="/typescript/what-typescript-is/">What TypeScript is, and what it is not</a></li><li class="is-current"><a href="/typescript/tsc-vs-node/" data-lesson="/typescript/tsc-vs-node/">tsc vs Node — why running it proves nothing</a></li><li><a href="/typescript/structural-typing/" data-lesson="/typescript/structural-typing/">Structural typing — why shape is the only thing that counts</a></li><li><a href="/typescript/tsconfig-that-matters/" data-lesson="/typescript/tsconfig-that-matters/">The tsconfig options that actually matter</a></li></ul><h3 class="side__block">B · The type system</h3><ul class="side__list"><li><a href="/typescript/literal-types/" data-lesson="/typescript/literal-types/">Primitives and literal types</a></li><li><a href="/typescript/unions-and-narrowing/" data-lesson="/typescript/unions-and-narrowing/">Unions and narrowing</a></li><li><a href="/typescript/interface-vs-type/" data-lesson="/typescript/interface-vs-type/">interface vs type — the differences that matter</a></li><li><a href="/typescript/unknown-any-never/" data-lesson="/typescript/unknown-any-never/">unknown vs any vs never</a></li></ul><h3 class="side__block">C · Generics</h3><ul class="side__list"><li><a href="/typescript/generics-and-constraints/" data-lesson="/typescript/generics-and-constraints/">Generics and constraints</a></li><li><a href="/typescript/generic-inference/" data-lesson="/typescript/generic-inference/">How TypeScript infers a generic</a></li><li><a href="/typescript/utility-types/" data-lesson="/typescript/utility-types/">Utility types</a></li></ul><h3 class="side__block">D · The boundary</h3><ul class="side__list"><li><a href="/typescript/parsing-at-the-boundary/" data-lesson="/typescript/parsing-at-the-boundary/">Parsing at the boundary</a></li></ul></aside>
+<main class="main" id="main"><nav class="crumb" aria-label="Breadcrumb"><a href="/">Home</a><span class="crumb__sep" aria-hidden="true">›</span><a href="/typescript/">Learn TypeScript</a><span class="crumb__sep" aria-hidden="true">›</span><span aria-current="page">tsc vs Node — why running it proves nothing</span></nav><h1>tsc vs Node — why running it proves nothing</h1>
+<p class="meta"><span class="badge badge--ok">✓ code tested</span><span class="badge badge--ver">TypeScript 7.1.2</span><span class="meta__date">Last reviewed <time datetime="2026-12-23">23 December 2026</time></span></p>
+<div class="answer"><h2 class="answer__label" id="short-answer">Short answer</h2><p>Node deletes the type annotations and runs what is left. It never checks them, so a file with a type error runs fine and exits 0. Only tsc checks types. A program running is not proof that it compiles, so `tsc --noEmit` must be its own step.</p></div>
+<div class="prose"><p>Take a TypeScript file with an obvious type error in it. Run it with Node.</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">proof.ts</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-ts"><span class="hljs-keyword">import</span> { spawnSync } <span class="hljs-keyword">from</span> <span class="hljs-string">&#x27;node:child_process&#x27;</span>;
+<span class="hljs-keyword">import</span> { writeFileSync } <span class="hljs-keyword">from</span> <span class="hljs-string">&#x27;node:fs&#x27;</span>;
+
+<span class="hljs-comment">// A file that cannot possibly typecheck: a string assigned to a number.</span>
+<span class="hljs-title function_">writeFileSync</span>(
+  <span class="hljs-string">&#x27;broken.ts&#x27;</span>,
+  <span class="hljs-string">&#x27;const total: number = &quot;not a number&quot;;\nconsole.log(&quot;ran anyway, total =&quot;, total);\n&#x27;</span>,
+);
+
+<span class="hljs-keyword">const</span> result = <span class="hljs-title function_">spawnSync</span>(process.<span class="hljs-property">execPath</span>, [<span class="hljs-string">&#x27;broken.ts&#x27;</span>], { <span class="hljs-attr">encoding</span>: <span class="hljs-string">&#x27;utf8&#x27;</span> });
+
+<span class="hljs-variable language_">console</span>.<span class="hljs-title function_">log</span>(<span class="hljs-string">&#x27;exit status:&#x27;</span>, result.<span class="hljs-property">status</span>);
+<span class="hljs-variable language_">console</span>.<span class="hljs-title function_">log</span>(<span class="hljs-string">&#x27;stdout:&#x27;</span>, <span class="hljs-title class_">JSON</span>.<span class="hljs-title function_">stringify</span>(result.<span class="hljs-property">stdout</span>.<span class="hljs-title function_">trim</span>()));
+<span class="hljs-variable language_">console</span>.<span class="hljs-title function_">log</span>(<span class="hljs-string">&#x27;stderr:&#x27;</span>, <span class="hljs-title class_">JSON</span>.<span class="hljs-title function_">stringify</span>(result.<span class="hljs-property">stderr</span>.<span class="hljs-title function_">trim</span>()));</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>exit status: 0
+stdout: &quot;ran anyway, total = not a number&quot;
+stderr: &quot;&quot;</pre></div>
+<aside class="ad ad--mid ad--house" data-ad-placement="mid"><span class="ad__mark">From our tools</span><a class="ad__house" href="https://walink.thetoolcove.com/" rel="noopener"><span class="ad__tile" aria-hidden="true">CHAT</span><span class="ad__text"><span class="ad__title">WhatsApp link builder</span><span class="ad__blurb">A click-to-chat link with the message ready.</span></span><span class="ad__cta" aria-hidden="true">Open</span></a></aside>
+
+<p>Node ran it. It printed the value. It exited 0. It never mentioned that a
+string had been put in a <code>number</code>.</p>
+<p>Now the same file through the actual checker:</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">broken.ts</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-ts-errors"><span class="hljs-comment">// file: broken.ts</span>
+<span class="hljs-keyword">const</span> <span class="hljs-attr">total</span>: <span class="hljs-built_in">number</span> = <span class="hljs-string">&quot;not a number&quot;</span>;
+<span class="hljs-variable language_">console</span>.<span class="hljs-title function_">log</span>(<span class="hljs-string">&quot;ran anyway, total =&quot;</span>, total);</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>broken.ts(2,7): error TS2322: Type &#39;string&#39; is not assignable to type &#39;number&#39;.</pre></div>
+<p>Same file. One tool says nothing, the other rejects it.</p>
+<p>Only one of them was looking.</p>
+<div class="table-wrap"><table><thead>
+<tr>
+<th>Tool</th>
+<th>Deletes types</th>
+<th><strong>Checks</strong> types</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>node</code>, <code>tsx</code>, <code>esbuild</code>, <code>swc</code></td>
+<td>Yes</td>
+<td><strong>No</strong></td>
+</tr>
+<tr>
+<td><code>tsc</code></td>
+<td>Yes</td>
+<td><strong>Yes</strong></td>
+</tr>
+<tr>
+<td><code>tsc --noEmit</code></td>
+<td>No output</td>
+<td><strong>Yes</strong> — the one to run in CI</td>
+</tr>
+</tbody>
+</table></div><h2 id="what-node-is-really-doing">What Node is really doing</h2>
+<p>Node does not understand TypeScript. It understands that <code>.ts</code> files contain
+annotations it should <strong>delete</strong>.</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">erasure.ts</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-ts"><span class="hljs-comment">// Everything after the colon is erased before this runs.</span>
+<span class="hljs-keyword">const</span> <span class="hljs-attr">count</span>: <span class="hljs-built_in">number</span> = <span class="hljs-number">3</span>;
+<span class="hljs-keyword">const</span> <span class="hljs-attr">label</span>: <span class="hljs-built_in">string</span> = <span class="hljs-string">&#x27;items&#x27;</span>;
+
+<span class="hljs-keyword">interface</span> <span class="hljs-title class_">Order</span> {
+  <span class="hljs-attr">id</span>: <span class="hljs-built_in">number</span>;
+  <span class="hljs-attr">total</span>: <span class="hljs-built_in">number</span>;
+}
+
+<span class="hljs-keyword">type</span> <span class="hljs-title class_">Status</span> = <span class="hljs-string">&#x27;pending&#x27;</span> | <span class="hljs-string">&#x27;shipped&#x27;</span>;
+
+<span class="hljs-keyword">function</span> <span class="hljs-title function_">describe</span>(<span class="hljs-params"><span class="hljs-attr">order</span>: <span class="hljs-title class_">Order</span>, <span class="hljs-attr">status</span>: <span class="hljs-title class_">Status</span></span>): <span class="hljs-built_in">string</span> {
+  <span class="hljs-keyword">return</span> <span class="hljs-string">`order <span class="hljs-subst">${order.id}</span> is <span class="hljs-subst">${status}</span>`</span>;
+}
+
+<span class="hljs-variable language_">console</span>.<span class="hljs-title function_">log</span>(<span class="hljs-title function_">describe</span>({ <span class="hljs-attr">id</span>: <span class="hljs-number">7</span>, <span class="hljs-attr">total</span>: <span class="hljs-number">20</span> }, <span class="hljs-string">&#x27;shipped&#x27;</span>));
+<span class="hljs-variable language_">console</span>.<span class="hljs-title function_">log</span>(<span class="hljs-string">`<span class="hljs-subst">${count}</span> <span class="hljs-subst">${label}</span>`</span>);</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>order 7 is shipped
+3 items</pre></div>
+<p>The <code>interface</code> and the <code>type</code> produced nothing at all. They do not exist
+after compiling. They are notes for a checker that was never invited.</p>
+<h2 id="why-it-works">Why it works</h2>
+<p>The two tools answer different questions.</p>
+<p><strong>tsc needs the whole program.</strong> To know whether <code>order.total</code> is a number it
+must resolve <code>Order</code>. That may be imported, or come from a declaration file.
+The answer can change when a file you did not touch changes.</p>
+<p><strong>Node loads one file at a time.</strong> It reads a file, runs it, and moves on to
+the next import when it gets there. When Node is handed <code>broken.ts</code>, it has no
+idea what else is in the program.</p>
+<p>Deleting annotations is a simple text-level job. You can do it one file at a
+time, knowing nothing else. Checking types is not.</p>
+<p>So this is not an oversight. A Node that checked types would have to analyse
+your whole project before running a line.</p>
+<p><strong>Type safety is asserted by running a checker, never observed by running a
+program.</strong></p>
+<h2 id="common-mistakes">Common mistakes</h2>
+<div class="table-wrap"><table><thead>
+<tr>
+<th>Mistake</th>
+<th>What it costs</th>
+<th>The fix</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Thinking green tests mean the types are fine</td>
+<td><code>tsx</code> and <code>vitest</code> delete types without checking</td>
+<td>Run <code>tsc --noEmit</code> too</td>
+</tr>
+<tr>
+<td>Leaving <code>tsc --noEmit</code> out of CI</td>
+<td>Nothing in the pipeline has checked anything</td>
+<td>Add it as a step</td>
+</tr>
+<tr>
+<td><code>as</code> to make an error go away</td>
+<td>Moves the failure from compile time to a customer</td>
+<td>Fix the type</td>
+</tr>
+<tr>
+<td>Thinking types exist at runtime</td>
+<td>They do not</td>
+<td>Real validation code at the boundary</td>
+</tr>
+</tbody>
+</table></div><h2 id="practice">Practice</h2>
+<details><summary>A function takes a <code>number</code>. A caller passes a string from a form. Who catches it?</summary>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">input.ts</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-ts"><span class="hljs-keyword">function</span> <span class="hljs-title function_">addTax</span>(<span class="hljs-params"><span class="hljs-attr">amount</span>: <span class="hljs-built_in">number</span></span>): <span class="hljs-built_in">number</span> {
+  <span class="hljs-keyword">return</span> amount * <span class="hljs-number">1.2</span>;
+}
+
+<span class="hljs-comment">// This is what document.querySelector(&#x27;input&#x27;).value gives you: a string.</span>
+<span class="hljs-keyword">const</span> <span class="hljs-attr">fromForm</span>: <span class="hljs-built_in">unknown</span> = <span class="hljs-string">&#x27;100&#x27;</span>;
+
+<span class="hljs-variable language_">console</span>.<span class="hljs-title function_">log</span>(<span class="hljs-string">&#x27;as number:&#x27;</span>, <span class="hljs-title function_">addTax</span>(fromForm <span class="hljs-keyword">as</span> <span class="hljs-built_in">number</span>));
+<span class="hljs-variable language_">console</span>.<span class="hljs-title function_">log</span>(<span class="hljs-string">&#x27;typeof:&#x27;</span>, <span class="hljs-title function_">typeof</span> (fromForm <span class="hljs-keyword">as</span> <span class="hljs-built_in">number</span>));</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>as number: 120
+typeof: string</pre></div>
+<p>Nobody catches it.</p>
+<p>tsc does not, because <code>as number</code> told it not to look. Node does not, because
+Node never looks.</p>
+<p>And it does not even crash — <code>'100' * 1.2</code> is <code>120</code>, because <code>*</code> converts its
+operands. The answer is right by accident.</p>
+<p>That accident is the trap. Change <code>*</code> to <code>+</code> and the same code returns
+<code>'1001.2'</code>. The bug was always there; the arithmetic was hiding it.</p>
+<p>The fix is not a better <code>as</code>. It is a real check at the edge:</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">parse.ts</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-ts"><span class="hljs-keyword">function</span> <span class="hljs-title function_">addTax</span>(<span class="hljs-params"><span class="hljs-attr">amount</span>: <span class="hljs-built_in">number</span></span>): <span class="hljs-built_in">number</span> {
+  <span class="hljs-keyword">return</span> amount * <span class="hljs-number">1.2</span>;
+}
+
+<span class="hljs-keyword">function</span> <span class="hljs-title function_">toAmount</span>(<span class="hljs-params"><span class="hljs-attr">value</span>: <span class="hljs-built_in">unknown</span></span>): <span class="hljs-built_in">number</span> {
+  <span class="hljs-keyword">if</span> (<span class="hljs-keyword">typeof</span> value === <span class="hljs-string">&#x27;number&#x27;</span> &amp;&amp; <span class="hljs-title class_">Number</span>.<span class="hljs-built_in">isFinite</span>(value)) <span class="hljs-keyword">return</span> value;
+  <span class="hljs-keyword">if</span> (<span class="hljs-keyword">typeof</span> value === <span class="hljs-string">&#x27;string&#x27;</span> &amp;&amp; value.<span class="hljs-title function_">trim</span>() !== <span class="hljs-string">&#x27;&#x27;</span>) {
+    <span class="hljs-keyword">const</span> parsed = <span class="hljs-title class_">Number</span>(value);
+    <span class="hljs-keyword">if</span> (<span class="hljs-title class_">Number</span>.<span class="hljs-built_in">isFinite</span>(parsed)) <span class="hljs-keyword">return</span> parsed;
+  }
+  <span class="hljs-keyword">throw</span> <span class="hljs-keyword">new</span> <span class="hljs-title class_">TypeError</span>(<span class="hljs-string">`not an amount: <span class="hljs-subst">${<span class="hljs-built_in">JSON</span>.stringify(value)}</span>`</span>);
+}
+
+<span class="hljs-variable language_">console</span>.<span class="hljs-title function_">log</span>(<span class="hljs-string">&#x27;parsed:&#x27;</span>, <span class="hljs-title function_">addTax</span>(<span class="hljs-title function_">toAmount</span>(<span class="hljs-string">&#x27;100&#x27;</span>)));
+
+<span class="hljs-keyword">try</span> {
+  <span class="hljs-title function_">addTax</span>(<span class="hljs-title function_">toAmount</span>(<span class="hljs-string">&#x27;one hundred&#x27;</span>));
+} <span class="hljs-keyword">catch</span> (error) {
+  <span class="hljs-variable language_">console</span>.<span class="hljs-title function_">log</span>(<span class="hljs-string">&#x27;rejected:&#x27;</span>, (error <span class="hljs-keyword">as</span> <span class="hljs-title class_">Error</span>).<span class="hljs-property">message</span>);
+}</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>parsed: 120
+rejected: not an amount: &quot;one hundred&quot;</pre></div>
+<p><code>toAmount</code> is ordinary JavaScript, so it survives compiling. It is still there
+when the bad value turns up.</p>
+</details>
+<div class="callout callout--keypoints">
+<p class="callout__label">Key points</p>
+<ul>
+<li>Running the file and checking the file are two different operations.</li>
+<li>Every fast runner strips types without looking at them.</li>
+<li><code>tsc --noEmit</code> is the check, and it belongs in CI.</li>
+<li>A type error costs nothing at compile time and everything at run time.</li>
+<li>Nothing about your types survives into the running program.</li>
+</ul>
+</div></div>
+<section class="faq"><h2 id="questions-people-ask">Questions people ask</h2><details class="faq__item"><summary>Does Node typecheck TypeScript?</summary><p>No. Node deletes the annotations and runs the JavaScript underneath. A type error does not stop it and is never mentioned.</p></details><details class="faq__item"><summary>Why did Node run my file with a type error in it?</summary><p>Because deleting types is all it does. What is left is valid JavaScript, so it runs and exits 0.</p></details><details class="faq__item"><summary>Do I still need tsc if Node runs .ts files?</summary><p>Yes. It is the only thing checking. Run `tsc --noEmit` as its own step, because passing tests say nothing about the types.</p></details><details class="faq__item"><summary>Why can Node not just check the types?</summary><p>Checking types needs the whole program. Node loads one file at a time, so it never has the whole program in front of it.</p></details><details class="faq__item"><summary>Does this apply to ts-node and tsx as well?</summary><p>tsx and esbuild delete types without checking, just like Node. ts-node does check, unless you pass --swc or --transpileOnly.</p></details></section>
+<aside class="ad ad--end ad--house" data-ad-placement="end"><span class="ad__mark">From our tools</span><a class="ad__house" href="https://fba.thetoolcove.com/" rel="noopener"><span class="ad__tile" aria-hidden="true">FBA</span><span class="ad__text"><span class="ad__title">Marketplace margin calculator</span><span class="ad__blurb">Fees, shipping and the number you keep.</span></span><span class="ad__cta" aria-hidden="true">Open</span></a></aside>
+<div class="trust"><p class="trust__who">Written by <strong>Vasanth M</strong> · checked against TypeScript 7.1.2</p><p class="trust__date">Last reviewed <time datetime="2026-12-23">23 December 2026</time></p><a class="trust__report" href="mailto:vasanthm996@gmail.com?subject=Correction%3A%20tsc%20vs%20Node%20%E2%80%94%20why%20running%20it%20proves%20nothing">Report an error on this page</a></div>
+<nav class="pn-row" aria-label="Lesson navigation"><a class="pn pn--prev" href="/typescript/what-typescript-is/"><span>← Previous</span><strong>What TypeScript is, and what it is not</strong></a><a class="pn pn--next" href="/typescript/structural-typing/"><span>Next lesson →</span><strong>Structural typing — why shape is the only thing that counts</strong></a></nav></main>
+<aside class="rail"><div class="railbox"><h2 class="railbox__title">On this page</h2><nav class="toc"><a class="toc__link" href="#what-node-is-really-doing">What Node is really doing</a><a class="toc__link" href="#why-it-works">Why it works</a><a class="toc__link" href="#common-mistakes">Common mistakes</a><a class="toc__link" href="#practice">Practice</a></nav></div><aside class="ad ad--rail ad--house" data-ad-placement="rail"><span class="ad__mark">From our tools</span><a class="ad__house" href="https://rental.thetoolcove.com/" rel="noopener"><span class="ad__tile" aria-hidden="true">ROI</span><span class="ad__text"><span class="ad__title">Rental yield calculator</span><span class="ad__blurb">Gross and net yield, and the break-even rent.</span></span><span class="ad__cta" aria-hidden="true">Open</span></a></aside></aside>
+</div>
+<footer class="site-foot">
+  <nav class="foot-links" aria-label="Site information">
+    <a href="/about/">About</a><a href="/contact/">Contact</a>
+    <a href="/privacy/">Privacy</a><a href="/terms/">Terms</a>
+  </nav>
+  <p class="foot-note">© <span data-year>2026</span> Vasanth M · English only, worldwide · every example run before publishing</p>
+</footer>
+<script src="/assets/js/year.046f87a0.js" defer></script>
+<script src="/assets/js/app.a444d18c.js" defer></script>
+<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"Person","@id":"https://programming-learning-hub.pages.dev/#publisher","name":"Vasanth M","url":"https://programming-learning-hub.pages.dev/","description":"Vasanth M writes and reviews every page on Learn Hub."},{"@type":"WebSite","@id":"https://programming-learning-hub.pages.dev/#website","name":"Learn Hub","url":"https://programming-learning-hub.pages.dev/","description":"Programming, SQL, system design, DevOps and interview practice. Every page explains why it works, runs in your browser, and shows when it was last checked.","publisher":{"@id":"https://programming-learning-hub.pages.dev/#publisher"},"inLanguage":"en"},{"@type":"ImageObject","@id":"https://programming-learning-hub.pages.dev/typescript/tsc-vs-node/#primaryimage","url":"https://programming-learning-hub.pages.dev/assets/og-image.png","contentUrl":"https://programming-learning-hub.pages.dev/assets/og-image.png","width":1200,"height":630,"caption":"tsc vs Node — why running it proves nothing"},{"@type":"WebPage","@id":"https://programming-learning-hub.pages.dev/typescript/tsc-vs-node/#webpage","url":"https://programming-learning-hub.pages.dev/typescript/tsc-vs-node/","name":"tsc vs Node — why running it proves nothing","description":"Node runs TypeScript files without checking the types. Here is the proof, why the two tools disagree, and what it means for your build pipeline.","isPartOf":{"@id":"https://programming-learning-hub.pages.dev/#website"},"primaryImageOfPage":{"@id":"https://programming-learning-hub.pages.dev/typescript/tsc-vs-node/#primaryimage"},"image":{"@id":"https://programming-learning-hub.pages.dev/typescript/tsc-vs-node/#primaryimage"},"inLanguage":"en","dateModified":"2026-12-23","breadcrumb":{"@id":"https://programming-learning-hub.pages.dev/typescript/tsc-vs-node/#breadcrumb"}},{"@type":"BreadcrumbList","@id":"https://programming-learning-hub.pages.dev/typescript/tsc-vs-node/#breadcrumb","itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":"https://programming-learning-hub.pages.dev/"},{"@type":"ListItem","position":2,"name":"Learn TypeScript","item":"https://programming-learning-hub.pages.dev/typescript/"},{"@type":"ListItem","position":3,"name":"tsc vs Node — why running it proves nothing","item":"https://programming-learning-hub.pages.dev/typescript/tsc-vs-node/"}]},{"@type":"FAQPage","@id":"https://programming-learning-hub.pages.dev/typescript/tsc-vs-node/#faq","mainEntityOfPage":{"@id":"https://programming-learning-hub.pages.dev/typescript/tsc-vs-node/#webpage"},"inLanguage":"en","mainEntity":[{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/typescript/tsc-vs-node/#faq-1","name":"Does Node typecheck TypeScript?","acceptedAnswer":{"@type":"Answer","text":"No. Node deletes the annotations and runs the JavaScript underneath. A type error does not stop it and is never mentioned."}},{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/typescript/tsc-vs-node/#faq-2","name":"Why did Node run my file with a type error in it?","acceptedAnswer":{"@type":"Answer","text":"Because deleting types is all it does. What is left is valid JavaScript, so it runs and exits 0."}},{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/typescript/tsc-vs-node/#faq-3","name":"Do I still need tsc if Node runs .ts files?","acceptedAnswer":{"@type":"Answer","text":"Yes. It is the only thing checking. Run `tsc --noEmit` as its own step, because passing tests say nothing about the types."}},{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/typescript/tsc-vs-node/#faq-4","name":"Why can Node not just check the types?","acceptedAnswer":{"@type":"Answer","text":"Checking types needs the whole program. Node loads one file at a time, so it never has the whole program in front of it."}},{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/typescript/tsc-vs-node/#faq-5","name":"Does this apply to ts-node and tsx as well?","acceptedAnswer":{"@type":"Answer","text":"tsx and esbuild delete types without checking, just like Node. ts-node does check, unless you pass --swc or --transpileOnly."}}]}]}</script>
+</body>
+</html>

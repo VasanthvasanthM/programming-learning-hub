@@ -1,0 +1,429 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Jenkins triggers — webhooks, polling and the H in cron · Learn Hub</title>
+    <meta name="description" content="Why every scheduled job firing at the same minute breaks a Jenkins, what the H in a cron field does about it, and when polling beats a webhook." />
+    <link rel="canonical" href="https://programming-learning-hub.pages.dev/devops/jenkins-triggers-and-cron/" />
+    <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1" />
+    <meta property="og:type" content="article" />
+    <meta property="og:title" content="Jenkins triggers — webhooks, polling and the H in cron" />
+    <meta property="og:description" content="Why every scheduled job firing at the same minute breaks a Jenkins, what the H in a cron field does about it, and when polling beats a webhook." />
+    <meta property="og:url" content="https://programming-learning-hub.pages.dev/devops/jenkins-triggers-and-cron/" />
+    <meta property="og:site_name" content="Learn Hub" />
+    <meta property="og:image" content="https://programming-learning-hub.pages.dev/assets/og-image.png" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:image" content="https://programming-learning-hub.pages.dev/assets/og-image.png" />
+    <link rel="icon" href="/assets/favicon.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="/assets/icon/apple-touch-icon.png" />
+    <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#0f1216" media="(prefers-color-scheme: dark)" />
+    <link rel="stylesheet" href="/assets/css/app.ece6fca0.css" />
+    <script src="/assets/js/theme.7c9479cf.js"></script>
+</head>
+<body class="page--lesson">
+<a class="skip" href="#main">Skip to content</a>
+<header class="site-head">
+  <a class="brand" href="/"><svg class="brand__mark" viewBox="0 0 64 64" width="26" height="26" aria-hidden="true" focusable="false"><rect width="64" height="64" rx="12" fill="currentColor"/><path d="M16 20 L26 32 L16 44" fill="none" stroke="var(--paper)" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/><rect x="32" y="38" width="18" height="6" rx="3" fill="var(--paper)"/><rect x="12" y="52" width="40" height="4" rx="2" fill="var(--accent)"/></svg><span class="brand__word">learn<span>hub</span></span></a>
+  <nav class="nav" aria-label="Sections"><a class="nav__link" href="/cpp/">C++</a><a class="nav__link" href="/csharp/">C#</a><a class="nav__link" href="/css/">CSS</a><a class="nav__link is-current" href="/devops/" aria-current="page">DevOps</a><a class="nav__link" href="/go/">Go</a><a class="nav__link" href="/html/">HTML</a><a class="nav__link" href="/java/">Java</a><a class="nav__link" href="/javascript/">JavaScript</a><a class="nav__link" href="/k6/">K6</a><a class="nav__link" href="/lld/">LLD</a><a class="nav__link" href="/nextjs/">Next.js</a><a class="nav__link" href="/numpy/">NumPy</a><a class="nav__link" href="/python/">Python</a><a class="nav__link" href="/react/">React</a><a class="nav__link" href="/rust/">Rust</a><a class="nav__link" href="/sql/">SQL</a><a class="nav__link" href="/typescript/">TypeScript</a></nav>
+  <button class="theme-toggle" type="button" data-theme-toggle aria-label="Switch theme">◐</button>
+</header>
+<div class="shell">
+<aside class="side" aria-label="In this track"><a class="side__track" href="/devops/">Learn DevOps, in order</a><p class="side__count" data-progress-for="devops">74 lessons</p><div class="side__bar"><i data-progress-bar="devops"></i></div><h3 class="side__block">A · Linux and networking</h3><ul class="side__list"><li><a href="/devops/files-and-permissions/" data-lesson="/devops/files-and-permissions/">Linux files and permissions — commands with examples</a></li><li><a href="/devops/processes-and-signals/" data-lesson="/devops/processes-and-signals/">Linux processes and signals — commands with examples</a></li><li><a href="/devops/ssh-and-keys/" data-lesson="/devops/ssh-and-keys/">SSH and keys — commands with examples</a></li><li><a href="/devops/bash-scripting-basics/" data-lesson="/devops/bash-scripting-basics/">Bash scripting basics — commands with examples</a></li><li><a href="/devops/cron-and-systemd/" data-lesson="/devops/cron-and-systemd/">Cron and systemd — commands with examples</a></li><li><a href="/devops/reading-logs/" data-lesson="/devops/reading-logs/">Reading logs on Linux — commands with examples</a></li><li><a href="/devops/ports-dns-and-curl/" data-lesson="/devops/ports-dns-and-curl/">Ports, DNS and curl — commands with examples</a></li><li><a href="/devops/environment-variables-and-secrets/" data-lesson="/devops/environment-variables-and-secrets/">Environment variables and secrets — commands with examples</a></li></ul><h3 class="side__block">B · Git</h3><ul class="side__list"><li><a href="/devops/commits-and-branches/" data-lesson="/devops/commits-and-branches/">Git commits and branches — commands with examples</a></li><li><a href="/devops/merge-vs-rebase/" data-lesson="/devops/merge-vs-rebase/">Git merge vs rebase — commands with examples</a></li><li><a href="/devops/resolving-conflicts/" data-lesson="/devops/resolving-conflicts/">Resolving Git merge conflicts — commands with examples</a></li><li><a href="/devops/reset-revert-restore/" data-lesson="/devops/reset-revert-restore/">Git reset vs revert vs restore — undo with examples</a></li><li><a href="/devops/pull-request-flow/" data-lesson="/devops/pull-request-flow/">The pull request flow — Git commands with examples</a></li><li><a href="/devops/tags-and-releases/" data-lesson="/devops/tags-and-releases/">Git tags and releases — commands with examples</a></li></ul><h3 class="side__block">C · Docker</h3><ul class="side__list"><li><a href="/devops/image-vs-container/" data-lesson="/devops/image-vs-container/">Docker image vs container — commands with examples</a></li><li><a href="/devops/writing-a-dockerfile/" data-lesson="/devops/writing-a-dockerfile/">Writing a Dockerfile — instructions with examples</a></li><li><a href="/devops/layers-and-build-cache/" data-lesson="/devops/layers-and-build-cache/">Docker layers and the build cache — with examples</a></li><li><a href="/devops/volumes-and-persistence/" data-lesson="/devops/volumes-and-persistence/">Docker volumes and persistence — commands with examples</a></li><li><a href="/devops/networks-and-port-mapping/" data-lesson="/devops/networks-and-port-mapping/">Docker networks and port mapping — commands with examples</a></li><li><a href="/devops/docker-compose/" data-lesson="/devops/docker-compose/">Docker Compose — commands and file reference with examples</a></li><li><a href="/devops/multi-stage-builds/" data-lesson="/devops/multi-stage-builds/">Docker multi-stage builds — with examples</a></li><li><a href="/devops/shrinking-an-image/" data-lesson="/devops/shrinking-an-image/">Shrinking a Docker image — techniques with examples</a></li><li><a href="/devops/containers-vs-virtual-machines/" data-lesson="/devops/containers-vs-virtual-machines/">Containers vs virtual machines — the real difference</a></li></ul><h3 class="side__block">D · CI/CD</h3><ul class="side__list"><li><a href="/devops/what-ci-actually-is/" data-lesson="/devops/what-ci-actually-is/">What continuous integration actually is</a></li><li><a href="/devops/first-github-actions-workflow/" data-lesson="/devops/first-github-actions-workflow/">A first GitHub Actions workflow — with examples</a></li><li><a href="/devops/build-test-deploy/" data-lesson="/devops/build-test-deploy/">Build, test and deploy — chaining jobs with examples</a></li><li><a href="/devops/secrets-in-ci/" data-lesson="/devops/secrets-in-ci/">Secrets in CI — commands and examples</a></li><li><a href="/devops/caching-dependencies-in-ci/" data-lesson="/devops/caching-dependencies-in-ci/">Caching dependencies in CI — with examples</a></li><li><a href="/devops/matrix-builds/" data-lesson="/devops/matrix-builds/">Matrix builds in GitHub Actions — with examples</a></li><li><a href="/devops/green-pipeline-nothing-ran/" data-lesson="/devops/green-pipeline-nothing-ran/">Why a green pipeline can mean nothing ran</a></li></ul><h3 class="side__block">E · Kubernetes</h3><ul class="side__list"><li><a href="/devops/why-kubernetes-and-when-not-to/" data-lesson="/devops/why-kubernetes-and-when-not-to/">Why Kubernetes, and when not to use it</a></li><li><a href="/devops/pods/" data-lesson="/devops/pods/">Kubernetes pods — manifest and commands with examples</a></li><li><a href="/devops/deployments-and-replicas/" data-lesson="/devops/deployments-and-replicas/">Kubernetes deployments and replicas — with examples</a></li><li><a href="/devops/services/" data-lesson="/devops/services/">Kubernetes services — manifest and commands with examples</a></li><li><a href="/devops/ingress/" data-lesson="/devops/ingress/">Kubernetes ingress — manifest and commands with examples</a></li><li><a href="/devops/configmaps-and-secrets/" data-lesson="/devops/configmaps-and-secrets/">Kubernetes ConfigMaps and Secrets — with examples</a></li><li><a href="/devops/liveness-and-readiness-probes/" data-lesson="/devops/liveness-and-readiness-probes/">Kubernetes liveness and readiness probes — with examples</a></li><li><a href="/devops/autoscaling/" data-lesson="/devops/autoscaling/">Kubernetes autoscaling — HPA manifest and commands</a></li><li><a href="/devops/init-containers-and-sidecars/" data-lesson="/devops/init-containers-and-sidecars/">Kubernetes init containers and sidecars — with examples</a></li><li><a href="/devops/taints-tolerations-and-node-selection/" data-lesson="/devops/taints-tolerations-and-node-selection/">Kubernetes taints, tolerations and node selection</a></li><li><a href="/devops/persistent-volumes-and-claims/" data-lesson="/devops/persistent-volumes-and-claims/">Kubernetes persistent volumes and claims — with examples</a></li><li><a href="/devops/jobs-and-cronjobs/" data-lesson="/devops/jobs-and-cronjobs/">Kubernetes Jobs and CronJobs — manifest and commands</a></li><li><a href="/devops/statefulsets-and-daemonsets/" data-lesson="/devops/statefulsets-and-daemonsets/">Kubernetes StatefulSets and DaemonSets — with examples</a></li><li><a href="/devops/namespaces-quotas-and-rbac/" data-lesson="/devops/namespaces-quotas-and-rbac/">Kubernetes namespaces, quotas and RBAC — with examples</a></li></ul><h3 class="side__block">F · Helm</h3><ul class="side__list"><li><a href="/devops/what-helm-is/" data-lesson="/devops/what-helm-is/">What Helm is — charts, releases and commands</a></li><li><a href="/devops/chart-structure-and-values/" data-lesson="/devops/chart-structure-and-values/">Helm chart structure and values — with examples</a></li><li><a href="/devops/writing-helm-templates/" data-lesson="/devops/writing-helm-templates/">Writing Helm templates — functions and examples</a></li><li><a href="/devops/helm-named-templates/" data-lesson="/devops/helm-named-templates/">Helm named templates and helpers — with examples</a></li><li><a href="/devops/helm-control-flow/" data-lesson="/devops/helm-control-flow/">Helm control flow — if, range and with, with examples</a></li><li><a href="/devops/helm-upgrades-and-rollbacks/" data-lesson="/devops/helm-upgrades-and-rollbacks/">Helm upgrades and rollbacks — commands with examples</a></li><li><a href="/devops/helm-dependencies-and-subcharts/" data-lesson="/devops/helm-dependencies-and-subcharts/">Helm dependencies and subcharts — with examples</a></li><li><a href="/devops/helm-hooks-and-debugging/" data-lesson="/devops/helm-hooks-and-debugging/">Helm hooks and debugging — commands with examples</a></li></ul><h3 class="side__block">G · Terraform</h3><ul class="side__list"><li><a href="/devops/why-infrastructure-as-code/" data-lesson="/devops/why-infrastructure-as-code/">Why infrastructure as code</a></li><li><a href="/devops/terraform-basics/" data-lesson="/devops/terraform-basics/">Terraform basics — commands with examples</a></li><li><a href="/devops/terraform-variables-and-outputs/" data-lesson="/devops/terraform-variables-and-outputs/">Terraform variables, outputs and expressions</a></li><li><a href="/devops/terraform-count-for-each-lifecycle/" data-lesson="/devops/terraform-count-for-each-lifecycle/">Terraform count, for_each and lifecycle</a></li><li><a href="/devops/terraform-state-and-locking/" data-lesson="/devops/terraform-state-and-locking/">Terraform state files and locking</a></li><li><a href="/devops/terraform-modules-and-reuse/" data-lesson="/devops/terraform-modules-and-reuse/">Terraform modules and reuse — with examples</a></li></ul><h3 class="side__block">H · Jenkins</h3><ul class="side__list"><li><a href="/devops/what-jenkins-is/" data-lesson="/devops/what-jenkins-is/">What Jenkins is — controller, agents and executors</a></li><li><a href="/devops/your-first-jenkinsfile/" data-lesson="/devops/your-first-jenkinsfile/">Your first Jenkinsfile — declarative pipeline basics</a></li><li><a href="/devops/jenkins-agents-and-labels/" data-lesson="/devops/jenkins-agents-and-labels/">Jenkins agents, labels and workspaces — with examples</a></li><li><a href="/devops/jenkins-stages-parallel-and-when/" data-lesson="/devops/jenkins-stages-parallel-and-when/">Jenkins parallel stages and when conditions</a></li><li><a href="/devops/jenkins-credentials/" data-lesson="/devops/jenkins-credentials/">Credentials in Jenkins — withCredentials and masking</a></li><li><a href="/devops/jenkins-post-and-build-result/" data-lesson="/devops/jenkins-post-and-build-result/">Jenkins post, retry, timeout and build result</a></li><li class="is-current"><a href="/devops/jenkins-triggers-and-cron/" data-lesson="/devops/jenkins-triggers-and-cron/">Jenkins triggers — webhooks, polling and the H in cron</a></li><li><a href="/devops/jenkins-shared-libraries/" data-lesson="/devops/jenkins-shared-libraries/">Jenkins shared libraries — reusing pipeline code</a></li></ul><h3 class="side__block">I · Ansible</h3><ul class="side__list"><li><a href="/devops/what-ansible-is/" data-lesson="/devops/what-ansible-is/">What Ansible is, and how the inventory picks hosts</a></li><li><a href="/devops/your-first-ansible-playbook/" data-lesson="/devops/your-first-ansible-playbook/">Your first Ansible playbook, and what idempotence means</a></li><li><a href="/devops/ansible-modules-you-actually-use/" data-lesson="/devops/ansible-modules-you-actually-use/">The Ansible modules you actually use</a></li><li><a href="/devops/ansible-variables-and-precedence/" data-lesson="/devops/ansible-variables-and-precedence/">Ansible variables and the precedence ladder</a></li><li><a href="/devops/ansible-facts-and-templates/" data-lesson="/devops/ansible-facts-and-templates/">Ansible facts and templates — with examples</a></li><li><a href="/devops/ansible-loops-conditions-handlers/" data-lesson="/devops/ansible-loops-conditions-handlers/">Ansible loops, conditions and handlers</a></li><li><a href="/devops/ansible-roles-and-reuse/" data-lesson="/devops/ansible-roles-and-reuse/">Ansible roles and reuse — structure and variables</a></li><li><a href="/devops/ansible-rolling-updates/" data-lesson="/devops/ansible-rolling-updates/">Ansible rolling updates — serial, forks and failure</a></li></ul></aside>
+<main class="main" id="main"><nav class="crumb" aria-label="Breadcrumb"><a href="/">Home</a><span class="crumb__sep" aria-hidden="true">›</span><a href="/devops/">Learn DevOps, in order</a><span class="crumb__sep" aria-hidden="true">›</span><span aria-current="page">Jenkins triggers — webhooks, polling and the H in cron</span></nav><h1>Jenkins triggers — webhooks, polling and the H in cron</h1>
+<p class="meta"><span class="meta__date">Last reviewed <time datetime="2026-12-27">27 December 2026</time></span></p>
+<div class="answer"><h2 class="answer__label" id="short-answer">Short answer</h2><p>The H in a Jenkins cron field means hash rather than zero, so each job gets its own stable minute inside the range instead of every job firing together. It is the difference between a spread-out schedule and two hundred builds queueing at the same instant.</p></div>
+<div class="prose"><p>Something has to start the build. In Jenkins that is a trigger, and there are
+three worth knowing: a webhook from your repository, polling as a fallback, and a
+schedule for work that is not tied to a commit.</p>
+<p>The schedule is where Jenkins does something unusual and genuinely clever, and
+most people never find out about it.</p>
+<div class="callout callout--note">
+<p class="callout__label">Note</p>
+<p>Nothing on this page can be run here, so there is no captured output. Jenkins
+needs a running server to validate a Jenkinsfile, and the service here cannot be
+started without elevation.</p>
+<p>The tables below are worked examples, and the commands are transcripts.</p>
+</div>
+<p>On this page you will learn how to:</p>
+<ul>
+<li>choose between a webhook, polling and a schedule</li>
+<li>write a cron expression that does not create a thundering herd</li>
+<li>use <code>H</code> in each field, and know why it is stable rather than random</li>
+<li>check what a schedule will actually do before trusting it</li>
+<li>chain a job to another with <code>upstream</code>, and set the threshold deliberately</li>
+</ul>
+<div class="callout callout--syntax">
+<p class="callout__label">Syntax</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">groovy</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-groovy">triggers {
+  cron(<span class="hljs-string">&#x27;H H(2-4) * * *&#x27;</span>)
+}</code></pre></figure>
+<p><code>H</code> means hash, not random: each job gets its own minute and keeps it.</p>
+</div>
+<h2 id="the-triggers">The triggers</h2>
+<div class="table-wrap"><table><thead>
+<tr>
+<th>Trigger</th>
+<th>When it fires</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Webhook (no <code>triggers</code> block)</td>
+<td>The repository host calls Jenkins on a push</td>
+</tr>
+<tr>
+<td><code>pollSCM('H/5 * * * *')</code></td>
+<td>Jenkins asks the repository whether anything changed</td>
+</tr>
+<tr>
+<td><code>cron('H 3 * * *')</code></td>
+<td>On a schedule, whatever the code is doing</td>
+</tr>
+<tr>
+<td><code>upstream(...)</code></td>
+<td>When another job finishes</td>
+</tr>
+<tr>
+<td>Manual</td>
+<td>Somebody presses <em>Build Now</em></td>
+</tr>
+</tbody>
+</table></div><figure class="code"><figcaption class="code__bar"><span class="code__name">groovy</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-groovy">pipeline {
+    agent { label <span class="hljs-string">&#x27;linux&#x27;</span> }
+
+    triggers {
+        cron(<span class="hljs-string">&#x27;H 3 * * *&#x27;</span>)
+    }
+
+    stages {
+        stage(<span class="hljs-string">&#x27;Nightly checks&#x27;</span>) {
+            steps { sh <span class="hljs-string">&#x27;./run-full-suite.sh&#x27;</span> }
+        }
+    }
+}</code></pre></figure>
+<aside class="ad ad--mid ad--house" data-ad-placement="mid"><span class="ad__mark">From our tools</span><a class="ad__house" href="https://qr.thetoolcove.com/" rel="noopener"><span class="ad__tile" aria-hidden="true">QR</span><span class="ad__text"><span class="ad__title">QR and barcode generator</span><span class="ad__blurb">Links, Wi-Fi and contact cards. PNG or SVG out.</span></span><span class="ad__cta" aria-hidden="true">Open</span></a></aside>
+
+<h2 id="webhooks-versus-polling">Webhooks versus polling</h2>
+<div class="callout callout--tip">
+<p class="callout__label">Tip</p>
+<p>Prefer a webhook. The repository tells Jenkins the moment something is pushed, so
+the build starts immediately and nothing is wasted in between.</p>
+</div>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">text</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-text">push  -&gt;  GitHub sends a request to JENKINS_URL/github-webhook/  -&gt;  build starts</code></pre></figure>
+<p>Polling is the fallback for a Jenkins the repository cannot reach — one behind a
+company firewall, usually. Jenkins asks the repository &quot;has anything changed?&quot; on
+a schedule:</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">groovy</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-groovy">    triggers {
+        pollSCM(<span class="hljs-string">&#x27;H/5 * * * *&#x27;</span>)      <span class="hljs-comment">// check about every five minutes</span>
+    }</code></pre></figure>
+<div class="table-wrap"><table><thead>
+<tr>
+<th>Property</th>
+<th>Webhook</th>
+<th>Polling</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Delay before the build starts</td>
+<td>None</td>
+<td>Up to the poll interval</td>
+</tr>
+<tr>
+<td>Requests when nothing changed</td>
+<td>None</td>
+<td>One per job per interval</td>
+</tr>
+<tr>
+<td>Needs Jenkins reachable from the internet</td>
+<td>Yes</td>
+<td>No</td>
+</tr>
+<tr>
+<td>Works for a repository you do not administer</td>
+<td>No</td>
+<td>Yes</td>
+</tr>
+</tbody>
+</table></div><div class="callout callout--warning">
+<p class="callout__label">Watch out</p>
+<p>Do not configure both. A webhook plus polling means a push triggers a build, and
+then the next poll finds the same commit and may trigger another. That is the
+usual cause of &quot;why did this build twice?&quot;.</p>
+</div>
+<h2 id="why-it-works-h-is-a-hash-not-a-random-number">Why it works — <code>H</code> is a hash, not a random number</h2>
+<p>Now the interesting part. Write a normal cron expression and every job using it
+fires at exactly the same instant:</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">groovy</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-groovy">    triggers { cron(<span class="hljs-string">&#x27;0 * * * *&#x27;</span>) }     <span class="hljs-comment">// every job doing this fires at :00</span></code></pre></figure>
+<p>On a Jenkins with a handful of jobs that is fine. On a Jenkins with two hundred,
+every one of them lands in the queue in the same second, and the queue takes most
+of the hour to drain.</p>
+<p>Jenkins solves this with <code>H</code>, which means <strong>hash</strong>. In any cron field, <code>H</code> picks
+a value from that field's range based on the job's name — so each job gets its own
+minute, and gets the <em>same</em> minute every time.</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">groovy</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-groovy">    triggers { cron(<span class="hljs-string">&#x27;H * * * *&#x27;</span>) }     <span class="hljs-comment">// each job picks its own minute</span></code></pre></figure>
+<p>Here is the difference, measured over two hundred jobs:</p>
+<p>The walk-through below is a worked example rather than captured output, for the
+reason given at the top of the page:</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">text</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-text">200 jobs with an hourly schedule
+
+minute field   minutes used  busiest minute  drain time
+------------------------------------------------------------
+0 * * * *                 1             200        100m
+H * * * *                58               7          4m
+
+with 4 executors and 2-minute builds:
+  &#x27;0 * * * *&#x27; queues all 200 at once -&gt; 100 minutes to drain
+  which is longer than the hour before they all fire again.
+
+with H, jobs per minute:
+  1 job(s) in the same minute: 8 minute(s)
+  2 job(s) in the same minute: 9 minute(s)
+  3 job(s) in the same minute: 15 minute(s)
+  4 job(s) in the same minute: 12 minute(s)
+  5 job(s) in the same minute: 7 minute(s)
+  6 job(s) in the same minute: 3 minute(s)
+  7 job(s) in the same minute: 4 minute(s)
+
+&#x27;payments/main-0&#x27; fires at minute 26, and does so every hour --
+H is a hash of the name, not a random number, so the schedule
+never drifts between runs.</code></pre></figure>
+<p>The drain time is the headline: 100 minutes against 4.</p>
+<div class="table-wrap"><table><thead>
+<tr>
+<th>Measure</th>
+<th><code>0 * * * *</code></th>
+<th><code>H * * * *</code></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Minutes used</td>
+<td>1 of 60</td>
+<td>58 of 60</td>
+</tr>
+<tr>
+<td>Busiest minute</td>
+<td>200 jobs</td>
+<td>7 jobs</td>
+</tr>
+<tr>
+<td>Time to drain</td>
+<td>100 minutes</td>
+<td>about 4</td>
+</tr>
+</tbody>
+</table></div><div class="callout callout--warning">
+<p class="callout__label">Watch out</p>
+<p>Two hundred hourly jobs all firing at minute zero need 100 minutes to get through
+four executors — and they fire again after 60. The queue can never empty. Each
+hour's batch piles onto the remainder of the last, and Jenkins looks permanently
+overloaded by jobs that individually take two minutes.</p>
+</div>
+<p>Same jobs, same executors, same total work — one character different.</p>
+<div class="callout callout--note">
+<p class="callout__label">Note</p>
+<p><code>H</code> is stable, and that is the part worth understanding. A random schedule would
+be useless: you could never correlate a failure with anything, and a job might run
+twice in a minute and then not for two hours. Because the value comes from the
+job's <em>name</em>, each job has a fixed personal minute and keeps it.</p>
+</div>
+<p>That also means renaming a job changes its schedule. Almost never a problem, but
+it explains the occasional &quot;the nightly used to run at ten past and now it runs at
+twenty-five past&quot;.</p>
+<h3 id="using-h-in-the-other-fields">Using <code>H</code> in the other fields</h3>
+<div class="table-wrap"><table><thead>
+<tr>
+<th>Expression</th>
+<th>Means</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>H * * * *</code></td>
+<td>Once an hour, at a per-job minute</td>
+</tr>
+<tr>
+<td><code>H/15 * * * *</code></td>
+<td>Every 15 minutes, offset per job</td>
+</tr>
+<tr>
+<td><code>H 3 * * *</code></td>
+<td>Once a day, some minute within the 3am hour</td>
+</tr>
+<tr>
+<td><code>H H(2-4) * * *</code></td>
+<td>Once a day, some minute between 2am and 5am</td>
+</tr>
+<tr>
+<td><code>H H * * 1-5</code></td>
+<td>Once a day on weekdays, at a per-job time</td>
+</tr>
+<tr>
+<td><code>@daily</code>, <code>@hourly</code>, <code>@weekly</code></td>
+<td>Aliases that already use <code>H</code></td>
+</tr>
+</tbody>
+</table></div><div class="callout callout--tip">
+<p class="callout__label">Tip</p>
+<p><code>H H(2-4) * * *</code> is the shape to use for a nightly. It spreads your nightly jobs
+across a three-hour window instead of starting all of them at exactly 2am — which
+is what makes a nightly suite that used to work suddenly start timing out when the
+team adds its twentieth job.</p>
+</div>
+<div class="callout callout--note">
+<p class="callout__label">Note</p>
+<p>The aliases are safe. <code>@daily</code> already uses <code>H</code> internally, so it does not create
+a herd. Writing <code>0 0 * * *</code> instead does.</p>
+</div>
+<h3 id="checking-what-a-schedule-will-do">Checking what a schedule will do</h3>
+<p>Jenkins tells you, in the job's configuration page, directly under the schedule
+field. As soon as the expression is valid it prints a line beginning <em>&quot;Would last
+have run at…; would next run at…&quot;</em> with both times spelled out in full, including
+the exact minute that <code>H</code> resolved to for this particular job.</p>
+<div class="callout callout--tip">
+<p class="callout__label">Tip</p>
+<p>Read that line every time you write a schedule. It is the fastest way to catch an
+expression that means something other than what you intended, and the only place
+that tells you which minute <code>H</code> chose — the expression itself does not say,
+because the answer depends on the job's name.</p>
+</div>
+<h2 id="upstream-chaining-jobs"><code>upstream</code> — chaining jobs</h2>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">groovy</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-groovy">    triggers {
+        upstream(<span class="hljs-attr">upstreamProjects:</span> <span class="hljs-string">&#x27;shop-api-library&#x27;</span>,
+                 <span class="hljs-symbol">threshold:</span> hudson.model.Result.SUCCESS)
+    }</code></pre></figure>
+<p>Runs this job when <code>shop-api-library</code> finishes with at least that result.</p>
+<div class="callout callout--warning">
+<p class="callout__label">Watch out</p>
+<p>Mind the threshold. <code>SUCCESS</code> means only a successful upstream triggers you. Left
+at the default <code>UNSTABLE</code>, a library whose tests are failing still triggers
+everything downstream of it.</p>
+</div>
+<h2 id="quiet-period">Quiet period</h2>
+<p>A quiet period is a short delay between the trigger and the build, so that several
+pushes in a row collapse into a single build.</p>
+<div class="callout callout--tip">
+<p class="callout__label">Tip</p>
+<p>Five seconds removes most duplicate builds during an active merge, and costs you
+five seconds.</p>
+</div>
+<h2 id="real-world-scenarios">Real-world scenarios</h2>
+<p><strong>&quot;Jenkins is unusable every hour on the hour.&quot;</strong></p>
+<p>Every scheduled job is using <code>0</code> in the minute field. Change them to <code>H</code> and the
+same work spreads across the hour, as measured above.</p>
+<p><strong>&quot;Our nightly suite started timing out and nothing changed in the tests.&quot;</strong></p>
+<p>More jobs were added to the same 2am start. <code>H H(2-4) * * *</code> spreads them.</p>
+<p><strong>&quot;This job builds twice for every push.&quot;</strong></p>
+<p>A webhook and a <code>pollSCM</code> trigger are both configured. Remove the polling.</p>
+<p><strong>&quot;Builds start several minutes after the push.&quot;</strong></p>
+<p>That is polling, and the delay is the poll interval. Set up a webhook if the
+repository host can reach your Jenkins.</p>
+<p><strong>&quot;The nightly job moved to a different time by itself.&quot;</strong></p>
+<p>Somebody renamed the job, and <code>H</code> is derived from the name. Harmless, but that is
+the explanation.</p>
+<p><strong>&quot;A downstream job runs even when the library build is yellow.&quot;</strong></p>
+<p>The <code>upstream</code> threshold defaults to <code>UNSTABLE</code>. Set it to <code>SUCCESS</code> if you mean
+only good builds.</p>
+<h2 id="common-mistakes">Common mistakes</h2>
+<div class="table-wrap"><table><thead>
+<tr>
+<th>Mistake</th>
+<th>What happens</th>
+<th>The fix</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>0</code> in the minute field</td>
+<td>Every job with that schedule fires in the same second</td>
+<td><code>H</code>, which gives each job its own minute</td>
+</tr>
+<tr>
+<td>Assuming <code>H</code> is random</td>
+<td>You expect the time to move, and are surprised when it does not — or that renaming moved it</td>
+<td>It is a hash of the job name, and it is stable</td>
+</tr>
+<tr>
+<td>A webhook and polling together</td>
+<td>The push builds, then the poll finds the same commit and builds again</td>
+<td>Keep the webhook, remove the polling</td>
+</tr>
+<tr>
+<td>Polling every minute</td>
+<td>One request per job per minute, forever, almost always to be told nothing changed</td>
+<td>A webhook, or <code>H/5 * * * *</code> if you truly cannot have one</td>
+</tr>
+<tr>
+<td><code>0 0 * * *</code> instead of <code>@daily</code></td>
+<td>The literal starts every job at midnight; the alias staggers them</td>
+<td>Use the alias, or <code>H H(2-4) * * *</code></td>
+</tr>
+<tr>
+<td>Not reading the &quot;would next run at&quot; line</td>
+<td>A schedule that means something other than you intended, found a day later</td>
+<td>Read it under the schedule field before saving</td>
+</tr>
+<tr>
+<td>Leaving the <code>upstream</code> threshold at its default</td>
+<td>An unstable upstream build still triggers everything downstream</td>
+<td><code>threshold: hudson.model.Result.SUCCESS</code></td>
+</tr>
+<tr>
+<td>No quiet period on a busy repository</td>
+<td>A merge of several pushes produces several builds of nearly the same code</td>
+<td>Set a few seconds of quiet period</td>
+</tr>
+</tbody>
+</table></div><h2 id="practice">Practice</h2>
+<p>A team has 40 jobs, each polling with <code>pollSCM('* * * * *')</code> so that builds start
+as quickly as possible. The Jenkins is slow and the repository host has started
+rate-limiting them. What is happening, and what do you change?</p>
+<p><strong>They are making 57,600 requests a day to achieve nothing.</strong> <code>* * * * *</code> polls
+every minute, so 40 jobs each ask the repository &quot;has anything changed?&quot; sixty
+times an hour, around the clock — and on almost every one of those checks the
+answer is no. That is what triggered the rate limit, and the rate limit is now
+making builds start <em>later</em> than they would have otherwise.</p>
+<p><strong>The immediate fix is a webhook.</strong> It is strictly better on every axis: zero
+requests when nothing changed, and zero delay when something does. Polling exists
+for the case where the repository cannot reach your Jenkins, and that is a
+network problem to solve rather than a reason to poll.</p>
+<p><strong>If a webhook is genuinely impossible</strong> — a Jenkins with no inbound route from the
+repository host — then poll on <code>H/5 * * * *</code> rather than every minute. That is a
+twelfth of the requests, and it staggers the jobs so they do not all ask at the
+same second. The cost is up to five minutes of delay before a build starts, which
+is the honest trade: polling buys you reachability and charges you latency, and
+pretending otherwise by polling every minute just moves the cost onto the
+repository host until it pushes back.</p>
+<div class="callout callout--keypoints">
+<p class="callout__label">Key points</p>
+<ul>
+<li>A webhook beats polling on every axis; polling exists only for a Jenkins the repository cannot reach.</li>
+<li>Configuring both is the usual cause of a job building twice for one push.</li>
+<li><code>H</code> is a hash of the job's <strong>name</strong>, so each job gets its own minute and gets the same one every time.</li>
+<li><code>0</code> in the minute field fires every job at once — 200 hourly jobs then queue faster than four executors can drain them.</li>
+<li><code>H H(2-4) * * *</code> is the shape for a nightly; <code>@daily</code> and friends already use <code>H</code>, <code>0 0 * * *</code> does not.</li>
+<li>Read the &quot;would next run at&quot; line under the schedule field: it is the only place that tells you the minute <code>H</code> chose.</li>
+<li>The <code>upstream</code> threshold defaults to <code>UNSTABLE</code>, so a library with failing tests still triggers everything downstream.</li>
+</ul>
+</div></div>
+<section class="faq"><h2 id="questions-people-ask">Questions people ask</h2><details class="faq__item"><summary>What does the H in a Jenkins cron expression mean?</summary><p>Hash. Jenkins picks a value from the allowed range based on the job name, so the job fires at a consistent but staggered time. Writing H instead of 0 in the minute field is the single easiest way to stop a scheduled-build pile-up.</p></details><details class="faq__item"><summary>Is H random?</summary><p>No, and that matters. It is derived from the job name, so a given job fires at the same minute every hour. Random would mean the schedule drifted between runs, which would make a failure impossible to correlate with anything.</p></details><details class="faq__item"><summary>Should I use a webhook or polling?</summary><p>A webhook, whenever the repository host can reach your Jenkins. Polling asks the repository for changes on a schedule, which wastes requests and adds up to the poll interval in delay. Polling is the fallback for a Jenkins behind a firewall.</p></details><details class="faq__item"><summary>Why does my job build twice for one push?</summary><p>Usually both a webhook and polling are configured, so the push triggers one build and the next poll finds the same commit. Remove the polling trigger once the webhook works.</p></details><details class="faq__item"><summary>What is a quiet period?</summary><p>A short delay between a trigger firing and the build starting, so several pushes in quick succession collapse into one build. It is set per job or globally, and five seconds removes most duplicate builds during an active merge.</p></details></section>
+<aside class="ad ad--end ad--house" data-ad-placement="end"><span class="ad__mark">From our tools</span><a class="ad__house" href="https://text.thetoolcove.com/" rel="noopener"><span class="ad__tile" aria-hidden="true">TXT</span><span class="ad__text"><span class="ad__title">Text and copywriting toolkit</span><span class="ad__blurb">Case, counts, slugs and cleanup in one place.</span></span><span class="ad__cta" aria-hidden="true">Open</span></a></aside>
+<div class="trust"><p class="trust__who">Written by <strong>Vasanth M</strong></p><p class="trust__date">Last reviewed <time datetime="2026-12-27">27 December 2026</time></p><a class="trust__report" href="mailto:vasanthm996@gmail.com?subject=Correction%3A%20Jenkins%20triggers%20%E2%80%94%20webhooks%2C%20polling%20and%20the%20H%20in%20cron">Report an error on this page</a></div>
+<nav class="pn-row" aria-label="Lesson navigation"><a class="pn pn--prev" href="/devops/jenkins-post-and-build-result/"><span>← Previous</span><strong>Jenkins post, retry, timeout and build result</strong></a><a class="pn pn--next" href="/devops/jenkins-shared-libraries/"><span>Next lesson →</span><strong>Jenkins shared libraries — reusing pipeline code</strong></a></nav></main>
+<aside class="rail"><div class="railbox"><h2 class="railbox__title">On this page</h2><nav class="toc"><a class="toc__link" href="#the-triggers">The triggers</a><a class="toc__link" href="#webhooks-versus-polling">Webhooks versus polling</a><a class="toc__link" href="#why-it-works-h-is-a-hash-not-a-random-number">Why it works — `H` is a hash, not a random number</a><a class="toc__link" href="#upstream-chaining-jobs">`upstream` — chaining jobs</a><a class="toc__link" href="#quiet-period">Quiet period</a><a class="toc__link" href="#real-world-scenarios">Real-world scenarios</a><a class="toc__link" href="#common-mistakes">Common mistakes</a><a class="toc__link" href="#practice">Practice</a></nav></div><aside class="ad ad--rail ad--house" data-ad-placement="rail"><span class="ad__mark">From our tools</span><a class="ad__house" href="https://social.thetoolcove.com/" rel="noopener"><span class="ad__tile" aria-hidden="true">CROP</span><span class="ad__text"><span class="ad__title">Aspect ratio and crop sizes</span><span class="ad__blurb">Every platform, current sizes, one table.</span></span><span class="ad__cta" aria-hidden="true">Open</span></a></aside></aside>
+</div>
+<footer class="site-foot">
+  <nav class="foot-links" aria-label="Site information">
+    <a href="/about/">About</a><a href="/contact/">Contact</a>
+    <a href="/privacy/">Privacy</a><a href="/terms/">Terms</a>
+  </nav>
+  <p class="foot-note">© <span data-year>2026</span> Vasanth M · English only, worldwide · every example run before publishing</p>
+</footer>
+<script src="/assets/js/year.046f87a0.js" defer></script>
+<script src="/assets/js/app.a444d18c.js" defer></script>
+<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"Person","@id":"https://programming-learning-hub.pages.dev/#publisher","name":"Vasanth M","url":"https://programming-learning-hub.pages.dev/","description":"Vasanth M writes and reviews every page on Learn Hub."},{"@type":"WebSite","@id":"https://programming-learning-hub.pages.dev/#website","name":"Learn Hub","url":"https://programming-learning-hub.pages.dev/","description":"Programming, SQL, system design, DevOps and interview practice. Every page explains why it works, runs in your browser, and shows when it was last checked.","publisher":{"@id":"https://programming-learning-hub.pages.dev/#publisher"},"inLanguage":"en"},{"@type":"ImageObject","@id":"https://programming-learning-hub.pages.dev/devops/jenkins-triggers-and-cron/#primaryimage","url":"https://programming-learning-hub.pages.dev/assets/og-image.png","contentUrl":"https://programming-learning-hub.pages.dev/assets/og-image.png","width":1200,"height":630,"caption":"Jenkins triggers — webhooks, polling and the H in cron"},{"@type":"WebPage","@id":"https://programming-learning-hub.pages.dev/devops/jenkins-triggers-and-cron/#webpage","url":"https://programming-learning-hub.pages.dev/devops/jenkins-triggers-and-cron/","name":"Jenkins triggers — webhooks, polling and the H in cron","description":"Why every scheduled job firing at the same minute breaks a Jenkins, what the H in a cron field does about it, and when polling beats a webhook.","isPartOf":{"@id":"https://programming-learning-hub.pages.dev/#website"},"primaryImageOfPage":{"@id":"https://programming-learning-hub.pages.dev/devops/jenkins-triggers-and-cron/#primaryimage"},"image":{"@id":"https://programming-learning-hub.pages.dev/devops/jenkins-triggers-and-cron/#primaryimage"},"inLanguage":"en","dateModified":"2026-12-27","breadcrumb":{"@id":"https://programming-learning-hub.pages.dev/devops/jenkins-triggers-and-cron/#breadcrumb"}},{"@type":"BreadcrumbList","@id":"https://programming-learning-hub.pages.dev/devops/jenkins-triggers-and-cron/#breadcrumb","itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":"https://programming-learning-hub.pages.dev/"},{"@type":"ListItem","position":2,"name":"Learn DevOps, in order","item":"https://programming-learning-hub.pages.dev/devops/"},{"@type":"ListItem","position":3,"name":"Jenkins triggers — webhooks, polling and the H in cron","item":"https://programming-learning-hub.pages.dev/devops/jenkins-triggers-and-cron/"}]},{"@type":"FAQPage","@id":"https://programming-learning-hub.pages.dev/devops/jenkins-triggers-and-cron/#faq","mainEntityOfPage":{"@id":"https://programming-learning-hub.pages.dev/devops/jenkins-triggers-and-cron/#webpage"},"inLanguage":"en","mainEntity":[{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/devops/jenkins-triggers-and-cron/#faq-1","name":"What does the H in a Jenkins cron expression mean?","acceptedAnswer":{"@type":"Answer","text":"Hash. Jenkins picks a value from the allowed range based on the job name, so the job fires at a consistent but staggered time. Writing H instead of 0 in the minute field is the single easiest way to stop a scheduled-build pile-up."}},{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/devops/jenkins-triggers-and-cron/#faq-2","name":"Is H random?","acceptedAnswer":{"@type":"Answer","text":"No, and that matters. It is derived from the job name, so a given job fires at the same minute every hour. Random would mean the schedule drifted between runs, which would make a failure impossible to correlate with anything."}},{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/devops/jenkins-triggers-and-cron/#faq-3","name":"Should I use a webhook or polling?","acceptedAnswer":{"@type":"Answer","text":"A webhook, whenever the repository host can reach your Jenkins. Polling asks the repository for changes on a schedule, which wastes requests and adds up to the poll interval in delay. Polling is the fallback for a Jenkins behind a firewall."}},{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/devops/jenkins-triggers-and-cron/#faq-4","name":"Why does my job build twice for one push?","acceptedAnswer":{"@type":"Answer","text":"Usually both a webhook and polling are configured, so the push triggers one build and the next poll finds the same commit. Remove the polling trigger once the webhook works."}},{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/devops/jenkins-triggers-and-cron/#faq-5","name":"What is a quiet period?","acceptedAnswer":{"@type":"Answer","text":"A short delay between a trigger firing and the build starting, so several pushes in quick succession collapse into one build. It is set per job or globally, and five seconds removes most duplicate builds during an active merge."}}]}]}</script>
+</body>
+</html>

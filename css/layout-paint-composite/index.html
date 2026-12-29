@@ -1,0 +1,427 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>What triggers layout, paint and composite · Learn Hub</title>
+    <meta name="description" content="Why animating transform is cheap and animating width is not, which properties fall into which bucket, and how to check rather than guess." />
+    <link rel="canonical" href="https://programming-learning-hub.pages.dev/css/layout-paint-composite/" />
+    <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1" />
+    <meta property="og:type" content="article" />
+    <meta property="og:title" content="What triggers layout, paint and composite" />
+    <meta property="og:description" content="Why animating transform is cheap and animating width is not, which properties fall into which bucket, and how to check rather than guess." />
+    <meta property="og:url" content="https://programming-learning-hub.pages.dev/css/layout-paint-composite/" />
+    <meta property="og:site_name" content="Learn Hub" />
+    <meta property="og:image" content="https://programming-learning-hub.pages.dev/assets/og-image.png" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:image" content="https://programming-learning-hub.pages.dev/assets/og-image.png" />
+    <link rel="icon" href="/assets/favicon.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="/assets/icon/apple-touch-icon.png" />
+    <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#0f1216" media="(prefers-color-scheme: dark)" />
+    <link rel="stylesheet" href="/assets/css/app.ece6fca0.css" />
+    <script src="/assets/js/theme.7c9479cf.js"></script>
+</head>
+<body class="page--lesson">
+<a class="skip" href="#main">Skip to content</a>
+<header class="site-head">
+  <a class="brand" href="/"><svg class="brand__mark" viewBox="0 0 64 64" width="26" height="26" aria-hidden="true" focusable="false"><rect width="64" height="64" rx="12" fill="currentColor"/><path d="M16 20 L26 32 L16 44" fill="none" stroke="var(--paper)" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/><rect x="32" y="38" width="18" height="6" rx="3" fill="var(--paper)"/><rect x="12" y="52" width="40" height="4" rx="2" fill="var(--accent)"/></svg><span class="brand__word">learn<span>hub</span></span></a>
+  <nav class="nav" aria-label="Sections"><a class="nav__link" href="/cpp/">C++</a><a class="nav__link" href="/csharp/">C#</a><a class="nav__link is-current" href="/css/" aria-current="page">CSS</a><a class="nav__link" href="/devops/">DevOps</a><a class="nav__link" href="/go/">Go</a><a class="nav__link" href="/html/">HTML</a><a class="nav__link" href="/java/">Java</a><a class="nav__link" href="/javascript/">JavaScript</a><a class="nav__link" href="/k6/">K6</a><a class="nav__link" href="/lld/">LLD</a><a class="nav__link" href="/nextjs/">Next.js</a><a class="nav__link" href="/numpy/">NumPy</a><a class="nav__link" href="/python/">Python</a><a class="nav__link" href="/react/">React</a><a class="nav__link" href="/rust/">Rust</a><a class="nav__link" href="/sql/">SQL</a><a class="nav__link" href="/typescript/">TypeScript</a></nav>
+  <button class="theme-toggle" type="button" data-theme-toggle aria-label="Switch theme">◐</button>
+</header>
+<div class="shell">
+<aside class="side" aria-label="In this track"><a class="side__track" href="/css/">Learn CSS, in order</a><p class="side__count" data-progress-for="css">36 lessons</p><div class="side__bar"><i data-progress-bar="css"></i></div><h3 class="side__block">A · Selectors and the cascade</h3><ul class="side__list"><li><a href="/css/selectors/" data-lesson="/css/selectors/">Selectors, and what they really match</a></li><li><a href="/css/specificity/" data-lesson="/css/specificity/">Specificity, counted properly</a></li><li><a href="/css/the-cascade/" data-lesson="/css/the-cascade/">The cascade, in the order it is applied</a></li><li><a href="/css/inheritance/" data-lesson="/css/inheritance/">Inheritance, and the properties that do not</a></li><li><a href="/css/nesting-and-layers/" data-lesson="/css/nesting-and-layers/">Native nesting and @layer</a></li><li><a href="/css/resets/" data-lesson="/css/resets/">Resets, and what each line is for</a></li></ul><h3 class="side__block">B · Boxes, units and values</h3><ul class="side__list"><li><a href="/css/the-box-model/" data-lesson="/css/the-box-model/">The box model, measured</a></li><li><a href="/css/box-sizing/" data-lesson="/css/box-sizing/">box-sizing, and why border-box won</a></li><li><a href="/css/display-types/" data-lesson="/css/display-types/">Display types, inside and out</a></li><li><a href="/css/units/" data-lesson="/css/units/">Units, and what each one resolves to</a></li><li><a href="/css/colours/" data-lesson="/css/colours/">Colours, from hex to oklch</a></li><li><a href="/css/custom-properties/" data-lesson="/css/custom-properties/">Custom properties, and how they fail</a></li></ul><h3 class="side__block">C · Normal flow and flexbox</h3><ul class="side__list"><li><a href="/css/normal-flow/" data-lesson="/css/normal-flow/">Normal flow, before any layout</a></li><li><a href="/css/flexbox-axes/" data-lesson="/css/flexbox-axes/">Flexbox axes, and why they swap</a></li><li><a href="/css/flex-grow-shrink-basis/" data-lesson="/css/flex-grow-shrink-basis/">flex-grow, flex-shrink and flex-basis</a></li><li><a href="/css/flexbox-alignment/" data-lesson="/css/flexbox-alignment/">Flexbox alignment and gap</a></li><li><a href="/css/flexbox-patterns/" data-lesson="/css/flexbox-patterns/">Flexbox patterns worth knowing</a></li></ul><h3 class="side__block">D · Grid</h3><ul class="side__list"><li><a href="/css/grid-tracks/" data-lesson="/css/grid-tracks/">Grid tracks, and what fr resolves to</a></li><li><a href="/css/grid-auto-fit-and-minmax/" data-lesson="/css/grid-auto-fit-and-minmax/">auto-fit, auto-fill and minmax</a></li><li><a href="/css/grid-placement/" data-lesson="/css/grid-placement/">Grid placement, lines and spans</a></li><li><a href="/css/grid-areas/" data-lesson="/css/grid-areas/">Named grid areas</a></li></ul><h3 class="side__block">E · Positioning, stacking and overflow</h3><ul class="side__list"><li><a href="/css/positioning/" data-lesson="/css/positioning/">Positioning, and what each value moves</a></li><li><a href="/css/stacking-contexts/" data-lesson="/css/stacking-contexts/">Stacking contexts and z-index</a></li><li><a href="/css/overflow-and-scrolling/" data-lesson="/css/overflow-and-scrolling/">Overflow, scrolling and sticky</a></li></ul><h3 class="side__block">F · Responsive</h3><ul class="side__list"><li><a href="/css/media-queries/" data-lesson="/css/media-queries/">Media queries, and what they can ask</a></li><li><a href="/css/container-queries/" data-lesson="/css/container-queries/">Container queries</a></li><li><a href="/css/fluid-type-with-clamp/" data-lesson="/css/fluid-type-with-clamp/">Fluid type with clamp</a></li><li><a href="/css/responsive-images/" data-lesson="/css/responsive-images/">Responsive images, and which file is chosen</a></li><li><a href="/css/mobile-first/" data-lesson="/css/mobile-first/">Mobile-first, and why the order matters</a></li><li><a href="/css/testing-without-a-device/" data-lesson="/css/testing-without-a-device/">Testing responsive layouts without a device</a></li></ul><h3 class="side__block">G · Visual</h3><ul class="side__list"><li><a href="/css/transforms/" data-lesson="/css/transforms/">Transforms — move, rotate and scale a box</a></li><li><a href="/css/transitions/" data-lesson="/css/transitions/">Transitions, and what they can animate</a></li><li><a href="/css/animations/" data-lesson="/css/animations/">Keyframe animations, measured mid-flight</a></li><li><a href="/css/shadows-and-filters/" data-lesson="/css/shadows-and-filters/">Shadows and filters</a></li><li><a href="/css/gradients/" data-lesson="/css/gradients/">Gradients</a></li><li class="is-current"><a href="/css/layout-paint-composite/" data-lesson="/css/layout-paint-composite/">What triggers layout, paint and composite</a></li></ul></aside>
+<main class="main" id="main"><nav class="crumb" aria-label="Breadcrumb"><a href="/">Home</a><span class="crumb__sep" aria-hidden="true">›</span><a href="/css/">Learn CSS, in order</a><span class="crumb__sep" aria-hidden="true">›</span><span aria-current="page">What triggers layout, paint and composite</span></nav><h1>What triggers layout, paint and composite</h1>
+<p class="meta"><span class="badge badge--ok">✓ code tested</span><span class="badge badge--ver">Chrome 159</span><span class="meta__date">Last reviewed <time datetime="2026-12-21">21 December 2026</time></span></p>
+<div class="answer"><h2 class="answer__label" id="short-answer">Short answer</h2><p>Changing a geometric property forces the browser to compute layout again, then repaint, then composite. Changing a paint property skips layout. Changing only transform or opacity skips both, which is why those two are the properties worth animating.</p></div>
+<div class="prose"><p>Every frame a browser may do three things:</p>
+<ul>
+<li><strong>layout</strong> — work out where the boxes go</li>
+<li><strong>paint</strong> — fill in the pixels</li>
+<li><strong>composite</strong> — assemble the layers on the GPU</li>
+</ul>
+<p>Which of the three a change triggers is the difference between a smooth
+animation and a janky one on a cheap phone.</p>
+<p>On this page you will learn:</p>
+<ul>
+<li>which of the three pipeline stages each kind of change triggers</li>
+<li>why <code>transform</code> and <code>opacity</code> are the only pair that skips both of the first two</li>
+<li>the measurable difference between moving a box and moving its pixels</li>
+<li>what <code>will-change</code> actually costs</li>
+</ul>
+<div class="callout callout--syntax">
+<p class="callout__label">Syntax</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">css</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-css"><span class="hljs-comment">/* composite only — the cheap path */</span>
+<span class="hljs-selector-class">.thing</span> { <span class="hljs-attribute">transform</span>: <span class="hljs-built_in">translateX</span>(<span class="hljs-number">120px</span>); <span class="hljs-attribute">opacity</span>: <span class="hljs-number">0</span>; }
+
+<span class="hljs-comment">/* layout, then paint, then composite — the expensive path */</span>
+<span class="hljs-selector-class">.thing</span> { <span class="hljs-attribute">left</span>: <span class="hljs-number">120px</span>; <span class="hljs-attribute">width</span>: <span class="hljs-number">200px</span>; <span class="hljs-attribute">margin-left</span>: <span class="hljs-number">120px</span>; }</code></pre></figure>
+<p>If a change can move another box, it is layout. If it only repaints in place, it
+is paint.</p>
+</div>
+<div class="table-wrap"><table><thead>
+<tr>
+<th>Stage</th>
+<th>What the browser does</th>
+<th>Scope of the work</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Style</strong></td>
+<td>computed values from the cascade</td>
+<td>per element</td>
+</tr>
+<tr>
+<td><strong>Layout</strong></td>
+<td>turns computed values into boxes</td>
+<td><strong>global</strong> — one width can move everything below it</td>
+</tr>
+<tr>
+<td><strong>Paint</strong></td>
+<td>turns boxes into drawing commands</td>
+<td>proportional to <strong>area</strong></td>
+</tr>
+<tr>
+<td><strong>Composite</strong></td>
+<td>assembles the layers on the GPU</td>
+<td>nearly free — a matrix multiply and an alpha multiply</td>
+</tr>
+</tbody>
+</table></div><p>Each stage depends on the one before, so changing something early invalidates
+everything after it. That is why the buckets are ordered rather than separate.</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">index.html</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-html"><span class="hljs-tag">&lt;<span class="hljs-name">style</span>&gt;</span><span class="language-css">
+  <span class="hljs-selector-tag">body</span> { <span class="hljs-attribute">margin</span>: <span class="hljs-number">0</span>; }
+  <span class="hljs-selector-class">.row</span> { <span class="hljs-attribute">width</span>: <span class="hljs-number">400px</span>; }
+  <span class="hljs-selector-class">.b</span> { <span class="hljs-attribute">width</span>: <span class="hljs-number">100px</span>; <span class="hljs-attribute">height</span>: <span class="hljs-number">40px</span>; }
+  <span class="hljs-selector-class">.scaled</span> { <span class="hljs-attribute">transform</span>: <span class="hljs-built_in">scaleX</span>(<span class="hljs-number">2</span>); }
+  <span class="hljs-selector-class">.widened</span> { <span class="hljs-attribute">width</span>: <span class="hljs-number">200px</span>; }
+</span><span class="hljs-tag">&lt;/<span class="hljs-name">style</span>&gt;</span>
+<span class="hljs-tag">&lt;<span class="hljs-name">div</span> <span class="hljs-attr">class</span>=<span class="hljs-string">&quot;row&quot;</span>&gt;</span>
+  <span class="hljs-tag">&lt;<span class="hljs-name">div</span> <span class="hljs-attr">class</span>=<span class="hljs-string">&quot;b scaled&quot;</span> <span class="hljs-attr">data-label</span>=<span class="hljs-string">&quot;scaleX(2)&quot;</span> <span class="hljs-attr">data-measure</span>=<span class="hljs-string">&quot;width,rect.width&quot;</span>&gt;</span><span class="hljs-tag">&lt;/<span class="hljs-name">div</span>&gt;</span>
+  <span class="hljs-tag">&lt;<span class="hljs-name">div</span> <span class="hljs-attr">class</span>=<span class="hljs-string">&quot;b&quot;</span> <span class="hljs-attr">data-label</span>=<span class="hljs-string">&quot;the element after the scaled one&quot;</span> <span class="hljs-attr">data-measure</span>=<span class="hljs-string">&quot;rect.top&quot;</span>&gt;</span><span class="hljs-tag">&lt;/<span class="hljs-name">div</span>&gt;</span>
+<span class="hljs-tag">&lt;/<span class="hljs-name">div</span>&gt;</span>
+<span class="hljs-tag">&lt;<span class="hljs-name">div</span> <span class="hljs-attr">class</span>=<span class="hljs-string">&quot;row&quot;</span>&gt;</span>
+  <span class="hljs-tag">&lt;<span class="hljs-name">div</span> <span class="hljs-attr">class</span>=<span class="hljs-string">&quot;b widened&quot;</span> <span class="hljs-attr">data-label</span>=<span class="hljs-string">&quot;width: 200px&quot;</span> <span class="hljs-attr">data-measure</span>=<span class="hljs-string">&quot;width,rect.width&quot;</span>&gt;</span><span class="hljs-tag">&lt;/<span class="hljs-name">div</span>&gt;</span>
+  <span class="hljs-tag">&lt;<span class="hljs-name">div</span> <span class="hljs-attr">class</span>=<span class="hljs-string">&quot;b&quot;</span> <span class="hljs-attr">data-label</span>=<span class="hljs-string">&quot;the element after the widened one&quot;</span> <span class="hljs-attr">data-measure</span>=<span class="hljs-string">&quot;rect.top&quot;</span>&gt;</span><span class="hljs-tag">&lt;/<span class="hljs-name">div</span>&gt;</span>
+<span class="hljs-tag">&lt;/<span class="hljs-name">div</span>&gt;</span></code></pre></figure>
+<aside class="ad ad--mid ad--house" data-ad-placement="mid"><span class="ad__mark">From our tools</span><a class="ad__house" href="https://bgremover.thetoolcove.com/" rel="noopener"><span class="ad__tile" aria-hidden="true">CUT</span><span class="ad__text"><span class="ad__title">Remove a background</span><span class="ad__blurb">Runs on your machine, so the photo never leaves.</span></span><span class="ad__cta" aria-hidden="true">Open</span></a></aside>
+
+<figure class="preview"><iframe class="preview__frame" data-preview sandbox="allow-same-origin" srcdoc="&lt;style&gt;html{font-family:Arial,&quot;Helvetica Neue&quot;,Helvetica,sans-serif;font-size:16px;line-height:1.5}:where(:nth-child(5n+1)){--pv-bg:rgba(0,110,220,.20);--pv-ln:rgba(0,85,190,.65)}:where(:nth-child(5n+2)){--pv-bg:rgba(0,160,135,.24);--pv-ln:rgba(0,120,100,.65)}:where(:nth-child(5n+3)){--pv-bg:rgba(235,145,0,.26);--pv-ln:rgba(185,115,0,.65)}:where(:nth-child(5n+4)){--pv-bg:rgba(140,85,220,.22);--pv-ln:rgba(105,65,185,.65)}:where(:nth-child(5n+5)){--pv-bg:rgba(220,65,140,.20);--pv-ln:rgba(185,45,115,.65)}:where(div:empty,span:empty,section:empty,article:empty,aside:empty,p:empty,li:empty,td:empty,th:empty){background:var(--pv-bg,rgba(0,110,220,.20));outline:1px solid var(--pv-ln,rgba(0,85,190,.65));outline-offset:-1px}&lt;/style&gt;&lt;style&gt;
+  body { margin: 0; }
+  .row { width: 400px; }
+  .b { width: 100px; height: 40px; }
+  .scaled { transform: scaleX(2); }
+  .widened { width: 200px; }
+&lt;/style&gt;
+&lt;div class=&quot;row&quot;&gt;
+  &lt;div class=&quot;b scaled&quot; data-label=&quot;scaleX(2)&quot; data-measure=&quot;width,rect.width&quot;&gt;&lt;/div&gt;
+  &lt;div class=&quot;b&quot; data-label=&quot;the element after the scaled one&quot; data-measure=&quot;rect.top&quot;&gt;&lt;/div&gt;
+&lt;/div&gt;
+&lt;div class=&quot;row&quot;&gt;
+  &lt;div class=&quot;b widened&quot; data-label=&quot;width: 200px&quot; data-measure=&quot;width,rect.width&quot;&gt;&lt;/div&gt;
+  &lt;div class=&quot;b&quot; data-label=&quot;the element after the widened one&quot; data-measure=&quot;rect.top&quot;&gt;&lt;/div&gt;
+&lt;/div&gt;" title="The example rendered in a frame" loading="lazy" height="220"></iframe><figcaption class="preview__note">The example rendered here, at this column&#39;s width. Boxes with no styling of their own are tinted so the geometry is visible; the measurements below were taken at 1200px.</figcaption></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>element                           | property   | value
+----------------------------------+------------+------
+scaleX(2)                         | width      | 100px
+scaleX(2)                         | rect.width | 200px
+the element after the scaled one  | rect.top   | 40px
+width: 200px                      | width      | 200px
+width: 200px                      | rect.width | 200px
+the element after the widened one | rect.top   | 120px</pre></div>
+<p>The scaled element measures 200px across while its <code>width</code> is still 100px. Its
+<em>box</em> did not change, only the mapping of its pixels. The widened element has a
+<code>width</code> of 200px, because its box really is bigger.</p>
+<p>That is the whole distinction. A transform cannot change where any other box
+sits, so the browser never has to ask. A width can, so it does.</p>
+<h2 id="the-three-buckets">The three buckets</h2>
+<p>Every change lands in one of three buckets, and the bucket is the cost.</p>
+<div class="table-wrap"><table><thead>
+<tr>
+<th>Bucket</th>
+<th>Properties</th>
+<th>Cost per frame</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Layout → paint → composite</strong></td>
+<td><code>width</code>, <code>height</code>, <code>padding</code>, <code>margin</code>, <code>border-width</code>, <code>top</code>, <code>left</code>, <code>right</code>, <code>bottom</code>, <code>font-size</code>, <code>line-height</code>, <code>display</code>, <code>position</code>, <code>float</code>, and every flex and grid sizing property</td>
+<td>the geometry of everything affected, recomputed</td>
+</tr>
+<tr>
+<td><strong>Paint → composite</strong></td>
+<td><code>color</code>, <code>background-color</code>, <code>background-image</code>, <code>box-shadow</code>, <code>border-radius</code>, <code>outline</code>, <code>visibility</code>, most <code>filter</code> use</td>
+<td>pixels redrawn, proportional to area — a full-screen 40px blur is genuinely slow</td>
+</tr>
+<tr>
+<td><strong>Composite only</strong></td>
+<td><code>transform</code>, <code>opacity</code> — and that is essentially the whole list</td>
+<td>a texture operation the GPU does for free</td>
+</tr>
+</tbody>
+</table></div><p>Every piece of animation advice reduces to &quot;animate <code>transform</code> and <code>opacity</code>&quot;.
+That is not a style preference. They are the only pair that skips both layout
+and paint.</p>
+<div class="table-wrap"><table><thead>
+<tr>
+<th>Want to animate</th>
+<th>Use instead</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>width</code> / <code>height</code></td>
+<td><code>transform: scaleX()</code> / <code>scaleY()</code></td>
+</tr>
+<tr>
+<td><code>top</code> / <code>left</code></td>
+<td><code>transform: translate()</code></td>
+</tr>
+<tr>
+<td><code>margin</code> for a slide</td>
+<td><code>transform: translate()</code></td>
+</tr>
+<tr>
+<td>a <code>box-shadow</code> or <code>blur</code></td>
+<td>cross-fade two pre-rendered states with <code>opacity</code></td>
+</tr>
+<tr>
+<td><code>height: 0 → auto</code> for a disclosure</td>
+<td><code>grid-template-rows: 0fr → 1fr</code></td>
+</tr>
+</tbody>
+</table></div><h2 id="the-same-movement-two-ways">The same movement, two ways</h2>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">index.html</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-html"><span class="hljs-tag">&lt;<span class="hljs-name">style</span>&gt;</span><span class="language-css">
+  <span class="hljs-selector-tag">body</span> { <span class="hljs-attribute">margin</span>: <span class="hljs-number">0</span>; }
+  <span class="hljs-selector-class">.track</span> { <span class="hljs-attribute">display</span>: flex; <span class="hljs-attribute">width</span>: <span class="hljs-number">400px</span>; }
+  <span class="hljs-selector-class">.b</span> { <span class="hljs-attribute">width</span>: <span class="hljs-number">100px</span>; <span class="hljs-attribute">height</span>: <span class="hljs-number">40px</span>; <span class="hljs-attribute">flex</span>: <span class="hljs-number">0</span> <span class="hljs-number">0</span> <span class="hljs-number">100px</span>; }
+  <span class="hljs-selector-class">.by-transform</span> { <span class="hljs-attribute">transform</span>: <span class="hljs-built_in">translateX</span>(<span class="hljs-number">120px</span>); }
+  <span class="hljs-selector-class">.by-offset</span> { <span class="hljs-attribute">position</span>: relative; <span class="hljs-attribute">left</span>: <span class="hljs-number">120px</span>; }
+  <span class="hljs-selector-class">.by-margin</span> { <span class="hljs-attribute">margin-left</span>: <span class="hljs-number">120px</span>; }
+</span><span class="hljs-tag">&lt;/<span class="hljs-name">style</span>&gt;</span>
+<span class="hljs-tag">&lt;<span class="hljs-name">div</span> <span class="hljs-attr">class</span>=<span class="hljs-string">&quot;track&quot;</span>&gt;</span>
+  <span class="hljs-tag">&lt;<span class="hljs-name">div</span> <span class="hljs-attr">class</span>=<span class="hljs-string">&quot;b by-transform&quot;</span> <span class="hljs-attr">data-label</span>=<span class="hljs-string">&quot;moved by transform&quot;</span> <span class="hljs-attr">data-measure</span>=<span class="hljs-string">&quot;rect.left,width&quot;</span>&gt;</span><span class="hljs-tag">&lt;/<span class="hljs-name">div</span>&gt;</span>
+  <span class="hljs-tag">&lt;<span class="hljs-name">div</span> <span class="hljs-attr">class</span>=<span class="hljs-string">&quot;b&quot;</span> <span class="hljs-attr">data-label</span>=<span class="hljs-string">&quot;its neighbour&quot;</span> <span class="hljs-attr">data-measure</span>=<span class="hljs-string">&quot;rect.left&quot;</span>&gt;</span><span class="hljs-tag">&lt;/<span class="hljs-name">div</span>&gt;</span>
+<span class="hljs-tag">&lt;/<span class="hljs-name">div</span>&gt;</span>
+<span class="hljs-tag">&lt;<span class="hljs-name">div</span> <span class="hljs-attr">class</span>=<span class="hljs-string">&quot;track&quot;</span>&gt;</span>
+  <span class="hljs-tag">&lt;<span class="hljs-name">div</span> <span class="hljs-attr">class</span>=<span class="hljs-string">&quot;b by-offset&quot;</span> <span class="hljs-attr">data-label</span>=<span class="hljs-string">&quot;moved by position relative + left&quot;</span> <span class="hljs-attr">data-measure</span>=<span class="hljs-string">&quot;rect.left,width&quot;</span>&gt;</span><span class="hljs-tag">&lt;/<span class="hljs-name">div</span>&gt;</span>
+  <span class="hljs-tag">&lt;<span class="hljs-name">div</span> <span class="hljs-attr">class</span>=<span class="hljs-string">&quot;b&quot;</span> <span class="hljs-attr">data-label</span>=<span class="hljs-string">&quot;its neighbour&quot;</span> <span class="hljs-attr">data-measure</span>=<span class="hljs-string">&quot;rect.left&quot;</span>&gt;</span><span class="hljs-tag">&lt;/<span class="hljs-name">div</span>&gt;</span>
+<span class="hljs-tag">&lt;/<span class="hljs-name">div</span>&gt;</span>
+<span class="hljs-tag">&lt;<span class="hljs-name">div</span> <span class="hljs-attr">class</span>=<span class="hljs-string">&quot;track&quot;</span>&gt;</span>
+  <span class="hljs-tag">&lt;<span class="hljs-name">div</span> <span class="hljs-attr">class</span>=<span class="hljs-string">&quot;b by-margin&quot;</span> <span class="hljs-attr">data-label</span>=<span class="hljs-string">&quot;moved by margin-left&quot;</span> <span class="hljs-attr">data-measure</span>=<span class="hljs-string">&quot;rect.left,width&quot;</span>&gt;</span><span class="hljs-tag">&lt;/<span class="hljs-name">div</span>&gt;</span>
+  <span class="hljs-tag">&lt;<span class="hljs-name">div</span> <span class="hljs-attr">class</span>=<span class="hljs-string">&quot;b&quot;</span> <span class="hljs-attr">data-label</span>=<span class="hljs-string">&quot;its neighbour&quot;</span> <span class="hljs-attr">data-measure</span>=<span class="hljs-string">&quot;rect.left&quot;</span>&gt;</span><span class="hljs-tag">&lt;/<span class="hljs-name">div</span>&gt;</span>
+<span class="hljs-tag">&lt;/<span class="hljs-name">div</span>&gt;</span></code></pre></figure>
+<figure class="preview"><iframe class="preview__frame" data-preview sandbox="allow-same-origin" srcdoc="&lt;style&gt;html{font-family:Arial,&quot;Helvetica Neue&quot;,Helvetica,sans-serif;font-size:16px;line-height:1.5}:where(:nth-child(5n+1)){--pv-bg:rgba(0,110,220,.20);--pv-ln:rgba(0,85,190,.65)}:where(:nth-child(5n+2)){--pv-bg:rgba(0,160,135,.24);--pv-ln:rgba(0,120,100,.65)}:where(:nth-child(5n+3)){--pv-bg:rgba(235,145,0,.26);--pv-ln:rgba(185,115,0,.65)}:where(:nth-child(5n+4)){--pv-bg:rgba(140,85,220,.22);--pv-ln:rgba(105,65,185,.65)}:where(:nth-child(5n+5)){--pv-bg:rgba(220,65,140,.20);--pv-ln:rgba(185,45,115,.65)}:where(div:empty,span:empty,section:empty,article:empty,aside:empty,p:empty,li:empty,td:empty,th:empty){background:var(--pv-bg,rgba(0,110,220,.20));outline:1px solid var(--pv-ln,rgba(0,85,190,.65));outline-offset:-1px}&lt;/style&gt;&lt;style&gt;
+  body { margin: 0; }
+  .track { display: flex; width: 400px; }
+  .b { width: 100px; height: 40px; flex: 0 0 100px; }
+  .by-transform { transform: translateX(120px); }
+  .by-offset { position: relative; left: 120px; }
+  .by-margin { margin-left: 120px; }
+&lt;/style&gt;
+&lt;div class=&quot;track&quot;&gt;
+  &lt;div class=&quot;b by-transform&quot; data-label=&quot;moved by transform&quot; data-measure=&quot;rect.left,width&quot;&gt;&lt;/div&gt;
+  &lt;div class=&quot;b&quot; data-label=&quot;its neighbour&quot; data-measure=&quot;rect.left&quot;&gt;&lt;/div&gt;
+&lt;/div&gt;
+&lt;div class=&quot;track&quot;&gt;
+  &lt;div class=&quot;b by-offset&quot; data-label=&quot;moved by position relative + left&quot; data-measure=&quot;rect.left,width&quot;&gt;&lt;/div&gt;
+  &lt;div class=&quot;b&quot; data-label=&quot;its neighbour&quot; data-measure=&quot;rect.left&quot;&gt;&lt;/div&gt;
+&lt;/div&gt;
+&lt;div class=&quot;track&quot;&gt;
+  &lt;div class=&quot;b by-margin&quot; data-label=&quot;moved by margin-left&quot; data-measure=&quot;rect.left,width&quot;&gt;&lt;/div&gt;
+  &lt;div class=&quot;b&quot; data-label=&quot;its neighbour&quot; data-measure=&quot;rect.left&quot;&gt;&lt;/div&gt;
+&lt;/div&gt;" title="The example rendered in a frame" loading="lazy" height="220"></iframe><figcaption class="preview__note">The example rendered here, at this column&#39;s width. Boxes with no styling of their own are tinted so the geometry is visible; the measurements below were taken at 1200px.</figcaption></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>element                           | property  | value
+----------------------------------+-----------+------
+moved by transform                | rect.left | 120px
+moved by transform                | width     | 100px
+its neighbour                     | rect.left | 100px
+moved by position relative + left | rect.left | 120px
+moved by position relative + left | width     | 100px
+its neighbour                     | rect.left | 100px
+moved by margin-left              | rect.left | 120px
+moved by margin-left              | width     | 100px
+its neighbour                     | rect.left | 220px</pre></div>
+<p>Each row is a flex row, so the neighbour sits directly beside the element that
+moved. All three moved elements end up 120px from the left, and they are not
+equivalent.</p>
+<p>Read the neighbours. After the transformed element and the relatively positioned
+one, the neighbour is still at <strong>100px</strong>. Nothing moved as far as layout is
+concerned: both are applied after it, so the box keeps its place.</p>
+<p>After the margin, the neighbour has been pushed out to <strong>220px</strong>. That one
+genuinely changed the layout, and everything after it moved too.</p>
+<p>One difference the measurements cannot show. Animating <code>left</code> recomputes the
+element's position every frame; animating <code>transform</code> does not. They read
+identically here and behave differently at 60 frames a second.</p>
+<h2 id="will-change-is-a-promise-not-a-fix">will-change is a promise, not a fix</h2>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">index.html</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-html"><span class="hljs-tag">&lt;<span class="hljs-name">style</span>&gt;</span><span class="language-css">
+  <span class="hljs-selector-tag">body</span> { <span class="hljs-attribute">margin</span>: <span class="hljs-number">0</span>; }
+  <span class="hljs-selector-class">.b</span> { <span class="hljs-attribute">width</span>: <span class="hljs-number">100px</span>; <span class="hljs-attribute">height</span>: <span class="hljs-number">40px</span>; }
+  <span class="hljs-selector-class">.hinted</span> { <span class="hljs-attribute">will-change</span>: transform; }
+  <span class="hljs-selector-class">.layer</span> { <span class="hljs-attribute">transform</span>: <span class="hljs-built_in">translateZ</span>(<span class="hljs-number">0</span>); }
+</span><span class="hljs-tag">&lt;/<span class="hljs-name">style</span>&gt;</span>
+<span class="hljs-tag">&lt;<span class="hljs-name">div</span> <span class="hljs-attr">class</span>=<span class="hljs-string">&quot;b hinted&quot;</span> <span class="hljs-attr">data-label</span>=<span class="hljs-string">&quot;will-change: transform&quot;</span> <span class="hljs-attr">data-measure</span>=<span class="hljs-string">&quot;will-change,transform&quot;</span>&gt;</span><span class="hljs-tag">&lt;/<span class="hljs-name">div</span>&gt;</span>
+<span class="hljs-tag">&lt;<span class="hljs-name">div</span> <span class="hljs-attr">class</span>=<span class="hljs-string">&quot;b layer&quot;</span> <span class="hljs-attr">data-label</span>=<span class="hljs-string">&quot;transform: translateZ(0)&quot;</span> <span class="hljs-attr">data-measure</span>=<span class="hljs-string">&quot;will-change,transform&quot;</span>&gt;</span><span class="hljs-tag">&lt;/<span class="hljs-name">div</span>&gt;</span></code></pre></figure>
+<figure class="preview"><iframe class="preview__frame" data-preview sandbox="allow-same-origin" srcdoc="&lt;style&gt;html{font-family:Arial,&quot;Helvetica Neue&quot;,Helvetica,sans-serif;font-size:16px;line-height:1.5}:where(:nth-child(5n+1)){--pv-bg:rgba(0,110,220,.20);--pv-ln:rgba(0,85,190,.65)}:where(:nth-child(5n+2)){--pv-bg:rgba(0,160,135,.24);--pv-ln:rgba(0,120,100,.65)}:where(:nth-child(5n+3)){--pv-bg:rgba(235,145,0,.26);--pv-ln:rgba(185,115,0,.65)}:where(:nth-child(5n+4)){--pv-bg:rgba(140,85,220,.22);--pv-ln:rgba(105,65,185,.65)}:where(:nth-child(5n+5)){--pv-bg:rgba(220,65,140,.20);--pv-ln:rgba(185,45,115,.65)}:where(div:empty,span:empty,section:empty,article:empty,aside:empty,p:empty,li:empty,td:empty,th:empty){background:var(--pv-bg,rgba(0,110,220,.20));outline:1px solid var(--pv-ln,rgba(0,85,190,.65));outline-offset:-1px}&lt;/style&gt;&lt;style&gt;
+  body { margin: 0; }
+  .b { width: 100px; height: 40px; }
+  .hinted { will-change: transform; }
+  .layer { transform: translateZ(0); }
+&lt;/style&gt;
+&lt;div class=&quot;b hinted&quot; data-label=&quot;will-change: transform&quot; data-measure=&quot;will-change,transform&quot;&gt;&lt;/div&gt;
+&lt;div class=&quot;b layer&quot; data-label=&quot;transform: translateZ(0)&quot; data-measure=&quot;will-change,transform&quot;&gt;&lt;/div&gt;" title="The example rendered in a frame" loading="lazy" height="220"></iframe><figcaption class="preview__note">The example rendered here, at this column&#39;s width. Boxes with no styling of their own are tinted so the geometry is visible; the measurements below were taken at 1200px.</figcaption></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>element                  | property    | value
+-------------------------+-------------+-------------------------
+will-change: transform   | will-change | transform
+will-change: transform   | transform   | none
+transform: translateZ(0) | will-change | auto
+transform: translateZ(0) | transform   | matrix(1, 0, 0, 1, 0, 0)</pre></div>
+<p>The hinted element reports <code>will-change: transform</code> and a <code>transform</code> of
+<code>none</code>. It has been promoted to its own layer without being transformed at all.
+The second achieves the same promotion the old way, with an identity transform.</p>
+<p>Both cost memory for the layer. Both also bring side effects measured elsewhere
+on this track: a <a href="/css/stacking-contexts/">stacking context</a>, and a containing
+block for <a href="/css/positioning/">fixed descendants</a>.</p>
+<p>The benefit only applies while something is actually animating. So add
+<code>will-change</code> immediately before and remove it after.</p>
+<h2 id="why-it-works">Why it works</h2>
+<p>Layout is the expensive stage because it is <em>global in scope</em>. One element
+getting wider can move its siblings, change their parent's height, and move
+everything below it.</p>
+<p>Browsers work hard to limit how much gets recomputed. The work is still
+proportional to how much of the page is affected, not to the size of the change.</p>
+<p>Paint is cheaper but proportional to <strong>area</strong>. Repainting a 40px button is
+nothing; repainting a full-screen gradient with a 40px blur every frame is not.</p>
+<p>Composite is cheap because the pixels already exist. A layer is a texture on the
+GPU. <code>transform</code> and <code>opacity</code> are exactly the two operations a GPU applies to a
+texture for free: a matrix multiply and an alpha multiply.</p>
+<p>That is not a coincidence or an optimisation. It is why those two are the cheap
+ones, and no amount of future work will add <code>width</code> to the list.</p>
+<p>This page measures <em>boxes</em>, not <em>frames</em>. It can prove that a transform does not
+change a box and a width does. It cannot show you a dropped frame. That needs a
+profiler on a real page, on the slowest device your readers use.</p>
+<h2 id="common-mistakes">Common mistakes</h2>
+<div class="table-wrap"><table><thead>
+<tr>
+<th>Mistake</th>
+<th>What happens</th>
+<th>The fix</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Animating <code>width</code>, <code>height</code>, <code>top</code> or <code>margin</code></td>
+<td>Every frame is a layout, and the work is proportional to how much of the page is affected rather than to the size of the change</td>
+<td><code>transform: scaleX()</code> for width, <code>transform: translate()</code> for position</td>
+</tr>
+<tr>
+<td><code>will-change</code> on many elements, permanently</td>
+<td>Each one is a layer held in memory, plus a stacking context and a containing block for fixed children — a standing cost for a benefit that only applies while something animates</td>
+<td>Add it immediately before the animation and remove it after</td>
+</tr>
+<tr>
+<td>Animating a large <code>box-shadow</code> or <code>blur</code></td>
+<td>No layout, and a very large repaint every frame</td>
+<td>Cross-fade two pre-rendered states</td>
+</tr>
+<tr>
+<td>Assuming <code>transform</code> is free</td>
+<td>Compositing is cheap, not free: a very large layer, or hundreds of them, still costs memory and bandwidth</td>
+<td>Promote deliberately, and measure</td>
+</tr>
+<tr>
+<td>Animating <code>left</code> because it looks the same as <code>translate</code></td>
+<td>Statically identical — both leave the neighbour where it was — and <code>left</code> recomputes the element's position every frame</td>
+<td><code>transform</code>, which is applied after layout</td>
+</tr>
+<tr>
+<td>Treating <code>transform: translateZ(0)</code> as a tuning knob</td>
+<td>It promotes the element, and it also re-layers the page and re-parents every fixed descendant</td>
+<td>Reach for it only when a profiler says the layer is needed</td>
+</tr>
+</tbody>
+</table></div><h2 id="practice">Practice</h2>
+<p><strong>Does animating <code>opacity</code> from 1 to 0 change the layout?</strong> Predict whether the
+neighbour moves, and compare it with <code>display: none</code>.</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">index.html</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-html"><span class="hljs-tag">&lt;<span class="hljs-name">style</span>&gt;</span><span class="language-css">
+  <span class="hljs-selector-tag">body</span> { <span class="hljs-attribute">margin</span>: <span class="hljs-number">0</span>; }
+  <span class="hljs-selector-class">.track</span> { <span class="hljs-attribute">display</span>: flex; <span class="hljs-attribute">width</span>: <span class="hljs-number">400px</span>; }
+  <span class="hljs-selector-class">.b</span> { <span class="hljs-attribute">width</span>: <span class="hljs-number">100px</span>; <span class="hljs-attribute">height</span>: <span class="hljs-number">40px</span>; <span class="hljs-attribute">flex</span>: <span class="hljs-number">0</span> <span class="hljs-number">0</span> <span class="hljs-number">100px</span>; }
+  <span class="hljs-selector-class">.faded</span> { <span class="hljs-attribute">opacity</span>: <span class="hljs-number">0</span>; }
+  <span class="hljs-selector-class">.gone</span> { <span class="hljs-attribute">display</span>: none; }
+</span><span class="hljs-tag">&lt;/<span class="hljs-name">style</span>&gt;</span>
+<span class="hljs-tag">&lt;<span class="hljs-name">div</span> <span class="hljs-attr">class</span>=<span class="hljs-string">&quot;track&quot;</span>&gt;</span>
+  <span class="hljs-tag">&lt;<span class="hljs-name">div</span> <span class="hljs-attr">class</span>=<span class="hljs-string">&quot;b faded&quot;</span> <span class="hljs-attr">data-label</span>=<span class="hljs-string">&quot;opacity: 0&quot;</span> <span class="hljs-attr">data-measure</span>=<span class="hljs-string">&quot;rect.width,rect.height&quot;</span>&gt;</span><span class="hljs-tag">&lt;/<span class="hljs-name">div</span>&gt;</span>
+  <span class="hljs-tag">&lt;<span class="hljs-name">div</span> <span class="hljs-attr">class</span>=<span class="hljs-string">&quot;b&quot;</span> <span class="hljs-attr">data-label</span>=<span class="hljs-string">&quot;neighbour of the faded one&quot;</span> <span class="hljs-attr">data-measure</span>=<span class="hljs-string">&quot;rect.left&quot;</span>&gt;</span><span class="hljs-tag">&lt;/<span class="hljs-name">div</span>&gt;</span>
+<span class="hljs-tag">&lt;/<span class="hljs-name">div</span>&gt;</span>
+<span class="hljs-tag">&lt;<span class="hljs-name">div</span> <span class="hljs-attr">class</span>=<span class="hljs-string">&quot;track&quot;</span>&gt;</span>
+  <span class="hljs-tag">&lt;<span class="hljs-name">div</span> <span class="hljs-attr">class</span>=<span class="hljs-string">&quot;b gone&quot;</span> <span class="hljs-attr">data-label</span>=<span class="hljs-string">&quot;display: none&quot;</span> <span class="hljs-attr">data-measure</span>=<span class="hljs-string">&quot;rect.width,rect.height&quot;</span>&gt;</span><span class="hljs-tag">&lt;/<span class="hljs-name">div</span>&gt;</span>
+  <span class="hljs-tag">&lt;<span class="hljs-name">div</span> <span class="hljs-attr">class</span>=<span class="hljs-string">&quot;b&quot;</span> <span class="hljs-attr">data-label</span>=<span class="hljs-string">&quot;neighbour of the hidden one&quot;</span> <span class="hljs-attr">data-measure</span>=<span class="hljs-string">&quot;rect.left&quot;</span>&gt;</span><span class="hljs-tag">&lt;/<span class="hljs-name">div</span>&gt;</span>
+<span class="hljs-tag">&lt;/<span class="hljs-name">div</span>&gt;</span></code></pre></figure>
+<figure class="preview"><iframe class="preview__frame" data-preview sandbox="allow-same-origin" srcdoc="&lt;style&gt;html{font-family:Arial,&quot;Helvetica Neue&quot;,Helvetica,sans-serif;font-size:16px;line-height:1.5}:where(:nth-child(5n+1)){--pv-bg:rgba(0,110,220,.20);--pv-ln:rgba(0,85,190,.65)}:where(:nth-child(5n+2)){--pv-bg:rgba(0,160,135,.24);--pv-ln:rgba(0,120,100,.65)}:where(:nth-child(5n+3)){--pv-bg:rgba(235,145,0,.26);--pv-ln:rgba(185,115,0,.65)}:where(:nth-child(5n+4)){--pv-bg:rgba(140,85,220,.22);--pv-ln:rgba(105,65,185,.65)}:where(:nth-child(5n+5)){--pv-bg:rgba(220,65,140,.20);--pv-ln:rgba(185,45,115,.65)}:where(div:empty,span:empty,section:empty,article:empty,aside:empty,p:empty,li:empty,td:empty,th:empty){background:var(--pv-bg,rgba(0,110,220,.20));outline:1px solid var(--pv-ln,rgba(0,85,190,.65));outline-offset:-1px}&lt;/style&gt;&lt;style&gt;
+  body { margin: 0; }
+  .track { display: flex; width: 400px; }
+  .b { width: 100px; height: 40px; flex: 0 0 100px; }
+  .faded { opacity: 0; }
+  .gone { display: none; }
+&lt;/style&gt;
+&lt;div class=&quot;track&quot;&gt;
+  &lt;div class=&quot;b faded&quot; data-label=&quot;opacity: 0&quot; data-measure=&quot;rect.width,rect.height&quot;&gt;&lt;/div&gt;
+  &lt;div class=&quot;b&quot; data-label=&quot;neighbour of the faded one&quot; data-measure=&quot;rect.left&quot;&gt;&lt;/div&gt;
+&lt;/div&gt;
+&lt;div class=&quot;track&quot;&gt;
+  &lt;div class=&quot;b gone&quot; data-label=&quot;display: none&quot; data-measure=&quot;rect.width,rect.height&quot;&gt;&lt;/div&gt;
+  &lt;div class=&quot;b&quot; data-label=&quot;neighbour of the hidden one&quot; data-measure=&quot;rect.left&quot;&gt;&lt;/div&gt;
+&lt;/div&gt;" title="The example rendered in a frame" loading="lazy" height="220"></iframe><figcaption class="preview__note">The example rendered here, at this column&#39;s width. Boxes with no styling of their own are tinted so the geometry is visible; the measurements below were taken at 1200px.</figcaption></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>element                     | property    | value
+----------------------------+-------------+------
+opacity: 0                  | rect.width  | 100px
+opacity: 0                  | rect.height | 40px
+neighbour of the faded one  | rect.left   | 100px
+display: none               | rect.width  | 0px
+display: none               | rect.height | 0px
+neighbour of the hidden one | rect.left   | 0px</pre></div>
+<p>No. The <code>opacity: 0</code> element still measures 100 × 40, and its neighbour is at
+<strong>100px</strong> — exactly where a fully visible element would put it. The box is
+unchanged; only the compositing changed.</p>
+<p>The <code>display: none</code> element has no box at all. Its neighbour moved to <strong>0px</strong>,
+taking the vacated space.</p>
+<p>That is the difference between fading something out and removing it. One is a
+composite-only change costing almost nothing per frame. The other is a layout
+change that moves everything after it.</p>
+<p>It is also why fading an element out and <em>then</em> setting <code>display: none</code> needs
+<code>transition-behavior: allow-discrete</code>, covered in
+<a href="/css/transitions/">transitions</a>. The two changes belong to different stages of
+the pipeline.</p>
+<div class="callout callout--keypoints">
+<p class="callout__label">Key points</p>
+<ul>
+<li>The pipeline is a sequence — style, layout, paint, composite — and changing something early invalidates every stage after it.</li>
+<li>Layout is expensive because it is global in scope: one width can move everything below it.</li>
+<li>Paint is cheaper but proportional to area, so a full-screen blur per frame is slow even though no geometry changed.</li>
+<li><code>transform</code> and <code>opacity</code> are the only properties that skip both layout and paint, because they are the two operations a GPU applies to a texture for free.</li>
+<li>A transform cannot change where any other box sits, so the browser never asks — that is the whole mechanism behind the advice.</li>
+<li><code>will-change</code> is a promise, not a fix: it costs a layer in memory and brings a stacking context and a containing block with it.</li>
+<li>This page measures boxes, not frames. A dropped frame needs a profiler, on a real page, on the slowest device your readers use.</li>
+</ul>
+</div></div>
+<section class="faq"><h2 id="questions-people-ask">Questions people ask</h2><details class="faq__item"><summary>Which properties are safe to animate?</summary><p>transform and opacity, in almost every case. They can be handled by the compositor without the browser laying out or painting the page again.</p></details><details class="faq__item"><summary>Is will-change a performance fix?</summary><p>No, it is a hint, and an expensive one. It promotes the element to its own layer permanently, costs memory, and creates a stacking context. Add it just before an animation and remove it after.</p></details><details class="faq__item"><summary>Why is animating width worse than animating transform scale?</summary><p>Because a width change moves everything around it, so the browser must lay the page out again on every frame. A scale only changes how existing pixels are mapped.</p></details><details class="faq__item"><summary>How do I find out which bucket a property is in?</summary><p>Measure it. If changing it can change where another element sits, it is layout. If it only changes appearance in place, it is paint. transform and opacity are the two that are neither.</p></details></section>
+<aside class="ad ad--end ad--house" data-ad-placement="end"><span class="ad__mark">From our tools</span><a class="ad__house" href="https://fba.thetoolcove.com/" rel="noopener"><span class="ad__tile" aria-hidden="true">FBA</span><span class="ad__text"><span class="ad__title">Marketplace margin calculator</span><span class="ad__blurb">Fees, shipping and the number you keep.</span></span><span class="ad__cta" aria-hidden="true">Open</span></a></aside>
+<div class="trust"><p class="trust__who">Written by <strong>Vasanth M</strong> · checked against Chrome 159</p><p class="trust__date">Last reviewed <time datetime="2026-12-21">21 December 2026</time></p><a class="trust__report" href="mailto:vasanthm996@gmail.com?subject=Correction%3A%20What%20triggers%20layout%2C%20paint%20and%20composite">Report an error on this page</a></div>
+<nav class="pn-row" aria-label="Lesson navigation"><a class="pn pn--prev" href="/css/gradients/"><span>← Previous</span><strong>Gradients</strong></a></nav></main>
+<aside class="rail"><div class="railbox"><h2 class="railbox__title">On this page</h2><nav class="toc"><a class="toc__link" href="#the-three-buckets">The three buckets</a><a class="toc__link" href="#the-same-movement-two-ways">The same movement, two ways</a><a class="toc__link" href="#will-change-is-a-promise-not-a-fix">will-change is a promise, not a fix</a><a class="toc__link" href="#why-it-works">Why it works</a><a class="toc__link" href="#common-mistakes">Common mistakes</a><a class="toc__link" href="#practice">Practice</a></nav></div><aside class="ad ad--rail ad--house" data-ad-placement="rail"><span class="ad__mark">From our tools</span><a class="ad__house" href="https://image.thetoolcove.com/" rel="noopener"><span class="ad__tile" aria-hidden="true">IMG</span><span class="ad__text"><span class="ad__title">Convert HEIC, WebP and PNG</span><span class="ad__blurb">Drag a photo in, pick a format, download it.</span></span><span class="ad__cta" aria-hidden="true">Open</span></a></aside></aside>
+</div>
+<footer class="site-foot">
+  <nav class="foot-links" aria-label="Site information">
+    <a href="/about/">About</a><a href="/contact/">Contact</a>
+    <a href="/privacy/">Privacy</a><a href="/terms/">Terms</a>
+  </nav>
+  <p class="foot-note">© <span data-year>2026</span> Vasanth M · English only, worldwide · every example run before publishing</p>
+</footer>
+<script src="/assets/js/year.046f87a0.js" defer></script>
+<script src="/assets/js/app.a444d18c.js" defer></script>
+<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"Person","@id":"https://programming-learning-hub.pages.dev/#publisher","name":"Vasanth M","url":"https://programming-learning-hub.pages.dev/","description":"Vasanth M writes and reviews every page on Learn Hub."},{"@type":"WebSite","@id":"https://programming-learning-hub.pages.dev/#website","name":"Learn Hub","url":"https://programming-learning-hub.pages.dev/","description":"Programming, SQL, system design, DevOps and interview practice. Every page explains why it works, runs in your browser, and shows when it was last checked.","publisher":{"@id":"https://programming-learning-hub.pages.dev/#publisher"},"inLanguage":"en"},{"@type":"ImageObject","@id":"https://programming-learning-hub.pages.dev/css/layout-paint-composite/#primaryimage","url":"https://programming-learning-hub.pages.dev/assets/og-image.png","contentUrl":"https://programming-learning-hub.pages.dev/assets/og-image.png","width":1200,"height":630,"caption":"What triggers layout, paint and composite"},{"@type":"WebPage","@id":"https://programming-learning-hub.pages.dev/css/layout-paint-composite/#webpage","url":"https://programming-learning-hub.pages.dev/css/layout-paint-composite/","name":"What triggers layout, paint and composite","description":"Why animating transform is cheap and animating width is not, which properties fall into which bucket, and how to check rather than guess.","isPartOf":{"@id":"https://programming-learning-hub.pages.dev/#website"},"primaryImageOfPage":{"@id":"https://programming-learning-hub.pages.dev/css/layout-paint-composite/#primaryimage"},"image":{"@id":"https://programming-learning-hub.pages.dev/css/layout-paint-composite/#primaryimage"},"inLanguage":"en","dateModified":"2026-12-21","breadcrumb":{"@id":"https://programming-learning-hub.pages.dev/css/layout-paint-composite/#breadcrumb"}},{"@type":"BreadcrumbList","@id":"https://programming-learning-hub.pages.dev/css/layout-paint-composite/#breadcrumb","itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":"https://programming-learning-hub.pages.dev/"},{"@type":"ListItem","position":2,"name":"Learn CSS, in order","item":"https://programming-learning-hub.pages.dev/css/"},{"@type":"ListItem","position":3,"name":"What triggers layout, paint and composite","item":"https://programming-learning-hub.pages.dev/css/layout-paint-composite/"}]},{"@type":"FAQPage","@id":"https://programming-learning-hub.pages.dev/css/layout-paint-composite/#faq","mainEntityOfPage":{"@id":"https://programming-learning-hub.pages.dev/css/layout-paint-composite/#webpage"},"inLanguage":"en","mainEntity":[{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/css/layout-paint-composite/#faq-1","name":"Which properties are safe to animate?","acceptedAnswer":{"@type":"Answer","text":"transform and opacity, in almost every case. They can be handled by the compositor without the browser laying out or painting the page again."}},{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/css/layout-paint-composite/#faq-2","name":"Is will-change a performance fix?","acceptedAnswer":{"@type":"Answer","text":"No, it is a hint, and an expensive one. It promotes the element to its own layer permanently, costs memory, and creates a stacking context. Add it just before an animation and remove it after."}},{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/css/layout-paint-composite/#faq-3","name":"Why is animating width worse than animating transform scale?","acceptedAnswer":{"@type":"Answer","text":"Because a width change moves everything around it, so the browser must lay the page out again on every frame. A scale only changes how existing pixels are mapped."}},{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/css/layout-paint-composite/#faq-4","name":"How do I find out which bucket a property is in?","acceptedAnswer":{"@type":"Answer","text":"Measure it. If changing it can change where another element sits, it is layout. If it only changes appearance in place, it is paint. transform and opacity are the two that are neither."}}]}]}</script>
+</body>
+</html>

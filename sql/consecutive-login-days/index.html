@@ -1,0 +1,502 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Consecutive-day streaks · Learn Hub</title>
+    <meta name="description" content="Awarding a seven-day streak badge from a login table, why counting rows gives the wrong streak, and the duplicate-day trap that makes a broken query look right." />
+    <link rel="canonical" href="https://programming-learning-hub.pages.dev/sql/consecutive-login-days/" />
+    <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1" />
+    <meta property="og:type" content="article" />
+    <meta property="og:title" content="Consecutive-day streaks" />
+    <meta property="og:description" content="Awarding a seven-day streak badge from a login table, why counting rows gives the wrong streak, and the duplicate-day trap that makes a broken query look right." />
+    <meta property="og:url" content="https://programming-learning-hub.pages.dev/sql/consecutive-login-days/" />
+    <meta property="og:site_name" content="Learn Hub" />
+    <meta property="og:image" content="https://programming-learning-hub.pages.dev/assets/og-image.png" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:image" content="https://programming-learning-hub.pages.dev/assets/og-image.png" />
+    <link rel="icon" href="/assets/favicon.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="/assets/icon/apple-touch-icon.png" />
+    <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#0f1216" media="(prefers-color-scheme: dark)" />
+    <link rel="stylesheet" href="/assets/css/app.ece6fca0.css" />
+    <script src="/assets/js/theme.7c9479cf.js"></script>
+</head>
+<body class="page--lesson">
+<a class="skip" href="#main">Skip to content</a>
+<header class="site-head">
+  <a class="brand" href="/"><svg class="brand__mark" viewBox="0 0 64 64" width="26" height="26" aria-hidden="true" focusable="false"><rect width="64" height="64" rx="12" fill="currentColor"/><path d="M16 20 L26 32 L16 44" fill="none" stroke="var(--paper)" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/><rect x="32" y="38" width="18" height="6" rx="3" fill="var(--paper)"/><rect x="12" y="52" width="40" height="4" rx="2" fill="var(--accent)"/></svg><span class="brand__word">learn<span>hub</span></span></a>
+  <nav class="nav" aria-label="Sections"><a class="nav__link" href="/cpp/">C++</a><a class="nav__link" href="/csharp/">C#</a><a class="nav__link" href="/css/">CSS</a><a class="nav__link" href="/devops/">DevOps</a><a class="nav__link" href="/go/">Go</a><a class="nav__link" href="/html/">HTML</a><a class="nav__link" href="/java/">Java</a><a class="nav__link" href="/javascript/">JavaScript</a><a class="nav__link" href="/k6/">K6</a><a class="nav__link" href="/lld/">LLD</a><a class="nav__link" href="/nextjs/">Next.js</a><a class="nav__link" href="/numpy/">NumPy</a><a class="nav__link" href="/python/">Python</a><a class="nav__link" href="/react/">React</a><a class="nav__link" href="/rust/">Rust</a><a class="nav__link is-current" href="/sql/" aria-current="page">SQL</a><a class="nav__link" href="/typescript/">TypeScript</a></nav>
+  <button class="theme-toggle" type="button" data-theme-toggle aria-label="Switch theme">◐</button>
+</header>
+<div class="shell">
+<aside class="side" aria-label="In this track"><a class="side__track" href="/sql/">Learn SQL, in order</a><p class="side__count" data-progress-for="sql">82 lessons</p><div class="side__bar"><i data-progress-bar="sql"></i></div><h3 class="side__block">A · Getting started</h3><ul class="side__list"><li><a href="/sql/what-a-table-is/" data-lesson="/sql/what-a-table-is/">What a table really is</a></li><li><a href="/sql/select/" data-lesson="/sql/select/">SELECT — choosing columns</a></li><li><a href="/sql/where/" data-lesson="/sql/where/">WHERE — choosing rows</a></li><li><a href="/sql/order-by/" data-lesson="/sql/order-by/">ORDER BY — putting rows in order</a></li><li><a href="/sql/limit/" data-lesson="/sql/limit/">LIMIT and OFFSET — taking a few rows</a></li><li><a href="/sql/distinct/" data-lesson="/sql/distinct/">DISTINCT — removing duplicate rows</a></li><li><a href="/sql/aliases/" data-lesson="/sql/aliases/">Aliases — naming columns and tables</a></li></ul><h3 class="side__block">B · Filtering</h3><ul class="side__list"><li><a href="/sql/comparison-operators/" data-lesson="/sql/comparison-operators/">Comparison operators</a></li><li><a href="/sql/in-operator/" data-lesson="/sql/in-operator/">IN and NOT IN</a></li><li><a href="/sql/between/" data-lesson="/sql/between/">BETWEEN — matching a range</a></li><li><a href="/sql/like-and-wildcards/" data-lesson="/sql/like-and-wildcards/">LIKE and wildcards</a></li><li><a href="/sql/null-and-is-null/" data-lesson="/sql/null-and-is-null/">NULL and IS NULL</a></li><li><a href="/sql/case-when/" data-lesson="/sql/case-when/">CASE WHEN — conditions inside a query</a></li></ul><h3 class="side__block">C · Aggregation</h3><ul class="side__list"><li><a href="/sql/aggregate-functions/" data-lesson="/sql/aggregate-functions/">COUNT, SUM, AVG, MIN and MAX</a></li><li><a href="/sql/group-by/" data-lesson="/sql/group-by/">GROUP BY — one row per group</a></li><li><a href="/sql/having/" data-lesson="/sql/having/">HAVING — filtering groups</a></li><li><a href="/sql/where-vs-having/" data-lesson="/sql/where-vs-having/">WHERE vs HAVING</a></li><li><a href="/sql/conditional-counts/" data-lesson="/sql/conditional-counts/">Counting with a condition</a></li></ul><h3 class="side__block">D · Joins</h3><ul class="side__list"><li><a href="/sql/what-a-join-is/" data-lesson="/sql/what-a-join-is/">What a join really is</a></li><li><a href="/sql/inner-join/" data-lesson="/sql/inner-join/">INNER JOIN</a></li><li><a href="/sql/left-join/" data-lesson="/sql/left-join/">LEFT JOIN</a></li><li><a href="/sql/right-and-full-outer-join/" data-lesson="/sql/right-and-full-outer-join/">RIGHT JOIN and FULL OUTER JOIN</a></li><li><a href="/sql/cross-join/" data-lesson="/sql/cross-join/">CROSS JOIN</a></li><li><a href="/sql/self-join/" data-lesson="/sql/self-join/">Self join — joining a table to itself</a></li><li><a href="/sql/joining-three-tables/" data-lesson="/sql/joining-three-tables/">Joining three or more tables</a></li><li><a href="/sql/join-vs-subquery/" data-lesson="/sql/join-vs-subquery/">Join vs subquery</a></li></ul><h3 class="side__block">E · Subqueries and CTEs</h3><ul class="side__list"><li><a href="/sql/scalar-subquery/" data-lesson="/sql/scalar-subquery/">Scalar subqueries</a></li><li><a href="/sql/subquery-in-where/" data-lesson="/sql/subquery-in-where/">Subqueries in WHERE</a></li><li><a href="/sql/correlated-subquery/" data-lesson="/sql/correlated-subquery/">Correlated subqueries</a></li><li><a href="/sql/exists-vs-in/" data-lesson="/sql/exists-vs-in/">EXISTS vs IN</a></li><li><a href="/sql/common-table-expressions/" data-lesson="/sql/common-table-expressions/">Common table expressions (WITH)</a></li><li><a href="/sql/recursive-cte/" data-lesson="/sql/recursive-cte/">Recursive CTEs</a></li></ul><h3 class="side__block">F · Window functions</h3><ul class="side__list"><li><a href="/sql/what-a-window-is/" data-lesson="/sql/what-a-window-is/">What a window function is</a></li><li><a href="/sql/row-number/" data-lesson="/sql/row-number/">ROW_NUMBER</a></li><li><a href="/sql/rank-vs-dense-rank/" data-lesson="/sql/rank-vs-dense-rank/">RANK vs DENSE_RANK</a></li><li><a href="/sql/partition-by/" data-lesson="/sql/partition-by/">PARTITION BY</a></li><li><a href="/sql/lag-and-lead/" data-lesson="/sql/lag-and-lead/">LAG and LEAD</a></li><li><a href="/sql/running-total/" data-lesson="/sql/running-total/">Running totals and the frame clause</a></li><li><a href="/sql/window-vs-group-by/" data-lesson="/sql/window-vs-group-by/">Window functions vs GROUP BY</a></li></ul><h3 class="side__block">G · Changing data</h3><ul class="side__list"><li><a href="/sql/insert/" data-lesson="/sql/insert/">INSERT — adding rows</a></li><li><a href="/sql/update/" data-lesson="/sql/update/">UPDATE — changing rows</a></li><li><a href="/sql/delete/" data-lesson="/sql/delete/">DELETE — removing rows</a></li><li><a href="/sql/upsert/" data-lesson="/sql/upsert/">UPSERT — insert or update</a></li><li><a href="/sql/transactions/" data-lesson="/sql/transactions/">Transactions — BEGIN, COMMIT, ROLLBACK</a></li><li><a href="/sql/acid/" data-lesson="/sql/acid/">ACID — what the guarantees actually mean</a></li></ul><h3 class="side__block">H · Schema and keys</h3><ul class="side__list"><li><a href="/sql/create-table/" data-lesson="/sql/create-table/">CREATE TABLE</a></li><li><a href="/sql/data-types/" data-lesson="/sql/data-types/">Data types — picking the right column</a></li><li><a href="/sql/primary-key/" data-lesson="/sql/primary-key/">Primary keys</a></li><li><a href="/sql/foreign-key/" data-lesson="/sql/foreign-key/">Foreign keys</a></li><li><a href="/sql/unique-and-not-null/" data-lesson="/sql/unique-and-not-null/">UNIQUE and NOT NULL</a></li><li><a href="/sql/indexes/" data-lesson="/sql/indexes/">Indexes</a></li><li><a href="/sql/normalisation/" data-lesson="/sql/normalisation/">Normalisation</a></li><li><a href="/sql/denormalisation/" data-lesson="/sql/denormalisation/">Denormalisation</a></li></ul><h3 class="side__block">I · Performance</h3><ul class="side__list"><li><a href="/sql/reading-explain/" data-lesson="/sql/reading-explain/">Reading EXPLAIN</a></li><li><a href="/sql/when-an-index-is-ignored/" data-lesson="/sql/when-an-index-is-ignored/">When an index is ignored</a></li><li><a href="/sql/n-plus-one/" data-lesson="/sql/n-plus-one/">The N+1 query problem</a></li><li><a href="/sql/select-star/" data-lesson="/sql/select-star/">Why SELECT * is a problem</a></li></ul><h3 class="side__block">J · Interview queries</h3><ul class="side__list"><li><a href="/sql/second-highest-salary/" data-lesson="/sql/second-highest-salary/">Second-highest salary</a></li><li><a href="/sql/nth-highest-salary/" data-lesson="/sql/nth-highest-salary/">Nth-highest salary</a></li><li><a href="/sql/find-duplicates/" data-lesson="/sql/find-duplicates/">Find duplicates</a></li><li><a href="/sql/delete-duplicates/" data-lesson="/sql/delete-duplicates/">Deleting duplicates</a></li><li><a href="/sql/employees-earning-more-than-manager/" data-lesson="/sql/employees-earning-more-than-manager/">Employees earning more than their manager</a></li><li><a href="/sql/department-top-earner/" data-lesson="/sql/department-top-earner/">Department top earner</a></li><li><a href="/sql/running-total-per-group/" data-lesson="/sql/running-total-per-group/">Running total per group</a></li><li><a href="/sql/month-over-month-growth/" data-lesson="/sql/month-over-month-growth/">Month-over-month growth</a></li><li><a href="/sql/gaps-and-islands/" data-lesson="/sql/gaps-and-islands/">Gaps and islands</a></li><li class="is-current"><a href="/sql/consecutive-login-days/" data-lesson="/sql/consecutive-login-days/">Consecutive-day streaks</a></li><li><a href="/sql/pivot-rows-to-columns/" data-lesson="/sql/pivot-rows-to-columns/">Pivoting rows into columns</a></li><li><a href="/sql/median-without-median/" data-lesson="/sql/median-without-median/">Median without a median function</a></li><li><a href="/sql/first-and-last-event/" data-lesson="/sql/first-and-last-event/">First and last event per group</a></li><li><a href="/sql/customers-with-no-orders/" data-lesson="/sql/customers-with-no-orders/">Customers with no orders</a></li><li><a href="/sql/self-join-pairs/" data-lesson="/sql/self-join-pairs/">Pairing rows with a self join</a></li><li><a href="/sql/percentage-of-total/" data-lesson="/sql/percentage-of-total/">Percentage of total</a></li><li><a href="/sql/rank-with-ties/" data-lesson="/sql/rank-with-ties/">Ranking with ties</a></li><li><a href="/sql/date-range-overlap/" data-lesson="/sql/date-range-overlap/">Finding overlapping date ranges</a></li><li><a href="/sql/cumulative-distinct-count/" data-lesson="/sql/cumulative-distinct-count/">Cumulative distinct count</a></li><li><a href="/sql/top-n-per-category/" data-lesson="/sql/top-n-per-category/">Top N per category</a></li><li><a href="/sql/dedupe-by-latest-timestamp/" data-lesson="/sql/dedupe-by-latest-timestamp/">The latest row per key</a></li><li><a href="/sql/funnel-conversion/" data-lesson="/sql/funnel-conversion/">Funnel conversion rates</a></li><li><a href="/sql/hierarchical-manager-chain/" data-lesson="/sql/hierarchical-manager-chain/">Walking a manager chain</a></li><li><a href="/sql/retention-cohort/" data-lesson="/sql/retention-cohort/">Retention cohorts</a></li><li><a href="/sql/sessionising-events-by-gap/" data-lesson="/sql/sessionising-events-by-gap/">Grouping events into sessions</a></li></ul></aside>
+<main class="main" id="main"><nav class="crumb" aria-label="Breadcrumb"><a href="/">Home</a><span class="crumb__sep" aria-hidden="true">›</span><a href="/sql/">Learn SQL, in order</a><span class="crumb__sep" aria-hidden="true">›</span><span aria-current="page">Consecutive-day streaks</span></nav><h1>Consecutive-day streaks</h1>
+<p class="meta"><span class="badge badge--ok">✓ code tested</span><span class="badge badge--ver">SQLite 3</span><span class="meta__date">Last reviewed <time datetime="2026-12-26">26 December 2026</time></span></p>
+<div class="answer"><h2 class="answer__label" id="short-answer">Short answer</h2><p>Reduce the logins to one row per user per day, convert the date to a day number, then subtract a row number from it. The difference is constant along a run of consecutive days, so grouping by it gives each streak and COUNT(*) gives its length.</p></div>
+<div class="prose"><p><strong>Difficulty: Hard</strong> · Needs: <code>ROW_NUMBER</code>, <code>DISTINCT</code>, date arithmetic</p>
+<p>The product awards a badge for seven consecutive days of use. Growth wants to
+know who has earned one, and how close everybody else is.</p>
+<h2 id="the-problem">The problem</h2>
+<div class="table-wrap"><table><thead>
+<tr>
+<th>Rule</th>
+<th>Why it is there</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Count days, not logins</td>
+<td>Opening the app twice on Monday is one day of use</td>
+</tr>
+<tr>
+<td>Consecutive means no missed day</td>
+<td>A gap ends the streak</td>
+</tr>
+<tr>
+<td>A single day is a streak of one</td>
+<td>It is a real, short streak — not nothing</td>
+</tr>
+<tr>
+<td>Report the longest streak per user</td>
+<td>The badge is awarded once, on the best run</td>
+</tr>
+</tbody>
+</table></div><p>Rule 1 is the one that quietly breaks the standard answer.</p>
+<h2 id="the-data">The data</h2>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">SQL</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-sql"><span class="hljs-keyword">CREATE TABLE</span> login (
+    id         <span class="hljs-type">INTEGER</span> <span class="hljs-keyword">PRIMARY KEY</span>,
+    user_id    <span class="hljs-type">INTEGER</span> <span class="hljs-keyword">NOT NULL</span>,
+    logged_in  TEXT    <span class="hljs-keyword">NOT NULL</span>
+) STRICT;
+
+<span class="hljs-keyword">INSERT INTO</span> login (id, user_id, logged_in) <span class="hljs-keyword">VALUES</span>
+    <span class="hljs-comment">-- user 1: eight consecutive days, badge earned</span>
+    (<span class="hljs-number">1</span>,  <span class="hljs-number">1</span>, <span class="hljs-string">&#x27;2026-06-01T08:12&#x27;</span>), (<span class="hljs-number">2</span>,  <span class="hljs-number">1</span>, <span class="hljs-string">&#x27;2026-06-02T09:41&#x27;</span>),
+    (<span class="hljs-number">3</span>,  <span class="hljs-number">1</span>, <span class="hljs-string">&#x27;2026-06-03T07:55&#x27;</span>), (<span class="hljs-number">4</span>,  <span class="hljs-number">1</span>, <span class="hljs-string">&#x27;2026-06-04T21:03&#x27;</span>),
+    (<span class="hljs-number">5</span>,  <span class="hljs-number">1</span>, <span class="hljs-string">&#x27;2026-06-05T08:30&#x27;</span>), (<span class="hljs-number">6</span>,  <span class="hljs-number">1</span>, <span class="hljs-string">&#x27;2026-06-06T10:17&#x27;</span>),
+    (<span class="hljs-number">7</span>,  <span class="hljs-number">1</span>, <span class="hljs-string">&#x27;2026-06-07T19:48&#x27;</span>), (<span class="hljs-number">8</span>,  <span class="hljs-number">1</span>, <span class="hljs-string">&#x27;2026-06-08T08:05&#x27;</span>),
+    <span class="hljs-comment">-- user 2: four days, a missed day, then three. Logs in twice most days.</span>
+    (<span class="hljs-number">9</span>,  <span class="hljs-number">2</span>, <span class="hljs-string">&#x27;2026-06-01T09:00&#x27;</span>), (<span class="hljs-number">10</span>, <span class="hljs-number">2</span>, <span class="hljs-string">&#x27;2026-06-01T17:22&#x27;</span>),
+    (<span class="hljs-number">11</span>, <span class="hljs-number">2</span>, <span class="hljs-string">&#x27;2026-06-02T08:44&#x27;</span>), (<span class="hljs-number">12</span>, <span class="hljs-number">2</span>, <span class="hljs-string">&#x27;2026-06-02T18:10&#x27;</span>),
+    (<span class="hljs-number">13</span>, <span class="hljs-number">2</span>, <span class="hljs-string">&#x27;2026-06-03T09:15&#x27;</span>), (<span class="hljs-number">14</span>, <span class="hljs-number">2</span>, <span class="hljs-string">&#x27;2026-06-04T08:58&#x27;</span>),
+    (<span class="hljs-number">15</span>, <span class="hljs-number">2</span>, <span class="hljs-string">&#x27;2026-06-04T12:30&#x27;</span>), (<span class="hljs-number">16</span>, <span class="hljs-number">2</span>, <span class="hljs-string">&#x27;2026-06-04T20:01&#x27;</span>),
+    (<span class="hljs-number">17</span>, <span class="hljs-number">2</span>, <span class="hljs-string">&#x27;2026-06-06T09:33&#x27;</span>), (<span class="hljs-number">18</span>, <span class="hljs-number">2</span>, <span class="hljs-string">&#x27;2026-06-07T08:21&#x27;</span>),
+    (<span class="hljs-number">19</span>, <span class="hljs-number">2</span>, <span class="hljs-string">&#x27;2026-06-08T09:09&#x27;</span>),
+    <span class="hljs-comment">-- user 3: one day only</span>
+    (<span class="hljs-number">20</span>, <span class="hljs-number">3</span>, <span class="hljs-string">&#x27;2026-06-05T11:00&#x27;</span>),
+    <span class="hljs-comment">-- user 4: a streak across the month boundary</span>
+    (<span class="hljs-number">21</span>, <span class="hljs-number">4</span>, <span class="hljs-string">&#x27;2026-05-30T08:00&#x27;</span>), (<span class="hljs-number">22</span>, <span class="hljs-number">4</span>, <span class="hljs-string">&#x27;2026-05-31T08:00&#x27;</span>),
+    (<span class="hljs-number">23</span>, <span class="hljs-number">4</span>, <span class="hljs-string">&#x27;2026-06-01T08:00&#x27;</span>), (<span class="hljs-number">24</span>, <span class="hljs-number">4</span>, <span class="hljs-string">&#x27;2026-06-02T08:00&#x27;</span>);</code></pre></figure>
+<aside class="ad ad--mid ad--house" data-ad-placement="mid"><span class="ad__mark">From our tools</span><a class="ad__house" href="https://walink.thetoolcove.com/" rel="noopener"><span class="ad__tile" aria-hidden="true">CHAT</span><span class="ad__text"><span class="ad__title">WhatsApp link builder</span><span class="ad__blurb">A click-to-chat link with the message ready.</span></span><span class="ad__cta" aria-hidden="true">Open</span></a></aside>
+
+<figure class="code"><figcaption class="code__bar"><span class="code__name">SQL</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-sql"><span class="hljs-keyword">SELECT</span> user_id,
+       <span class="hljs-built_in">COUNT</span>(<span class="hljs-operator">*</span>)                        <span class="hljs-keyword">AS</span> logins,
+       <span class="hljs-built_in">COUNT</span>(<span class="hljs-keyword">DISTINCT</span> <span class="hljs-type">date</span>(logged_in)) <span class="hljs-keyword">AS</span> active_days,
+       <span class="hljs-built_in">MIN</span>(<span class="hljs-type">date</span>(logged_in))            <span class="hljs-keyword">AS</span> first_day,
+       <span class="hljs-built_in">MAX</span>(<span class="hljs-type">date</span>(logged_in))            <span class="hljs-keyword">AS</span> last_day
+<span class="hljs-keyword">FROM</span> login
+<span class="hljs-keyword">GROUP</span> <span class="hljs-keyword">BY</span> user_id
+<span class="hljs-keyword">ORDER</span> <span class="hljs-keyword">BY</span> user_id;</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>user_id | logins | active_days | first_day  | last_day
+--------+--------+-------------+------------+-----------
+1       | 8      | 8           | 2026-06-01 | 2026-06-08
+2       | 11     | 7           | 2026-06-01 | 2026-06-08
+3       | 1      | 1           | 2026-06-05 | 2026-06-05
+4       | 4      | 4           | 2026-05-30 | 2026-06-02
+(4 rows)</pre></div>
+<p>User 2 has eleven logins across seven distinct days. That gap between the two
+numbers is the whole difficulty.</p>
+<div class="callout callout--syntax">
+<p class="callout__label">Syntax</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">SQL</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-sql"><span class="hljs-keyword">SELECT</span> user_id, <span class="hljs-built_in">COUNT</span>(<span class="hljs-operator">*</span>) <span class="hljs-keyword">AS</span> streak_days
+<span class="hljs-keyword">FROM</span> (
+    <span class="hljs-keyword">SELECT</span> <span class="hljs-keyword">DISTINCT</span> user_id, <span class="hljs-type">date</span>(logged_in) <span class="hljs-keyword">AS</span> <span class="hljs-keyword">day</span> <span class="hljs-keyword">FROM</span> login
+)
+<span class="hljs-keyword">GROUP</span> <span class="hljs-keyword">BY</span> user_id,
+         julianday(<span class="hljs-keyword">day</span>) <span class="hljs-operator">-</span> <span class="hljs-built_in">ROW_NUMBER</span>() <span class="hljs-keyword">OVER</span> (<span class="hljs-keyword">PARTITION</span> <span class="hljs-keyword">BY</span> user_id <span class="hljs-keyword">ORDER</span> <span class="hljs-keyword">BY</span> <span class="hljs-keyword">day</span>);</code></pre></figure>
+<p>&quot;One row per day, then group by day number minus row number.&quot;</p>
+</div>
+<h2 id="the-trap-numbering-raw-logins">The trap: numbering raw logins</h2>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">SQL</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-sql"><span class="hljs-keyword">SELECT</span> user_id, <span class="hljs-built_in">COUNT</span>(<span class="hljs-operator">*</span>) <span class="hljs-keyword">AS</span> looks_like_streak
+<span class="hljs-keyword">FROM</span> (
+    <span class="hljs-keyword">SELECT</span> user_id, logged_in,
+           <span class="hljs-built_in">CAST</span>(julianday(<span class="hljs-type">date</span>(logged_in)) <span class="hljs-keyword">AS</span> <span class="hljs-type">INTEGER</span>)
+             <span class="hljs-operator">-</span> <span class="hljs-built_in">ROW_NUMBER</span>() <span class="hljs-keyword">OVER</span> (<span class="hljs-keyword">PARTITION</span> <span class="hljs-keyword">BY</span> user_id <span class="hljs-keyword">ORDER</span> <span class="hljs-keyword">BY</span> logged_in) <span class="hljs-keyword">AS</span> island
+    <span class="hljs-keyword">FROM</span> login
+)
+<span class="hljs-keyword">GROUP</span> <span class="hljs-keyword">BY</span> user_id, island
+<span class="hljs-keyword">ORDER</span> <span class="hljs-keyword">BY</span> user_id, looks_like_streak <span class="hljs-keyword">DESC</span>;</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>user_id | looks_like_streak
+--------+------------------
+1       | 8
+2       | 4
+2       | 3
+2       | 2
+2       | 1
+2       | 1
+3       | 1
+4       | 4
+(8 rows)</pre></div>
+<p>User 1 is right, because user 1 logged in once a day. User 2 should have two
+streaks and has five: 4, 3, 2, 1 and 1. The numbers are wrong and the table
+is not — it reads as a user with several short streaks.</p>
+<p>The reason is in the two counters. For a day with one login they both advance
+by one. For a day with two logins the row number advances twice and the day
+number once, so the difference moves and the run is cut.</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">text</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-text">user 2   logged_in       day_num   row_num  difference
+         06-01 09:00     2461193      1      2461192
+         06-01 17:22     2461193      2      2461191   ← new island
+         06-02 08:44     2461194      3      2461191
+         06-02 18:10     2461194      4      2461190   ← new island</code></pre></figure>
+<p>Every repeat visit starts a new island. The query is not slightly wrong — it
+is answering a different question, and the result still looks plausible.</p>
+<div class="callout callout--warning">
+<p class="callout__label">Watch out</p>
+<p>The trick needs a sequence that advances by exactly one per row. Duplicates
+in the sequence break that, and nothing in the output says so.</p>
+</div>
+<h2 id="the-answer">The answer</h2>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">SQL</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-sql"><span class="hljs-keyword">WITH</span> active_day <span class="hljs-keyword">AS</span> (
+    <span class="hljs-keyword">SELECT</span> <span class="hljs-keyword">DISTINCT</span> user_id, <span class="hljs-type">date</span>(logged_in) <span class="hljs-keyword">AS</span> <span class="hljs-keyword">day</span> <span class="hljs-keyword">FROM</span> login
+),
+islanded <span class="hljs-keyword">AS</span> (
+    <span class="hljs-keyword">SELECT</span> user_id, <span class="hljs-keyword">day</span>,
+           <span class="hljs-built_in">CAST</span>(julianday(<span class="hljs-keyword">day</span>) <span class="hljs-keyword">AS</span> <span class="hljs-type">INTEGER</span>)
+             <span class="hljs-operator">-</span> <span class="hljs-built_in">ROW_NUMBER</span>() <span class="hljs-keyword">OVER</span> (<span class="hljs-keyword">PARTITION</span> <span class="hljs-keyword">BY</span> user_id <span class="hljs-keyword">ORDER</span> <span class="hljs-keyword">BY</span> <span class="hljs-keyword">day</span>) <span class="hljs-keyword">AS</span> streak_id
+    <span class="hljs-keyword">FROM</span> active_day
+)
+<span class="hljs-keyword">SELECT</span> user_id,
+       <span class="hljs-built_in">MIN</span>(<span class="hljs-keyword">day</span>) <span class="hljs-keyword">AS</span> streak_from,
+       <span class="hljs-built_in">MAX</span>(<span class="hljs-keyword">day</span>) <span class="hljs-keyword">AS</span> streak_to,
+       <span class="hljs-built_in">COUNT</span>(<span class="hljs-operator">*</span>) <span class="hljs-keyword">AS</span> streak_days
+<span class="hljs-keyword">FROM</span> islanded
+<span class="hljs-keyword">GROUP</span> <span class="hljs-keyword">BY</span> user_id, streak_id
+<span class="hljs-keyword">ORDER</span> <span class="hljs-keyword">BY</span> user_id, streak_from;</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>user_id | streak_from | streak_to  | streak_days
+--------+-------------+------------+------------
+1       | 2026-06-01  | 2026-06-08 | 8
+2       | 2026-06-01  | 2026-06-04 | 4
+2       | 2026-06-06  | 2026-06-08 | 3
+3       | 2026-06-05  | 2026-06-05 | 1
+4       | 2026-05-30  | 2026-06-02 | 4
+(5 rows)</pre></div>
+<p>User 2's eleven logins resolve into two streaks, of four days and three.
+User 4's run crosses from May into June without interruption.</p>
+<p><code>SELECT DISTINCT user_id, date(logged_in)</code> is the fix, and it is the first
+line rather than an afterthought. <code>date()</code> strips the time, and <code>DISTINCT</code>
+collapses the repeat visits.</p>
+<h2 id="the-badge">The badge</h2>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">SQL</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-sql"><span class="hljs-keyword">WITH</span> active_day <span class="hljs-keyword">AS</span> (
+    <span class="hljs-keyword">SELECT</span> <span class="hljs-keyword">DISTINCT</span> user_id, <span class="hljs-type">date</span>(logged_in) <span class="hljs-keyword">AS</span> <span class="hljs-keyword">day</span> <span class="hljs-keyword">FROM</span> login
+),
+islanded <span class="hljs-keyword">AS</span> (
+    <span class="hljs-keyword">SELECT</span> user_id, <span class="hljs-keyword">day</span>,
+           <span class="hljs-built_in">CAST</span>(julianday(<span class="hljs-keyword">day</span>) <span class="hljs-keyword">AS</span> <span class="hljs-type">INTEGER</span>)
+             <span class="hljs-operator">-</span> <span class="hljs-built_in">ROW_NUMBER</span>() <span class="hljs-keyword">OVER</span> (<span class="hljs-keyword">PARTITION</span> <span class="hljs-keyword">BY</span> user_id <span class="hljs-keyword">ORDER</span> <span class="hljs-keyword">BY</span> <span class="hljs-keyword">day</span>) <span class="hljs-keyword">AS</span> streak_id
+    <span class="hljs-keyword">FROM</span> active_day
+),
+streaks <span class="hljs-keyword">AS</span> (
+    <span class="hljs-keyword">SELECT</span> user_id, <span class="hljs-built_in">COUNT</span>(<span class="hljs-operator">*</span>) <span class="hljs-keyword">AS</span> days, <span class="hljs-built_in">MAX</span>(<span class="hljs-keyword">day</span>) <span class="hljs-keyword">AS</span> ended
+    <span class="hljs-keyword">FROM</span> islanded <span class="hljs-keyword">GROUP</span> <span class="hljs-keyword">BY</span> user_id, streak_id
+)
+<span class="hljs-keyword">SELECT</span> user_id,
+       <span class="hljs-built_in">MAX</span>(days) <span class="hljs-keyword">AS</span> longest_streak,
+       <span class="hljs-keyword">CASE</span> <span class="hljs-keyword">WHEN</span> <span class="hljs-built_in">MAX</span>(days) <span class="hljs-operator">&gt;=</span> <span class="hljs-number">7</span> <span class="hljs-keyword">THEN</span> <span class="hljs-string">&#x27;earned&#x27;</span> <span class="hljs-keyword">ELSE</span> <span class="hljs-string">&#x27;not yet&#x27;</span> <span class="hljs-keyword">END</span> <span class="hljs-keyword">AS</span> badge,
+       <span class="hljs-built_in">MAX</span>(<span class="hljs-keyword">CASE</span> <span class="hljs-keyword">WHEN</span> days <span class="hljs-operator">&gt;=</span> <span class="hljs-number">7</span> <span class="hljs-keyword">THEN</span> ended <span class="hljs-keyword">END</span>) <span class="hljs-keyword">AS</span> earned_on
+<span class="hljs-keyword">FROM</span> streaks
+<span class="hljs-keyword">GROUP</span> <span class="hljs-keyword">BY</span> user_id
+<span class="hljs-keyword">ORDER</span> <span class="hljs-keyword">BY</span> longest_streak <span class="hljs-keyword">DESC</span>, user_id;</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>user_id | longest_streak | badge   | earned_on
+--------+----------------+---------+-----------
+1       | 8              | earned  | 2026-06-08
+2       | 4              | not yet | NULL
+4       | 4              | not yet | NULL
+3       | 1              | not yet | NULL
+(4 rows)</pre></div>
+<p><code>MAX(CASE WHEN days &gt;= 7 THEN ended END)</code> returns <code>NULL</code> for a user with no
+qualifying streak, which is what &quot;has not earned it&quot; should look like in a
+column of dates.</p>
+<h2 id="distinct-or-dense-rank">DISTINCT, or DENSE_RANK</h2>
+<p><code>DENSE_RANK</code> is the other way to stop duplicates breaking the count, and it
+needs no subquery:</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">SQL</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-sql"><span class="hljs-keyword">SELECT</span> user_id, <span class="hljs-built_in">MIN</span>(<span class="hljs-keyword">day</span>) <span class="hljs-keyword">AS</span> streak_from, <span class="hljs-built_in">MAX</span>(<span class="hljs-keyword">day</span>) <span class="hljs-keyword">AS</span> streak_to,
+       <span class="hljs-built_in">COUNT</span>(<span class="hljs-keyword">DISTINCT</span> <span class="hljs-keyword">day</span>) <span class="hljs-keyword">AS</span> streak_days
+<span class="hljs-keyword">FROM</span> (
+    <span class="hljs-keyword">SELECT</span> user_id, <span class="hljs-type">date</span>(logged_in) <span class="hljs-keyword">AS</span> <span class="hljs-keyword">day</span>,
+           <span class="hljs-built_in">CAST</span>(julianday(<span class="hljs-type">date</span>(logged_in)) <span class="hljs-keyword">AS</span> <span class="hljs-type">INTEGER</span>)
+             <span class="hljs-operator">-</span> <span class="hljs-built_in">DENSE_RANK</span>() <span class="hljs-keyword">OVER</span> (<span class="hljs-keyword">PARTITION</span> <span class="hljs-keyword">BY</span> user_id <span class="hljs-keyword">ORDER</span> <span class="hljs-keyword">BY</span> <span class="hljs-type">date</span>(logged_in))
+             <span class="hljs-keyword">AS</span> streak_id
+    <span class="hljs-keyword">FROM</span> login
+)
+<span class="hljs-keyword">GROUP</span> <span class="hljs-keyword">BY</span> user_id, streak_id
+<span class="hljs-keyword">ORDER</span> <span class="hljs-keyword">BY</span> user_id, streak_from;</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>user_id | streak_from | streak_to  | streak_days
+--------+-------------+------------+------------
+1       | 2026-06-01  | 2026-06-08 | 8
+2       | 2026-06-01  | 2026-06-04 | 4
+2       | 2026-06-06  | 2026-06-08 | 3
+3       | 2026-06-05  | 2026-06-05 | 1
+4       | 2026-05-30  | 2026-06-02 | 4
+(5 rows)</pre></div>
+<p>The same streaks. <code>DENSE_RANK</code> gives tied values the same rank, so two logins
+on one day share a rank and the difference holds.</p>
+<div class="table-wrap"><table><thead>
+<tr>
+<th></th>
+<th>Duplicates</th>
+<th>Reads as</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>DISTINCT</code> then <code>ROW_NUMBER</code></td>
+<td>Removed before numbering</td>
+<td>&quot;One row per day, then the trick&quot;</td>
+</tr>
+<tr>
+<td><code>DENSE_RANK</code> over raw rows</td>
+<td>Tolerated while numbering</td>
+<td>&quot;The trick, adjusted for ties&quot;</td>
+</tr>
+</tbody>
+</table></div><p>Both are correct. The <code>DISTINCT</code> version is the one to write, because the
+de-duplication is stated rather than implied. It also leaves <code>COUNT(*)</code>
+meaning days, where the <code>DENSE_RANK</code> version needs <code>COUNT(DISTINCT day)</code> and
+breaks silently if somebody simplifies that back.</p>
+<h2 id="the-current-streak">The current streak</h2>
+<p>&quot;Longest&quot; and &quot;current&quot; are different questions, and the second needs a
+cut-off date:</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">SQL</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-sql"><span class="hljs-keyword">WITH</span> active_day <span class="hljs-keyword">AS</span> (
+    <span class="hljs-keyword">SELECT</span> <span class="hljs-keyword">DISTINCT</span> user_id, <span class="hljs-type">date</span>(logged_in) <span class="hljs-keyword">AS</span> <span class="hljs-keyword">day</span> <span class="hljs-keyword">FROM</span> login
+),
+islanded <span class="hljs-keyword">AS</span> (
+    <span class="hljs-keyword">SELECT</span> user_id, <span class="hljs-keyword">day</span>,
+           <span class="hljs-built_in">CAST</span>(julianday(<span class="hljs-keyword">day</span>) <span class="hljs-keyword">AS</span> <span class="hljs-type">INTEGER</span>)
+             <span class="hljs-operator">-</span> <span class="hljs-built_in">ROW_NUMBER</span>() <span class="hljs-keyword">OVER</span> (<span class="hljs-keyword">PARTITION</span> <span class="hljs-keyword">BY</span> user_id <span class="hljs-keyword">ORDER</span> <span class="hljs-keyword">BY</span> <span class="hljs-keyword">day</span>) <span class="hljs-keyword">AS</span> streak_id
+    <span class="hljs-keyword">FROM</span> active_day
+),
+streaks <span class="hljs-keyword">AS</span> (
+    <span class="hljs-keyword">SELECT</span> user_id, <span class="hljs-built_in">COUNT</span>(<span class="hljs-operator">*</span>) <span class="hljs-keyword">AS</span> days, <span class="hljs-built_in">MAX</span>(<span class="hljs-keyword">day</span>) <span class="hljs-keyword">AS</span> ended
+    <span class="hljs-keyword">FROM</span> islanded <span class="hljs-keyword">GROUP</span> <span class="hljs-keyword">BY</span> user_id, streak_id
+)
+<span class="hljs-keyword">SELECT</span> user_id, days <span class="hljs-keyword">AS</span> current_streak, ended <span class="hljs-keyword">AS</span> last_active
+<span class="hljs-keyword">FROM</span> streaks
+<span class="hljs-keyword">WHERE</span> ended <span class="hljs-operator">&gt;=</span> <span class="hljs-type">date</span>(<span class="hljs-string">&#x27;2026-06-08&#x27;</span>, <span class="hljs-string">&#x27;-1 day&#x27;</span>)
+<span class="hljs-keyword">ORDER</span> <span class="hljs-keyword">BY</span> current_streak <span class="hljs-keyword">DESC</span>, user_id;</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>user_id | current_streak | last_active
+--------+----------------+------------
+1       | 8              | 2026-06-08
+2       | 3              | 2026-06-08
+(2 rows)</pre></div>
+<p>The cut-off allows yesterday as well as today, because a user who has not
+opened the app yet this morning has not broken anything.</p>
+<p>That allowance is a product decision written into a <code>WHERE</code> clause. Measuring
+to today alone resets every streak at midnight, in whichever time zone the
+server happens to run in.</p>
+<div class="callout callout--note">
+<p class="callout__label">Note</p>
+<p>The reference date is a literal. <code>date('now')</code> would make the result change
+daily, so a published example could not be checked and a report could not be
+compared with yesterday's run.</p>
+</div>
+<h2 id="why-it-works">Why it works</h2>
+<p>Three ideas are stacked here, and each is a place the query can go wrong.</p>
+<p><strong>One row per day.</strong> The input is an event log and the question is about
+days, so the first step converts one into the other. Everything downstream
+assumes it has happened.</p>
+<p><strong>Days as numbers.</strong> <code>julianday</code> turns a date into a count of days, so
+adjacency becomes arithmetic and month boundaries stop being special:</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">text</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-text">2026-05-31  →  2461192
+2026-06-01  →  2461193     adjacent, with no special case</code></pre></figure>
+<p><strong>The island label.</strong> A run of consecutive days advances the day number and
+the row number in step, so their difference is constant. The number itself
+means nothing. It is a stable label, which is all <code>GROUP BY</code> requires.</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">text</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-text">day         day_num   row_num   difference
+2026-06-01  2461193      1       2461192  ┐
+2026-06-02  2461194      2       2461192  ├ streak
+2026-06-03  2461195      3       2461192  ┘
+2026-06-06  2461198      4       2461194  ┐
+2026-06-07  2461199      5       2461194  ├ streak</code></pre></figure>
+<p>The deeper point is that the first step is the one people skip. <code>ROW_NUMBER</code>
+minus a day number is the memorable part, so it gets copied. <code>SELECT DISTINCT</code>
+looks like tidying, so it gets dropped. What is left runs, returns a
+sensible-looking table, and answers a different question.</p>
+<h2 id="common-mistakes">Common mistakes</h2>
+<div class="table-wrap"><table><thead>
+<tr>
+<th>Mistake</th>
+<th>What happens</th>
+<th>The fix</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Numbering raw logins</td>
+<td>Every repeat visit starts a new streak</td>
+<td><code>DISTINCT</code> the days first</td>
+</tr>
+<tr>
+<td><code>COUNT(*)</code> over undeduplicated rows</td>
+<td>Counts logins, not days</td>
+<td>De-duplicate, or <code>COUNT(DISTINCT day)</code></td>
+</tr>
+<tr>
+<td>Subtracting a row number from a text date</td>
+<td>No error in SQLite; nonsense results</td>
+<td><code>julianday</code> first</td>
+</tr>
+<tr>
+<td>Comparing dates as text across months</td>
+<td>Works for ISO dates, fails for any other format</td>
+<td>Day numbers</td>
+</tr>
+<tr>
+<td><code>date('now')</code> in a report</td>
+<td>The answer changes daily and cannot be checked</td>
+<td>Pass the date in</td>
+</tr>
+<tr>
+<td>Treating &quot;current&quot; as &quot;ends today&quot;</td>
+<td>Streaks reset at midnight, before the user wakes up</td>
+<td>Allow yesterday</td>
+</tr>
+<tr>
+<td>Dropping single days as not a streak</td>
+<td>A one-day streak is a streak of one</td>
+<td>Keep it</td>
+</tr>
+</tbody>
+</table></div><h2 id="practice">Practice</h2>
+<details><summary><strong>Medium.</strong> Growth wants the gap too: for each user, the longest streak and the longest break between streaks.</summary>
+<p>The streaks come from the islands. The breaks are the spaces between them,
+which is <code>LEAD</code> over the streak list.</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">SQL</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-sql"><span class="hljs-keyword">WITH</span> active_day <span class="hljs-keyword">AS</span> (
+    <span class="hljs-keyword">SELECT</span> <span class="hljs-keyword">DISTINCT</span> user_id, <span class="hljs-type">date</span>(logged_in) <span class="hljs-keyword">AS</span> <span class="hljs-keyword">day</span> <span class="hljs-keyword">FROM</span> login
+),
+islanded <span class="hljs-keyword">AS</span> (
+    <span class="hljs-keyword">SELECT</span> user_id, <span class="hljs-keyword">day</span>,
+           <span class="hljs-built_in">CAST</span>(julianday(<span class="hljs-keyword">day</span>) <span class="hljs-keyword">AS</span> <span class="hljs-type">INTEGER</span>)
+             <span class="hljs-operator">-</span> <span class="hljs-built_in">ROW_NUMBER</span>() <span class="hljs-keyword">OVER</span> (<span class="hljs-keyword">PARTITION</span> <span class="hljs-keyword">BY</span> user_id <span class="hljs-keyword">ORDER</span> <span class="hljs-keyword">BY</span> <span class="hljs-keyword">day</span>) <span class="hljs-keyword">AS</span> streak_id
+    <span class="hljs-keyword">FROM</span> active_day
+),
+streaks <span class="hljs-keyword">AS</span> (
+    <span class="hljs-keyword">SELECT</span> user_id, streak_id,
+           <span class="hljs-built_in">MIN</span>(<span class="hljs-keyword">day</span>) <span class="hljs-keyword">AS</span> started, <span class="hljs-built_in">MAX</span>(<span class="hljs-keyword">day</span>) <span class="hljs-keyword">AS</span> ended, <span class="hljs-built_in">COUNT</span>(<span class="hljs-operator">*</span>) <span class="hljs-keyword">AS</span> days
+    <span class="hljs-keyword">FROM</span> islanded <span class="hljs-keyword">GROUP</span> <span class="hljs-keyword">BY</span> user_id, streak_id
+),
+with_gap <span class="hljs-keyword">AS</span> (
+    <span class="hljs-keyword">SELECT</span> user_id, days, ended,
+           <span class="hljs-built_in">CAST</span>(julianday(<span class="hljs-built_in">LEAD</span>(started) <span class="hljs-keyword">OVER</span> (<span class="hljs-keyword">PARTITION</span> <span class="hljs-keyword">BY</span> user_id <span class="hljs-keyword">ORDER</span> <span class="hljs-keyword">BY</span> started))
+                <span class="hljs-operator">-</span> julianday(ended) <span class="hljs-keyword">AS</span> <span class="hljs-type">INTEGER</span>) <span class="hljs-operator">-</span> <span class="hljs-number">1</span> <span class="hljs-keyword">AS</span> break_days
+    <span class="hljs-keyword">FROM</span> streaks
+)
+<span class="hljs-keyword">SELECT</span> user_id,
+       <span class="hljs-built_in">MAX</span>(days)       <span class="hljs-keyword">AS</span> longest_streak,
+       <span class="hljs-built_in">COUNT</span>(<span class="hljs-operator">*</span>)        <span class="hljs-keyword">AS</span> streaks,
+       <span class="hljs-built_in">MAX</span>(break_days) <span class="hljs-keyword">AS</span> longest_break
+<span class="hljs-keyword">FROM</span> with_gap
+<span class="hljs-keyword">GROUP</span> <span class="hljs-keyword">BY</span> user_id
+<span class="hljs-keyword">ORDER</span> <span class="hljs-keyword">BY</span> user_id;</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>user_id | longest_streak | streaks | longest_break
+--------+----------------+---------+--------------
+1       | 8              | 1       | NULL
+2       | 4              | 2       | 1
+3       | 1              | 1       | NULL
+4       | 4              | 1       | NULL
+(4 rows)</pre></div>
+<p>Only user 2 has a break, because only user 2 has more than one streak. The
+others report <code>NULL</code>, which is correct: there is no gap between streaks
+without two streaks.</p>
+<p>The <code>- 1</code> converts elapsed days into missed days. User 2's first streak ends
+on the fourth and the next begins on the sixth — two days apart, one day
+missed.</p>
+<p><code>MAX(break_days)</code> over a group whose only row is <code>NULL</code> returns <code>NULL</code> rather
+than zero. That is the behaviour you want here, and it is the same reason
+<code>COUNT(column)</code> and <code>COUNT(*)</code> differ: aggregates skip nulls instead of
+treating them as values.</p>
+</details>
+<details><summary><strong>Hard.</strong> Relax the rule: a streak survives one missed day, but not two. Recompute the badge under that definition.</summary>
+<p>This breaks the arithmetic trick. &quot;Consecutive&quot; was an adjacency rule the day
+numbers encoded for free. &quot;At most one day apart&quot; is a threshold, and a
+threshold has to be tested explicitly.</p>
+<p>The step-counter form handles it, because its boundary is a <code>CASE</code> rather
+than an assumption:</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">SQL</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-sql"><span class="hljs-keyword">WITH</span> active_day <span class="hljs-keyword">AS</span> (
+    <span class="hljs-keyword">SELECT</span> <span class="hljs-keyword">DISTINCT</span> user_id, <span class="hljs-type">date</span>(logged_in) <span class="hljs-keyword">AS</span> <span class="hljs-keyword">day</span> <span class="hljs-keyword">FROM</span> login
+),
+stepped <span class="hljs-keyword">AS</span> (
+    <span class="hljs-keyword">SELECT</span> user_id, <span class="hljs-keyword">day</span>,
+           <span class="hljs-keyword">CASE</span>
+               <span class="hljs-keyword">WHEN</span> <span class="hljs-built_in">LAG</span>(<span class="hljs-keyword">day</span>) <span class="hljs-keyword">OVER</span> (<span class="hljs-keyword">PARTITION</span> <span class="hljs-keyword">BY</span> user_id <span class="hljs-keyword">ORDER</span> <span class="hljs-keyword">BY</span> <span class="hljs-keyword">day</span>) <span class="hljs-keyword">IS</span> <span class="hljs-keyword">NULL</span> <span class="hljs-keyword">THEN</span> <span class="hljs-number">1</span>
+               <span class="hljs-keyword">WHEN</span> julianday(<span class="hljs-keyword">day</span>)
+                    <span class="hljs-operator">-</span> julianday(<span class="hljs-built_in">LAG</span>(<span class="hljs-keyword">day</span>) <span class="hljs-keyword">OVER</span> (<span class="hljs-keyword">PARTITION</span> <span class="hljs-keyword">BY</span> user_id <span class="hljs-keyword">ORDER</span> <span class="hljs-keyword">BY</span> <span class="hljs-keyword">day</span>)) <span class="hljs-operator">&lt;=</span> <span class="hljs-number">2</span>
+               <span class="hljs-keyword">THEN</span> <span class="hljs-number">0</span> <span class="hljs-keyword">ELSE</span> <span class="hljs-number">1</span>
+           <span class="hljs-keyword">END</span> <span class="hljs-keyword">AS</span> starts_streak
+    <span class="hljs-keyword">FROM</span> active_day
+),
+grouped <span class="hljs-keyword">AS</span> (
+    <span class="hljs-keyword">SELECT</span> user_id, <span class="hljs-keyword">day</span>,
+           <span class="hljs-built_in">SUM</span>(starts_streak) <span class="hljs-keyword">OVER</span> (<span class="hljs-keyword">PARTITION</span> <span class="hljs-keyword">BY</span> user_id <span class="hljs-keyword">ORDER</span> <span class="hljs-keyword">BY</span> <span class="hljs-keyword">day</span>) <span class="hljs-keyword">AS</span> streak_id
+    <span class="hljs-keyword">FROM</span> stepped
+)
+<span class="hljs-keyword">SELECT</span> user_id,
+       <span class="hljs-built_in">MIN</span>(<span class="hljs-keyword">day</span>) <span class="hljs-keyword">AS</span> streak_from,
+       <span class="hljs-built_in">MAX</span>(<span class="hljs-keyword">day</span>) <span class="hljs-keyword">AS</span> streak_to,
+       <span class="hljs-built_in">COUNT</span>(<span class="hljs-operator">*</span>) <span class="hljs-keyword">AS</span> days_active,
+       <span class="hljs-built_in">CAST</span>(julianday(<span class="hljs-built_in">MAX</span>(<span class="hljs-keyword">day</span>)) <span class="hljs-operator">-</span> julianday(<span class="hljs-built_in">MIN</span>(<span class="hljs-keyword">day</span>)) <span class="hljs-keyword">AS</span> <span class="hljs-type">INTEGER</span>) <span class="hljs-operator">+</span> <span class="hljs-number">1</span> <span class="hljs-keyword">AS</span> days_elapsed
+<span class="hljs-keyword">FROM</span> grouped
+<span class="hljs-keyword">GROUP</span> <span class="hljs-keyword">BY</span> user_id, streak_id
+<span class="hljs-keyword">ORDER</span> <span class="hljs-keyword">BY</span> user_id, streak_from;</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>user_id | streak_from | streak_to  | days_active | days_elapsed
+--------+-------------+------------+-------------+-------------
+1       | 2026-06-01  | 2026-06-08 | 8           | 8
+2       | 2026-06-01  | 2026-06-08 | 7           | 8
+3       | 2026-06-05  | 2026-06-05 | 1           | 1
+4       | 2026-05-30  | 2026-06-02 | 4           | 4
+(4 rows)</pre></div>
+<p>User 2's two streaks have merged into one. Seven active days across eight
+elapsed, so the missed day is forgiven and the badge is earned.</p>
+<p>Two columns rather than one, and the difference between them is the point.
+<code>days_active</code> counts days the user showed up. <code>days_elapsed</code> counts the
+calendar span. Under the strict rule they are always equal, which is why the
+original query needed only one. Under the relaxed rule they diverge, and
+which the badge should count is a question for whoever wrote the rule.</p>
+<p><code>&lt;= 2</code> is the threshold for &quot;at most one missed day&quot;, and the off-by-one is
+worth stating. Consecutive days are one apart, so one missed day makes them
+two apart. Writing <code>&lt;= 1</code> reproduces the strict rule while looking like it
+relaxed something.</p>
+<p>The explicit <code>WHEN LAG(...) IS NULL THEN 1</code> is not redundant. Without it,
+each user's first day compares against <code>NULL</code>, the comparison is unknown, and
+the <code>CASE</code> reaches <code>ELSE 1</code> — the right answer by accident. Saying it outright
+costs one line and removes the accident.</p>
+</details>
+<div class="callout callout--keypoints">
+<p class="callout__label">Key points</p>
+<ul>
+<li>Reduce to one row per user per day <strong>before</strong> numbering; this is the step people skip.</li>
+<li>A duplicate day advances the row number twice and splits a real streak.</li>
+<li><code>julianday</code> makes adjacency arithmetic, so month and year boundaries need no special case.</li>
+<li>The island label means nothing alone — it only has to be stable along a run.</li>
+<li>&quot;Longest&quot; and &quot;current&quot; are different questions, and &quot;current&quot; needs a stated cut-off.</li>
+<li>A threshold rule such as &quot;one missed day allowed&quot; needs the step-counter form.</li>
+</ul>
+</div></div>
+<section class="faq"><h2 id="questions-people-ask">Questions people ask</h2><details class="faq__item"><summary>Why must I de-duplicate the logins first?</summary><p>Because two logins on the same day advance the row number twice while the day number advances once. The difference changes mid-run and one real streak is reported as several.</p></details><details class="faq__item"><summary>Can I count rows instead of days?</summary><p>No. A row count is a count of logins, not of days. A user who logged in five times on Monday has a one-day streak and a count of five.</p></details><details class="faq__item"><summary>How do I find only the current streak?</summary><p>Take the streak whose last day is today, or yesterday if today&#39;s logins have not arrived yet. The query has to say which, because &quot;current&quot; is a decision about the cut-off.</p></details><details class="faq__item"><summary>Does this work across a month or year boundary?</summary><p>Yes, provided the dates are converted to day numbers first. Day numbers run continuously, so the 31st of January and the 1st of February are adjacent.</p></details></section>
+<aside class="ad ad--end ad--house" data-ad-placement="end"><span class="ad__mark">From our tools</span><a class="ad__house" href="https://emi.thetoolcove.com/" rel="noopener"><span class="ad__tile" aria-hidden="true">EMI</span><span class="ad__text"><span class="ad__title">Loan and EMI planner</span><span class="ad__blurb">See what an extra payment actually saves.</span></span><span class="ad__cta" aria-hidden="true">Open</span></a></aside>
+<div class="trust"><p class="trust__who">Written by <strong>Vasanth M</strong> · checked against SQLite 3</p><p class="trust__date">Last reviewed <time datetime="2026-12-26">26 December 2026</time></p><a class="trust__report" href="mailto:vasanthm996@gmail.com?subject=Correction%3A%20Consecutive-day%20streaks">Report an error on this page</a></div>
+<nav class="pn-row" aria-label="Lesson navigation"><a class="pn pn--prev" href="/sql/gaps-and-islands/"><span>← Previous</span><strong>Gaps and islands</strong></a><a class="pn pn--next" href="/sql/pivot-rows-to-columns/"><span>Next lesson →</span><strong>Pivoting rows into columns</strong></a></nav></main>
+<aside class="rail"><div class="railbox"><h2 class="railbox__title">On this page</h2><nav class="toc"><a class="toc__link" href="#the-problem">The problem</a><a class="toc__link" href="#the-data">The data</a><a class="toc__link" href="#the-trap-numbering-raw-logins">The trap: numbering raw logins</a><a class="toc__link" href="#the-answer">The answer</a><a class="toc__link" href="#the-badge">The badge</a><a class="toc__link" href="#distinct-or-dense-rank">DISTINCT, or DENSE_RANK</a><a class="toc__link" href="#the-current-streak">The current streak</a><a class="toc__link" href="#why-it-works">Why it works</a><a class="toc__link" href="#common-mistakes">Common mistakes</a><a class="toc__link" href="#practice">Practice</a></nav></div><aside class="ad ad--rail ad--house" data-ad-placement="rail"><span class="ad__mark">From our tools</span><a class="ad__house" href="https://image.thetoolcove.com/" rel="noopener"><span class="ad__tile" aria-hidden="true">IMG</span><span class="ad__text"><span class="ad__title">Convert HEIC, WebP and PNG</span><span class="ad__blurb">Drag a photo in, pick a format, download it.</span></span><span class="ad__cta" aria-hidden="true">Open</span></a></aside></aside>
+</div>
+<footer class="site-foot">
+  <nav class="foot-links" aria-label="Site information">
+    <a href="/about/">About</a><a href="/contact/">Contact</a>
+    <a href="/privacy/">Privacy</a><a href="/terms/">Terms</a>
+  </nav>
+  <p class="foot-note">© <span data-year>2026</span> Vasanth M · English only, worldwide · every example run before publishing</p>
+</footer>
+<script src="/assets/js/year.046f87a0.js" defer></script>
+<script src="/assets/js/app.a444d18c.js" defer></script>
+<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"Person","@id":"https://programming-learning-hub.pages.dev/#publisher","name":"Vasanth M","url":"https://programming-learning-hub.pages.dev/","description":"Vasanth M writes and reviews every page on Learn Hub."},{"@type":"WebSite","@id":"https://programming-learning-hub.pages.dev/#website","name":"Learn Hub","url":"https://programming-learning-hub.pages.dev/","description":"Programming, SQL, system design, DevOps and interview practice. Every page explains why it works, runs in your browser, and shows when it was last checked.","publisher":{"@id":"https://programming-learning-hub.pages.dev/#publisher"},"inLanguage":"en"},{"@type":"ImageObject","@id":"https://programming-learning-hub.pages.dev/sql/consecutive-login-days/#primaryimage","url":"https://programming-learning-hub.pages.dev/assets/og-image.png","contentUrl":"https://programming-learning-hub.pages.dev/assets/og-image.png","width":1200,"height":630,"caption":"Consecutive-day streaks"},{"@type":"WebPage","@id":"https://programming-learning-hub.pages.dev/sql/consecutive-login-days/#webpage","url":"https://programming-learning-hub.pages.dev/sql/consecutive-login-days/","name":"Consecutive-day streaks","description":"Awarding a seven-day streak badge from a login table, why counting rows gives the wrong streak, and the duplicate-day trap that makes a broken query look right.","isPartOf":{"@id":"https://programming-learning-hub.pages.dev/#website"},"primaryImageOfPage":{"@id":"https://programming-learning-hub.pages.dev/sql/consecutive-login-days/#primaryimage"},"image":{"@id":"https://programming-learning-hub.pages.dev/sql/consecutive-login-days/#primaryimage"},"inLanguage":"en","dateModified":"2026-12-26","breadcrumb":{"@id":"https://programming-learning-hub.pages.dev/sql/consecutive-login-days/#breadcrumb"}},{"@type":"BreadcrumbList","@id":"https://programming-learning-hub.pages.dev/sql/consecutive-login-days/#breadcrumb","itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":"https://programming-learning-hub.pages.dev/"},{"@type":"ListItem","position":2,"name":"Learn SQL, in order","item":"https://programming-learning-hub.pages.dev/sql/"},{"@type":"ListItem","position":3,"name":"Consecutive-day streaks","item":"https://programming-learning-hub.pages.dev/sql/consecutive-login-days/"}]},{"@type":"FAQPage","@id":"https://programming-learning-hub.pages.dev/sql/consecutive-login-days/#faq","mainEntityOfPage":{"@id":"https://programming-learning-hub.pages.dev/sql/consecutive-login-days/#webpage"},"inLanguage":"en","mainEntity":[{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/sql/consecutive-login-days/#faq-1","name":"Why must I de-duplicate the logins first?","acceptedAnswer":{"@type":"Answer","text":"Because two logins on the same day advance the row number twice while the day number advances once. The difference changes mid-run and one real streak is reported as several."}},{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/sql/consecutive-login-days/#faq-2","name":"Can I count rows instead of days?","acceptedAnswer":{"@type":"Answer","text":"No. A row count is a count of logins, not of days. A user who logged in five times on Monday has a one-day streak and a count of five."}},{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/sql/consecutive-login-days/#faq-3","name":"How do I find only the current streak?","acceptedAnswer":{"@type":"Answer","text":"Take the streak whose last day is today, or yesterday if today's logins have not arrived yet. The query has to say which, because \"current\" is a decision about the cut-off."}},{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/sql/consecutive-login-days/#faq-4","name":"Does this work across a month or year boundary?","acceptedAnswer":{"@type":"Answer","text":"Yes, provided the dates are converted to day numbers first. Day numbers run continuously, so the 31st of January and the 1st of February are adjacent."}}]}]}</script>
+</body>
+</html>

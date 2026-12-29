@@ -1,0 +1,551 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Walking a manager chain · Learn Hub</title>
+    <meta name="description" content="Building the reporting line for every employee with a recursive CTE, the cycle that runs forever, and the depth guard that turns a hang into a result." />
+    <link rel="canonical" href="https://programming-learning-hub.pages.dev/sql/hierarchical-manager-chain/" />
+    <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1" />
+    <meta property="og:type" content="article" />
+    <meta property="og:title" content="Walking a manager chain" />
+    <meta property="og:description" content="Building the reporting line for every employee with a recursive CTE, the cycle that runs forever, and the depth guard that turns a hang into a result." />
+    <meta property="og:url" content="https://programming-learning-hub.pages.dev/sql/hierarchical-manager-chain/" />
+    <meta property="og:site_name" content="Learn Hub" />
+    <meta property="og:image" content="https://programming-learning-hub.pages.dev/assets/og-image.png" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:image" content="https://programming-learning-hub.pages.dev/assets/og-image.png" />
+    <link rel="icon" href="/assets/favicon.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="/assets/icon/apple-touch-icon.png" />
+    <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#0f1216" media="(prefers-color-scheme: dark)" />
+    <link rel="stylesheet" href="/assets/css/app.ece6fca0.css" />
+    <script src="/assets/js/theme.7c9479cf.js"></script>
+</head>
+<body class="page--lesson">
+<a class="skip" href="#main">Skip to content</a>
+<header class="site-head">
+  <a class="brand" href="/"><svg class="brand__mark" viewBox="0 0 64 64" width="26" height="26" aria-hidden="true" focusable="false"><rect width="64" height="64" rx="12" fill="currentColor"/><path d="M16 20 L26 32 L16 44" fill="none" stroke="var(--paper)" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/><rect x="32" y="38" width="18" height="6" rx="3" fill="var(--paper)"/><rect x="12" y="52" width="40" height="4" rx="2" fill="var(--accent)"/></svg><span class="brand__word">learn<span>hub</span></span></a>
+  <nav class="nav" aria-label="Sections"><a class="nav__link" href="/cpp/">C++</a><a class="nav__link" href="/csharp/">C#</a><a class="nav__link" href="/css/">CSS</a><a class="nav__link" href="/devops/">DevOps</a><a class="nav__link" href="/go/">Go</a><a class="nav__link" href="/html/">HTML</a><a class="nav__link" href="/java/">Java</a><a class="nav__link" href="/javascript/">JavaScript</a><a class="nav__link" href="/k6/">K6</a><a class="nav__link" href="/lld/">LLD</a><a class="nav__link" href="/nextjs/">Next.js</a><a class="nav__link" href="/numpy/">NumPy</a><a class="nav__link" href="/python/">Python</a><a class="nav__link" href="/react/">React</a><a class="nav__link" href="/rust/">Rust</a><a class="nav__link is-current" href="/sql/" aria-current="page">SQL</a><a class="nav__link" href="/typescript/">TypeScript</a></nav>
+  <button class="theme-toggle" type="button" data-theme-toggle aria-label="Switch theme">◐</button>
+</header>
+<div class="shell">
+<aside class="side" aria-label="In this track"><a class="side__track" href="/sql/">Learn SQL, in order</a><p class="side__count" data-progress-for="sql">82 lessons</p><div class="side__bar"><i data-progress-bar="sql"></i></div><h3 class="side__block">A · Getting started</h3><ul class="side__list"><li><a href="/sql/what-a-table-is/" data-lesson="/sql/what-a-table-is/">What a table really is</a></li><li><a href="/sql/select/" data-lesson="/sql/select/">SELECT — choosing columns</a></li><li><a href="/sql/where/" data-lesson="/sql/where/">WHERE — choosing rows</a></li><li><a href="/sql/order-by/" data-lesson="/sql/order-by/">ORDER BY — putting rows in order</a></li><li><a href="/sql/limit/" data-lesson="/sql/limit/">LIMIT and OFFSET — taking a few rows</a></li><li><a href="/sql/distinct/" data-lesson="/sql/distinct/">DISTINCT — removing duplicate rows</a></li><li><a href="/sql/aliases/" data-lesson="/sql/aliases/">Aliases — naming columns and tables</a></li></ul><h3 class="side__block">B · Filtering</h3><ul class="side__list"><li><a href="/sql/comparison-operators/" data-lesson="/sql/comparison-operators/">Comparison operators</a></li><li><a href="/sql/in-operator/" data-lesson="/sql/in-operator/">IN and NOT IN</a></li><li><a href="/sql/between/" data-lesson="/sql/between/">BETWEEN — matching a range</a></li><li><a href="/sql/like-and-wildcards/" data-lesson="/sql/like-and-wildcards/">LIKE and wildcards</a></li><li><a href="/sql/null-and-is-null/" data-lesson="/sql/null-and-is-null/">NULL and IS NULL</a></li><li><a href="/sql/case-when/" data-lesson="/sql/case-when/">CASE WHEN — conditions inside a query</a></li></ul><h3 class="side__block">C · Aggregation</h3><ul class="side__list"><li><a href="/sql/aggregate-functions/" data-lesson="/sql/aggregate-functions/">COUNT, SUM, AVG, MIN and MAX</a></li><li><a href="/sql/group-by/" data-lesson="/sql/group-by/">GROUP BY — one row per group</a></li><li><a href="/sql/having/" data-lesson="/sql/having/">HAVING — filtering groups</a></li><li><a href="/sql/where-vs-having/" data-lesson="/sql/where-vs-having/">WHERE vs HAVING</a></li><li><a href="/sql/conditional-counts/" data-lesson="/sql/conditional-counts/">Counting with a condition</a></li></ul><h3 class="side__block">D · Joins</h3><ul class="side__list"><li><a href="/sql/what-a-join-is/" data-lesson="/sql/what-a-join-is/">What a join really is</a></li><li><a href="/sql/inner-join/" data-lesson="/sql/inner-join/">INNER JOIN</a></li><li><a href="/sql/left-join/" data-lesson="/sql/left-join/">LEFT JOIN</a></li><li><a href="/sql/right-and-full-outer-join/" data-lesson="/sql/right-and-full-outer-join/">RIGHT JOIN and FULL OUTER JOIN</a></li><li><a href="/sql/cross-join/" data-lesson="/sql/cross-join/">CROSS JOIN</a></li><li><a href="/sql/self-join/" data-lesson="/sql/self-join/">Self join — joining a table to itself</a></li><li><a href="/sql/joining-three-tables/" data-lesson="/sql/joining-three-tables/">Joining three or more tables</a></li><li><a href="/sql/join-vs-subquery/" data-lesson="/sql/join-vs-subquery/">Join vs subquery</a></li></ul><h3 class="side__block">E · Subqueries and CTEs</h3><ul class="side__list"><li><a href="/sql/scalar-subquery/" data-lesson="/sql/scalar-subquery/">Scalar subqueries</a></li><li><a href="/sql/subquery-in-where/" data-lesson="/sql/subquery-in-where/">Subqueries in WHERE</a></li><li><a href="/sql/correlated-subquery/" data-lesson="/sql/correlated-subquery/">Correlated subqueries</a></li><li><a href="/sql/exists-vs-in/" data-lesson="/sql/exists-vs-in/">EXISTS vs IN</a></li><li><a href="/sql/common-table-expressions/" data-lesson="/sql/common-table-expressions/">Common table expressions (WITH)</a></li><li><a href="/sql/recursive-cte/" data-lesson="/sql/recursive-cte/">Recursive CTEs</a></li></ul><h3 class="side__block">F · Window functions</h3><ul class="side__list"><li><a href="/sql/what-a-window-is/" data-lesson="/sql/what-a-window-is/">What a window function is</a></li><li><a href="/sql/row-number/" data-lesson="/sql/row-number/">ROW_NUMBER</a></li><li><a href="/sql/rank-vs-dense-rank/" data-lesson="/sql/rank-vs-dense-rank/">RANK vs DENSE_RANK</a></li><li><a href="/sql/partition-by/" data-lesson="/sql/partition-by/">PARTITION BY</a></li><li><a href="/sql/lag-and-lead/" data-lesson="/sql/lag-and-lead/">LAG and LEAD</a></li><li><a href="/sql/running-total/" data-lesson="/sql/running-total/">Running totals and the frame clause</a></li><li><a href="/sql/window-vs-group-by/" data-lesson="/sql/window-vs-group-by/">Window functions vs GROUP BY</a></li></ul><h3 class="side__block">G · Changing data</h3><ul class="side__list"><li><a href="/sql/insert/" data-lesson="/sql/insert/">INSERT — adding rows</a></li><li><a href="/sql/update/" data-lesson="/sql/update/">UPDATE — changing rows</a></li><li><a href="/sql/delete/" data-lesson="/sql/delete/">DELETE — removing rows</a></li><li><a href="/sql/upsert/" data-lesson="/sql/upsert/">UPSERT — insert or update</a></li><li><a href="/sql/transactions/" data-lesson="/sql/transactions/">Transactions — BEGIN, COMMIT, ROLLBACK</a></li><li><a href="/sql/acid/" data-lesson="/sql/acid/">ACID — what the guarantees actually mean</a></li></ul><h3 class="side__block">H · Schema and keys</h3><ul class="side__list"><li><a href="/sql/create-table/" data-lesson="/sql/create-table/">CREATE TABLE</a></li><li><a href="/sql/data-types/" data-lesson="/sql/data-types/">Data types — picking the right column</a></li><li><a href="/sql/primary-key/" data-lesson="/sql/primary-key/">Primary keys</a></li><li><a href="/sql/foreign-key/" data-lesson="/sql/foreign-key/">Foreign keys</a></li><li><a href="/sql/unique-and-not-null/" data-lesson="/sql/unique-and-not-null/">UNIQUE and NOT NULL</a></li><li><a href="/sql/indexes/" data-lesson="/sql/indexes/">Indexes</a></li><li><a href="/sql/normalisation/" data-lesson="/sql/normalisation/">Normalisation</a></li><li><a href="/sql/denormalisation/" data-lesson="/sql/denormalisation/">Denormalisation</a></li></ul><h3 class="side__block">I · Performance</h3><ul class="side__list"><li><a href="/sql/reading-explain/" data-lesson="/sql/reading-explain/">Reading EXPLAIN</a></li><li><a href="/sql/when-an-index-is-ignored/" data-lesson="/sql/when-an-index-is-ignored/">When an index is ignored</a></li><li><a href="/sql/n-plus-one/" data-lesson="/sql/n-plus-one/">The N+1 query problem</a></li><li><a href="/sql/select-star/" data-lesson="/sql/select-star/">Why SELECT * is a problem</a></li></ul><h3 class="side__block">J · Interview queries</h3><ul class="side__list"><li><a href="/sql/second-highest-salary/" data-lesson="/sql/second-highest-salary/">Second-highest salary</a></li><li><a href="/sql/nth-highest-salary/" data-lesson="/sql/nth-highest-salary/">Nth-highest salary</a></li><li><a href="/sql/find-duplicates/" data-lesson="/sql/find-duplicates/">Find duplicates</a></li><li><a href="/sql/delete-duplicates/" data-lesson="/sql/delete-duplicates/">Deleting duplicates</a></li><li><a href="/sql/employees-earning-more-than-manager/" data-lesson="/sql/employees-earning-more-than-manager/">Employees earning more than their manager</a></li><li><a href="/sql/department-top-earner/" data-lesson="/sql/department-top-earner/">Department top earner</a></li><li><a href="/sql/running-total-per-group/" data-lesson="/sql/running-total-per-group/">Running total per group</a></li><li><a href="/sql/month-over-month-growth/" data-lesson="/sql/month-over-month-growth/">Month-over-month growth</a></li><li><a href="/sql/gaps-and-islands/" data-lesson="/sql/gaps-and-islands/">Gaps and islands</a></li><li><a href="/sql/consecutive-login-days/" data-lesson="/sql/consecutive-login-days/">Consecutive-day streaks</a></li><li><a href="/sql/pivot-rows-to-columns/" data-lesson="/sql/pivot-rows-to-columns/">Pivoting rows into columns</a></li><li><a href="/sql/median-without-median/" data-lesson="/sql/median-without-median/">Median without a median function</a></li><li><a href="/sql/first-and-last-event/" data-lesson="/sql/first-and-last-event/">First and last event per group</a></li><li><a href="/sql/customers-with-no-orders/" data-lesson="/sql/customers-with-no-orders/">Customers with no orders</a></li><li><a href="/sql/self-join-pairs/" data-lesson="/sql/self-join-pairs/">Pairing rows with a self join</a></li><li><a href="/sql/percentage-of-total/" data-lesson="/sql/percentage-of-total/">Percentage of total</a></li><li><a href="/sql/rank-with-ties/" data-lesson="/sql/rank-with-ties/">Ranking with ties</a></li><li><a href="/sql/date-range-overlap/" data-lesson="/sql/date-range-overlap/">Finding overlapping date ranges</a></li><li><a href="/sql/cumulative-distinct-count/" data-lesson="/sql/cumulative-distinct-count/">Cumulative distinct count</a></li><li><a href="/sql/top-n-per-category/" data-lesson="/sql/top-n-per-category/">Top N per category</a></li><li><a href="/sql/dedupe-by-latest-timestamp/" data-lesson="/sql/dedupe-by-latest-timestamp/">The latest row per key</a></li><li><a href="/sql/funnel-conversion/" data-lesson="/sql/funnel-conversion/">Funnel conversion rates</a></li><li class="is-current"><a href="/sql/hierarchical-manager-chain/" data-lesson="/sql/hierarchical-manager-chain/">Walking a manager chain</a></li><li><a href="/sql/retention-cohort/" data-lesson="/sql/retention-cohort/">Retention cohorts</a></li><li><a href="/sql/sessionising-events-by-gap/" data-lesson="/sql/sessionising-events-by-gap/">Grouping events into sessions</a></li></ul></aside>
+<main class="main" id="main"><nav class="crumb" aria-label="Breadcrumb"><a href="/">Home</a><span class="crumb__sep" aria-hidden="true">›</span><a href="/sql/">Learn SQL, in order</a><span class="crumb__sep" aria-hidden="true">›</span><span aria-current="page">Walking a manager chain</span></nav><h1>Walking a manager chain</h1>
+<p class="meta"><span class="badge badge--ok">✓ code tested</span><span class="badge badge--ver">SQLite 3</span><span class="meta__date">Last reviewed <time datetime="2026-12-26">26 December 2026</time></span></p>
+<div class="answer"><h2 class="answer__label" id="short-answer">Short answer</h2><p>Use a recursive CTE anchored on the people with no manager, joining each level to the one above and carrying the depth and the path. A cycle in the data makes it run forever, so guard with a depth limit or check the path before following an edge.</p></div>
+<div class="prose"><p><strong>Difficulty: Hard</strong> · Tables: <code>employees</code> · Needs: <code>WITH RECURSIVE</code></p>
+<p>HR wants the full reporting line for everybody: who they report to, how far
+they sit from the top, and the whole chain written out.</p>
+<h2 id="the-problem">The problem</h2>
+<div class="table-wrap"><table><thead>
+<tr>
+<th>Rule</th>
+<th>Why it is there</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Every employee, with their depth</td>
+<td>An org chart needs levels</td>
+</tr>
+<tr>
+<td>The whole chain, not just the manager</td>
+<td>&quot;Reports to Dana via Mei&quot; is the useful answer</td>
+</tr>
+<tr>
+<td>The person at the top has depth 0</td>
+<td>They report to nobody</td>
+</tr>
+<tr>
+<td>Bad data must not hang the query</td>
+<td>A cycle is a data error, not a reason to stop</td>
+</tr>
+</tbody>
+</table></div><h2 id="the-data">The data</h2>
+<p>This page uses the <a href="/sql/the-sample-database/">sample database</a>.</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">SQL</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-sql"><span class="hljs-keyword">SELECT</span> e.id, e.name, e.department, e.manager_id, m.name <span class="hljs-keyword">AS</span> manager
+<span class="hljs-keyword">FROM</span> employees <span class="hljs-keyword">AS</span> e
+<span class="hljs-keyword">LEFT</span> <span class="hljs-keyword">JOIN</span> employees <span class="hljs-keyword">AS</span> m <span class="hljs-keyword">ON</span> m.id <span class="hljs-operator">=</span> e.manager_id
+<span class="hljs-keyword">ORDER</span> <span class="hljs-keyword">BY</span> e.id;</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>id | name           | department  | manager_id | manager
+---+----------------+-------------+------------+------------
+1  | Dana Reed      | Executive   | NULL       | NULL
+2  | Paul Mensah    | Sales       | 1          | Dana Reed
+3  | Ines Costa     | Sales       | 2          | Paul Mensah
+4  | Jon Alvarez    | Sales       | 2          | Paul Mensah
+5  | Mei Chen       | Engineering | 1          | Dana Reed
+6  | Arjun Nair     | Engineering | 5          | Mei Chen
+7  | Sara Lindqvist | Engineering | 5          | Mei Chen
+8  | Tariq Aziz     | Engineering | 5          | Mei Chen
+9  | Nia Mwangi     | Support     | 1          | Dana Reed
+10 | Leo Fischer    | Support     | 9          | Nia Mwangi
+(10 rows)</pre></div>
+<aside class="ad ad--mid ad--house" data-ad-placement="mid"><span class="ad__mark">From our tools</span><a class="ad__house" href="https://legal.thetoolcove.com/" rel="noopener"><span class="ad__tile" aria-hidden="true">DOC</span><span class="ad__text"><span class="ad__title">Privacy policy generator</span><span class="ad__blurb">Answer the questions, get the page.</span></span><span class="ad__cta" aria-hidden="true">Open</span></a></aside>
+
+<p>Dana Reed has no manager — a null foreign key, which is what makes the
+<code>LEFT JOIN</code> necessary. One join gets one level. The question asks for all of
+them.</p>
+<div class="callout callout--syntax">
+<p class="callout__label">Syntax</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">SQL</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-sql"><span class="hljs-keyword">WITH</span> <span class="hljs-keyword">RECURSIVE</span> chain <span class="hljs-keyword">AS</span> (
+    <span class="hljs-keyword">SELECT</span> id, name, <span class="hljs-number">0</span> <span class="hljs-keyword">AS</span> depth <span class="hljs-keyword">FROM</span> employees <span class="hljs-keyword">WHERE</span> manager_id <span class="hljs-keyword">IS</span> <span class="hljs-keyword">NULL</span>
+    <span class="hljs-keyword">UNION</span> <span class="hljs-keyword">ALL</span>
+    <span class="hljs-keyword">SELECT</span> e.id, e.name, c.depth <span class="hljs-operator">+</span> <span class="hljs-number">1</span>
+    <span class="hljs-keyword">FROM</span> employees <span class="hljs-keyword">AS</span> e <span class="hljs-keyword">JOIN</span> chain <span class="hljs-keyword">AS</span> c <span class="hljs-keyword">ON</span> c.id <span class="hljs-operator">=</span> e.manager_id
+)
+<span class="hljs-keyword">SELECT</span> <span class="hljs-operator">*</span> <span class="hljs-keyword">FROM</span> chain;</code></pre></figure>
+<p>&quot;Start at the top, then join each level to the one above.&quot;</p>
+</div>
+<h2 id="the-answer">The answer</h2>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">SQL</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-sql"><span class="hljs-keyword">WITH</span> <span class="hljs-keyword">RECURSIVE</span> chain <span class="hljs-keyword">AS</span> (
+    <span class="hljs-keyword">SELECT</span> id, name, department, <span class="hljs-number">0</span> <span class="hljs-keyword">AS</span> depth, name <span class="hljs-keyword">AS</span> path
+    <span class="hljs-keyword">FROM</span> employees
+    <span class="hljs-keyword">WHERE</span> manager_id <span class="hljs-keyword">IS</span> <span class="hljs-keyword">NULL</span>
+
+    <span class="hljs-keyword">UNION</span> <span class="hljs-keyword">ALL</span>
+
+    <span class="hljs-keyword">SELECT</span> e.id, e.name, e.department, c.depth <span class="hljs-operator">+</span> <span class="hljs-number">1</span>, c.path <span class="hljs-operator">||</span> <span class="hljs-string">&#x27; &gt; &#x27;</span> <span class="hljs-operator">||</span> e.name
+    <span class="hljs-keyword">FROM</span> employees <span class="hljs-keyword">AS</span> e
+    <span class="hljs-keyword">JOIN</span> chain <span class="hljs-keyword">AS</span> c <span class="hljs-keyword">ON</span> c.id <span class="hljs-operator">=</span> e.manager_id
+)
+<span class="hljs-keyword">SELECT</span> depth, id, name, department, path
+<span class="hljs-keyword">FROM</span> chain
+<span class="hljs-keyword">ORDER</span> <span class="hljs-keyword">BY</span> path;</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>depth | id | name           | department  | path
+------+----+----------------+-------------+--------------------------------------
+0     | 1  | Dana Reed      | Executive   | Dana Reed
+1     | 5  | Mei Chen       | Engineering | Dana Reed &gt; Mei Chen
+2     | 6  | Arjun Nair     | Engineering | Dana Reed &gt; Mei Chen &gt; Arjun Nair
+2     | 7  | Sara Lindqvist | Engineering | Dana Reed &gt; Mei Chen &gt; Sara Lindqvist
+2     | 8  | Tariq Aziz     | Engineering | Dana Reed &gt; Mei Chen &gt; Tariq Aziz
+1     | 9  | Nia Mwangi     | Support     | Dana Reed &gt; Nia Mwangi
+2     | 10 | Leo Fischer    | Support     | Dana Reed &gt; Nia Mwangi &gt; Leo Fischer
+1     | 2  | Paul Mensah    | Sales       | Dana Reed &gt; Paul Mensah
+2     | 3  | Ines Costa     | Sales       | Dana Reed &gt; Paul Mensah &gt; Ines Costa
+2     | 4  | Jon Alvarez    | Sales       | Dana Reed &gt; Paul Mensah &gt; Jon Alvarez
+(10 rows)</pre></div>
+<p>Every employee, with their depth and their line to the top. Leo Fischer is at
+depth 2 through Nia Mwangi, and the four engineers sit under Mei Chen.</p>
+<p>Three pieces make it work:</p>
+<ul>
+<li><strong>The anchor</strong> selects the people with no manager. It runs once.</li>
+<li><strong><code>UNION ALL</code></strong> adds each new level to the result.</li>
+<li><strong>The recursive join</strong> matches an employee to a row already in <code>chain</code>,
+which is how the next level is found.</li>
+</ul>
+<p><code>c.depth + 1</code> and <code>c.path || ' &gt; ' || e.name</code> are accumulators. Each level
+reads the previous level's value and extends it, which is the only way a
+recursive CTE can carry state.</p>
+<div class="callout callout--note">
+<p class="callout__label">Note</p>
+<p><code>UNION ALL</code> rather than <code>UNION</code>. <code>UNION</code> de-duplicates on every pass, which is
+slower and — worse — can mask a cycle by silently discarding the repeat it
+would otherwise produce forever.</p>
+</div>
+<h2 id="walking-up-from-one-person">Walking up from one person</h2>
+<p>The same shape, anchored differently:</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">SQL</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-sql"><span class="hljs-keyword">WITH</span> <span class="hljs-keyword">RECURSIVE</span> up <span class="hljs-keyword">AS</span> (
+    <span class="hljs-keyword">SELECT</span> id, name, manager_id, <span class="hljs-number">0</span> <span class="hljs-keyword">AS</span> steps
+    <span class="hljs-keyword">FROM</span> employees
+    <span class="hljs-keyword">WHERE</span> name <span class="hljs-operator">=</span> <span class="hljs-string">&#x27;Leo Fischer&#x27;</span>
+
+    <span class="hljs-keyword">UNION</span> <span class="hljs-keyword">ALL</span>
+
+    <span class="hljs-keyword">SELECT</span> m.id, m.name, m.manager_id, u.steps <span class="hljs-operator">+</span> <span class="hljs-number">1</span>
+    <span class="hljs-keyword">FROM</span> employees <span class="hljs-keyword">AS</span> m
+    <span class="hljs-keyword">JOIN</span> up <span class="hljs-keyword">AS</span> u <span class="hljs-keyword">ON</span> u.manager_id <span class="hljs-operator">=</span> m.id
+)
+<span class="hljs-keyword">SELECT</span> steps, name <span class="hljs-keyword">FROM</span> up <span class="hljs-keyword">ORDER</span> <span class="hljs-keyword">BY</span> steps;</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>steps | name
+------+------------
+0     | Leo Fischer
+1     | Nia Mwangi
+2     | Dana Reed
+(3 rows)</pre></div>
+<p>Three rows, because Leo is two levels down. The join condition is reversed —
+<code>u.manager_id = m.id</code> rather than <code>c.id = e.manager_id</code> — and that reversal is
+the whole difference between walking up and walking down.</p>
+<div class="table-wrap"><table><thead>
+<tr>
+<th>Direction</th>
+<th>Anchor</th>
+<th>Join</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Down, everybody</td>
+<td><code>manager_id IS NULL</code></td>
+<td><code>chain.id = e.manager_id</code></td>
+</tr>
+<tr>
+<td>Up, one person</td>
+<td><code>WHERE name = …</code></td>
+<td><code>up.manager_id = m.id</code></td>
+</tr>
+</tbody>
+</table></div><p>Walking up one chain reads a handful of rows. Walking down reads the whole
+tree. For &quot;who does this person report to&quot; the upward form is the one to
+write.</p>
+<h2 id="the-cycle">The cycle</h2>
+<p>Real org data contains cycles. A reorganisation leaves two directors managing
+each other, or an import sets a manager to the wrong id:</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">SQL</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-sql"><span class="hljs-keyword">CREATE TABLE</span> staff (
+    id         <span class="hljs-type">INTEGER</span> <span class="hljs-keyword">PRIMARY KEY</span>,
+    name       TEXT <span class="hljs-keyword">NOT NULL</span>,
+    manager_id <span class="hljs-type">INTEGER</span>
+) STRICT;
+
+<span class="hljs-keyword">INSERT INTO</span> staff (id, name, manager_id) <span class="hljs-keyword">VALUES</span>
+    (<span class="hljs-number">1</span>, <span class="hljs-string">&#x27;Dana Reed&#x27;</span>,  <span class="hljs-keyword">NULL</span>),
+    (<span class="hljs-number">2</span>, <span class="hljs-string">&#x27;Paul Mensah&#x27;</span>,   <span class="hljs-number">1</span>),
+    (<span class="hljs-number">3</span>, <span class="hljs-string">&#x27;Ines Costa&#x27;</span>,    <span class="hljs-number">2</span>),
+    <span class="hljs-comment">-- a cycle: 4 and 5 manage each other</span>
+    (<span class="hljs-number">4</span>, <span class="hljs-string">&#x27;Ada Fenn&#x27;</span>,      <span class="hljs-number">5</span>),
+    (<span class="hljs-number">5</span>, <span class="hljs-string">&#x27;Bo Ikeda&#x27;</span>,      <span class="hljs-number">4</span>);</code></pre></figure>
+<p>Five people, and two of them are in a loop that reaches nobody at the top.</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">SQL</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-sql"><span class="hljs-keyword">WITH</span> <span class="hljs-keyword">RECURSIVE</span> chain <span class="hljs-keyword">AS</span> (
+    <span class="hljs-keyword">SELECT</span> id, name, <span class="hljs-number">0</span> <span class="hljs-keyword">AS</span> depth <span class="hljs-keyword">FROM</span> staff <span class="hljs-keyword">WHERE</span> manager_id <span class="hljs-keyword">IS</span> <span class="hljs-keyword">NULL</span>
+    <span class="hljs-keyword">UNION</span> <span class="hljs-keyword">ALL</span>
+    <span class="hljs-keyword">SELECT</span> s.id, s.name, c.depth <span class="hljs-operator">+</span> <span class="hljs-number">1</span>
+    <span class="hljs-keyword">FROM</span> staff <span class="hljs-keyword">AS</span> s <span class="hljs-keyword">JOIN</span> chain <span class="hljs-keyword">AS</span> c <span class="hljs-keyword">ON</span> c.id <span class="hljs-operator">=</span> s.manager_id
+)
+<span class="hljs-keyword">SELECT</span> depth, id, name <span class="hljs-keyword">FROM</span> chain <span class="hljs-keyword">ORDER</span> <span class="hljs-keyword">BY</span> depth, id;</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>depth | id | name
+------+----+------------
+0     | 1  | Dana Reed
+1     | 2  | Paul Mensah
+2     | 3  | Ines Costa
+(3 rows)</pre></div>
+<p>Three rows, and Ada and Bo are missing. The anchor only finds people
+reachable from the top, and nobody in the cycle is — so this particular query
+terminates and quietly loses two employees.</p>
+<p>That is the gentler failure. Anchoring inside the cycle is the other one:</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">SQL</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-sql"><span class="hljs-keyword">WITH</span> <span class="hljs-keyword">RECURSIVE</span> up <span class="hljs-keyword">AS</span> (
+    <span class="hljs-keyword">SELECT</span> id, name, manager_id, <span class="hljs-number">0</span> <span class="hljs-keyword">AS</span> steps
+    <span class="hljs-keyword">FROM</span> staff <span class="hljs-keyword">WHERE</span> name <span class="hljs-operator">=</span> <span class="hljs-string">&#x27;Ada Fenn&#x27;</span>
+    <span class="hljs-keyword">UNION</span> <span class="hljs-keyword">ALL</span>
+    <span class="hljs-keyword">SELECT</span> m.id, m.name, m.manager_id, u.steps <span class="hljs-operator">+</span> <span class="hljs-number">1</span>
+    <span class="hljs-keyword">FROM</span> staff <span class="hljs-keyword">AS</span> m <span class="hljs-keyword">JOIN</span> up <span class="hljs-keyword">AS</span> u <span class="hljs-keyword">ON</span> u.manager_id <span class="hljs-operator">=</span> m.id
+    <span class="hljs-keyword">WHERE</span> u.steps <span class="hljs-operator">&lt;</span> <span class="hljs-number">10</span>
+)
+<span class="hljs-keyword">SELECT</span> steps, name <span class="hljs-keyword">FROM</span> up <span class="hljs-keyword">ORDER</span> <span class="hljs-keyword">BY</span> steps;</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>steps | name
+------+---------
+0     | Ada Fenn
+1     | Bo Ikeda
+2     | Ada Fenn
+3     | Bo Ikeda
+4     | Ada Fenn
+5     | Bo Ikeda
+6     | Ada Fenn
+7     | Bo Ikeda
+8     | Ada Fenn
+9     | Bo Ikeda
+10    | Ada Fenn
+(11 rows)</pre></div>
+<p>Eleven rows, alternating between Ada and Bo forever. The <code>steps &lt; 10</code> guard is
+the only reason it stopped — without it the query runs until it exhausts
+memory or the client gives up.</p>
+<div class="callout callout--warning">
+<p class="callout__label">Watch out</p>
+<p>A recursive CTE has no built-in termination. It stops when a pass produces no
+new rows, and a cycle guarantees every pass produces one. The guard is not
+optional on data you do not control.</p>
+</div>
+<h2 id="guarding-properly">Guarding properly</h2>
+<p>A depth limit works and is a guess. Checking the path is exact:</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">SQL</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-sql"><span class="hljs-keyword">WITH</span> <span class="hljs-keyword">RECURSIVE</span> up <span class="hljs-keyword">AS</span> (
+    <span class="hljs-keyword">SELECT</span> id, name, manager_id, <span class="hljs-number">0</span> <span class="hljs-keyword">AS</span> steps, <span class="hljs-string">&#x27;,&#x27;</span> <span class="hljs-operator">||</span> id <span class="hljs-operator">||</span> <span class="hljs-string">&#x27;,&#x27;</span> <span class="hljs-keyword">AS</span> seen
+    <span class="hljs-keyword">FROM</span> staff <span class="hljs-keyword">WHERE</span> name <span class="hljs-operator">=</span> <span class="hljs-string">&#x27;Ada Fenn&#x27;</span>
+
+    <span class="hljs-keyword">UNION</span> <span class="hljs-keyword">ALL</span>
+
+    <span class="hljs-keyword">SELECT</span> m.id, m.name, m.manager_id, u.steps <span class="hljs-operator">+</span> <span class="hljs-number">1</span>, u.seen <span class="hljs-operator">||</span> m.id <span class="hljs-operator">||</span> <span class="hljs-string">&#x27;,&#x27;</span>
+    <span class="hljs-keyword">FROM</span> staff <span class="hljs-keyword">AS</span> m
+    <span class="hljs-keyword">JOIN</span> up <span class="hljs-keyword">AS</span> u <span class="hljs-keyword">ON</span> u.manager_id <span class="hljs-operator">=</span> m.id
+    <span class="hljs-keyword">WHERE</span> u.seen <span class="hljs-keyword">NOT</span> <span class="hljs-keyword">LIKE</span> <span class="hljs-string">&#x27;%,&#x27;</span> <span class="hljs-operator">||</span> m.id <span class="hljs-operator">||</span> <span class="hljs-string">&#x27;,%&#x27;</span>
+)
+<span class="hljs-keyword">SELECT</span> steps, name, seen <span class="hljs-keyword">FROM</span> up <span class="hljs-keyword">ORDER</span> <span class="hljs-keyword">BY</span> steps;</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>steps | name     | seen
+------+----------+------
+0     | Ada Fenn | ,4,
+1     | Bo Ikeda | ,4,5,
+(2 rows)</pre></div>
+<p>Two rows and a clean stop. The recursion followed Ada to Bo, then found Bo's
+manager already in the path and refused the edge.</p>
+<p>The commas matter. <code>seen</code> is built as <code>,4,5,</code> so that <code>,5,</code> matches 5 and not
+15 — a bare <code>LIKE '%5%'</code> would match any id containing the digit.</p>
+<p>This is the honest fix, and it is worth comparing with the depth guard:</p>
+<div class="table-wrap"><table><thead>
+<tr>
+<th></th>
+<th>Stops on a cycle</th>
+<th>Stops on a deep tree</th>
+<th>Tells you there was a cycle</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>WHERE depth &lt; n</code></td>
+<td>Yes, after n</td>
+<td><strong>Yes, wrongly</strong></td>
+<td>No</td>
+</tr>
+<tr>
+<td>Path check</td>
+<td>Yes, exactly</td>
+<td>No</td>
+<td>Yes, if you report it</td>
+</tr>
+</tbody>
+</table></div><p>A depth limit cannot tell a cycle from a genuinely deep hierarchy, and a
+company with twelve management layers would be silently truncated at ten.</p>
+<p>Finding the cycles themselves:</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">SQL</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-sql"><span class="hljs-keyword">WITH</span> <span class="hljs-keyword">RECURSIVE</span> walk <span class="hljs-keyword">AS</span> (
+    <span class="hljs-keyword">SELECT</span> id <span class="hljs-keyword">AS</span> start_id, id, manager_id, <span class="hljs-string">&#x27;,&#x27;</span> <span class="hljs-operator">||</span> id <span class="hljs-operator">||</span> <span class="hljs-string">&#x27;,&#x27;</span> <span class="hljs-keyword">AS</span> seen, <span class="hljs-number">0</span> <span class="hljs-keyword">AS</span> <span class="hljs-keyword">cycle</span>
+    <span class="hljs-keyword">FROM</span> staff
+
+    <span class="hljs-keyword">UNION</span> <span class="hljs-keyword">ALL</span>
+
+    <span class="hljs-keyword">SELECT</span> w.start_id, m.id, m.manager_id,
+           w.seen <span class="hljs-operator">||</span> m.id <span class="hljs-operator">||</span> <span class="hljs-string">&#x27;,&#x27;</span>,
+           <span class="hljs-keyword">CASE</span> <span class="hljs-keyword">WHEN</span> w.seen <span class="hljs-keyword">LIKE</span> <span class="hljs-string">&#x27;%,&#x27;</span> <span class="hljs-operator">||</span> m.id <span class="hljs-operator">||</span> <span class="hljs-string">&#x27;,%&#x27;</span> <span class="hljs-keyword">THEN</span> <span class="hljs-number">1</span> <span class="hljs-keyword">ELSE</span> <span class="hljs-number">0</span> <span class="hljs-keyword">END</span>
+    <span class="hljs-keyword">FROM</span> staff <span class="hljs-keyword">AS</span> m
+    <span class="hljs-keyword">JOIN</span> walk <span class="hljs-keyword">AS</span> w <span class="hljs-keyword">ON</span> w.manager_id <span class="hljs-operator">=</span> m.id
+    <span class="hljs-keyword">WHERE</span> w.cycle <span class="hljs-operator">=</span> <span class="hljs-number">0</span>
+)
+<span class="hljs-keyword">SELECT</span> <span class="hljs-keyword">DISTINCT</span> s.id, s.name, <span class="hljs-string">&#x27;in a cycle&#x27;</span> <span class="hljs-keyword">AS</span> problem
+<span class="hljs-keyword">FROM</span> walk <span class="hljs-keyword">AS</span> w
+<span class="hljs-keyword">JOIN</span> staff <span class="hljs-keyword">AS</span> s <span class="hljs-keyword">ON</span> s.id <span class="hljs-operator">=</span> w.start_id
+<span class="hljs-keyword">WHERE</span> w.cycle <span class="hljs-operator">=</span> <span class="hljs-number">1</span>
+<span class="hljs-keyword">ORDER</span> <span class="hljs-keyword">BY</span> s.id;</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>id | name     | problem
+---+----------+-----------
+4  | Ada Fenn | in a cycle
+5  | Bo Ikeda | in a cycle
+(2 rows)</pre></div>
+<p>Both members of the loop, named. <code>WHERE w.cycle = 0</code> stops the recursion one
+step <strong>after</strong> the repeat is detected, which is what lets the flag be reported
+rather than merely acted on.</p>
+<p>That query belongs in a data-quality check rather than in a report. A cycle in
+a reporting line is a broken record, and the fix is to correct the row, not to
+make every query tolerate it.</p>
+<h2 id="why-it-works">Why it works</h2>
+<p>A recursive CTE is a loop written as a query. It has three parts and the
+middle one is where people get confused:</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">text</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-text">WITH RECURSIVE chain AS (
+    &lt;anchor&gt;          -- runs once, seeds the result
+    UNION ALL
+    &lt;recursive term&gt;  -- runs repeatedly, each pass reading the PREVIOUS pass
+)</code></pre></figure>
+<p>The recursive term does not see the whole accumulated result. It sees only the
+rows the last pass produced, which is why <code>chain</code> inside it behaves like a
+queue rather than like a table:</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">text</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-text">pass 0 (anchor):  Dana                          depth 0
+pass 1:           Paul, Mei, Nia                depth 1   ← joined against pass 0
+pass 2:           Ines, Jon, Arjun, Sara, …     depth 2   ← joined against pass 1
+pass 3:           Leo                           depth 3?
+pass 4:           (nothing new) → stop</code></pre></figure>
+<p>Termination is a consequence, not an instruction. The loop stops when a pass
+returns zero rows, which happens naturally in a tree because each level is
+closer to the leaves. A cycle breaks that guarantee: following the loop always
+produces a row, so the pass is never empty and the loop never ends.</p>
+<p>That is the one idea worth carrying away. <strong>A recursive CTE terminates because
+the data is acyclic, not because the query says to stop.</strong> Every guard —
+depth limits, path checks, visited sets — exists to restore a property the
+data was supposed to have.</p>
+<p>The accumulators are the other half. Each pass can only read the previous
+pass's columns, so anything that needs to survive the whole walk must be
+carried forward explicitly. <code>depth + 1</code> and <code>path || name</code> are the two
+standard ones, and <code>seen</code> is the same trick used for correctness rather than
+for display.</p>
+<h2 id="common-mistakes">Common mistakes</h2>
+<div class="table-wrap"><table><thead>
+<tr>
+<th>Mistake</th>
+<th>What happens</th>
+<th>The fix</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>No guard on untrusted data</td>
+<td>The query never returns</td>
+<td>A path check, or a depth limit</td>
+</tr>
+<tr>
+<td><code>UNION</code> instead of <code>UNION ALL</code></td>
+<td>Slower, and can hide a cycle by de-duplicating it</td>
+<td><code>UNION ALL</code></td>
+</tr>
+<tr>
+<td>Anchoring on <code>manager_id IS NULL</code> only</td>
+<td>Anyone in a cycle is silently absent</td>
+<td>Compare the count with the table</td>
+</tr>
+<tr>
+<td>Depth limit as the only guard</td>
+<td>A deep hierarchy is truncated and looks complete</td>
+<td>Check the path</td>
+</tr>
+<tr>
+<td><code>LIKE '%5%'</code> for the visited check</td>
+<td>Matches 15, 25, 50</td>
+<td>Delimit with commas</td>
+</tr>
+<tr>
+<td>Expecting the recursive term to see all rows</td>
+<td>It sees only the previous pass</td>
+<td>Carry what you need forward</td>
+</tr>
+<tr>
+<td>Walking the whole tree for one person's chain</td>
+<td>Reads every row to answer a question about three</td>
+<td>Anchor on the person, walk up</td>
+</tr>
+</tbody>
+</table></div><h2 id="practice">Practice</h2>
+<details><summary><strong>Medium.</strong> HR wants team sizes: for each manager, how many people sit anywhere beneath them, not just their direct reports.</summary>
+<p>&quot;Anywhere beneath&quot; is the transitive closure. Walk down from every employee
+and count what the walk reaches.</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">SQL</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-sql"><span class="hljs-keyword">WITH</span> <span class="hljs-keyword">RECURSIVE</span> below <span class="hljs-keyword">AS</span> (
+    <span class="hljs-keyword">SELECT</span> id <span class="hljs-keyword">AS</span> root, id <span class="hljs-keyword">AS</span> descendant, <span class="hljs-number">0</span> <span class="hljs-keyword">AS</span> depth
+    <span class="hljs-keyword">FROM</span> employees
+
+    <span class="hljs-keyword">UNION</span> <span class="hljs-keyword">ALL</span>
+
+    <span class="hljs-keyword">SELECT</span> b.root, e.id, b.depth <span class="hljs-operator">+</span> <span class="hljs-number">1</span>
+    <span class="hljs-keyword">FROM</span> employees <span class="hljs-keyword">AS</span> e
+    <span class="hljs-keyword">JOIN</span> below <span class="hljs-keyword">AS</span> b <span class="hljs-keyword">ON</span> b.descendant <span class="hljs-operator">=</span> e.manager_id
+)
+<span class="hljs-keyword">SELECT</span> e.id, e.name, e.department,
+       <span class="hljs-built_in">COUNT</span>(<span class="hljs-operator">*</span>) <span class="hljs-keyword">FILTER</span> (<span class="hljs-keyword">WHERE</span> b.depth <span class="hljs-operator">=</span> <span class="hljs-number">1</span>) <span class="hljs-keyword">AS</span> direct_reports,
+       <span class="hljs-built_in">COUNT</span>(<span class="hljs-operator">*</span>) <span class="hljs-keyword">FILTER</span> (<span class="hljs-keyword">WHERE</span> b.depth <span class="hljs-operator">&gt;</span> <span class="hljs-number">0</span>) <span class="hljs-keyword">AS</span> total_beneath,
+       <span class="hljs-built_in">MAX</span>(b.depth) <span class="hljs-keyword">AS</span> levels_beneath
+<span class="hljs-keyword">FROM</span> employees <span class="hljs-keyword">AS</span> e
+<span class="hljs-keyword">JOIN</span> below <span class="hljs-keyword">AS</span> b <span class="hljs-keyword">ON</span> b.root <span class="hljs-operator">=</span> e.id
+<span class="hljs-keyword">GROUP</span> <span class="hljs-keyword">BY</span> e.id, e.name, e.department
+<span class="hljs-keyword">ORDER</span> <span class="hljs-keyword">BY</span> total_beneath <span class="hljs-keyword">DESC</span>, e.id;</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>id | name           | department  | direct_reports | total_beneath | levels_beneath
+---+----------------+-------------+----------------+---------------+---------------
+1  | Dana Reed      | Executive   | 3              | 9             | 2
+5  | Mei Chen       | Engineering | 3              | 3             | 1
+2  | Paul Mensah    | Sales       | 2              | 2             | 1
+9  | Nia Mwangi     | Support     | 1              | 1             | 1
+3  | Ines Costa     | Sales       | 0              | 0             | 0
+4  | Jon Alvarez    | Sales       | 0              | 0             | 0
+6  | Arjun Nair     | Engineering | 0              | 0             | 0
+7  | Sara Lindqvist | Engineering | 0              | 0             | 0
+8  | Tariq Aziz     | Engineering | 0              | 0             | 0
+10 | Leo Fischer    | Support     | 0              | 0             | 0
+(10 rows)</pre></div>
+<p>Dana has three direct reports and nine people beneath her, which is everybody
+else. Mei has three direct and three total, because her reports have none of
+their own.</p>
+<p>The anchor is every employee rather than just the top, which is what makes the
+result one row per manager instead of one walk. <code>depth = 0</code> is each person
+paired with themselves, excluded from both counts by the <code>FILTER</code> conditions
+and used by the <code>JOIN</code> to keep managers with no reports in the result.</p>
+<p><code>MAX(b.depth)</code> gives the height of each subtree. Dana's is 2, so the company
+has three levels counting her own.</p>
+<p>This is the expensive query on the page. It walks the tree once per employee,
+so the work is roughly the number of employees multiplied by the average
+depth. A single walk from the root with a path column answers most of the same
+questions for a fraction of the cost.</p>
+</details>
+<details><summary><strong>Hard.</strong> Find the lowest common manager of any two employees — the person both report to, as far down the tree as possible.</summary>
+<p>Both chains to the top, then the deepest shared member. The chains come from
+the same upward walk run for each person.</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">SQL</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-sql"><span class="hljs-keyword">WITH</span> <span class="hljs-keyword">RECURSIVE</span> ancestry <span class="hljs-keyword">AS</span> (
+    <span class="hljs-keyword">SELECT</span> id <span class="hljs-keyword">AS</span> person, id <span class="hljs-keyword">AS</span> ancestor, manager_id, <span class="hljs-number">0</span> <span class="hljs-keyword">AS</span> steps
+    <span class="hljs-keyword">FROM</span> employees
+
+    <span class="hljs-keyword">UNION</span> <span class="hljs-keyword">ALL</span>
+
+    <span class="hljs-keyword">SELECT</span> a.person, m.id, m.manager_id, a.steps <span class="hljs-operator">+</span> <span class="hljs-number">1</span>
+    <span class="hljs-keyword">FROM</span> employees <span class="hljs-keyword">AS</span> m
+    <span class="hljs-keyword">JOIN</span> ancestry <span class="hljs-keyword">AS</span> a <span class="hljs-keyword">ON</span> a.manager_id <span class="hljs-operator">=</span> m.id
+),
+pair <span class="hljs-keyword">AS</span> (
+    <span class="hljs-keyword">SELECT</span> <span class="hljs-number">8</span> <span class="hljs-keyword">AS</span> a_id, <span class="hljs-number">4</span> <span class="hljs-keyword">AS</span> b_id   <span class="hljs-comment">-- Tariq Aziz and Jon Alvarez</span>
+)
+<span class="hljs-keyword">SELECT</span> (<span class="hljs-keyword">SELECT</span> name <span class="hljs-keyword">FROM</span> employees <span class="hljs-keyword">WHERE</span> id <span class="hljs-operator">=</span> p.a_id) <span class="hljs-keyword">AS</span> employee_a,
+       (<span class="hljs-keyword">SELECT</span> name <span class="hljs-keyword">FROM</span> employees <span class="hljs-keyword">WHERE</span> id <span class="hljs-operator">=</span> p.b_id) <span class="hljs-keyword">AS</span> employee_b,
+       m.name <span class="hljs-keyword">AS</span> lowest_common_manager,
+       aa.steps <span class="hljs-keyword">AS</span> steps_from_a,
+       ab.steps <span class="hljs-keyword">AS</span> steps_from_b
+<span class="hljs-keyword">FROM</span> pair <span class="hljs-keyword">AS</span> p
+<span class="hljs-keyword">JOIN</span> ancestry <span class="hljs-keyword">AS</span> aa <span class="hljs-keyword">ON</span> aa.person <span class="hljs-operator">=</span> p.a_id
+<span class="hljs-keyword">JOIN</span> ancestry <span class="hljs-keyword">AS</span> ab <span class="hljs-keyword">ON</span> ab.person <span class="hljs-operator">=</span> p.b_id <span class="hljs-keyword">AND</span> ab.ancestor <span class="hljs-operator">=</span> aa.ancestor
+<span class="hljs-keyword">JOIN</span> employees <span class="hljs-keyword">AS</span> m <span class="hljs-keyword">ON</span> m.id <span class="hljs-operator">=</span> aa.ancestor
+<span class="hljs-keyword">ORDER</span> <span class="hljs-keyword">BY</span> aa.steps <span class="hljs-operator">+</span> ab.steps
+LIMIT <span class="hljs-number">1</span>;</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>employee_a | employee_b  | lowest_common_manager | steps_from_a | steps_from_b
+-----------+-------------+-----------------------+--------------+-------------
+Tariq Aziz | Jon Alvarez | Dana Reed             | 2            | 2
+(1 row)</pre></div>
+<p>Dana Reed, two steps from each of them. They are in different departments, so
+the only person above both is the one at the top.</p>
+<p>The <code>ancestry</code> CTE includes each person as their own ancestor at step 0. That
+matters: if one employee manages the other, the answer should be the manager
+themselves, and without the zero-step row the query would skip past them to
+their own manager.</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">SQL</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-sql"><span class="hljs-keyword">WITH</span> <span class="hljs-keyword">RECURSIVE</span> ancestry <span class="hljs-keyword">AS</span> (
+    <span class="hljs-keyword">SELECT</span> id <span class="hljs-keyword">AS</span> person, id <span class="hljs-keyword">AS</span> ancestor, manager_id, <span class="hljs-number">0</span> <span class="hljs-keyword">AS</span> steps <span class="hljs-keyword">FROM</span> employees
+    <span class="hljs-keyword">UNION</span> <span class="hljs-keyword">ALL</span>
+    <span class="hljs-keyword">SELECT</span> a.person, m.id, m.manager_id, a.steps <span class="hljs-operator">+</span> <span class="hljs-number">1</span>
+    <span class="hljs-keyword">FROM</span> employees <span class="hljs-keyword">AS</span> m <span class="hljs-keyword">JOIN</span> ancestry <span class="hljs-keyword">AS</span> a <span class="hljs-keyword">ON</span> a.manager_id <span class="hljs-operator">=</span> m.id
+),
+pair <span class="hljs-keyword">AS</span> (<span class="hljs-keyword">SELECT</span> <span class="hljs-number">10</span> <span class="hljs-keyword">AS</span> a_id, <span class="hljs-number">9</span> <span class="hljs-keyword">AS</span> b_id)   <span class="hljs-comment">-- Leo Fischer and his manager Nia</span>
+<span class="hljs-keyword">SELECT</span> m.name <span class="hljs-keyword">AS</span> lowest_common_manager, aa.steps <span class="hljs-keyword">AS</span> from_a, ab.steps <span class="hljs-keyword">AS</span> from_b
+<span class="hljs-keyword">FROM</span> pair <span class="hljs-keyword">AS</span> p
+<span class="hljs-keyword">JOIN</span> ancestry <span class="hljs-keyword">AS</span> aa <span class="hljs-keyword">ON</span> aa.person <span class="hljs-operator">=</span> p.a_id
+<span class="hljs-keyword">JOIN</span> ancestry <span class="hljs-keyword">AS</span> ab <span class="hljs-keyword">ON</span> ab.person <span class="hljs-operator">=</span> p.b_id <span class="hljs-keyword">AND</span> ab.ancestor <span class="hljs-operator">=</span> aa.ancestor
+<span class="hljs-keyword">JOIN</span> employees <span class="hljs-keyword">AS</span> m <span class="hljs-keyword">ON</span> m.id <span class="hljs-operator">=</span> aa.ancestor
+<span class="hljs-keyword">ORDER</span> <span class="hljs-keyword">BY</span> aa.steps <span class="hljs-operator">+</span> ab.steps
+LIMIT <span class="hljs-number">1</span>;</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>lowest_common_manager | from_a | from_b
+----------------------+--------+-------
+Nia Mwangi            | 1      | 0
+(1 row)</pre></div>
+<p>Nia Mwangi, one step from Leo and zero from herself. That is the case the
+step-0 row exists for.</p>
+<p><code>ORDER BY aa.steps + ab.steps LIMIT 1</code> picks the deepest shared ancestor,
+because the sum of the two distances is smallest for the closest common
+manager. Sorting on either distance alone would be wrong — the ancestor
+nearest to A is not necessarily the one nearest to both.</p>
+<p>The pair is written as a CTE rather than as two literals in the <code>WHERE</code>
+clause, so swapping which two people are compared touches one line. In an
+application that CTE becomes two bind parameters.</p>
+</details>
+<div class="callout callout--keypoints">
+<p class="callout__label">Key points</p>
+<ul>
+<li>A recursive CTE is an anchor, a <code>UNION ALL</code>, and a term that reads only the previous pass.</li>
+<li>Carry <code>depth</code> and <code>path</code> forward explicitly; nothing else survives a pass.</li>
+<li>Termination depends on the data being acyclic, not on anything in the query.</li>
+<li>A cycle either hides rows (anchored at the top) or loops forever (anchored inside it).</li>
+<li>A depth limit cannot distinguish a cycle from a deep tree; a path check can.</li>
+<li>Delimit the visited list with commas, or <code>LIKE</code> matches ids by substring.</li>
+</ul>
+</div></div>
+<section class="faq"><h2 id="questions-people-ask">Questions people ask</h2><details class="faq__item"><summary>Why does my recursive query never finish?</summary><p>Almost always a cycle — two people managing each other, directly or through a chain. The recursion follows the loop forever because each pass produces new rows.</p></details><details class="faq__item"><summary>Should the anchor be the top or the employee?</summary><p>Either. Anchoring at the top and walking down gives everybody&#39;s depth in one pass. Anchoring at one employee and walking up gives just that person&#39;s chain.</p></details><details class="faq__item"><summary>How do I stop a cycle without a depth limit?</summary><p>Carry the path of visited ids and refuse to follow an edge whose target is already in it. That terminates on the real shape of the data rather than on a guessed number.</p></details><details class="faq__item"><summary>Does this work in MySQL?</summary><p>Yes from 8.0, with the same WITH RECURSIVE syntax. Older MySQL has no recursive CTE at all and needs a stored procedure or a loop in application code.</p></details></section>
+<aside class="ad ad--end ad--house" data-ad-placement="end"><span class="ad__mark">From our tools</span><a class="ad__house" href="https://gst.thetoolcove.com/" rel="noopener"><span class="ad__tile" aria-hidden="true">GST</span><span class="ad__text"><span class="ad__title">GST and sales-tax calculator</span><span class="ad__blurb">Add it, strip it, or work back to the margin.</span></span><span class="ad__cta" aria-hidden="true">Open</span></a></aside>
+<div class="trust"><p class="trust__who">Written by <strong>Vasanth M</strong> · checked against SQLite 3</p><p class="trust__date">Last reviewed <time datetime="2026-12-26">26 December 2026</time></p><a class="trust__report" href="mailto:vasanthm996@gmail.com?subject=Correction%3A%20Walking%20a%20manager%20chain">Report an error on this page</a></div>
+<nav class="pn-row" aria-label="Lesson navigation"><a class="pn pn--prev" href="/sql/funnel-conversion/"><span>← Previous</span><strong>Funnel conversion rates</strong></a><a class="pn pn--next" href="/sql/retention-cohort/"><span>Next lesson →</span><strong>Retention cohorts</strong></a></nav></main>
+<aside class="rail"><div class="railbox"><h2 class="railbox__title">On this page</h2><nav class="toc"><a class="toc__link" href="#the-problem">The problem</a><a class="toc__link" href="#the-data">The data</a><a class="toc__link" href="#the-answer">The answer</a><a class="toc__link" href="#walking-up-from-one-person">Walking up from one person</a><a class="toc__link" href="#the-cycle">The cycle</a><a class="toc__link" href="#guarding-properly">Guarding properly</a><a class="toc__link" href="#why-it-works">Why it works</a><a class="toc__link" href="#common-mistakes">Common mistakes</a><a class="toc__link" href="#practice">Practice</a></nav></div><aside class="ad ad--rail ad--house" data-ad-placement="rail"><span class="ad__mark">From our tools</span><a class="ad__house" href="https://higherlower.thetoolcove.com/" rel="noopener"><span class="ad__tile" aria-hidden="true">HI/LO</span><span class="ad__text"><span class="ad__title">Higher or Lower</span><span class="ad__blurb">Two numbers. Pick the bigger one. Lose anyway.</span></span><span class="ad__cta" aria-hidden="true">Open</span></a></aside></aside>
+</div>
+<footer class="site-foot">
+  <nav class="foot-links" aria-label="Site information">
+    <a href="/about/">About</a><a href="/contact/">Contact</a>
+    <a href="/privacy/">Privacy</a><a href="/terms/">Terms</a>
+  </nav>
+  <p class="foot-note">© <span data-year>2026</span> Vasanth M · English only, worldwide · every example run before publishing</p>
+</footer>
+<script src="/assets/js/year.046f87a0.js" defer></script>
+<script src="/assets/js/app.a444d18c.js" defer></script>
+<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"Person","@id":"https://programming-learning-hub.pages.dev/#publisher","name":"Vasanth M","url":"https://programming-learning-hub.pages.dev/","description":"Vasanth M writes and reviews every page on Learn Hub."},{"@type":"WebSite","@id":"https://programming-learning-hub.pages.dev/#website","name":"Learn Hub","url":"https://programming-learning-hub.pages.dev/","description":"Programming, SQL, system design, DevOps and interview practice. Every page explains why it works, runs in your browser, and shows when it was last checked.","publisher":{"@id":"https://programming-learning-hub.pages.dev/#publisher"},"inLanguage":"en"},{"@type":"ImageObject","@id":"https://programming-learning-hub.pages.dev/sql/hierarchical-manager-chain/#primaryimage","url":"https://programming-learning-hub.pages.dev/assets/og-image.png","contentUrl":"https://programming-learning-hub.pages.dev/assets/og-image.png","width":1200,"height":630,"caption":"Walking a manager chain"},{"@type":"WebPage","@id":"https://programming-learning-hub.pages.dev/sql/hierarchical-manager-chain/#webpage","url":"https://programming-learning-hub.pages.dev/sql/hierarchical-manager-chain/","name":"Walking a manager chain","description":"Building the reporting line for every employee with a recursive CTE, the cycle that runs forever, and the depth guard that turns a hang into a result.","isPartOf":{"@id":"https://programming-learning-hub.pages.dev/#website"},"primaryImageOfPage":{"@id":"https://programming-learning-hub.pages.dev/sql/hierarchical-manager-chain/#primaryimage"},"image":{"@id":"https://programming-learning-hub.pages.dev/sql/hierarchical-manager-chain/#primaryimage"},"inLanguage":"en","dateModified":"2026-12-26","breadcrumb":{"@id":"https://programming-learning-hub.pages.dev/sql/hierarchical-manager-chain/#breadcrumb"}},{"@type":"BreadcrumbList","@id":"https://programming-learning-hub.pages.dev/sql/hierarchical-manager-chain/#breadcrumb","itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":"https://programming-learning-hub.pages.dev/"},{"@type":"ListItem","position":2,"name":"Learn SQL, in order","item":"https://programming-learning-hub.pages.dev/sql/"},{"@type":"ListItem","position":3,"name":"Walking a manager chain","item":"https://programming-learning-hub.pages.dev/sql/hierarchical-manager-chain/"}]},{"@type":"FAQPage","@id":"https://programming-learning-hub.pages.dev/sql/hierarchical-manager-chain/#faq","mainEntityOfPage":{"@id":"https://programming-learning-hub.pages.dev/sql/hierarchical-manager-chain/#webpage"},"inLanguage":"en","mainEntity":[{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/sql/hierarchical-manager-chain/#faq-1","name":"Why does my recursive query never finish?","acceptedAnswer":{"@type":"Answer","text":"Almost always a cycle — two people managing each other, directly or through a chain. The recursion follows the loop forever because each pass produces new rows."}},{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/sql/hierarchical-manager-chain/#faq-2","name":"Should the anchor be the top or the employee?","acceptedAnswer":{"@type":"Answer","text":"Either. Anchoring at the top and walking down gives everybody's depth in one pass. Anchoring at one employee and walking up gives just that person's chain."}},{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/sql/hierarchical-manager-chain/#faq-3","name":"How do I stop a cycle without a depth limit?","acceptedAnswer":{"@type":"Answer","text":"Carry the path of visited ids and refuse to follow an edge whose target is already in it. That terminates on the real shape of the data rather than on a guessed number."}},{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/sql/hierarchical-manager-chain/#faq-4","name":"Does this work in MySQL?","acceptedAnswer":{"@type":"Answer","text":"Yes from 8.0, with the same WITH RECURSIVE syntax. Older MySQL has no recursive CTE at all and needs a stored procedure or a loop in application code."}}]}]}</script>
+</body>
+</html>

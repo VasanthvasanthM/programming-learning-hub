@@ -1,0 +1,346 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Channels in Go · Learn Hub</title>
+    <meta name="description" content="Sending values between goroutines, the difference a buffer makes, closing a channel properly, and the deadlocks that catch everyone." />
+    <link rel="canonical" href="https://programming-learning-hub.pages.dev/go/channels/" />
+    <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1" />
+    <meta property="og:type" content="article" />
+    <meta property="og:title" content="Channels in Go" />
+    <meta property="og:description" content="Sending values between goroutines, the difference a buffer makes, closing a channel properly, and the deadlocks that catch everyone." />
+    <meta property="og:url" content="https://programming-learning-hub.pages.dev/go/channels/" />
+    <meta property="og:site_name" content="Learn Hub" />
+    <meta property="og:image" content="https://programming-learning-hub.pages.dev/assets/og-image.png" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:image" content="https://programming-learning-hub.pages.dev/assets/og-image.png" />
+    <link rel="icon" href="/assets/favicon.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="/assets/icon/apple-touch-icon.png" />
+    <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#0f1216" media="(prefers-color-scheme: dark)" />
+    <link rel="stylesheet" href="/assets/css/app.ece6fca0.css" />
+    <script src="/assets/js/theme.7c9479cf.js"></script>
+</head>
+<body class="page--lesson">
+<a class="skip" href="#main">Skip to content</a>
+<header class="site-head">
+  <a class="brand" href="/"><svg class="brand__mark" viewBox="0 0 64 64" width="26" height="26" aria-hidden="true" focusable="false"><rect width="64" height="64" rx="12" fill="currentColor"/><path d="M16 20 L26 32 L16 44" fill="none" stroke="var(--paper)" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/><rect x="32" y="38" width="18" height="6" rx="3" fill="var(--paper)"/><rect x="12" y="52" width="40" height="4" rx="2" fill="var(--accent)"/></svg><span class="brand__word">learn<span>hub</span></span></a>
+  <nav class="nav" aria-label="Sections"><a class="nav__link" href="/cpp/">C++</a><a class="nav__link" href="/csharp/">C#</a><a class="nav__link" href="/css/">CSS</a><a class="nav__link" href="/devops/">DevOps</a><a class="nav__link is-current" href="/go/" aria-current="page">Go</a><a class="nav__link" href="/html/">HTML</a><a class="nav__link" href="/java/">Java</a><a class="nav__link" href="/javascript/">JavaScript</a><a class="nav__link" href="/k6/">K6</a><a class="nav__link" href="/lld/">LLD</a><a class="nav__link" href="/nextjs/">Next.js</a><a class="nav__link" href="/numpy/">NumPy</a><a class="nav__link" href="/python/">Python</a><a class="nav__link" href="/react/">React</a><a class="nav__link" href="/rust/">Rust</a><a class="nav__link" href="/sql/">SQL</a><a class="nav__link" href="/typescript/">TypeScript</a></nav>
+  <button class="theme-toggle" type="button" data-theme-toggle aria-label="Switch theme">◐</button>
+</header>
+<div class="shell">
+<aside class="side" aria-label="In this track"><a class="side__track" href="/go/">Learn Go, in order</a><p class="side__count" data-progress-for="go">45 lessons</p><div class="side__bar"><i data-progress-bar="go"></i></div><h3 class="side__block">A · Getting started</h3><ul class="side__list"><li><a href="/go/what-go-is/" data-lesson="/go/what-go-is/">What Go is, and where it runs</a></li><li><a href="/go/install-and-first-program/" data-lesson="/go/install-and-first-program/">Install Go and run your first program</a></li><li><a href="/go/variables/" data-lesson="/go/variables/">Variables in Go</a></li><li><a href="/go/data-types/" data-lesson="/go/data-types/">Go data types</a></li><li><a href="/go/printing-and-input/" data-lesson="/go/printing-and-input/">Printing and reading input in Go</a></li><li><a href="/go/operators/" data-lesson="/go/operators/">Go operators</a></li><li><a href="/go/comments-and-style/" data-lesson="/go/comments-and-style/">Comments and style in Go</a></li><li><a href="/go/type-conversion/" data-lesson="/go/type-conversion/">Type conversion in Go</a></li></ul><h3 class="side__block">B · Control flow</h3><ul class="side__list"><li><a href="/go/if-else/" data-lesson="/go/if-else/">if, else if and else in Go</a></li><li><a href="/go/for-loops/" data-lesson="/go/for-loops/">for loops in Go</a></li><li><a href="/go/while-loops/" data-lesson="/go/while-loops/">Looping while a condition holds</a></li><li><a href="/go/break-and-continue/" data-lesson="/go/break-and-continue/">break and continue in Go</a></li><li><a href="/go/nested-loops/" data-lesson="/go/nested-loops/">Nested loops and labels in Go</a></li><li><a href="/go/switch/" data-lesson="/go/switch/">switch in Go</a></li></ul><h3 class="side__block">C · Data structures</h3><ul class="side__list"><li><a href="/go/strings/" data-lesson="/go/strings/">Strings in Go</a></li><li><a href="/go/slices/" data-lesson="/go/slices/">Slices in Go</a></li><li><a href="/go/arrays/" data-lesson="/go/arrays/">Arrays in Go, and how they differ from slices</a></li><li><a href="/go/maps/" data-lesson="/go/maps/">Maps in Go</a></li><li><a href="/go/sets/" data-lesson="/go/sets/">Sets in Go, built from a map</a></li><li><a href="/go/indexing-and-slicing/" data-lesson="/go/indexing-and-slicing/">Indexing and slicing in Go</a></li><li><a href="/go/looping-over-collections/" data-lesson="/go/looping-over-collections/">Looping over collections in Go</a></li><li><a href="/go/copy-vs-reference/" data-lesson="/go/copy-vs-reference/">Copy vs reference in Go</a></li></ul><h3 class="side__block">D · Functions</h3><ul class="side__list"><li><a href="/go/defining-functions/" data-lesson="/go/defining-functions/">Defining and calling functions in Go</a></li><li><a href="/go/parameters-and-defaults/" data-lesson="/go/parameters-and-defaults/">Parameters in Go, and why there are no defaults</a></li><li><a href="/go/return-values/" data-lesson="/go/return-values/">Return values in Go</a></li><li><a href="/go/scope/" data-lesson="/go/scope/">Scope and shadowing in Go</a></li><li><a href="/go/variable-arguments/" data-lesson="/go/variable-arguments/">Variadic functions in Go</a></li><li><a href="/go/closures/" data-lesson="/go/closures/">Anonymous functions and closures in Go</a></li><li><a href="/go/recursion/" data-lesson="/go/recursion/">Recursion in Go</a></li></ul><h3 class="side__block">E · Errors and files</h3><ul class="side__list"><li><a href="/go/errors-are-values/" data-lesson="/go/errors-are-values/">Errors are values in Go, not exceptions</a></li><li><a href="/go/creating-errors/" data-lesson="/go/creating-errors/">Creating and wrapping errors in Go</a></li><li><a href="/go/reading-and-writing-files/" data-lesson="/go/reading-and-writing-files/">Reading and writing files in Go</a></li><li><a href="/go/closing-resources/" data-lesson="/go/closing-resources/">defer, and closing resources properly in Go</a></li><li><a href="/go/how-to-debug/" data-lesson="/go/how-to-debug/">How to debug Go, and how to read a panic</a></li></ul><h3 class="side__block">F · Structs and interfaces</h3><ul class="side__list"><li><a href="/go/structs-and-methods/" data-lesson="/go/structs-and-methods/">Structs and methods in Go</a></li><li><a href="/go/fields-vs-methods/" data-lesson="/go/fields-vs-methods/">Pointer receivers vs value receivers in Go</a></li><li><a href="/go/constructor/" data-lesson="/go/constructor/">Constructors in Go, and the New function</a></li><li><a href="/go/inheritance/" data-lesson="/go/inheritance/">Embedding is not inheritance in Go</a></li><li><a href="/go/encapsulation/" data-lesson="/go/encapsulation/">Encapsulation in Go, by capital letter</a></li><li><a href="/go/equality-and-printing/" data-lesson="/go/equality-and-printing/">Comparing and printing structs in Go</a></li></ul><h3 class="side__block">G · Real code</h3><ul class="side__list"><li><a href="/go/packages-and-imports/" data-lesson="/go/packages-and-imports/">Packages and imports in Go</a></li><li><a href="/go/modules-and-packages/" data-lesson="/go/modules-and-packages/">Go modules, and installing packages</a></li><li><a href="/go/goroutines/" data-lesson="/go/goroutines/">Goroutines in Go</a></li><li class="is-current"><a href="/go/channels/" data-lesson="/go/channels/">Channels in Go</a></li><li><a href="/go/build-a-project/" data-lesson="/go/build-a-project/">Build a small Go project end to end</a></li></ul></aside>
+<main class="main" id="main"><nav class="crumb" aria-label="Breadcrumb"><a href="/">Home</a><span class="crumb__sep" aria-hidden="true">›</span><a href="/go/">Learn Go, in order</a><span class="crumb__sep" aria-hidden="true">›</span><span aria-current="page">Channels in Go</span></nav><h1>Channels in Go</h1>
+<p class="meta"><span class="badge badge--ok">✓ code tested</span><span class="badge badge--ver">Go 1.27</span><span class="meta__date">Last reviewed <time datetime="2026-12-24">24 December 2026</time></span></p>
+<div class="answer"><h2 class="answer__label" id="short-answer">Short answer</h2><p>A channel passes values between goroutines. An unbuffered channel blocks until both sides are ready, which synchronises them. Close it when no more values are coming, and only ever close it from the sending side.</p></div>
+<div class="prose"><p>A channel carries values from one goroutine to another.</p>
+<div class="callout callout--syntax">
+<p class="callout__label">Syntax</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">go</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-go">ch := <span class="hljs-built_in">make</span>(<span class="hljs-keyword">chan</span> <span class="hljs-type">int</span>)        <span class="hljs-comment">// unbuffered</span>
+ch := <span class="hljs-built_in">make</span>(<span class="hljs-keyword">chan</span> <span class="hljs-type">int</span>, <span class="hljs-number">3</span>)     <span class="hljs-comment">// buffered, holds 3</span>
+ch &lt;- <span class="hljs-number">42</span>                    <span class="hljs-comment">// send</span>
+v := &lt;-ch                   <span class="hljs-comment">// receive</span>
+v, ok := &lt;-ch               <span class="hljs-comment">// ok is false if closed and drained</span>
+<span class="hljs-built_in">close</span>(ch)                   <span class="hljs-comment">// no more values coming</span>
+<span class="hljs-keyword">for</span> v := <span class="hljs-keyword">range</span> ch { … }     <span class="hljs-comment">// until closed</span></code></pre></figure>
+</div>
+<h2 id="sending-and-receiving">Sending and receiving</h2>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">main.go</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-go"><span class="hljs-keyword">package</span> main
+
+<span class="hljs-keyword">import</span> <span class="hljs-string">&quot;fmt&quot;</span>
+
+<span class="hljs-function"><span class="hljs-keyword">func</span> <span class="hljs-title">main</span><span class="hljs-params">()</span></span> {
+	ch := <span class="hljs-built_in">make</span>(<span class="hljs-keyword">chan</span> <span class="hljs-type">string</span>)
+
+	<span class="hljs-keyword">go</span> <span class="hljs-function"><span class="hljs-keyword">func</span><span class="hljs-params">()</span></span> {
+		ch &lt;- <span class="hljs-string">&quot;from the goroutine&quot;</span>
+	}()
+
+	message := &lt;-ch
+	fmt.Println(message)
+}</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>from the goroutine</pre></div>
+<aside class="ad ad--mid ad--house" data-ad-placement="mid"><span class="ad__mark">From our tools</span><a class="ad__house" href="https://rental.thetoolcove.com/" rel="noopener"><span class="ad__tile" aria-hidden="true">ROI</span><span class="ad__text"><span class="ad__title">Rental yield calculator</span><span class="ad__blurb">Gross and net yield, and the break-even rent.</span></span><span class="ad__cta" aria-hidden="true">Open</span></a></aside>
+
+<p>No <code>WaitGroup</code> needed. The receive on <code>&lt;-ch</code> blocks until a value arrives, so the
+channel did the waiting.</p>
+<p>This is the point of an unbuffered channel: <strong>the send and the receive happen
+together.</strong> The sender blocks until someone receives, and the receiver blocks until
+someone sends.</p>
+<h2 id="buffers-change-the-blocking">Buffers change the blocking</h2>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">main.go</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-go"><span class="hljs-keyword">package</span> main
+
+<span class="hljs-keyword">import</span> <span class="hljs-string">&quot;fmt&quot;</span>
+
+<span class="hljs-function"><span class="hljs-keyword">func</span> <span class="hljs-title">main</span><span class="hljs-params">()</span></span> {
+	ch := <span class="hljs-built_in">make</span>(<span class="hljs-keyword">chan</span> <span class="hljs-type">int</span>, <span class="hljs-number">3</span>)
+
+	ch &lt;- <span class="hljs-number">1</span>
+	ch &lt;- <span class="hljs-number">2</span>
+	ch &lt;- <span class="hljs-number">3</span>
+
+	fmt.Println(<span class="hljs-built_in">len</span>(ch), <span class="hljs-built_in">cap</span>(ch))
+
+	fmt.Println(&lt;-ch, &lt;-ch, &lt;-ch)
+}</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>3 3
+1 2 3</pre></div>
+<p>Three sends with no receiver and no goroutine, because the buffer had room. A fourth
+send would block forever.</p>
+<p>Values come out in the order they went in, so a buffered channel is a queue with a
+fixed size.</p>
+<div class="table-wrap"><table><thead>
+<tr>
+<th></th>
+<th>Unbuffered</th>
+<th>Buffered</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Send blocks until</td>
+<td>a receiver is ready</td>
+<td>the buffer has room</td>
+</tr>
+<tr>
+<td>Guarantees delivery</td>
+<td>yes</td>
+<td>no, only queued</td>
+</tr>
+<tr>
+<td>Use when</td>
+<td>you want synchronisation</td>
+<td>you want to decouple, having measured why</td>
+</tr>
+</tbody>
+</table></div><h2 id="closing-and-ranging">Closing, and ranging</h2>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">main.go</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-go"><span class="hljs-keyword">package</span> main
+
+<span class="hljs-keyword">import</span> <span class="hljs-string">&quot;fmt&quot;</span>
+
+<span class="hljs-function"><span class="hljs-keyword">func</span> <span class="hljs-title">main</span><span class="hljs-params">()</span></span> {
+	jobs := <span class="hljs-built_in">make</span>(<span class="hljs-keyword">chan</span> <span class="hljs-type">int</span>, <span class="hljs-number">5</span>)
+
+	<span class="hljs-keyword">for</span> i := <span class="hljs-number">1</span>; i &lt;= <span class="hljs-number">3</span>; i++ {
+		jobs &lt;- i
+	}
+	<span class="hljs-built_in">close</span>(jobs)
+
+	<span class="hljs-keyword">for</span> j := <span class="hljs-keyword">range</span> jobs {
+		fmt.Println(<span class="hljs-string">&quot;job&quot;</span>, j)
+	}
+
+	v, ok := &lt;-jobs
+	fmt.Println(v, ok)
+}</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>job 1
+job 2
+job 3
+0 false</pre></div>
+<p><code>close</code> says no more values are coming. <code>range</code> then reads until the channel is
+drained and stops — without <code>close</code> it would block for ever, waiting for a fourth job.</p>
+<p>The last two lines show what a drained closed channel gives you: <strong>the zero value and
+<code>false</code></strong>. That is why <code>v, ok := &lt;-ch</code> exists — <code>0</code> alone cannot be told apart from a
+real zero that was sent.</p>
+<div class="callout callout--warning">
+<p class="callout__label">Watch out</p>
+<p>Only the <strong>sender</strong> closes a channel. Sending on a closed channel panics with <code>send on closed channel</code>, and closing an already-closed channel panics too.</p>
+</div>
+<h2 id="a-worker-pipeline">A worker pipeline</h2>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">main.go</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-go"><span class="hljs-keyword">package</span> main
+
+<span class="hljs-keyword">import</span> (
+	<span class="hljs-string">&quot;fmt&quot;</span>
+	<span class="hljs-string">&quot;sync&quot;</span>
+)
+
+<span class="hljs-function"><span class="hljs-keyword">func</span> <span class="hljs-title">main</span><span class="hljs-params">()</span></span> {
+	jobs := <span class="hljs-built_in">make</span>(<span class="hljs-keyword">chan</span> <span class="hljs-type">int</span>, <span class="hljs-number">10</span>)
+	results := <span class="hljs-built_in">make</span>(<span class="hljs-keyword">chan</span> <span class="hljs-type">int</span>, <span class="hljs-number">10</span>)
+
+	<span class="hljs-keyword">var</span> wg sync.WaitGroup
+
+	<span class="hljs-keyword">for</span> <span class="hljs-keyword">range</span> <span class="hljs-number">3</span> {
+		wg.Add(<span class="hljs-number">1</span>)
+		<span class="hljs-keyword">go</span> <span class="hljs-function"><span class="hljs-keyword">func</span><span class="hljs-params">()</span></span> {
+			<span class="hljs-keyword">defer</span> wg.Done()
+			<span class="hljs-keyword">for</span> j := <span class="hljs-keyword">range</span> jobs {
+				results &lt;- j * j
+			}
+		}()
+	}
+
+	<span class="hljs-keyword">for</span> i := <span class="hljs-number">1</span>; i &lt;= <span class="hljs-number">5</span>; i++ {
+		jobs &lt;- i
+	}
+	<span class="hljs-built_in">close</span>(jobs)
+
+	wg.Wait()
+	<span class="hljs-built_in">close</span>(results)
+
+	total := <span class="hljs-number">0</span>
+	<span class="hljs-keyword">for</span> r := <span class="hljs-keyword">range</span> results {
+		total += r
+	}
+	fmt.Println(<span class="hljs-string">&quot;sum of squares:&quot;</span>, total)
+}</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>sum of squares: 55</pre></div>
+<p>Three workers share one <code>jobs</code> channel, and each takes the next available job. The
+shape is worth memorising:</p>
+<ol>
+<li>Send all the work, then <code>close(jobs)</code> so the workers' <code>range</code> loops end.</li>
+<li><code>wg.Wait()</code> for the workers to finish.</li>
+<li><code>close(results)</code> <strong>after</strong> they are done, so the final <code>range</code> ends.</li>
+</ol>
+<p>Note what is printed: a <strong>sum</strong>, not the individual results. The workers finish in an
+unpredictable order, so the sum is order-independent and the list would not be.</p>
+<h2 id="the-deadlocks">The deadlocks</h2>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">main.go</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-go"><span class="hljs-keyword">package</span> main
+
+<span class="hljs-function"><span class="hljs-keyword">func</span> <span class="hljs-title">main</span><span class="hljs-params">()</span></span> {
+	ch := <span class="hljs-built_in">make</span>(<span class="hljs-keyword">chan</span> <span class="hljs-type">int</span>)
+	ch &lt;- <span class="hljs-number">1</span>
+}</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>fatal error: all goroutines are asleep - deadlock!
+
+goroutine 1 [chan send]:
+main.main()
+	./main.go:5
+exit status 2</pre></div>
+<p>An unbuffered send with nobody receiving. <code>main</code> blocks, there is no other goroutine
+to unblock it, and Go notices that <strong>every</strong> goroutine is asleep and kills the
+program.</p>
+<p>The message is unusually helpful: <code>[chan send]</code> tells you which operation blocked.</p>
+<p>Two more ways to reach it:</p>
+<ul>
+<li>Receiving from an empty channel nothing will ever send to.</li>
+<li>Ranging over a channel that is never closed.</li>
+</ul>
+<p>All three are the same mistake: waiting for something that cannot happen.</p>
+<h2 id="why-it-works">Why it works</h2>
+<p>A channel is a queue with a lock and two lists of waiting goroutines — one of senders,
+one of receivers. A send either hands the value straight to a waiting receiver, puts
+it in the buffer, or parks the sender until one of those becomes possible.</p>
+<p>That is why an unbuffered channel synchronises. There is no buffer, so a send cannot
+complete until a receiver is parked waiting for it, and both resume together. The
+channel is not just moving data; it is a rendezvous.</p>
+<p>It also explains the deadlock detector. The runtime knows exactly how many goroutines
+exist and how many are parked. When those numbers match, no goroutine can ever be
+woken by another, and it is provably stuck — so it reports that rather than hanging
+silently. The detector only fires when <strong>all</strong> goroutines are asleep; a leaked
+goroutine blocked while <code>main</code> keeps working is invisible, and that is the common
+production leak.</p>
+<p>The guidance Go's own documentation gives is worth repeating, because beginners reach
+for channels for everything: <strong>use channels to pass ownership of data, and a mutex to
+protect shared state.</strong> A counter does not want a channel. A stream of jobs does.</p>
+<div class="callout callout--keypoints">
+<p class="callout__label">Key points</p>
+<ul>
+<li>Unbuffered channels synchronise sender and receiver; buffered ones decouple them.</li>
+<li><code>close</code> is for telling receivers the stream ended — only the sender closes.</li>
+<li>A drained closed channel yields the zero value and <code>ok == false</code>.</li>
+<li><code>range</code> over a channel needs it closed, or it blocks forever.</li>
+<li>Channels pass data; mutexes protect state. Do not swap them.</li>
+</ul>
+</div>
+<h2 id="common-mistakes">Common mistakes</h2>
+<div class="table-wrap"><table><thead>
+<tr>
+<th>Mistake</th>
+<th>What happens</th>
+<th>The fix</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Sending with no receiver</td>
+<td><code>all goroutines are asleep - deadlock!</code></td>
+<td>Receive in another goroutine, or buffer</td>
+</tr>
+<tr>
+<td>Ranging a channel that is never closed</td>
+<td>Blocks forever</td>
+<td><code>close</code> it when sending is done</td>
+</tr>
+<tr>
+<td>Closing from the receiving side</td>
+<td>The sender panics</td>
+<td>Close in the sender</td>
+</tr>
+<tr>
+<td>Sending on a closed channel</td>
+<td><code>send on closed channel</code> panic</td>
+<td>Only close when sending is finished</td>
+</tr>
+<tr>
+<td>Using a channel as a counter</td>
+<td>Slower and harder than needed</td>
+<td><code>sync.Mutex</code></td>
+</tr>
+</tbody>
+</table></div><h2 id="practice">Practice</h2>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">main.go</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-go"><span class="hljs-keyword">package</span> main
+
+<span class="hljs-keyword">import</span> <span class="hljs-string">&quot;fmt&quot;</span>
+
+<span class="hljs-function"><span class="hljs-keyword">func</span> <span class="hljs-title">main</span><span class="hljs-params">()</span></span> {
+	ch := <span class="hljs-built_in">make</span>(<span class="hljs-keyword">chan</span> <span class="hljs-type">int</span>, <span class="hljs-number">2</span>)
+	ch &lt;- <span class="hljs-number">1</span>
+	ch &lt;- <span class="hljs-number">2</span>
+	<span class="hljs-built_in">close</span>(ch)
+
+	<span class="hljs-keyword">for</span> v := <span class="hljs-keyword">range</span> ch {
+		fmt.Println(v)
+	}
+	fmt.Println(<span class="hljs-string">&quot;done&quot;</span>)
+}</code></pre></figure>
+<details><summary>Can you read from a channel after closing it?</summary>
+<p>Yes. It prints <code>1</code>, <code>2</code>, <code>done</code>. Closing stops further <strong>sends</strong>, not reads — the
+buffered values are still there and <code>range</code> drains them before ending.</p>
+<p>This is why the worker pipeline closes <code>jobs</code> before the workers have read it: close
+means &quot;no more coming&quot;, not &quot;discard what is queued&quot;.</p>
+</details>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">main.go</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-go"><span class="hljs-keyword">package</span> main
+
+<span class="hljs-keyword">import</span> <span class="hljs-string">&quot;fmt&quot;</span>
+
+<span class="hljs-function"><span class="hljs-keyword">func</span> <span class="hljs-title">main</span><span class="hljs-params">()</span></span> {
+	ch := <span class="hljs-built_in">make</span>(<span class="hljs-keyword">chan</span> <span class="hljs-type">int</span>)
+
+	<span class="hljs-keyword">go</span> <span class="hljs-function"><span class="hljs-keyword">func</span><span class="hljs-params">()</span></span> {
+		<span class="hljs-keyword">for</span> i := <span class="hljs-keyword">range</span> <span class="hljs-number">3</span> {
+			ch &lt;- i
+		}
+	}()
+
+	<span class="hljs-keyword">for</span> v := <span class="hljs-keyword">range</span> ch {
+		fmt.Println(v)
+	}
+}</code></pre></figure>
+<details><summary>What goes wrong, given the goroutine does send three values?</summary>
+<p>It prints <code>0</code>, <code>1</code>, <code>2</code> and then deadlocks with
+<code>all goroutines are asleep - deadlock!</code>.</p>
+<p>The goroutine finished and never called <code>close(ch)</code>, so the <code>range</code> in <code>main</code> waits
+for a fourth value that will never come. Adding <code>close(ch)</code> after the loop inside the
+goroutine fixes it.</p>
+<p>A <code>range</code> over a channel ends only on <code>close</code>. Nothing else will stop it.</p>
+</details></div>
+<section class="faq"><h2 id="questions-people-ask">Questions people ask</h2><details class="faq__item"><summary>Buffered or unbuffered?</summary><p>Unbuffered by default, because the blocking is usually the point — it guarantees the receiver has the value. Add a buffer only when you have measured a reason.</p></details><details class="faq__item"><summary>Who closes a channel?</summary><p>The sender, always. Closing tells receivers no more values are coming, and a send on a closed channel panics — so a receiver closing it can crash the sender.</p></details><details class="faq__item"><summary>Do I have to close every channel?</summary><p>No. Close it only when receivers need to know the stream has ended, typically because they range over it. An unclosed channel is garbage collected like anything else.</p></details><details class="faq__item"><summary>What does reading from a closed channel give me?</summary><p>The zero value, immediately, for ever. Use the two-value form v, ok := &lt;-ch to tell a real zero from a closed channel.</p></details></section>
+<aside class="ad ad--end ad--house" data-ad-placement="end"><span class="ad__mark">From our tools</span><a class="ad__house" href="https://legal.thetoolcove.com/" rel="noopener"><span class="ad__tile" aria-hidden="true">DOC</span><span class="ad__text"><span class="ad__title">Privacy policy generator</span><span class="ad__blurb">Answer the questions, get the page.</span></span><span class="ad__cta" aria-hidden="true">Open</span></a></aside>
+<div class="trust"><p class="trust__who">Written by <strong>Vasanth M</strong> · checked against Go 1.27</p><p class="trust__date">Last reviewed <time datetime="2026-12-24">24 December 2026</time></p><a class="trust__report" href="mailto:vasanthm996@gmail.com?subject=Correction%3A%20Channels%20in%20Go">Report an error on this page</a></div>
+<nav class="pn-row" aria-label="Lesson navigation"><a class="pn pn--prev" href="/go/goroutines/"><span>← Previous</span><strong>Goroutines in Go</strong></a><a class="pn pn--next" href="/go/build-a-project/"><span>Next lesson →</span><strong>Build a small Go project end to end</strong></a></nav></main>
+<aside class="rail"><div class="railbox"><h2 class="railbox__title">On this page</h2><nav class="toc"><a class="toc__link" href="#sending-and-receiving">Sending and receiving</a><a class="toc__link" href="#buffers-change-the-blocking">Buffers change the blocking</a><a class="toc__link" href="#closing-and-ranging">Closing, and ranging</a><a class="toc__link" href="#a-worker-pipeline">A worker pipeline</a><a class="toc__link" href="#the-deadlocks">The deadlocks</a><a class="toc__link" href="#why-it-works">Why it works</a><a class="toc__link" href="#common-mistakes">Common mistakes</a><a class="toc__link" href="#practice">Practice</a></nav></div><aside class="ad ad--rail ad--house" data-ad-placement="rail"><span class="ad__mark">From our tools</span><a class="ad__house" href="https://social.thetoolcove.com/" rel="noopener"><span class="ad__tile" aria-hidden="true">CROP</span><span class="ad__text"><span class="ad__title">Aspect ratio and crop sizes</span><span class="ad__blurb">Every platform, current sizes, one table.</span></span><span class="ad__cta" aria-hidden="true">Open</span></a></aside></aside>
+</div>
+<footer class="site-foot">
+  <nav class="foot-links" aria-label="Site information">
+    <a href="/about/">About</a><a href="/contact/">Contact</a>
+    <a href="/privacy/">Privacy</a><a href="/terms/">Terms</a>
+  </nav>
+  <p class="foot-note">© <span data-year>2026</span> Vasanth M · English only, worldwide · every example run before publishing</p>
+</footer>
+<script src="/assets/js/year.046f87a0.js" defer></script>
+<script src="/assets/js/app.a444d18c.js" defer></script>
+<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"Person","@id":"https://programming-learning-hub.pages.dev/#publisher","name":"Vasanth M","url":"https://programming-learning-hub.pages.dev/","description":"Vasanth M writes and reviews every page on Learn Hub."},{"@type":"WebSite","@id":"https://programming-learning-hub.pages.dev/#website","name":"Learn Hub","url":"https://programming-learning-hub.pages.dev/","description":"Programming, SQL, system design, DevOps and interview practice. Every page explains why it works, runs in your browser, and shows when it was last checked.","publisher":{"@id":"https://programming-learning-hub.pages.dev/#publisher"},"inLanguage":"en"},{"@type":"ImageObject","@id":"https://programming-learning-hub.pages.dev/go/channels/#primaryimage","url":"https://programming-learning-hub.pages.dev/assets/og-image.png","contentUrl":"https://programming-learning-hub.pages.dev/assets/og-image.png","width":1200,"height":630,"caption":"Channels in Go"},{"@type":"WebPage","@id":"https://programming-learning-hub.pages.dev/go/channels/#webpage","url":"https://programming-learning-hub.pages.dev/go/channels/","name":"Channels in Go","description":"Sending values between goroutines, the difference a buffer makes, closing a channel properly, and the deadlocks that catch everyone.","isPartOf":{"@id":"https://programming-learning-hub.pages.dev/#website"},"primaryImageOfPage":{"@id":"https://programming-learning-hub.pages.dev/go/channels/#primaryimage"},"image":{"@id":"https://programming-learning-hub.pages.dev/go/channels/#primaryimage"},"inLanguage":"en","dateModified":"2026-12-24","breadcrumb":{"@id":"https://programming-learning-hub.pages.dev/go/channels/#breadcrumb"}},{"@type":"BreadcrumbList","@id":"https://programming-learning-hub.pages.dev/go/channels/#breadcrumb","itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":"https://programming-learning-hub.pages.dev/"},{"@type":"ListItem","position":2,"name":"Learn Go, in order","item":"https://programming-learning-hub.pages.dev/go/"},{"@type":"ListItem","position":3,"name":"Channels in Go","item":"https://programming-learning-hub.pages.dev/go/channels/"}]},{"@type":"FAQPage","@id":"https://programming-learning-hub.pages.dev/go/channels/#faq","mainEntityOfPage":{"@id":"https://programming-learning-hub.pages.dev/go/channels/#webpage"},"inLanguage":"en","mainEntity":[{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/go/channels/#faq-1","name":"Buffered or unbuffered?","acceptedAnswer":{"@type":"Answer","text":"Unbuffered by default, because the blocking is usually the point — it guarantees the receiver has the value. Add a buffer only when you have measured a reason."}},{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/go/channels/#faq-2","name":"Who closes a channel?","acceptedAnswer":{"@type":"Answer","text":"The sender, always. Closing tells receivers no more values are coming, and a send on a closed channel panics — so a receiver closing it can crash the sender."}},{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/go/channels/#faq-3","name":"Do I have to close every channel?","acceptedAnswer":{"@type":"Answer","text":"No. Close it only when receivers need to know the stream has ended, typically because they range over it. An unclosed channel is garbage collected like anything else."}},{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/go/channels/#faq-4","name":"What does reading from a closed channel give me?","acceptedAnswer":{"@type":"Answer","text":"The zero value, immediately, for ever. Use the two-value form v, ok := <-ch to tell a real zero from a closed channel."}}]}]}</script>
+</body>
+</html>

@@ -1,0 +1,407 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>DRY, KISS and YAGNI, and when each one is wrong · Learn Hub</title>
+    <meta name="description" content="DRY is about knowledge, not text. Why merging two identical blocks can be the worse bug, what a flag parameter is telling you, and the real price of a spare layer." />
+    <link rel="canonical" href="https://programming-learning-hub.pages.dev/lld/dry-kiss-yagni/" />
+    <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1" />
+    <meta property="og:type" content="article" />
+    <meta property="og:title" content="DRY, KISS and YAGNI, and when each one is wrong" />
+    <meta property="og:description" content="DRY is about knowledge, not text. Why merging two identical blocks can be the worse bug, what a flag parameter is telling you, and the real price of a spare layer." />
+    <meta property="og:url" content="https://programming-learning-hub.pages.dev/lld/dry-kiss-yagni/" />
+    <meta property="og:site_name" content="Learn Hub" />
+    <meta property="og:image" content="https://programming-learning-hub.pages.dev/assets/og-image.png" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:image" content="https://programming-learning-hub.pages.dev/assets/og-image.png" />
+    <link rel="icon" href="/assets/favicon.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="/assets/icon/apple-touch-icon.png" />
+    <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#0f1216" media="(prefers-color-scheme: dark)" />
+    <link rel="stylesheet" href="/assets/css/app.ece6fca0.css" />
+    <script src="/assets/js/theme.7c9479cf.js"></script>
+</head>
+<body class="page--lesson">
+<a class="skip" href="#main">Skip to content</a>
+<header class="site-head">
+  <a class="brand" href="/"><svg class="brand__mark" viewBox="0 0 64 64" width="26" height="26" aria-hidden="true" focusable="false"><rect width="64" height="64" rx="12" fill="currentColor"/><path d="M16 20 L26 32 L16 44" fill="none" stroke="var(--paper)" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/><rect x="32" y="38" width="18" height="6" rx="3" fill="var(--paper)"/><rect x="12" y="52" width="40" height="4" rx="2" fill="var(--accent)"/></svg><span class="brand__word">learn<span>hub</span></span></a>
+  <nav class="nav" aria-label="Sections"><a class="nav__link" href="/cpp/">C++</a><a class="nav__link" href="/csharp/">C#</a><a class="nav__link" href="/css/">CSS</a><a class="nav__link" href="/devops/">DevOps</a><a class="nav__link" href="/go/">Go</a><a class="nav__link" href="/html/">HTML</a><a class="nav__link" href="/java/">Java</a><a class="nav__link" href="/javascript/">JavaScript</a><a class="nav__link" href="/k6/">K6</a><a class="nav__link is-current" href="/lld/" aria-current="page">LLD</a><a class="nav__link" href="/nextjs/">Next.js</a><a class="nav__link" href="/numpy/">NumPy</a><a class="nav__link" href="/python/">Python</a><a class="nav__link" href="/react/">React</a><a class="nav__link" href="/rust/">Rust</a><a class="nav__link" href="/sql/">SQL</a><a class="nav__link" href="/typescript/">TypeScript</a></nav>
+  <button class="theme-toggle" type="button" data-theme-toggle aria-label="Switch theme">◐</button>
+</header>
+<div class="shell">
+<aside class="side" aria-label="In this track"><a class="side__track" href="/lld/">Low-level design, in order</a><p class="side__count" data-progress-for="lld">43 lessons</p><div class="side__bar"><i data-progress-bar="lld"></i></div><h3 class="side__block">Principles</h3><ul class="side__list"><li><a href="/lld/single-responsibility/" data-lesson="/lld/single-responsibility/">Single responsibility: one reason to change</a></li><li><a href="/lld/open-closed/" data-lesson="/lld/open-closed/">Open for extension, closed for modification</a></li><li><a href="/lld/liskov-substitution/" data-lesson="/lld/liskov-substitution/">Liskov substitution: when a subclass lies</a></li><li><a href="/lld/interface-segregation/" data-lesson="/lld/interface-segregation/">Interface segregation: methods a client cannot use</a></li><li><a href="/lld/dependency-inversion/" data-lesson="/lld/dependency-inversion/">Dependency inversion: who owns the interface</a></li><li class="is-current"><a href="/lld/dry-kiss-yagni/" data-lesson="/lld/dry-kiss-yagni/">DRY, KISS and YAGNI, and when each one is wrong</a></li><li><a href="/lld/composition-over-inheritance/" data-lesson="/lld/composition-over-inheritance/">Composition over inheritance, and when to still inherit</a></li><li><a href="/lld/coupling-and-cohesion/" data-lesson="/lld/coupling-and-cohesion/">Coupling and cohesion, measured not felt</a></li><li><a href="/lld/reading-a-class-diagram/" data-lesson="/lld/reading-a-class-diagram/">Reading a class diagram, and drawing one fast</a></li><li><a href="/lld/sequence-diagrams/" data-lesson="/lld/sequence-diagrams/">Sequence diagrams: proving the objects can talk</a></li></ul><h3 class="side__block">Patterns</h3><ul class="side__list"><li><a href="/lld/strategy/" data-lesson="/lld/strategy/">Strategy: swapping an algorithm at run time</a></li><li><a href="/lld/factory-method/" data-lesson="/lld/factory-method/">Factory method: letting a subclass choose the class</a></li><li><a href="/lld/abstract-factory/" data-lesson="/lld/abstract-factory/">Abstract factory: families that must match</a></li><li><a href="/lld/builder/" data-lesson="/lld/builder/">Builder: assembling something with many parts</a></li><li><a href="/lld/singleton/" data-lesson="/lld/singleton/">Singleton, and why interviewers dislike it</a></li><li><a href="/lld/observer/" data-lesson="/lld/observer/">Observer: telling others without knowing who</a></li><li><a href="/lld/decorator/" data-lesson="/lld/decorator/">Decorator: adding behaviour by wrapping</a></li><li><a href="/lld/adapter/" data-lesson="/lld/adapter/">Adapter: making a foreign interface fit</a></li><li><a href="/lld/facade/" data-lesson="/lld/facade/">Facade: one door into a complicated subsystem</a></li><li><a href="/lld/command/" data-lesson="/lld/command/">Command: a request you can store, queue and undo</a></li><li><a href="/lld/state/" data-lesson="/lld/state/">State: when behaviour depends on the state</a></li><li><a href="/lld/template-method/" data-lesson="/lld/template-method/">Template method: an algorithm with holes in it</a></li><li><a href="/lld/chain-of-responsibility/" data-lesson="/lld/chain-of-responsibility/">Chain of responsibility: pass it on until handled</a></li><li><a href="/lld/proxy/" data-lesson="/lld/proxy/">Proxy: standing in for the real object</a></li><li><a href="/lld/repository/" data-lesson="/lld/repository/">Repository: a collection that hides a database</a></li><li><a href="/lld/dependency-injection/" data-lesson="/lld/dependency-injection/">Dependency injection: three ways to pass a collaborator</a></li><li><a href="/lld/null-object/" data-lesson="/lld/null-object/">Null object: a do-nothing that removes the checks</a></li><li><a href="/lld/iterator/" data-lesson="/lld/iterator/">Iterator: walking a collection without exposing it</a></li></ul><h3 class="side__block">Design problems</h3><ul class="side__list"><li><a href="/lld/parking-lot/" data-lesson="/lld/parking-lot/">Design a parking lot</a></li><li><a href="/lld/elevator-bank/" data-lesson="/lld/elevator-bank/">Design an elevator bank</a></li><li><a href="/lld/atm/" data-lesson="/lld/atm/">Design an ATM</a></li><li><a href="/lld/vending-machine/" data-lesson="/lld/vending-machine/">Design a vending machine</a></li><li><a href="/lld/library/" data-lesson="/lld/library/">Design a library system</a></li><li><a href="/lld/movie-ticket-booking/" data-lesson="/lld/movie-ticket-booking/">Design movie ticket booking</a></li><li><a href="/lld/expense-splitting/" data-lesson="/lld/expense-splitting/">Design an expense splitting app</a></li><li><a href="/lld/tic-tac-toe/" data-lesson="/lld/tic-tac-toe/">Design tic-tac-toe</a></li><li><a href="/lld/chess/" data-lesson="/lld/chess/">Design chess</a></li><li><a href="/lld/snakes-and-ladders/" data-lesson="/lld/snakes-and-ladders/">Design snakes and ladders</a></li><li><a href="/lld/food-ordering/" data-lesson="/lld/food-ordering/">Design a food ordering system</a></li><li><a href="/lld/car-rental/" data-lesson="/lld/car-rental/">Design a car rental system</a></li><li><a href="/lld/hotel-booking/" data-lesson="/lld/hotel-booking/">Design a hotel booking system</a></li><li><a href="/lld/lru-cache/" data-lesson="/lld/lru-cache/">Design an LRU cache</a></li><li><a href="/lld/key-value-store/" data-lesson="/lld/key-value-store/">Design an in-memory key-value store</a></li></ul></aside>
+<main class="main" id="main"><nav class="crumb" aria-label="Breadcrumb"><a href="/">Home</a><span class="crumb__sep" aria-hidden="true">›</span><a href="/lld/">Low-level design, in order</a><span class="crumb__sep" aria-hidden="true">›</span><span aria-current="page">DRY, KISS and YAGNI, and when each one is wrong</span></nav><h1>DRY, KISS and YAGNI, and when each one is wrong</h1>
+<p class="meta"><span class="badge badge--ok">✓ code tested</span><span class="badge badge--ver">Python 3.13</span><span class="meta__date">Last reviewed <time datetime="2026-12-20">20 December 2026</time></span></p>
+<div class="answer"><h2 class="answer__label" id="short-answer">Short answer</h2><p>DRY says every piece of knowledge has one home — not that identical text must be merged. Two blocks that look the same but change for different reasons are not duplication, and merging them produces a function with flags. KISS and YAGNI are the brakes: a layer is paid for on every read, and an unused abstraction is paid for three times.</p></div>
+<div class="prose"><p>DRY is about knowledge, not about text. KISS and YAGNI are the brakes that stop
+you applying it to text.</p>
+<p>On this page you will learn:</p>
+<ul>
+<li>the test that separates duplicated knowledge from duplicated text</li>
+<li>why a wrong abstraction costs more than the duplication it removed</li>
+<li>what a boolean flag parameter is telling you</li>
+<li>the three separate bills a feature you do not need yet is invoiced</li>
+</ul>
+<div class="callout callout--syntax">
+<p class="callout__label">Syntax</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">Python</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-python"><span class="hljs-keyword">def</span> <span class="hljs-title function_">total_cents</span>(<span class="hljs-params">lines, *, apply_tax=<span class="hljs-literal">False</span>, free_shipping=<span class="hljs-literal">False</span>, staff_discount=<span class="hljs-literal">False</span></span>):
+    ...</code></pre></figure>
+<p>The shape to recognise: one function, three flags, eight possible paths and
+three of them nonsense. Nobody chooses this — it is what a shared function
+becomes when the two things sharing it were never the same thing.</p>
+</div>
+<div class="table-wrap"><table><thead>
+<tr>
+<th>Principle</th>
+<th>The slogan</th>
+<th>The sharper version</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>DRY</td>
+<td>&quot;Don't repeat yourself&quot;</td>
+<td>Every piece of <em>knowledge</em> has one home</td>
+</tr>
+<tr>
+<td>KISS</td>
+<td>&quot;Keep it simple&quot;</td>
+<td>Count the files a reader must open to answer &quot;what happens when this is called?&quot;</td>
+</tr>
+<tr>
+<td>YAGNI</td>
+<td>&quot;You aren't gonna need it&quot;</td>
+<td>Prepare the seam, not the mechanism</td>
+</tr>
+</tbody>
+</table></div><h2 id="dry-is-about-knowledge-not-about-text">DRY is about knowledge, not about text</h2>
+<p>Two totals looked identical, so somebody merged them. Here is the result, a
+little way down the road:</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">Python</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-python"><span class="hljs-keyword">def</span> <span class="hljs-title function_">total_cents</span>(<span class="hljs-params">lines, *, apply_tax=<span class="hljs-literal">False</span>, free_shipping=<span class="hljs-literal">False</span>, staff_discount=<span class="hljs-literal">False</span></span>):
+    total = <span class="hljs-built_in">sum</span>(quantity * price <span class="hljs-keyword">for</span> quantity, price <span class="hljs-keyword">in</span> lines)
+    <span class="hljs-keyword">if</span> apply_tax:
+        total = total * <span class="hljs-number">120</span> // <span class="hljs-number">100</span>
+    <span class="hljs-keyword">if</span> <span class="hljs-keyword">not</span> free_shipping:
+        total += <span class="hljs-number">500</span>
+    <span class="hljs-keyword">if</span> staff_discount:
+        total = total * <span class="hljs-number">90</span> // <span class="hljs-number">100</span>
+    <span class="hljs-keyword">return</span> total
+
+
+lines = [(<span class="hljs-number">2</span>, <span class="hljs-number">450</span>), (<span class="hljs-number">1</span>, <span class="hljs-number">1200</span>)]
+<span class="hljs-built_in">print</span>(<span class="hljs-string">&quot;invoice:&quot;</span>, total_cents(lines, apply_tax=<span class="hljs-literal">True</span>, free_shipping=<span class="hljs-literal">True</span>))
+<span class="hljs-built_in">print</span>(<span class="hljs-string">&quot;cart:&quot;</span>, total_cents(lines))
+<span class="hljs-built_in">print</span>(<span class="hljs-string">&quot;staff cart:&quot;</span>, total_cents(lines, staff_discount=<span class="hljs-literal">True</span>))</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>invoice: 2520
+cart: 2600
+staff cart: 2340</pre></div>
+<aside class="ad ad--mid ad--house" data-ad-placement="mid"><span class="ad__mark">From our tools</span><a class="ad__house" href="https://legal.thetoolcove.com/" rel="noopener"><span class="ad__tile" aria-hidden="true">DOC</span><span class="ad__text"><span class="ad__title">Privacy policy generator</span><span class="ad__blurb">Answer the questions, get the page.</span></span><span class="ad__cta" aria-hidden="true">Open</span></a></aside>
+
+<p>Every call site now has to know which flags describe it, the function has eight
+possible paths and three are nonsense, and the next rule adds a fourth flag and
+sixteen paths. Nobody chose this. It is what a shared function becomes when the
+two things sharing it were never the same thing.</p>
+<h2 id="why-it-works-two-different-bugs-wear-the-same-costume">Why it works — two different bugs wear the same costume</h2>
+<p>There are two kinds of repetition and they need opposite treatments.</p>
+<p><strong>Duplicated knowledge.</strong> The tax rate written in four files. The session timeout
+written in three. One fact, several homes — so a change has to find all of them,
+and the day it misses one you get a bug that is invisible in review because each
+file looks internally consistent. This is what DRY was written about, and here
+merging is always right.</p>
+<p><strong>Duplicated text.</strong> Two blocks that currently read the same because the
+requirements currently agree. An invoice total and a cart total both start by
+summing lines, and that is a coincidence of today's rules, not one fact.</p>
+<p>The reliable test is the one from the first principle on this track: <strong>would a
+single change have to edit both copies, or could one change ever need to edit
+only one?</strong> If one can move alone, they are two pieces of knowledge, and a shared
+function is now a place where a change to one is forced through code the other
+depends on.</p>
+<p>The repair is to extract only the intersection — the part that really is one
+fact — and leave the policies apart:</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">Python</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-python">TAX_PERCENT = <span class="hljs-number">20</span>
+SHIPPING_CENTS = <span class="hljs-number">500</span>
+
+
+<span class="hljs-keyword">def</span> <span class="hljs-title function_">line_subtotal</span>(<span class="hljs-params">lines: <span class="hljs-built_in">list</span>[<span class="hljs-built_in">tuple</span>[<span class="hljs-built_in">int</span>, <span class="hljs-built_in">int</span>]]</span>) -&gt; <span class="hljs-built_in">int</span>:
+    <span class="hljs-string">&quot;&quot;&quot;The one piece of knowledge that genuinely is shared.&quot;&quot;&quot;</span>
+    <span class="hljs-keyword">return</span> <span class="hljs-built_in">sum</span>(quantity * price <span class="hljs-keyword">for</span> quantity, price <span class="hljs-keyword">in</span> lines)
+
+
+<span class="hljs-keyword">def</span> <span class="hljs-title function_">invoice_total</span>(<span class="hljs-params">lines: <span class="hljs-built_in">list</span>[<span class="hljs-built_in">tuple</span>[<span class="hljs-built_in">int</span>, <span class="hljs-built_in">int</span>]]</span>) -&gt; <span class="hljs-built_in">int</span>:
+    <span class="hljs-keyword">return</span> line_subtotal(lines) * (<span class="hljs-number">100</span> + TAX_PERCENT) // <span class="hljs-number">100</span>
+
+
+<span class="hljs-keyword">def</span> <span class="hljs-title function_">cart_total</span>(<span class="hljs-params">lines: <span class="hljs-built_in">list</span>[<span class="hljs-built_in">tuple</span>[<span class="hljs-built_in">int</span>, <span class="hljs-built_in">int</span>]], staff: <span class="hljs-built_in">bool</span> = <span class="hljs-literal">False</span></span>) -&gt; <span class="hljs-built_in">int</span>:
+    total = line_subtotal(lines) + SHIPPING_CENTS
+    <span class="hljs-keyword">return</span> total * <span class="hljs-number">90</span> // <span class="hljs-number">100</span> <span class="hljs-keyword">if</span> staff <span class="hljs-keyword">else</span> total
+
+
+lines = [(<span class="hljs-number">2</span>, <span class="hljs-number">450</span>), (<span class="hljs-number">1</span>, <span class="hljs-number">1200</span>)]
+<span class="hljs-built_in">print</span>(<span class="hljs-string">&quot;invoice:&quot;</span>, invoice_total(lines))
+<span class="hljs-built_in">print</span>(<span class="hljs-string">&quot;cart:&quot;</span>, cart_total(lines))
+<span class="hljs-built_in">print</span>(<span class="hljs-string">&quot;staff cart:&quot;</span>, cart_total(lines, staff=<span class="hljs-literal">True</span>))</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>invoice: 2520
+cart: 2600
+staff cart: 2340</pre></div>
+<p>Identical answers. The arithmetic that was one fact is in one place; the two
+policies are in two places and can move independently. The total line count is
+about the same, and the number of branches a reader has to hold in their head
+went from eight to two.</p>
+<p>This is also why the rule of three exists. With two examples you cannot see which
+parts of the similarity are essential, so you guess — and a wrong guess is more
+expensive than the duplication was, because <strong>duplication is a local problem and
+an abstraction is a shared one.</strong> You can delete a duplicate whenever you like.
+You cannot delete an abstraction until you have inlined it at every call site,
+and by then other people have shaped their code to fit it.</p>
+<p>The same test, applied to the repetitions people argue about:</p>
+<div class="table-wrap"><table><thead>
+<tr>
+<th>The repetition</th>
+<th>One fact?</th>
+<th>What to do</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>The tax rate written in four files</td>
+<td>Yes</td>
+<td>One home — a change must not be able to miss a copy</td>
+</tr>
+<tr>
+<td>An invoice total and a cart total both summing lines</td>
+<td>Only the sum is</td>
+<td>Extract the sum; leave the two policies apart</td>
+</tr>
+<tr>
+<td>Two six-line retry loops tuned by two different teams</td>
+<td>No</td>
+<td>Leave them; merging produces a configuration language for six lines</td>
+</tr>
+<tr>
+<td><code>0</code> appearing in four places</td>
+<td>No</td>
+<td><code>MAX_RETRIES = 0</code> and an empty-list check are not one concept</td>
+</tr>
+</tbody>
+</table></div><div class="callout callout--warning">
+<p class="callout__label">Watch out</p>
+<p>Duplication is a local problem; an abstraction is a shared one. You can delete a
+duplicate whenever you like. You cannot delete an abstraction until you have
+inlined it at every call site — and by then its callers have bent their own code
+to fit it.</p>
+</div>
+<h2 id="kiss-a-layer-is-paid-for-on-every-read">KISS: a layer is paid for on every read</h2>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">Python</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-python"><span class="hljs-keyword">from</span> typing <span class="hljs-keyword">import</span> Callable
+
+
+<span class="hljs-keyword">class</span> <span class="hljs-title class_">AbstractHandlerFactoryRegistry</span>:
+    <span class="hljs-keyword">def</span> <span class="hljs-title function_">__init__</span>(<span class="hljs-params">self</span>) -&gt; <span class="hljs-literal">None</span>:
+        <span class="hljs-variable language_">self</span>.<span class="hljs-property">_factories</span>: <span class="hljs-built_in">dict</span>[<span class="hljs-built_in">str</span>, <span class="hljs-type">Callable</span>[[], <span class="hljs-type">Callable</span>[[<span class="hljs-built_in">str</span>], <span class="hljs-built_in">str</span>]]] = {}
+
+    <span class="hljs-keyword">def</span> <span class="hljs-title function_">register</span>(<span class="hljs-params">self, key: <span class="hljs-built_in">str</span>, factory: <span class="hljs-type">Callable</span>[[], <span class="hljs-type">Callable</span>[[<span class="hljs-built_in">str</span>], <span class="hljs-built_in">str</span>]]</span>) -&gt; <span class="hljs-literal">None</span>:
+        <span class="hljs-variable language_">self</span>.<span class="hljs-property">_factorie</span>s[key] = factory
+
+    <span class="hljs-keyword">def</span> <span class="hljs-title function_">handle</span>(<span class="hljs-params">self, key: <span class="hljs-built_in">str</span>, payload: <span class="hljs-built_in">str</span></span>) -&gt; <span class="hljs-built_in">str</span>:
+        <span class="hljs-keyword">return</span> <span class="hljs-variable language_">self</span>.<span class="hljs-property">_factorie</span>s[key]()(payload)
+
+
+registry = AbstractHandlerFactoryRegistry()
+registry.<span class="hljs-title function_ invoke__">register</span>(<span class="hljs-string">&quot;greet&quot;</span>, <span class="hljs-keyword">lambda</span>: <span class="hljs-keyword">lambda</span> name: <span class="hljs-string">f&quot;hello <span class="hljs-subst">{name}</span>&quot;</span>)
+<span class="hljs-built_in">print</span>(registry.<span class="hljs-title function_ invoke__">handle</span>(<span class="hljs-string">&quot;greet&quot;</span>, <span class="hljs-string">&quot;ada&quot;</span>))
+
+
+<span class="hljs-keyword">def</span> <span class="hljs-title function_">greet</span>(<span class="hljs-params">name: <span class="hljs-built_in">str</span></span>) -&gt; <span class="hljs-built_in">str</span>:
+    <span class="hljs-keyword">return</span> <span class="hljs-string">f&quot;hello <span class="hljs-subst">{name}</span>&quot;</span>
+
+
+<span class="hljs-built_in">print</span>(greet(<span class="hljs-string">&quot;ada&quot;</span>))</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>hello ada
+hello ada</pre></div>
+<p>Same output, and with one handler and one caller the first version has bought
+nothing. The word &quot;simple&quot; is slippery, so use a sharper measure: <strong>how many
+files must a reader open to answer &quot;what happens when this is called?&quot;</strong> The
+registry answers in three hops; the function answers in none. That number is paid
+by every person who reads the code afterwards, which over a year is a much larger
+number than the one person who wrote it.</p>
+<p>The registry is not wrong in general — it is exactly the pattern the open/closed
+page recommends. It is wrong <em>here</em>, with one implementation, and the difference
+between those two situations is the whole skill.</p>
+<h2 id="yagni-the-three-bills">YAGNI: the three bills</h2>
+<p>A feature you do not need yet is invoiced three times, and only the first is
+usually counted.</p>
+<p><strong>Building it.</strong> The visible cost, and the smallest one.</p>
+<p><strong>Reading it, for ever.</strong> Every future reader must understand why the plugin
+system exists, look for the other plugins, and find there is one. Every change
+nearby must keep it working.</p>
+<p><strong>Removing it.</strong> The expensive bill. By the time you admit it was not needed, it
+has callers, tests, and documentation, and deleting it is a riskier change than
+writing it was.</p>
+<p>The useful form of the principle is not &quot;never prepare&quot;. It is <strong>prepare the seam,
+not the mechanism.</strong> Knowing that a second payment provider would slot in behind
+a <code>PaymentGateway</code> interface costs nothing today and makes the change cheap when
+it arrives. Building the registry, the configuration format and the plugin loader
+for one provider costs all three bills, starting now.</p>
+<h2 id="the-same-split-in-java-where-flags-cost-more">The same split in Java, where flags cost more</h2>
+<p>Java has no keyword arguments, so a flag parameter is strictly worse there than
+in Python: the call site becomes a row of bare booleans that cannot be read at
+all without opening the signature.</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">Java</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-java"><span class="hljs-keyword">import</span> java.util.List;
+
+<span class="hljs-keyword">public</span> <span class="hljs-keyword">class</span> <span class="hljs-title class_">TotalFlags</span> {
+
+    <span class="hljs-keyword">record</span> <span class="hljs-title class_">Line</span><span class="hljs-params">(<span class="hljs-type">int</span> quantity, <span class="hljs-type">int</span> priceCents)</span> {}
+
+    <span class="hljs-keyword">static</span> <span class="hljs-type">int</span> <span class="hljs-title function_">lineSubtotal</span><span class="hljs-params">(List&lt;Line&gt; lines)</span> {
+        <span class="hljs-keyword">return</span> lines.stream().mapToInt(l -&gt; l.quantity() * l.priceCents()).sum();
+    }
+
+    <span class="hljs-comment">/** The merged version. Read the call sites below and say what they do. */</span>
+    <span class="hljs-keyword">static</span> <span class="hljs-type">int</span> <span class="hljs-title function_">totalCents</span><span class="hljs-params">(List&lt;Line&gt; lines, <span class="hljs-type">boolean</span> applyTax,
+                          <span class="hljs-type">boolean</span> freeShipping, <span class="hljs-type">boolean</span> staffDiscount)</span> {
+        <span class="hljs-type">int</span> <span class="hljs-variable">total</span> <span class="hljs-operator">=</span> lineSubtotal(lines);
+        <span class="hljs-keyword">if</span> (applyTax) total = total * <span class="hljs-number">120</span> / <span class="hljs-number">100</span>;
+        <span class="hljs-keyword">if</span> (!freeShipping) total += <span class="hljs-number">500</span>;
+        <span class="hljs-keyword">if</span> (staffDiscount) total = total * <span class="hljs-number">90</span> / <span class="hljs-number">100</span>;
+        <span class="hljs-keyword">return</span> total;
+    }
+
+    <span class="hljs-keyword">static</span> <span class="hljs-keyword">final</span> <span class="hljs-type">int</span> <span class="hljs-variable">TAX_PERCENT</span> <span class="hljs-operator">=</span> <span class="hljs-number">20</span>;
+    <span class="hljs-keyword">static</span> <span class="hljs-keyword">final</span> <span class="hljs-type">int</span> <span class="hljs-variable">SHIPPING_CENTS</span> <span class="hljs-operator">=</span> <span class="hljs-number">500</span>;
+
+    <span class="hljs-keyword">static</span> <span class="hljs-type">int</span> <span class="hljs-title function_">invoiceTotal</span><span class="hljs-params">(List&lt;Line&gt; lines)</span> {
+        <span class="hljs-keyword">return</span> lineSubtotal(lines) * (<span class="hljs-number">100</span> + TAX_PERCENT) / <span class="hljs-number">100</span>;
+    }
+
+    <span class="hljs-keyword">static</span> <span class="hljs-type">int</span> <span class="hljs-title function_">cartTotal</span><span class="hljs-params">(List&lt;Line&gt; lines, <span class="hljs-type">boolean</span> staff)</span> {
+        <span class="hljs-type">int</span> <span class="hljs-variable">total</span> <span class="hljs-operator">=</span> lineSubtotal(lines) + SHIPPING_CENTS;
+        <span class="hljs-keyword">return</span> staff ? total * <span class="hljs-number">90</span> / <span class="hljs-number">100</span> : total;
+    }
+
+    <span class="hljs-keyword">public</span> <span class="hljs-keyword">static</span> <span class="hljs-type">void</span> <span class="hljs-title function_">main</span><span class="hljs-params">(String[] args)</span> {
+        <span class="hljs-type">List</span>&lt;Line&gt; <span class="hljs-variable">lines</span> <span class="hljs-operator">=</span> List.of(<span class="hljs-keyword">new</span> <span class="hljs-title class_">Line</span>(<span class="hljs-number">2</span>, <span class="hljs-number">450</span>), <span class="hljs-keyword">new</span> <span class="hljs-title class_">Line</span>(<span class="hljs-number">1</span>, <span class="hljs-number">1200</span>));
+
+        System.out.println(<span class="hljs-string">&quot;flags, invoice: &quot;</span> + totalCents(lines, <span class="hljs-literal">true</span>, <span class="hljs-literal">true</span>, <span class="hljs-literal">false</span>));
+        System.out.println(<span class="hljs-string">&quot;flags, cart: &quot;</span> + totalCents(lines, <span class="hljs-literal">false</span>, <span class="hljs-literal">false</span>, <span class="hljs-literal">false</span>));
+        System.out.println(<span class="hljs-string">&quot;flags, staff cart: &quot;</span> + totalCents(lines, <span class="hljs-literal">false</span>, <span class="hljs-literal">false</span>, <span class="hljs-literal">true</span>));
+
+        System.out.println(<span class="hljs-string">&quot;named, invoice: &quot;</span> + invoiceTotal(lines));
+        System.out.println(<span class="hljs-string">&quot;named, cart: &quot;</span> + cartTotal(lines, <span class="hljs-literal">false</span>));
+        System.out.println(<span class="hljs-string">&quot;named, staff cart: &quot;</span> + cartTotal(lines, <span class="hljs-literal">true</span>));
+    }
+}</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>flags, invoice: 2520
+flags, cart: 2600
+flags, staff cart: 2340
+named, invoice: 2520
+named, cart: 2600
+named, staff cart: 2340</pre></div>
+<p>Same six answers, and <code>totalCents(lines, false, false, true)</code> is unreadable
+while <code>cartTotal(lines, true)</code> is nearly readable. Python at least lets you
+write <code>apply_tax=True</code> at the call site, which hides the problem for a while;
+Java shows it immediately. That is a small mercy, because the underlying
+problem — one function serving two policies — is identical and it is the thing
+that has to be fixed.</p>
+<p>Note that <code>lineSubtotal</code> is shared by both versions. That extraction was never
+in question: it is one fact with one home. Only the policy around it was.</p>
+<h2 id="when-each-one-is-wrong">When each one is wrong</h2>
+<div class="table-wrap"><table><thead>
+<tr>
+<th>Principle</th>
+<th>Taken too far, it produces</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>DRY</td>
+<td>One function with six flags; two unrelated features that cannot be changed independently</td>
+</tr>
+<tr>
+<td>KISS</td>
+<td>A copy-pasted branch per case, because a real abstraction felt clever</td>
+</tr>
+<tr>
+<td>YAGNI</td>
+<td>A design with no seams at all, where the second case means rewriting the first</td>
+</tr>
+</tbody>
+</table></div><p>They pull against each other on purpose, and that is not a flaw in the advice.
+DRY pushes towards abstraction, YAGNI pushes away from it, KISS asks what the
+reader pays. A design that satisfies all three is usually one where the shared
+<em>facts</em> are extracted and the shared <em>shapes</em> are not.</p>
+<h2 id="common-mistakes">Common mistakes</h2>
+<div class="table-wrap"><table><thead>
+<tr>
+<th>Mistake</th>
+<th>What happens</th>
+<th>The fix</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Extracting at the second occurrence</td>
+<td>Two samples cannot tell the essential from the incidental, so you guess — and guess wrong</td>
+<td>Wait for the third; it shows the actual intersection instead of a guess at it</td>
+</tr>
+<tr>
+<td>Adding a flag instead of admitting the split</td>
+<td>Eight paths, three of them nonsense, and the next rule makes sixteen</td>
+<td>Split the function back apart — every flag you add makes that harder</td>
+</tr>
+<tr>
+<td>Treating constants as duplication</td>
+<td>A shared <code>ZERO</code> constant, because <code>MAX_RETRIES = 0</code> and an empty-list check looked alike</td>
+<td>Merge facts, not characters</td>
+</tr>
+<tr>
+<td>Using KISS to argue against any structure</td>
+<td>One 400-line function with nine responsibilities: simple to write, impossible to read</td>
+<td>&quot;Simple&quot; is what the reader pays, not what the writer types</td>
+</tr>
+<tr>
+<td>Applying YAGNI to the seam rather than the mechanism</td>
+<td>One payment provider hard-coded <em>inside</em> the order rules</td>
+<td>Hard-code the provider, not its place in the design</td>
+</tr>
+</tbody>
+</table></div><h2 id="practice">Practice</h2>
+<p>You find the same six-line retry loop in the payment client and in the email
+client. Extract it or leave it?</p>
+<h3 id="answer">Answer</h3>
+<p>Look at what would change each copy. If payments need to retry three times with
+growing delays because the provider rate-limits, and email needs to retry once
+because a second message is worse than none, then the loops are not one fact and
+merging them produces <code>retry(attempts, backoff, retry_on, give_up_after)</code> — a
+configuration language for a six-line loop. If both copies exist only to survive
+a dropped connection and would always be tuned together, that is one fact, and it
+belongs in one place. Same code, opposite answers, and the deciding question is
+never how similar the text is.</p>
+<div class="callout callout--keypoints">
+<p class="callout__label">Key points</p>
+<ul>
+<li>DRY is about knowledge. Two blocks that look alike but change for different reasons are not duplication.</li>
+<li>The test: could one change ever need to edit only one copy? Then they are two facts.</li>
+<li>A wrong abstraction costs more than the duplication it removed, because removing it is no longer a local edit.</li>
+<li>A boolean that selects between behaviours means one function is serving two policies.</li>
+<li>KISS is measured in files a reader must open, not in classes avoided.</li>
+<li>YAGNI means preparing the seam and not the mechanism: building, reading and removing are three separate bills.</li>
+</ul>
+</div></div>
+<section class="faq"><h2 id="questions-people-ask">Questions people ask</h2><details class="faq__item"><summary>What is the rule of three?</summary><p>Wait for the third occurrence before extracting. One is no pattern. Two cannot tell you which parts of the similarity are essential and which are accidental. Three shows you the actual intersection instead of a guess at it.</p></details><details class="faq__item"><summary>Why is duplication cheaper than a wrong abstraction?</summary><p>Because removing duplication is a local edit you can make later, while removing a wrong abstraction means inlining it at every call site first, and by then it has callers who have bent their own code to fit it.</p></details><details class="faq__item"><summary>Does a boolean parameter always mean the abstraction is wrong?</summary><p>Not always, but it is the strongest single signal there is. A flag that selects between two behaviours means the function is two functions sharing a name, and the caller already knows which one it wants.</p></details><details class="faq__item"><summary>Does YAGNI mean I should never plan ahead?</summary><p>No. Plan the seams, build the thing. Knowing where you would add a second payment provider costs nothing; building the provider registry before the second provider exists costs the build, every future read, and the removal.</p></details></section>
+<aside class="ad ad--end ad--house" data-ad-placement="end"><span class="ad__mark">From our tools</span><a class="ad__house" href="https://image.thetoolcove.com/" rel="noopener"><span class="ad__tile" aria-hidden="true">IMG</span><span class="ad__text"><span class="ad__title">Convert HEIC, WebP and PNG</span><span class="ad__blurb">Drag a photo in, pick a format, download it.</span></span><span class="ad__cta" aria-hidden="true">Open</span></a></aside>
+<div class="trust"><p class="trust__who">Written by <strong>Vasanth M</strong> · checked against Python 3.13</p><p class="trust__date">Last reviewed <time datetime="2026-12-20">20 December 2026</time></p><a class="trust__report" href="mailto:vasanthm996@gmail.com?subject=Correction%3A%20DRY%2C%20KISS%20and%20YAGNI%2C%20and%20when%20each%20one%20is%20wrong">Report an error on this page</a></div>
+<nav class="pn-row" aria-label="Lesson navigation"><a class="pn pn--prev" href="/lld/dependency-inversion/"><span>← Previous</span><strong>Dependency inversion: who owns the interface</strong></a><a class="pn pn--next" href="/lld/composition-over-inheritance/"><span>Next lesson →</span><strong>Composition over inheritance, and when to still inherit</strong></a></nav></main>
+<aside class="rail"><div class="railbox"><h2 class="railbox__title">On this page</h2><nav class="toc"><a class="toc__link" href="#dry-is-about-knowledge-not-about-text">DRY is about knowledge, not about text</a><a class="toc__link" href="#why-it-works-two-different-bugs-wear-the-same-costume">Why it works — two different bugs wear the same costume</a><a class="toc__link" href="#kiss-a-layer-is-paid-for-on-every-read">KISS: a layer is paid for on every read</a><a class="toc__link" href="#yagni-the-three-bills">YAGNI: the three bills</a><a class="toc__link" href="#the-same-split-in-java-where-flags-cost-more">The same split in Java, where flags cost more</a><a class="toc__link" href="#when-each-one-is-wrong">When each one is wrong</a><a class="toc__link" href="#common-mistakes">Common mistakes</a><a class="toc__link" href="#practice">Practice</a></nav></div><aside class="ad ad--rail ad--house" data-ad-placement="rail"><span class="ad__mark">From our tools</span><a class="ad__house" href="https://fba.thetoolcove.com/" rel="noopener"><span class="ad__tile" aria-hidden="true">FBA</span><span class="ad__text"><span class="ad__title">Marketplace margin calculator</span><span class="ad__blurb">Fees, shipping and the number you keep.</span></span><span class="ad__cta" aria-hidden="true">Open</span></a></aside></aside>
+</div>
+<footer class="site-foot">
+  <nav class="foot-links" aria-label="Site information">
+    <a href="/about/">About</a><a href="/contact/">Contact</a>
+    <a href="/privacy/">Privacy</a><a href="/terms/">Terms</a>
+  </nav>
+  <p class="foot-note">© <span data-year>2026</span> Vasanth M · English only, worldwide · every example run before publishing</p>
+</footer>
+<script src="/assets/js/year.046f87a0.js" defer></script>
+<script src="/assets/js/app.a444d18c.js" defer></script>
+<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"Person","@id":"https://programming-learning-hub.pages.dev/#publisher","name":"Vasanth M","url":"https://programming-learning-hub.pages.dev/","description":"Vasanth M writes and reviews every page on Learn Hub."},{"@type":"WebSite","@id":"https://programming-learning-hub.pages.dev/#website","name":"Learn Hub","url":"https://programming-learning-hub.pages.dev/","description":"Programming, SQL, system design, DevOps and interview practice. Every page explains why it works, runs in your browser, and shows when it was last checked.","publisher":{"@id":"https://programming-learning-hub.pages.dev/#publisher"},"inLanguage":"en"},{"@type":"ImageObject","@id":"https://programming-learning-hub.pages.dev/lld/dry-kiss-yagni/#primaryimage","url":"https://programming-learning-hub.pages.dev/assets/og-image.png","contentUrl":"https://programming-learning-hub.pages.dev/assets/og-image.png","width":1200,"height":630,"caption":"DRY, KISS and YAGNI, and when each one is wrong"},{"@type":"WebPage","@id":"https://programming-learning-hub.pages.dev/lld/dry-kiss-yagni/#webpage","url":"https://programming-learning-hub.pages.dev/lld/dry-kiss-yagni/","name":"DRY, KISS and YAGNI, and when each one is wrong","description":"DRY is about knowledge, not text. Why merging two identical blocks can be the worse bug, what a flag parameter is telling you, and the real price of a spare layer.","isPartOf":{"@id":"https://programming-learning-hub.pages.dev/#website"},"primaryImageOfPage":{"@id":"https://programming-learning-hub.pages.dev/lld/dry-kiss-yagni/#primaryimage"},"image":{"@id":"https://programming-learning-hub.pages.dev/lld/dry-kiss-yagni/#primaryimage"},"inLanguage":"en","dateModified":"2026-12-20","breadcrumb":{"@id":"https://programming-learning-hub.pages.dev/lld/dry-kiss-yagni/#breadcrumb"}},{"@type":"BreadcrumbList","@id":"https://programming-learning-hub.pages.dev/lld/dry-kiss-yagni/#breadcrumb","itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":"https://programming-learning-hub.pages.dev/"},{"@type":"ListItem","position":2,"name":"Low-level design, in order","item":"https://programming-learning-hub.pages.dev/lld/"},{"@type":"ListItem","position":3,"name":"DRY, KISS and YAGNI, and when each one is wrong","item":"https://programming-learning-hub.pages.dev/lld/dry-kiss-yagni/"}]},{"@type":"FAQPage","@id":"https://programming-learning-hub.pages.dev/lld/dry-kiss-yagni/#faq","mainEntityOfPage":{"@id":"https://programming-learning-hub.pages.dev/lld/dry-kiss-yagni/#webpage"},"inLanguage":"en","mainEntity":[{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/lld/dry-kiss-yagni/#faq-1","name":"What is the rule of three?","acceptedAnswer":{"@type":"Answer","text":"Wait for the third occurrence before extracting. One is no pattern. Two cannot tell you which parts of the similarity are essential and which are accidental. Three shows you the actual intersection instead of a guess at it."}},{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/lld/dry-kiss-yagni/#faq-2","name":"Why is duplication cheaper than a wrong abstraction?","acceptedAnswer":{"@type":"Answer","text":"Because removing duplication is a local edit you can make later, while removing a wrong abstraction means inlining it at every call site first, and by then it has callers who have bent their own code to fit it."}},{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/lld/dry-kiss-yagni/#faq-3","name":"Does a boolean parameter always mean the abstraction is wrong?","acceptedAnswer":{"@type":"Answer","text":"Not always, but it is the strongest single signal there is. A flag that selects between two behaviours means the function is two functions sharing a name, and the caller already knows which one it wants."}},{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/lld/dry-kiss-yagni/#faq-4","name":"Does YAGNI mean I should never plan ahead?","acceptedAnswer":{"@type":"Answer","text":"No. Plan the seams, build the thing. Knowing where you would add a second payment provider costs nothing; building the provider registry before the second provider exists costs the build, every future read, and the removal."}}]}]}</script>
+</body>
+</html>

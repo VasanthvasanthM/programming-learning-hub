@@ -1,0 +1,418 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>LAG and LEAD · Learn Hub</title>
+    <meta name="description" content="Reading the previous and next row without a self join, computing differences and gaps, and the default argument that saves a COALESCE." />
+    <link rel="canonical" href="https://programming-learning-hub.pages.dev/sql/lag-and-lead/" />
+    <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1" />
+    <meta property="og:type" content="article" />
+    <meta property="og:title" content="LAG and LEAD" />
+    <meta property="og:description" content="Reading the previous and next row without a self join, computing differences and gaps, and the default argument that saves a COALESCE." />
+    <meta property="og:url" content="https://programming-learning-hub.pages.dev/sql/lag-and-lead/" />
+    <meta property="og:site_name" content="Learn Hub" />
+    <meta property="og:image" content="https://programming-learning-hub.pages.dev/assets/og-image.png" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:image" content="https://programming-learning-hub.pages.dev/assets/og-image.png" />
+    <link rel="icon" href="/assets/favicon.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="/assets/icon/apple-touch-icon.png" />
+    <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#0f1216" media="(prefers-color-scheme: dark)" />
+    <link rel="stylesheet" href="/assets/css/app.ece6fca0.css" />
+    <script src="/assets/js/theme.7c9479cf.js"></script>
+</head>
+<body class="page--lesson">
+<a class="skip" href="#main">Skip to content</a>
+<header class="site-head">
+  <a class="brand" href="/"><svg class="brand__mark" viewBox="0 0 64 64" width="26" height="26" aria-hidden="true" focusable="false"><rect width="64" height="64" rx="12" fill="currentColor"/><path d="M16 20 L26 32 L16 44" fill="none" stroke="var(--paper)" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/><rect x="32" y="38" width="18" height="6" rx="3" fill="var(--paper)"/><rect x="12" y="52" width="40" height="4" rx="2" fill="var(--accent)"/></svg><span class="brand__word">learn<span>hub</span></span></a>
+  <nav class="nav" aria-label="Sections"><a class="nav__link" href="/cpp/">C++</a><a class="nav__link" href="/csharp/">C#</a><a class="nav__link" href="/css/">CSS</a><a class="nav__link" href="/devops/">DevOps</a><a class="nav__link" href="/go/">Go</a><a class="nav__link" href="/html/">HTML</a><a class="nav__link" href="/java/">Java</a><a class="nav__link" href="/javascript/">JavaScript</a><a class="nav__link" href="/k6/">K6</a><a class="nav__link" href="/lld/">LLD</a><a class="nav__link" href="/nextjs/">Next.js</a><a class="nav__link" href="/numpy/">NumPy</a><a class="nav__link" href="/python/">Python</a><a class="nav__link" href="/react/">React</a><a class="nav__link" href="/rust/">Rust</a><a class="nav__link is-current" href="/sql/" aria-current="page">SQL</a><a class="nav__link" href="/typescript/">TypeScript</a></nav>
+  <button class="theme-toggle" type="button" data-theme-toggle aria-label="Switch theme">◐</button>
+</header>
+<div class="shell">
+<aside class="side" aria-label="In this track"><a class="side__track" href="/sql/">Learn SQL, in order</a><p class="side__count" data-progress-for="sql">82 lessons</p><div class="side__bar"><i data-progress-bar="sql"></i></div><h3 class="side__block">A · Getting started</h3><ul class="side__list"><li><a href="/sql/what-a-table-is/" data-lesson="/sql/what-a-table-is/">What a table really is</a></li><li><a href="/sql/select/" data-lesson="/sql/select/">SELECT — choosing columns</a></li><li><a href="/sql/where/" data-lesson="/sql/where/">WHERE — choosing rows</a></li><li><a href="/sql/order-by/" data-lesson="/sql/order-by/">ORDER BY — putting rows in order</a></li><li><a href="/sql/limit/" data-lesson="/sql/limit/">LIMIT and OFFSET — taking a few rows</a></li><li><a href="/sql/distinct/" data-lesson="/sql/distinct/">DISTINCT — removing duplicate rows</a></li><li><a href="/sql/aliases/" data-lesson="/sql/aliases/">Aliases — naming columns and tables</a></li></ul><h3 class="side__block">B · Filtering</h3><ul class="side__list"><li><a href="/sql/comparison-operators/" data-lesson="/sql/comparison-operators/">Comparison operators</a></li><li><a href="/sql/in-operator/" data-lesson="/sql/in-operator/">IN and NOT IN</a></li><li><a href="/sql/between/" data-lesson="/sql/between/">BETWEEN — matching a range</a></li><li><a href="/sql/like-and-wildcards/" data-lesson="/sql/like-and-wildcards/">LIKE and wildcards</a></li><li><a href="/sql/null-and-is-null/" data-lesson="/sql/null-and-is-null/">NULL and IS NULL</a></li><li><a href="/sql/case-when/" data-lesson="/sql/case-when/">CASE WHEN — conditions inside a query</a></li></ul><h3 class="side__block">C · Aggregation</h3><ul class="side__list"><li><a href="/sql/aggregate-functions/" data-lesson="/sql/aggregate-functions/">COUNT, SUM, AVG, MIN and MAX</a></li><li><a href="/sql/group-by/" data-lesson="/sql/group-by/">GROUP BY — one row per group</a></li><li><a href="/sql/having/" data-lesson="/sql/having/">HAVING — filtering groups</a></li><li><a href="/sql/where-vs-having/" data-lesson="/sql/where-vs-having/">WHERE vs HAVING</a></li><li><a href="/sql/conditional-counts/" data-lesson="/sql/conditional-counts/">Counting with a condition</a></li></ul><h3 class="side__block">D · Joins</h3><ul class="side__list"><li><a href="/sql/what-a-join-is/" data-lesson="/sql/what-a-join-is/">What a join really is</a></li><li><a href="/sql/inner-join/" data-lesson="/sql/inner-join/">INNER JOIN</a></li><li><a href="/sql/left-join/" data-lesson="/sql/left-join/">LEFT JOIN</a></li><li><a href="/sql/right-and-full-outer-join/" data-lesson="/sql/right-and-full-outer-join/">RIGHT JOIN and FULL OUTER JOIN</a></li><li><a href="/sql/cross-join/" data-lesson="/sql/cross-join/">CROSS JOIN</a></li><li><a href="/sql/self-join/" data-lesson="/sql/self-join/">Self join — joining a table to itself</a></li><li><a href="/sql/joining-three-tables/" data-lesson="/sql/joining-three-tables/">Joining three or more tables</a></li><li><a href="/sql/join-vs-subquery/" data-lesson="/sql/join-vs-subquery/">Join vs subquery</a></li></ul><h3 class="side__block">E · Subqueries and CTEs</h3><ul class="side__list"><li><a href="/sql/scalar-subquery/" data-lesson="/sql/scalar-subquery/">Scalar subqueries</a></li><li><a href="/sql/subquery-in-where/" data-lesson="/sql/subquery-in-where/">Subqueries in WHERE</a></li><li><a href="/sql/correlated-subquery/" data-lesson="/sql/correlated-subquery/">Correlated subqueries</a></li><li><a href="/sql/exists-vs-in/" data-lesson="/sql/exists-vs-in/">EXISTS vs IN</a></li><li><a href="/sql/common-table-expressions/" data-lesson="/sql/common-table-expressions/">Common table expressions (WITH)</a></li><li><a href="/sql/recursive-cte/" data-lesson="/sql/recursive-cte/">Recursive CTEs</a></li></ul><h3 class="side__block">F · Window functions</h3><ul class="side__list"><li><a href="/sql/what-a-window-is/" data-lesson="/sql/what-a-window-is/">What a window function is</a></li><li><a href="/sql/row-number/" data-lesson="/sql/row-number/">ROW_NUMBER</a></li><li><a href="/sql/rank-vs-dense-rank/" data-lesson="/sql/rank-vs-dense-rank/">RANK vs DENSE_RANK</a></li><li><a href="/sql/partition-by/" data-lesson="/sql/partition-by/">PARTITION BY</a></li><li class="is-current"><a href="/sql/lag-and-lead/" data-lesson="/sql/lag-and-lead/">LAG and LEAD</a></li><li><a href="/sql/running-total/" data-lesson="/sql/running-total/">Running totals and the frame clause</a></li><li><a href="/sql/window-vs-group-by/" data-lesson="/sql/window-vs-group-by/">Window functions vs GROUP BY</a></li></ul><h3 class="side__block">G · Changing data</h3><ul class="side__list"><li><a href="/sql/insert/" data-lesson="/sql/insert/">INSERT — adding rows</a></li><li><a href="/sql/update/" data-lesson="/sql/update/">UPDATE — changing rows</a></li><li><a href="/sql/delete/" data-lesson="/sql/delete/">DELETE — removing rows</a></li><li><a href="/sql/upsert/" data-lesson="/sql/upsert/">UPSERT — insert or update</a></li><li><a href="/sql/transactions/" data-lesson="/sql/transactions/">Transactions — BEGIN, COMMIT, ROLLBACK</a></li><li><a href="/sql/acid/" data-lesson="/sql/acid/">ACID — what the guarantees actually mean</a></li></ul><h3 class="side__block">H · Schema and keys</h3><ul class="side__list"><li><a href="/sql/create-table/" data-lesson="/sql/create-table/">CREATE TABLE</a></li><li><a href="/sql/data-types/" data-lesson="/sql/data-types/">Data types — picking the right column</a></li><li><a href="/sql/primary-key/" data-lesson="/sql/primary-key/">Primary keys</a></li><li><a href="/sql/foreign-key/" data-lesson="/sql/foreign-key/">Foreign keys</a></li><li><a href="/sql/unique-and-not-null/" data-lesson="/sql/unique-and-not-null/">UNIQUE and NOT NULL</a></li><li><a href="/sql/indexes/" data-lesson="/sql/indexes/">Indexes</a></li><li><a href="/sql/normalisation/" data-lesson="/sql/normalisation/">Normalisation</a></li><li><a href="/sql/denormalisation/" data-lesson="/sql/denormalisation/">Denormalisation</a></li></ul><h3 class="side__block">I · Performance</h3><ul class="side__list"><li><a href="/sql/reading-explain/" data-lesson="/sql/reading-explain/">Reading EXPLAIN</a></li><li><a href="/sql/when-an-index-is-ignored/" data-lesson="/sql/when-an-index-is-ignored/">When an index is ignored</a></li><li><a href="/sql/n-plus-one/" data-lesson="/sql/n-plus-one/">The N+1 query problem</a></li><li><a href="/sql/select-star/" data-lesson="/sql/select-star/">Why SELECT * is a problem</a></li></ul><h3 class="side__block">J · Interview queries</h3><ul class="side__list"><li><a href="/sql/second-highest-salary/" data-lesson="/sql/second-highest-salary/">Second-highest salary</a></li><li><a href="/sql/nth-highest-salary/" data-lesson="/sql/nth-highest-salary/">Nth-highest salary</a></li><li><a href="/sql/find-duplicates/" data-lesson="/sql/find-duplicates/">Find duplicates</a></li><li><a href="/sql/delete-duplicates/" data-lesson="/sql/delete-duplicates/">Deleting duplicates</a></li><li><a href="/sql/employees-earning-more-than-manager/" data-lesson="/sql/employees-earning-more-than-manager/">Employees earning more than their manager</a></li><li><a href="/sql/department-top-earner/" data-lesson="/sql/department-top-earner/">Department top earner</a></li><li><a href="/sql/running-total-per-group/" data-lesson="/sql/running-total-per-group/">Running total per group</a></li><li><a href="/sql/month-over-month-growth/" data-lesson="/sql/month-over-month-growth/">Month-over-month growth</a></li><li><a href="/sql/gaps-and-islands/" data-lesson="/sql/gaps-and-islands/">Gaps and islands</a></li><li><a href="/sql/consecutive-login-days/" data-lesson="/sql/consecutive-login-days/">Consecutive-day streaks</a></li><li><a href="/sql/pivot-rows-to-columns/" data-lesson="/sql/pivot-rows-to-columns/">Pivoting rows into columns</a></li><li><a href="/sql/median-without-median/" data-lesson="/sql/median-without-median/">Median without a median function</a></li><li><a href="/sql/first-and-last-event/" data-lesson="/sql/first-and-last-event/">First and last event per group</a></li><li><a href="/sql/customers-with-no-orders/" data-lesson="/sql/customers-with-no-orders/">Customers with no orders</a></li><li><a href="/sql/self-join-pairs/" data-lesson="/sql/self-join-pairs/">Pairing rows with a self join</a></li><li><a href="/sql/percentage-of-total/" data-lesson="/sql/percentage-of-total/">Percentage of total</a></li><li><a href="/sql/rank-with-ties/" data-lesson="/sql/rank-with-ties/">Ranking with ties</a></li><li><a href="/sql/date-range-overlap/" data-lesson="/sql/date-range-overlap/">Finding overlapping date ranges</a></li><li><a href="/sql/cumulative-distinct-count/" data-lesson="/sql/cumulative-distinct-count/">Cumulative distinct count</a></li><li><a href="/sql/top-n-per-category/" data-lesson="/sql/top-n-per-category/">Top N per category</a></li><li><a href="/sql/dedupe-by-latest-timestamp/" data-lesson="/sql/dedupe-by-latest-timestamp/">The latest row per key</a></li><li><a href="/sql/funnel-conversion/" data-lesson="/sql/funnel-conversion/">Funnel conversion rates</a></li><li><a href="/sql/hierarchical-manager-chain/" data-lesson="/sql/hierarchical-manager-chain/">Walking a manager chain</a></li><li><a href="/sql/retention-cohort/" data-lesson="/sql/retention-cohort/">Retention cohorts</a></li><li><a href="/sql/sessionising-events-by-gap/" data-lesson="/sql/sessionising-events-by-gap/">Grouping events into sessions</a></li></ul></aside>
+<main class="main" id="main"><nav class="crumb" aria-label="Breadcrumb"><a href="/">Home</a><span class="crumb__sep" aria-hidden="true">›</span><a href="/sql/">Learn SQL, in order</a><span class="crumb__sep" aria-hidden="true">›</span><span aria-current="page">LAG and LEAD</span></nav><h1>LAG and LEAD</h1>
+<p class="meta"><span class="badge badge--ok">✓ code tested</span><span class="badge badge--ver">SQLite 3</span><span class="meta__date">Last reviewed <time datetime="2026-12-21">21 December 2026</time></span></p>
+<div class="answer"><h2 class="answer__label" id="short-answer">Short answer</h2><p>LAG reads a column from an earlier row in the window and LEAD from a later one. They turn row-to-row comparisons — differences, gaps, change detection — into one pass with no self join.</p></div>
+<div class="prose"><figure class="code"><figcaption class="code__bar"><span class="code__name">SQL</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-sql"><span class="hljs-keyword">SELECT</span>
+    ordered_on,
+    id <span class="hljs-keyword">AS</span> order_id,
+    <span class="hljs-built_in">LAG</span>(ordered_on)  <span class="hljs-keyword">OVER</span> (<span class="hljs-keyword">ORDER</span> <span class="hljs-keyword">BY</span> ordered_on, id) <span class="hljs-keyword">AS</span> previous_order,
+    <span class="hljs-built_in">LEAD</span>(ordered_on) <span class="hljs-keyword">OVER</span> (<span class="hljs-keyword">ORDER</span> <span class="hljs-keyword">BY</span> ordered_on, id) <span class="hljs-keyword">AS</span> next_order
+<span class="hljs-keyword">FROM</span> orders
+<span class="hljs-keyword">ORDER</span> <span class="hljs-keyword">BY</span> ordered_on, id
+LIMIT <span class="hljs-number">5</span>;</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>ordered_on | order_id | previous_order | next_order
+-----------+----------+----------------+-----------
+2024-03-01 | 101      | NULL           | 2024-04-17
+2024-04-17 | 102      | 2024-03-01     | 2024-04-20
+2024-04-20 | 103      | 2024-04-17     | 2024-05-05
+2024-05-05 | 104      | 2024-04-20     | 2024-05-06
+2024-05-06 | 105      | 2024-05-05     | 2024-07-14
+(5 rows)</pre></div>
+<aside class="ad ad--mid ad--house" data-ad-placement="mid"><span class="ad__mark">From our tools</span><a class="ad__house" href="https://legal.thetoolcove.com/" rel="noopener"><span class="ad__tile" aria-hidden="true">DOC</span><span class="ad__text"><span class="ad__title">Privacy policy generator</span><span class="ad__blurb">Answer the questions, get the page.</span></span><span class="ad__cta" aria-hidden="true">Open</span></a></aside>
+
+<p>Each row can see its neighbours. The first row's <code>previous_order</code> is null,
+because there is nothing before it.</p>
+<div class="callout callout--syntax">
+<p class="callout__label">Syntax</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">SQL</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-sql"><span class="hljs-built_in">LAG</span>(<span class="hljs-keyword">column</span>, <span class="hljs-number">1</span>, <span class="hljs-keyword">default</span>)  <span class="hljs-keyword">OVER</span> (<span class="hljs-keyword">PARTITION</span> <span class="hljs-keyword">BY</span> g <span class="hljs-keyword">ORDER</span> <span class="hljs-keyword">BY</span> t)   <span class="hljs-comment">-- the previous row</span>
+<span class="hljs-built_in">LEAD</span>(<span class="hljs-keyword">column</span>, <span class="hljs-number">1</span>, <span class="hljs-keyword">default</span>) <span class="hljs-keyword">OVER</span> (<span class="hljs-keyword">PARTITION</span> <span class="hljs-keyword">BY</span> g <span class="hljs-keyword">ORDER</span> <span class="hljs-keyword">BY</span> t)   <span class="hljs-comment">-- the next row</span></code></pre></figure>
+</div>
+<div class="table-wrap"><table><thead>
+<tr>
+<th>Function</th>
+<th>Gives</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>LAG(x)</code></td>
+<td><code>x</code> from the previous row — <code>NULL</code> on the first</td>
+</tr>
+<tr>
+<td><code>LEAD(x)</code></td>
+<td><code>x</code> from the next row — <code>NULL</code> on the last</td>
+</tr>
+<tr>
+<td><code>FIRST_VALUE(x)</code></td>
+<td>The first in the frame</td>
+</tr>
+<tr>
+<td><code>LAST_VALUE(x)</code></td>
+<td>The last in the frame — <strong>needs an explicit frame</strong></td>
+</tr>
+</tbody>
+</table></div><div class="callout callout--warning">
+<p class="callout__label">Watch out</p>
+<p><code>LAG</code> compares <strong>adjacent rows</strong>, not adjacent periods. A missing month is
+invisible to it.</p>
+</div>
+<h2 id="differences-between-rows">Differences between rows</h2>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">SQL</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-sql"><span class="hljs-keyword">SELECT</span>
+    ordered_on,
+    id <span class="hljs-keyword">AS</span> order_id,
+    <span class="hljs-built_in">LAG</span>(ordered_on) <span class="hljs-keyword">OVER</span> (<span class="hljs-keyword">ORDER</span> <span class="hljs-keyword">BY</span> ordered_on, id) <span class="hljs-keyword">AS</span> previous,
+    <span class="hljs-built_in">CAST</span>(julianday(ordered_on) <span class="hljs-operator">-</span> julianday(<span class="hljs-built_in">LAG</span>(ordered_on) <span class="hljs-keyword">OVER</span> (<span class="hljs-keyword">ORDER</span> <span class="hljs-keyword">BY</span> ordered_on, id)) <span class="hljs-keyword">AS</span> <span class="hljs-type">INTEGER</span>) <span class="hljs-keyword">AS</span> days_since_previous
+<span class="hljs-keyword">FROM</span> orders
+<span class="hljs-keyword">ORDER</span> <span class="hljs-keyword">BY</span> ordered_on, id;</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>ordered_on | order_id | previous   | days_since_previous
+-----------+----------+------------+--------------------
+2024-03-01 | 101      | NULL       | NULL
+2024-04-17 | 102      | 2024-03-01 | 47
+2024-04-20 | 103      | 2024-04-17 | 3
+2024-05-05 | 104      | 2024-04-20 | 15
+2024-05-06 | 105      | 2024-05-05 | 1
+2024-07-14 | 106      | 2024-05-06 | 69
+2024-07-30 | 107      | 2024-07-14 | 16
+2024-09-02 | 108      | 2024-07-30 | 34
+2024-09-28 | 109      | 2024-09-02 | 26
+2024-10-11 | 110      | 2024-09-28 | 13
+2024-12-01 | 111      | 2024-10-11 | 51
+2024-12-15 | 112      | 2024-12-01 | 14
+(12 rows)</pre></div>
+<p>The gap between consecutive orders, computed in one pass. Without <code>LAG</code> this
+needs a self join to the row with the greatest smaller date — the awkward
+query on the self-join page.</p>
+<h2 id="per-customer">Per customer</h2>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">SQL</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-sql"><span class="hljs-keyword">SELECT</span>
+    c.name,
+    o.ordered_on,
+    <span class="hljs-built_in">LAG</span>(o.ordered_on) <span class="hljs-keyword">OVER</span> (<span class="hljs-keyword">PARTITION</span> <span class="hljs-keyword">BY</span> o.customer_id <span class="hljs-keyword">ORDER</span> <span class="hljs-keyword">BY</span> o.ordered_on, o.id) <span class="hljs-keyword">AS</span> their_previous,
+    <span class="hljs-built_in">CAST</span>(julianday(o.ordered_on)
+         <span class="hljs-operator">-</span> julianday(<span class="hljs-built_in">LAG</span>(o.ordered_on) <span class="hljs-keyword">OVER</span> (<span class="hljs-keyword">PARTITION</span> <span class="hljs-keyword">BY</span> o.customer_id <span class="hljs-keyword">ORDER</span> <span class="hljs-keyword">BY</span> o.ordered_on, o.id))
+         <span class="hljs-keyword">AS</span> <span class="hljs-type">INTEGER</span>) <span class="hljs-keyword">AS</span> days_between
+<span class="hljs-keyword">FROM</span> orders    <span class="hljs-keyword">AS</span> o
+<span class="hljs-keyword">JOIN</span> customers <span class="hljs-keyword">AS</span> c <span class="hljs-keyword">ON</span> c.id <span class="hljs-operator">=</span> o.customer_id
+<span class="hljs-keyword">ORDER</span> <span class="hljs-keyword">BY</span> c.name, o.ordered_on;</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>name          | ordered_on | their_previous | days_between
+--------------+------------+----------------+-------------
+Ana Silva     | 2024-03-01 | NULL           | NULL
+Ana Silva     | 2024-04-17 | 2024-03-01     | 47
+Ana Silva     | 2024-09-28 | 2024-04-17     | 164
+Lin Wei       | 2024-05-05 | NULL           | NULL
+Lin Wei       | 2024-05-06 | 2024-05-05     | 1
+Lin Wei       | 2024-07-14 | 2024-05-06     | 69
+Mia Johansson | 2024-09-02 | NULL           | NULL
+Ravi Kumar    | 2024-04-20 | NULL           | NULL
+Ravi Kumar    | 2024-12-15 | 2024-04-20     | 239
+Sam Okafor    | 2024-07-30 | NULL           | NULL
+Yuki Tanaka   | 2024-10-11 | NULL           | NULL
+Yuki Tanaka   | 2024-12-01 | 2024-10-11     | 51
+(12 rows)</pre></div>
+<p><code>PARTITION BY</code> restarts the lookback per customer, so each customer's first
+order has a null — not the previous customer's last order. <strong>Forgetting the
+partition here is the classic bug</strong>: the numbers all look plausible and the
+first row of every group is wrong.</p>
+<h2 id="the-default-argument">The default argument</h2>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">SQL</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-sql"><span class="hljs-keyword">SELECT</span>
+    name,
+    salary,
+    <span class="hljs-built_in">LAG</span>(salary)           <span class="hljs-keyword">OVER</span> (<span class="hljs-keyword">ORDER</span> <span class="hljs-keyword">BY</span> salary <span class="hljs-keyword">DESC</span>, id) <span class="hljs-keyword">AS</span> higher_salary,
+    <span class="hljs-built_in">LAG</span>(salary, <span class="hljs-number">1</span>, <span class="hljs-number">0</span>)     <span class="hljs-keyword">OVER</span> (<span class="hljs-keyword">ORDER</span> <span class="hljs-keyword">BY</span> salary <span class="hljs-keyword">DESC</span>, id) <span class="hljs-keyword">AS</span> higher_or_zero,
+    <span class="hljs-built_in">LAG</span>(salary, <span class="hljs-number">2</span>)        <span class="hljs-keyword">OVER</span> (<span class="hljs-keyword">ORDER</span> <span class="hljs-keyword">BY</span> salary <span class="hljs-keyword">DESC</span>, id) <span class="hljs-keyword">AS</span> two_rows_up
+<span class="hljs-keyword">FROM</span> employees
+<span class="hljs-keyword">ORDER</span> <span class="hljs-keyword">BY</span> salary <span class="hljs-keyword">DESC</span>, id
+LIMIT <span class="hljs-number">5</span>;</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>name           | salary | higher_salary | higher_or_zero | two_rows_up
+---------------+--------+---------------+----------------+------------
+Dana Reed      | 185000 | NULL          | 0              | NULL
+Mei Chen       | 140000 | 185000        | 185000         | NULL
+Sara Lindqvist | 128000 | 140000        | 140000         | 185000
+Paul Mensah    | 120000 | 128000        | 128000         | 140000
+Arjun Nair     | 115000 | 120000        | 120000         | 128000
+(5 rows)</pre></div>
+<p>Three arguments: the column, how far back, and what to return when there is
+no such row. <code>LAG(salary, 1, 0)</code> saves a <code>COALESCE</code> and makes the intent
+explicit.</p>
+<p>The second argument is an offset, so <code>LAG(salary, 2)</code> reaches two rows back.</p>
+<h2 id="change-detection">Change detection</h2>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">SQL</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-sql"><span class="hljs-keyword">CREATE TABLE</span> readings (
+    taken_at TEXT    <span class="hljs-keyword">NOT NULL</span>,
+    state    TEXT    <span class="hljs-keyword">NOT NULL</span>
+);
+<span class="hljs-keyword">INSERT INTO</span> readings (taken_at, state) <span class="hljs-keyword">VALUES</span>
+    (<span class="hljs-string">&#x27;2024-01-01&#x27;</span>, <span class="hljs-string">&#x27;ok&#x27;</span>),
+    (<span class="hljs-string">&#x27;2024-01-02&#x27;</span>, <span class="hljs-string">&#x27;ok&#x27;</span>),
+    (<span class="hljs-string">&#x27;2024-01-03&#x27;</span>, <span class="hljs-string">&#x27;degraded&#x27;</span>),
+    (<span class="hljs-string">&#x27;2024-01-04&#x27;</span>, <span class="hljs-string">&#x27;degraded&#x27;</span>),
+    (<span class="hljs-string">&#x27;2024-01-05&#x27;</span>, <span class="hljs-string">&#x27;ok&#x27;</span>),
+    (<span class="hljs-string">&#x27;2024-01-06&#x27;</span>, <span class="hljs-string">&#x27;down&#x27;</span>);</code></pre></figure>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">SQL</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-sql"><span class="hljs-keyword">SELECT</span>
+    taken_at,
+    state,
+    <span class="hljs-built_in">LAG</span>(state) <span class="hljs-keyword">OVER</span> (<span class="hljs-keyword">ORDER</span> <span class="hljs-keyword">BY</span> taken_at) <span class="hljs-keyword">AS</span> previous_state,
+    <span class="hljs-keyword">CASE</span>
+        <span class="hljs-keyword">WHEN</span> <span class="hljs-built_in">LAG</span>(state) <span class="hljs-keyword">OVER</span> (<span class="hljs-keyword">ORDER</span> <span class="hljs-keyword">BY</span> taken_at) <span class="hljs-keyword">IS</span> <span class="hljs-keyword">NULL</span> <span class="hljs-keyword">THEN</span> <span class="hljs-string">&#x27;first reading&#x27;</span>
+        <span class="hljs-keyword">WHEN</span> <span class="hljs-built_in">LAG</span>(state) <span class="hljs-keyword">OVER</span> (<span class="hljs-keyword">ORDER</span> <span class="hljs-keyword">BY</span> taken_at) <span class="hljs-operator">&lt;&gt;</span> state <span class="hljs-keyword">THEN</span> <span class="hljs-string">&#x27;CHANGED&#x27;</span>
+        <span class="hljs-keyword">ELSE</span> <span class="hljs-string">&#x27;same&#x27;</span>
+    <span class="hljs-keyword">END</span> <span class="hljs-keyword">AS</span> transition
+<span class="hljs-keyword">FROM</span> readings
+<span class="hljs-keyword">ORDER</span> <span class="hljs-keyword">BY</span> taken_at;</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>taken_at   | state    | previous_state | transition
+-----------+----------+----------------+--------------
+2024-01-01 | ok       | NULL           | first reading
+2024-01-02 | ok       | ok             | same
+2024-01-03 | degraded | ok             | CHANGED
+2024-01-04 | degraded | degraded       | same
+2024-01-05 | ok       | degraded       | CHANGED
+2024-01-06 | down     | ok             | CHANGED
+(6 rows)</pre></div>
+<p>Finding the moments something changed, rather than listing every reading.
+Filtering to <code>transition = 'CHANGED'</code> gives a state-change log from a raw
+sample — a very common reporting need.</p>
+<h2 id="month-over-month-growth">Month-over-month growth</h2>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">SQL</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-sql"><span class="hljs-keyword">WITH</span> monthly <span class="hljs-keyword">AS</span> (
+    <span class="hljs-keyword">SELECT</span>
+        SUBSTR(ordered_on, <span class="hljs-number">1</span>, <span class="hljs-number">7</span>) <span class="hljs-keyword">AS</span> <span class="hljs-keyword">month</span>,
+        <span class="hljs-built_in">COUNT</span>(<span class="hljs-operator">*</span>)                 <span class="hljs-keyword">AS</span> orders
+    <span class="hljs-keyword">FROM</span> orders
+    <span class="hljs-keyword">GROUP</span> <span class="hljs-keyword">BY</span> SUBSTR(ordered_on, <span class="hljs-number">1</span>, <span class="hljs-number">7</span>)
+)
+<span class="hljs-keyword">SELECT</span>
+    <span class="hljs-keyword">month</span>,
+    orders,
+    <span class="hljs-built_in">LAG</span>(orders) <span class="hljs-keyword">OVER</span> (<span class="hljs-keyword">ORDER</span> <span class="hljs-keyword">BY</span> <span class="hljs-keyword">month</span>) <span class="hljs-keyword">AS</span> previous_month,
+    orders <span class="hljs-operator">-</span> <span class="hljs-built_in">LAG</span>(orders) <span class="hljs-keyword">OVER</span> (<span class="hljs-keyword">ORDER</span> <span class="hljs-keyword">BY</span> <span class="hljs-keyword">month</span>) <span class="hljs-keyword">AS</span> change,
+    ROUND(
+        <span class="hljs-number">100.0</span> <span class="hljs-operator">*</span> (orders <span class="hljs-operator">-</span> <span class="hljs-built_in">LAG</span>(orders) <span class="hljs-keyword">OVER</span> (<span class="hljs-keyword">ORDER</span> <span class="hljs-keyword">BY</span> <span class="hljs-keyword">month</span>))
+        <span class="hljs-operator">/</span> <span class="hljs-built_in">LAG</span>(orders) <span class="hljs-keyword">OVER</span> (<span class="hljs-keyword">ORDER</span> <span class="hljs-keyword">BY</span> <span class="hljs-keyword">month</span>),
+        <span class="hljs-number">1</span>
+    ) <span class="hljs-keyword">AS</span> pct_change
+<span class="hljs-keyword">FROM</span> monthly
+<span class="hljs-keyword">ORDER</span> <span class="hljs-keyword">BY</span> <span class="hljs-keyword">month</span>;</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>month   | orders | previous_month | change | pct_change
+--------+--------+----------------+--------+-----------
+2024-03 | 1      | NULL           | NULL   | NULL
+2024-04 | 2      | 1              | 1      | 100.0
+2024-05 | 2      | 2              | 0      | 0.0
+2024-07 | 2      | 2              | 0      | 0.0
+2024-09 | 2      | 2              | 0      | 0.0
+2024-10 | 1      | 2              | -1     | -50.0
+2024-12 | 2      | 1              | 1      | 100.0
+(7 rows)</pre></div>
+<p>A window function applied to the output of a <code>GROUP BY</code> — aggregate first,
+then compare the aggregated rows to each other. This is the shape of almost
+every growth report.</p>
+<p>Note the gaps: this only covers months that <strong>have</strong> orders, so &quot;previous
+month&quot; sometimes means two months earlier. Fixing that needs a generated
+calendar, as on the recursive-CTE page.</p>
+<h2 id="lead-for-the-other-direction">LEAD for the other direction</h2>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">SQL</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-sql"><span class="hljs-keyword">SELECT</span>
+    taken_at,
+    state,
+    <span class="hljs-built_in">LEAD</span>(state)    <span class="hljs-keyword">OVER</span> (<span class="hljs-keyword">ORDER</span> <span class="hljs-keyword">BY</span> taken_at) <span class="hljs-keyword">AS</span> next_state,
+    <span class="hljs-built_in">LEAD</span>(taken_at) <span class="hljs-keyword">OVER</span> (<span class="hljs-keyword">ORDER</span> <span class="hljs-keyword">BY</span> taken_at) <span class="hljs-keyword">AS</span> next_reading,
+    <span class="hljs-keyword">CASE</span> <span class="hljs-keyword">WHEN</span> <span class="hljs-built_in">LEAD</span>(state) <span class="hljs-keyword">OVER</span> (<span class="hljs-keyword">ORDER</span> <span class="hljs-keyword">BY</span> taken_at) <span class="hljs-keyword">IS</span> <span class="hljs-keyword">NULL</span> <span class="hljs-keyword">THEN</span> <span class="hljs-string">&#x27;last&#x27;</span> <span class="hljs-keyword">ELSE</span> <span class="hljs-string">&#x27;has a successor&#x27;</span> <span class="hljs-keyword">END</span> <span class="hljs-keyword">AS</span> position
+<span class="hljs-keyword">FROM</span> readings
+<span class="hljs-keyword">ORDER</span> <span class="hljs-keyword">BY</span> taken_at;</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>taken_at   | state    | next_state | next_reading | position
+-----------+----------+------------+--------------+----------------
+2024-01-01 | ok       | ok         | 2024-01-02   | has a successor
+2024-01-02 | ok       | degraded   | 2024-01-03   | has a successor
+2024-01-03 | degraded | degraded   | 2024-01-04   | has a successor
+2024-01-04 | degraded | ok         | 2024-01-05   | has a successor
+2024-01-05 | ok       | down       | 2024-01-06   | has a successor
+2024-01-06 | down     | NULL       | NULL         | last
+(6 rows)</pre></div>
+<p><code>LEAD</code> is <code>LAG</code> facing forward. It is what you want for <em>how long until the
+next event</em>, which is the same arithmetic in the other direction:</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">SQL</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-sql"><span class="hljs-keyword">SELECT</span>
+    taken_at,
+    state,
+    <span class="hljs-built_in">CAST</span>(julianday(<span class="hljs-built_in">LEAD</span>(taken_at) <span class="hljs-keyword">OVER</span> (<span class="hljs-keyword">ORDER</span> <span class="hljs-keyword">BY</span> taken_at)) <span class="hljs-operator">-</span> julianday(taken_at) <span class="hljs-keyword">AS</span> <span class="hljs-type">INTEGER</span>) <span class="hljs-keyword">AS</span> days_in_this_state
+<span class="hljs-keyword">FROM</span> readings
+<span class="hljs-keyword">ORDER</span> <span class="hljs-keyword">BY</span> taken_at;</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>taken_at   | state    | days_in_this_state
+-----------+----------+-------------------
+2024-01-01 | ok       | 1
+2024-01-02 | ok       | 1
+2024-01-03 | degraded | 1
+2024-01-04 | degraded | 1
+2024-01-05 | ok       | 1
+2024-01-06 | down     | NULL
+(6 rows)</pre></div>
+<h2 id="first-value-and-last-value">FIRST_VALUE and LAST_VALUE</h2>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">SQL</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-sql"><span class="hljs-keyword">SELECT</span>
+    department,
+    name,
+    salary,
+    <span class="hljs-built_in">FIRST_VALUE</span>(name) <span class="hljs-keyword">OVER</span> (<span class="hljs-keyword">PARTITION</span> <span class="hljs-keyword">BY</span> department <span class="hljs-keyword">ORDER</span> <span class="hljs-keyword">BY</span> salary <span class="hljs-keyword">DESC</span>, id) <span class="hljs-keyword">AS</span> top_earner,
+    <span class="hljs-built_in">LAST_VALUE</span>(name)  <span class="hljs-keyword">OVER</span> (
+        <span class="hljs-keyword">PARTITION</span> <span class="hljs-keyword">BY</span> department <span class="hljs-keyword">ORDER</span> <span class="hljs-keyword">BY</span> salary <span class="hljs-keyword">DESC</span>, id
+        <span class="hljs-keyword">ROWS</span> <span class="hljs-keyword">BETWEEN</span> UNBOUNDED PRECEDING <span class="hljs-keyword">AND</span> UNBOUNDED FOLLOWING
+    ) <span class="hljs-keyword">AS</span> lowest_earner
+<span class="hljs-keyword">FROM</span> employees
+<span class="hljs-keyword">ORDER</span> <span class="hljs-keyword">BY</span> department, salary <span class="hljs-keyword">DESC</span>;</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>department  | name           | salary | top_earner  | lowest_earner
+------------+----------------+--------+-------------+--------------
+Engineering | Mei Chen       | 140000 | Mei Chen    | Tariq Aziz
+Engineering | Sara Lindqvist | 128000 | Mei Chen    | Tariq Aziz
+Engineering | Arjun Nair     | 115000 | Mei Chen    | Tariq Aziz
+Engineering | Tariq Aziz     | 98000  | Mei Chen    | Tariq Aziz
+Executive   | Dana Reed      | 185000 | Dana Reed   | Dana Reed
+Sales       | Paul Mensah    | 120000 | Paul Mensah | Jon Alvarez
+Sales       | Ines Costa     | 92000  | Paul Mensah | Jon Alvarez
+Sales       | Jon Alvarez    | 92000  | Paul Mensah | Jon Alvarez
+Support     | Nia Mwangi     | 67000  | Nia Mwangi  | Leo Fischer
+Support     | Leo Fischer    | 67000  | Nia Mwangi  | Leo Fischer
+(10 rows)</pre></div>
+<p><code>FIRST_VALUE</code> works as expected. <code>LAST_VALUE</code> needs that explicit frame, and
+this is the most common window-function surprise after the running total:
+with <code>ORDER BY</code> the default frame ends at the <strong>current row</strong>, so
+<code>LAST_VALUE</code> without a frame returns the current row's own value, not the
+partition's last.</p>
+<p>The frame clause is the subject of the next page.</p>
+<h2 id="why-it-works">Why it works</h2>
+<p><code>LAG</code> and <code>LEAD</code> are <strong>offset functions</strong>: they do not compute anything over
+a set, they read a value from a specific other row, located by counting
+positions in the window's ordering.</p>
+<p>That is why they require an <code>ORDER BY</code> — &quot;one row back&quot; is meaningless
+without one — and why they ignore the frame entirely. A frame restricts which
+rows an aggregate sees; <code>LAG</code> navigates by position within the whole
+partition, so narrowing the frame does not hide the neighbour.</p>
+<p>The nulls at the edges are not a special case either. The function asks for
+the row at position <em>n − 1</em>; when no such row exists the result is the
+default, and the default's default is null. Supplying a third argument simply
+replaces it.</p>
+<p>The reason these replaced self joins is mechanical. A self join to &quot;the
+previous row&quot; needs a correlated subquery to identify which row that is —
+the maximum date less than this one — which is a per-row search. An offset
+function gets it by arithmetic on an ordering the database already
+established, so the whole thing is one ordered pass.</p>
+<h2 id="common-mistakes">Common mistakes</h2>
+<div class="table-wrap"><table><thead>
+<tr>
+<th>Mistake</th>
+<th>What happens</th>
+<th>The fix</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Forgetting <code>PARTITION BY</code></td>
+<td>The first row of each group reads the previous group's last row</td>
+<td>Partition</td>
+</tr>
+<tr>
+<td>No <code>ORDER BY</code> inside <code>OVER</code></td>
+<td>Meaningless, and usually an error</td>
+<td>Add one</td>
+</tr>
+<tr>
+<td>Dividing by a <code>LAG</code> without guarding</td>
+<td>The first row's lag is null; a zero previous value divides by zero</td>
+<td><code>NULLIF</code>, and handle the null</td>
+</tr>
+<tr>
+<td><code>LAST_VALUE</code> without an explicit frame</td>
+<td>Returns the current row</td>
+<td><code>ROWS BETWEEN UNBOUNDED PRECEDING AND UNBOUNDED FOLLOWING</code></td>
+</tr>
+<tr>
+<td>Assuming consecutive rows mean consecutive periods</td>
+<td>Gaps are invisible</td>
+<td>Join against a generated calendar</td>
+</tr>
+</tbody>
+</table></div><h2 id="practice">Practice</h2>
+<details><summary>For each customer, how many days passed between their first and second order?</summary>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">SQL</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-sql"><span class="hljs-keyword">WITH</span> numbered <span class="hljs-keyword">AS</span> (
+    <span class="hljs-keyword">SELECT</span>
+        customer_id,
+        ordered_on,
+        <span class="hljs-built_in">ROW_NUMBER</span>() <span class="hljs-keyword">OVER</span> (<span class="hljs-keyword">PARTITION</span> <span class="hljs-keyword">BY</span> customer_id <span class="hljs-keyword">ORDER</span> <span class="hljs-keyword">BY</span> ordered_on, id) <span class="hljs-keyword">AS</span> n,
+        <span class="hljs-built_in">LEAD</span>(ordered_on) <span class="hljs-keyword">OVER</span> (<span class="hljs-keyword">PARTITION</span> <span class="hljs-keyword">BY</span> customer_id <span class="hljs-keyword">ORDER</span> <span class="hljs-keyword">BY</span> ordered_on, id) <span class="hljs-keyword">AS</span> next_order
+    <span class="hljs-keyword">FROM</span> orders
+)
+<span class="hljs-keyword">SELECT</span>
+    c.name,
+    n.ordered_on <span class="hljs-keyword">AS</span> first_order,
+    n.next_order <span class="hljs-keyword">AS</span> second_order,
+    <span class="hljs-built_in">CAST</span>(julianday(n.next_order) <span class="hljs-operator">-</span> julianday(n.ordered_on) <span class="hljs-keyword">AS</span> <span class="hljs-type">INTEGER</span>) <span class="hljs-keyword">AS</span> days_to_second
+<span class="hljs-keyword">FROM</span> numbered  <span class="hljs-keyword">AS</span> n
+<span class="hljs-keyword">JOIN</span> customers <span class="hljs-keyword">AS</span> c <span class="hljs-keyword">ON</span> c.id <span class="hljs-operator">=</span> n.customer_id
+<span class="hljs-keyword">WHERE</span> n.n <span class="hljs-operator">=</span> <span class="hljs-number">1</span>
+<span class="hljs-keyword">ORDER</span> <span class="hljs-keyword">BY</span> days_to_second;</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>name          | first_order | second_order | days_to_second
+--------------+-------------+--------------+---------------
+Sam Okafor    | 2024-07-30  | NULL         | NULL
+Mia Johansson | 2024-09-02  | NULL         | NULL
+Lin Wei       | 2024-05-05  | 2024-05-06   | 1
+Ana Silva     | 2024-03-01  | 2024-04-17   | 47
+Yuki Tanaka   | 2024-10-11  | 2024-12-01   | 51
+Ravi Kumar    | 2024-04-20  | 2024-12-15   | 239
+(6 rows)</pre></div>
+<p><code>ROW_NUMBER</code> picks the first order and <code>LEAD</code> reads the one after it, both in
+the same pass. Customers with a single order show null for <code>second_order</code> —
+which is correct and worth noticing, since a report that silently dropped
+them would overstate how quickly customers reorder.</p>
+</details>
+<div class="callout callout--keypoints">
+<p class="callout__label">Key points</p>
+<ul>
+<li><code>LAG</code> and <code>LEAD</code> read a neighbouring row without a self-join.</li>
+<li>Always <code>PARTITION BY</code> the group, or the calculation leaks across boundaries.</li>
+<li>The first <code>LAG</code> and the last <code>LEAD</code> are null — supply a default or handle it.</li>
+<li><code>LAST_VALUE</code> needs an explicit frame, or it stops at the current row.</li>
+<li>They step by <strong>row</strong>, not by time: gaps in the data need a generated calendar.</li>
+</ul>
+</div></div>
+<section class="faq"><h2 id="questions-people-ask">Questions people ask</h2><details class="faq__item"><summary>What do they return at the edges?</summary><p>Null — there is no row before the first or after the last. Pass a third argument as the default if you want something else.</p></details><details class="faq__item"><summary>Can I look back more than one row?</summary><p>Yes. The second argument is the offset, so LAG(x, 3) reads three rows back. It defaults to 1.</p></details><details class="faq__item"><summary>Do they need an ORDER BY?</summary><p>Yes, inside OVER. &quot;Previous&quot; has no meaning without an order, and most databases reject the function without one.</p></details><details class="faq__item"><summary>How is this different from a self join?</summary><p>Same answer, one pass instead of a join plus a correlated subquery to find the neighbouring row. Window functions largely replaced that pattern.</p></details></section>
+<aside class="ad ad--end ad--house" data-ad-placement="end"><span class="ad__mark">From our tools</span><a class="ad__house" href="https://walink.thetoolcove.com/" rel="noopener"><span class="ad__tile" aria-hidden="true">CHAT</span><span class="ad__text"><span class="ad__title">WhatsApp link builder</span><span class="ad__blurb">A click-to-chat link with the message ready.</span></span><span class="ad__cta" aria-hidden="true">Open</span></a></aside>
+<div class="trust"><p class="trust__who">Written by <strong>Vasanth M</strong> · checked against SQLite 3</p><p class="trust__date">Last reviewed <time datetime="2026-12-21">21 December 2026</time></p><a class="trust__report" href="mailto:vasanthm996@gmail.com?subject=Correction%3A%20LAG%20and%20LEAD">Report an error on this page</a></div>
+<nav class="pn-row" aria-label="Lesson navigation"><a class="pn pn--prev" href="/sql/partition-by/"><span>← Previous</span><strong>PARTITION BY</strong></a><a class="pn pn--next" href="/sql/running-total/"><span>Next lesson →</span><strong>Running totals and the frame clause</strong></a></nav></main>
+<aside class="rail"><div class="railbox"><h2 class="railbox__title">On this page</h2><nav class="toc"><a class="toc__link" href="#differences-between-rows">Differences between rows</a><a class="toc__link" href="#per-customer">Per customer</a><a class="toc__link" href="#the-default-argument">The default argument</a><a class="toc__link" href="#change-detection">Change detection</a><a class="toc__link" href="#month-over-month-growth">Month-over-month growth</a><a class="toc__link" href="#lead-for-the-other-direction">LEAD for the other direction</a><a class="toc__link" href="#first-value-and-last-value">FIRST_VALUE and LAST_VALUE</a><a class="toc__link" href="#why-it-works">Why it works</a><a class="toc__link" href="#common-mistakes">Common mistakes</a><a class="toc__link" href="#practice">Practice</a></nav></div><aside class="ad ad--rail ad--house" data-ad-placement="rail"><span class="ad__mark">From our tools</span><a class="ad__house" href="https://fba.thetoolcove.com/" rel="noopener"><span class="ad__tile" aria-hidden="true">FBA</span><span class="ad__text"><span class="ad__title">Marketplace margin calculator</span><span class="ad__blurb">Fees, shipping and the number you keep.</span></span><span class="ad__cta" aria-hidden="true">Open</span></a></aside></aside>
+</div>
+<footer class="site-foot">
+  <nav class="foot-links" aria-label="Site information">
+    <a href="/about/">About</a><a href="/contact/">Contact</a>
+    <a href="/privacy/">Privacy</a><a href="/terms/">Terms</a>
+  </nav>
+  <p class="foot-note">© <span data-year>2026</span> Vasanth M · English only, worldwide · every example run before publishing</p>
+</footer>
+<script src="/assets/js/year.046f87a0.js" defer></script>
+<script src="/assets/js/app.a444d18c.js" defer></script>
+<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"Person","@id":"https://programming-learning-hub.pages.dev/#publisher","name":"Vasanth M","url":"https://programming-learning-hub.pages.dev/","description":"Vasanth M writes and reviews every page on Learn Hub."},{"@type":"WebSite","@id":"https://programming-learning-hub.pages.dev/#website","name":"Learn Hub","url":"https://programming-learning-hub.pages.dev/","description":"Programming, SQL, system design, DevOps and interview practice. Every page explains why it works, runs in your browser, and shows when it was last checked.","publisher":{"@id":"https://programming-learning-hub.pages.dev/#publisher"},"inLanguage":"en"},{"@type":"ImageObject","@id":"https://programming-learning-hub.pages.dev/sql/lag-and-lead/#primaryimage","url":"https://programming-learning-hub.pages.dev/assets/og-image.png","contentUrl":"https://programming-learning-hub.pages.dev/assets/og-image.png","width":1200,"height":630,"caption":"LAG and LEAD"},{"@type":"WebPage","@id":"https://programming-learning-hub.pages.dev/sql/lag-and-lead/#webpage","url":"https://programming-learning-hub.pages.dev/sql/lag-and-lead/","name":"LAG and LEAD","description":"Reading the previous and next row without a self join, computing differences and gaps, and the default argument that saves a COALESCE.","isPartOf":{"@id":"https://programming-learning-hub.pages.dev/#website"},"primaryImageOfPage":{"@id":"https://programming-learning-hub.pages.dev/sql/lag-and-lead/#primaryimage"},"image":{"@id":"https://programming-learning-hub.pages.dev/sql/lag-and-lead/#primaryimage"},"inLanguage":"en","dateModified":"2026-12-21","breadcrumb":{"@id":"https://programming-learning-hub.pages.dev/sql/lag-and-lead/#breadcrumb"}},{"@type":"BreadcrumbList","@id":"https://programming-learning-hub.pages.dev/sql/lag-and-lead/#breadcrumb","itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":"https://programming-learning-hub.pages.dev/"},{"@type":"ListItem","position":2,"name":"Learn SQL, in order","item":"https://programming-learning-hub.pages.dev/sql/"},{"@type":"ListItem","position":3,"name":"LAG and LEAD","item":"https://programming-learning-hub.pages.dev/sql/lag-and-lead/"}]},{"@type":"FAQPage","@id":"https://programming-learning-hub.pages.dev/sql/lag-and-lead/#faq","mainEntityOfPage":{"@id":"https://programming-learning-hub.pages.dev/sql/lag-and-lead/#webpage"},"inLanguage":"en","mainEntity":[{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/sql/lag-and-lead/#faq-1","name":"What do they return at the edges?","acceptedAnswer":{"@type":"Answer","text":"Null — there is no row before the first or after the last. Pass a third argument as the default if you want something else."}},{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/sql/lag-and-lead/#faq-2","name":"Can I look back more than one row?","acceptedAnswer":{"@type":"Answer","text":"Yes. The second argument is the offset, so LAG(x, 3) reads three rows back. It defaults to 1."}},{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/sql/lag-and-lead/#faq-3","name":"Do they need an ORDER BY?","acceptedAnswer":{"@type":"Answer","text":"Yes, inside OVER. \"Previous\" has no meaning without an order, and most databases reject the function without one."}},{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/sql/lag-and-lead/#faq-4","name":"How is this different from a self join?","acceptedAnswer":{"@type":"Answer","text":"Same answer, one pass instead of a join plus a correlated subquery to find the neighbouring row. Window functions largely replaced that pattern."}}]}]}</script>
+</body>
+</html>

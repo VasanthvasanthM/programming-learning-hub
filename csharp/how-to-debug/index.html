@@ -1,0 +1,319 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>How to debug C#, and how to read a stack trace · Learn Hub</title>
+    <meta name="description" content="Read a trace from the top, find your own code in it, and use the four tools worth knowing — the debugger, printing, analysers and tests." />
+    <link rel="canonical" href="https://programming-learning-hub.pages.dev/csharp/how-to-debug/" />
+    <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1" />
+    <meta property="og:type" content="article" />
+    <meta property="og:title" content="How to debug C#, and how to read a stack trace" />
+    <meta property="og:description" content="Read a trace from the top, find your own code in it, and use the four tools worth knowing — the debugger, printing, analysers and tests." />
+    <meta property="og:url" content="https://programming-learning-hub.pages.dev/csharp/how-to-debug/" />
+    <meta property="og:site_name" content="Learn Hub" />
+    <meta property="og:image" content="https://programming-learning-hub.pages.dev/assets/og-image.png" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:image" content="https://programming-learning-hub.pages.dev/assets/og-image.png" />
+    <link rel="icon" href="/assets/favicon.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="/assets/icon/apple-touch-icon.png" />
+    <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#0f1216" media="(prefers-color-scheme: dark)" />
+    <link rel="stylesheet" href="/assets/css/app.ece6fca0.css" />
+    <script src="/assets/js/theme.7c9479cf.js"></script>
+</head>
+<body class="page--lesson">
+<a class="skip" href="#main">Skip to content</a>
+<header class="site-head">
+  <a class="brand" href="/"><svg class="brand__mark" viewBox="0 0 64 64" width="26" height="26" aria-hidden="true" focusable="false"><rect width="64" height="64" rx="12" fill="currentColor"/><path d="M16 20 L26 32 L16 44" fill="none" stroke="var(--paper)" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/><rect x="32" y="38" width="18" height="6" rx="3" fill="var(--paper)"/><rect x="12" y="52" width="40" height="4" rx="2" fill="var(--accent)"/></svg><span class="brand__word">learn<span>hub</span></span></a>
+  <nav class="nav" aria-label="Sections"><a class="nav__link" href="/cpp/">C++</a><a class="nav__link is-current" href="/csharp/" aria-current="page">C#</a><a class="nav__link" href="/css/">CSS</a><a class="nav__link" href="/devops/">DevOps</a><a class="nav__link" href="/go/">Go</a><a class="nav__link" href="/html/">HTML</a><a class="nav__link" href="/java/">Java</a><a class="nav__link" href="/javascript/">JavaScript</a><a class="nav__link" href="/k6/">K6</a><a class="nav__link" href="/lld/">LLD</a><a class="nav__link" href="/nextjs/">Next.js</a><a class="nav__link" href="/numpy/">NumPy</a><a class="nav__link" href="/python/">Python</a><a class="nav__link" href="/react/">React</a><a class="nav__link" href="/rust/">Rust</a><a class="nav__link" href="/sql/">SQL</a><a class="nav__link" href="/typescript/">TypeScript</a></nav>
+  <button class="theme-toggle" type="button" data-theme-toggle aria-label="Switch theme">◐</button>
+</header>
+<div class="shell">
+<aside class="side" aria-label="In this track"><a class="side__track" href="/csharp/">Learn C#, in order</a><p class="side__count" data-progress-for="csharp">45 lessons</p><div class="side__bar"><i data-progress-bar="csharp"></i></div><h3 class="side__block">A · Getting started</h3><ul class="side__list"><li><a href="/csharp/what-csharp-is/" data-lesson="/csharp/what-csharp-is/">What C# is, and where it runs</a></li><li><a href="/csharp/install-and-first-program/" data-lesson="/csharp/install-and-first-program/">Install .NET and run your first program</a></li><li><a href="/csharp/variables/" data-lesson="/csharp/variables/">Variables in C#</a></li><li><a href="/csharp/data-types/" data-lesson="/csharp/data-types/">C# data types</a></li><li><a href="/csharp/printing-and-input/" data-lesson="/csharp/printing-and-input/">Printing and reading input in C#</a></li><li><a href="/csharp/operators/" data-lesson="/csharp/operators/">C# operators</a></li><li><a href="/csharp/comments-and-style/" data-lesson="/csharp/comments-and-style/">Comments and style in C#</a></li><li><a href="/csharp/type-conversion/" data-lesson="/csharp/type-conversion/">Type conversion in C#</a></li></ul><h3 class="side__block">B · Control flow</h3><ul class="side__list"><li><a href="/csharp/if-else/" data-lesson="/csharp/if-else/">if, else if and else in C#</a></li><li><a href="/csharp/while-loops/" data-lesson="/csharp/while-loops/">while and do-while loops in C#</a></li><li><a href="/csharp/for-loops/" data-lesson="/csharp/for-loops/">for and foreach loops in C#</a></li><li><a href="/csharp/break-and-continue/" data-lesson="/csharp/break-and-continue/">break and continue in C#</a></li><li><a href="/csharp/nested-loops/" data-lesson="/csharp/nested-loops/">Nested loops in C#</a></li><li><a href="/csharp/switch/" data-lesson="/csharp/switch/">switch statements and switch expressions in C#</a></li></ul><h3 class="side__block">C · Data structures</h3><ul class="side__list"><li><a href="/csharp/strings/" data-lesson="/csharp/strings/">Strings in C#</a></li><li><a href="/csharp/arrays-and-lists/" data-lesson="/csharp/arrays-and-lists/">Arrays and List in C#</a></li><li><a href="/csharp/tuples-and-records/" data-lesson="/csharp/tuples-and-records/">Tuples and records in C#</a></li><li><a href="/csharp/dictionaries/" data-lesson="/csharp/dictionaries/">Dictionary in C#</a></li><li><a href="/csharp/sets/" data-lesson="/csharp/sets/">HashSet in C#</a></li><li><a href="/csharp/indexing-and-ranges/" data-lesson="/csharp/indexing-and-ranges/">Indexing and ranges in C#</a></li><li><a href="/csharp/looping-over-collections/" data-lesson="/csharp/looping-over-collections/">Looping over collections in C#</a></li><li><a href="/csharp/copy-vs-reference/" data-lesson="/csharp/copy-vs-reference/">Value types vs reference types in C#</a></li></ul><h3 class="side__block">D · Methods</h3><ul class="side__list"><li><a href="/csharp/defining-methods/" data-lesson="/csharp/defining-methods/">Defining and calling methods in C#</a></li><li><a href="/csharp/parameters-and-defaults/" data-lesson="/csharp/parameters-and-defaults/">Parameters, defaults and named arguments in C#</a></li><li><a href="/csharp/return-values/" data-lesson="/csharp/return-values/">Return values, out and tuples in C#</a></li><li><a href="/csharp/scope/" data-lesson="/csharp/scope/">Scope in C#</a></li><li><a href="/csharp/variable-arguments/" data-lesson="/csharp/variable-arguments/">params and variable arguments in C#</a></li><li><a href="/csharp/lambdas/" data-lesson="/csharp/lambdas/">Lambdas and delegates in C#</a></li><li><a href="/csharp/recursion/" data-lesson="/csharp/recursion/">Recursion in C#</a></li></ul><h3 class="side__block">E · Errors and files</h3><ul class="side__list"><li><a href="/csharp/try-catch/" data-lesson="/csharp/try-catch/">try, catch and finally in C#</a></li><li><a href="/csharp/throwing-exceptions/" data-lesson="/csharp/throwing-exceptions/">Throwing exceptions in C#</a></li><li><a href="/csharp/reading-and-writing-files/" data-lesson="/csharp/reading-and-writing-files/">Reading and writing files in C#</a></li><li><a href="/csharp/using-and-disposal/" data-lesson="/csharp/using-and-disposal/">using and IDisposable in C#</a></li><li class="is-current"><a href="/csharp/how-to-debug/" data-lesson="/csharp/how-to-debug/">How to debug C#, and how to read a stack trace</a></li></ul><h3 class="side__block">F · Classes and objects</h3><ul class="side__list"><li><a href="/csharp/classes-and-objects/" data-lesson="/csharp/classes-and-objects/">Classes and objects in C#</a></li><li><a href="/csharp/fields-and-properties/" data-lesson="/csharp/fields-and-properties/">Fields, properties and access in C#</a></li><li><a href="/csharp/constructors/" data-lesson="/csharp/constructors/">Constructors and object initialisers in C#</a></li><li><a href="/csharp/inheritance/" data-lesson="/csharp/inheritance/">Inheritance and virtual methods in C#</a></li><li><a href="/csharp/interfaces/" data-lesson="/csharp/interfaces/">Interfaces in C#</a></li><li><a href="/csharp/equality-and-printing/" data-lesson="/csharp/equality-and-printing/">Equality, GetHashCode and ToString in C#</a></li></ul><h3 class="side__block">G · Real code</h3><ul class="side__list"><li><a href="/csharp/namespaces-and-using/" data-lesson="/csharp/namespaces-and-using/">Namespaces and using in C#</a></li><li><a href="/csharp/projects-and-nuget/" data-lesson="/csharp/projects-and-nuget/">Projects, the SDK and NuGet in C#</a></li><li><a href="/csharp/async-and-await/" data-lesson="/csharp/async-and-await/">async and await in C#</a></li><li><a href="/csharp/cancellation-and-streams/" data-lesson="/csharp/cancellation-and-streams/">Cancellation and async streams in C#</a></li><li><a href="/csharp/build-a-project/" data-lesson="/csharp/build-a-project/">Build a small C# project end to end</a></li></ul></aside>
+<main class="main" id="main"><nav class="crumb" aria-label="Breadcrumb"><a href="/">Home</a><span class="crumb__sep" aria-hidden="true">›</span><a href="/csharp/">Learn C#, in order</a><span class="crumb__sep" aria-hidden="true">›</span><span aria-current="page">How to debug C#, and how to read a stack trace</span></nav><h1>How to debug C#, and how to read a stack trace</h1>
+<p class="meta"><span class="badge badge--ok">✓ code tested</span><span class="badge badge--ver">.NET 9</span><span class="meta__date">Last reviewed <time datetime="2026-12-26">26 December 2026</time></span></p>
+<div class="answer"><h2 class="answer__label" id="short-answer">Short answer</h2><p>Read a stack trace from the top — the first line names the exception and message, and the first frame in a file you wrote is usually where to look. Then reach for the debugger, printing, the analysers and a focused test.</p></div>
+<div class="prose"><p>A stack trace puts the useful information in two places, and everything else is noise.</p>
+<h2 id="reading-a-trace">Reading a trace</h2>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">Program.cs</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-csharp"><span class="hljs-keyword">try</span>
+{
+    Outer();
+}
+<span class="hljs-keyword">catch</span> (Exception ex)
+{
+    Console.WriteLine(<span class="hljs-string">$&quot;type:    <span class="hljs-subst">{ex.GetType().Name}</span>&quot;</span>);
+    Console.WriteLine(<span class="hljs-string">$&quot;message: <span class="hljs-subst">{ex.Message}</span>&quot;</span>);
+
+    <span class="hljs-keyword">foreach</span> (<span class="hljs-function"><span class="hljs-keyword">var</span> line <span class="hljs-title">in</span> (<span class="hljs-params">ex.StackTrace ?? <span class="hljs-string">&quot;&quot;</span></span>).<span class="hljs-title">Split</span>(<span class="hljs-params"><span class="hljs-string">&#x27;\n&#x27;</span></span>).<span class="hljs-title">Take</span>(<span class="hljs-params"><span class="hljs-number">3</span></span>))</span>
+    {
+        Console.WriteLine(<span class="hljs-string">$&quot;frame:   <span class="hljs-subst">{line.Trim()}</span>&quot;</span>);
+    }
+}
+
+<span class="hljs-function"><span class="hljs-keyword">void</span> <span class="hljs-title">Outer</span>()</span> =&gt; Middle();
+<span class="hljs-function"><span class="hljs-keyword">void</span> <span class="hljs-title">Middle</span>()</span> =&gt; Inner();
+<span class="hljs-function"><span class="hljs-keyword">void</span> <span class="hljs-title">Inner</span>()</span> =&gt; <span class="hljs-keyword">throw</span> <span class="hljs-keyword">new</span> InvalidOperationException(<span class="hljs-string">&quot;something broke in Inner&quot;</span>);</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>type:    InvalidOperationException
+message: something broke in Inner
+frame:   at Program.&lt;&lt;Main&gt;$&gt;g__Inner|0_2() in Program.cs:line 18
+frame:   at Program.&lt;&lt;Main&gt;$&gt;g__Middle|0_1() in Program.cs:line 17
+frame:   at Program.&lt;&lt;Main&gt;$&gt;g__Outer|0_0() in Program.cs:line 16</pre></div>
+<aside class="ad ad--mid ad--house" data-ad-placement="mid"><span class="ad__mark">From our tools</span><a class="ad__house" href="https://pdf.thetoolcove.com/" rel="noopener"><span class="ad__tile" aria-hidden="true">PDF</span><span class="ad__text"><span class="ad__title">Compress and merge PDFs</span><span class="ad__blurb">Runs in your browser. Nothing is uploaded.</span></span><span class="ad__cta" aria-hidden="true">Open</span></a></aside>
+
+<p>Read it top down:</p>
+<ul>
+<li><strong>The type and message</strong> say what went wrong.</li>
+<li><strong>The frames</strong> are the call chain, most recent <strong>first</strong> — <code>Inner</code> threw, <code>Middle</code>
+called it, <code>Outer</code> called that.</li>
+<li><strong>The file and line</strong> at the end of each frame is the part you act on.</li>
+</ul>
+<p>The mangled names — <code>&lt;&lt;Main&gt;$&gt;g__Inner|0_2</code> — are what the compiler calls local
+functions. Ignore them; <code>Program.cs:line 18</code> is the useful half.</p>
+<div class="callout callout--tip">
+<p class="callout__label">Tip</p>
+<p>Scan down to the <strong>first frame in a file you wrote</strong>. When an exception comes out of a
+library, the frames above yours are its internals and are rarely the cause.</p>
+</div>
+<h2 id="printing-and-the-verbs-that-help">Printing, and the verbs that help</h2>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">Program.cs</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-csharp"><span class="hljs-keyword">var</span> order = <span class="hljs-keyword">new</span> Order(<span class="hljs-number">7</span>, <span class="hljs-keyword">new</span>[] { <span class="hljs-string">&quot;pens&quot;</span>, <span class="hljs-string">&quot;pads&quot;</span> }, <span class="hljs-literal">null</span>);
+
+Console.WriteLine(order);
+Console.WriteLine(<span class="hljs-string">$&quot;<span class="hljs-subst">{order.Items.Length}</span> items&quot;</span>);
+Console.WriteLine(<span class="hljs-string">$&quot;Note is null: <span class="hljs-subst">{order.Note <span class="hljs-keyword">is</span> <span class="hljs-literal">null</span>}</span>&quot;</span>);
+Console.WriteLine(<span class="hljs-string">$&quot;type: <span class="hljs-subst">{order.GetType().Name}</span>&quot;</span>);
+Console.WriteLine(System.Text.Json.JsonSerializer.Serialize(order));
+
+<span class="hljs-keyword">record</span> <span class="hljs-title">Order</span>(<span class="hljs-title">int</span> <span class="hljs-title">Id</span>, <span class="hljs-title">string</span>[] <span class="hljs-title">Items</span>, <span class="hljs-title">string</span>? <span class="hljs-title">Note</span>);</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>Order { Id = 7, Items = System.String[], Note =  }
+2 items
+Note is null: True
+type: Order
+{&quot;Id&quot;:7,&quot;Items&quot;:[&quot;pens&quot;,&quot;pads&quot;],&quot;Note&quot;:null}</pre></div>
+<p>Three things worth noticing.</p>
+<p>A <strong>record</strong> prints its properties, which is most of why records are pleasant to debug.
+A plain class would have printed only <code>Order</code>.</p>
+<p>But <code>Items</code> shows as <code>System.String[]</code> — arrays do <strong>not</strong> print their contents. That is
+the single most common &quot;why is my log useless&quot; moment in C#.</p>
+<p><code>JsonSerializer.Serialize</code> is the fix: it walks the whole object including arrays, and
+is the quickest way to dump a value properly.</p>
+<h2 id="getting-arrays-to-print">Getting arrays to print</h2>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">Program.cs</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-csharp"><span class="hljs-keyword">var</span> items = <span class="hljs-keyword">new</span>[] { <span class="hljs-string">&quot;pens&quot;</span>, <span class="hljs-string">&quot;pads&quot;</span> };
+<span class="hljs-keyword">var</span> numbers = <span class="hljs-keyword">new</span> List&lt;<span class="hljs-built_in">int</span>&gt; { <span class="hljs-number">1</span>, <span class="hljs-number">2</span>, <span class="hljs-number">3</span> };
+<span class="hljs-keyword">var</span> map = <span class="hljs-keyword">new</span> Dictionary&lt;<span class="hljs-built_in">string</span>, <span class="hljs-built_in">int</span>&gt; { [<span class="hljs-string">&quot;a&quot;</span>] = <span class="hljs-number">1</span> };
+
+Console.WriteLine(items);
+Console.WriteLine(<span class="hljs-built_in">string</span>.Join(<span class="hljs-string">&quot;, &quot;</span>, items));
+Console.WriteLine(<span class="hljs-string">$&quot;[<span class="hljs-subst">{<span class="hljs-built_in">string</span>.Join(<span class="hljs-string">&quot;, &quot;</span>, numbers)}</span>]&quot;</span>);
+Console.WriteLine(System.Text.Json.JsonSerializer.Serialize(map));</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>System.String[]
+pens, pads
+[1, 2, 3]
+{&quot;a&quot;:1}</pre></div>
+<p><code>Console.WriteLine(items)</code> prints the <strong>type name</strong>. <code>string.Join</code> or
+<code>JsonSerializer.Serialize</code> print the contents.</p>
+<p>Go prints slices and maps directly with <code>%v</code>, which is one small place it is friendlier.</p>
+<h2 id="the-four-tools">The four tools</h2>
+<p><strong>The debugger.</strong> Set a breakpoint, run with F5, inspect locals. Conditional
+breakpoints — break only when <code>id == 42</code> — are the feature most people never discover
+and should.</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">bash</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-bash">dotnet run                 <span class="hljs-comment"># then attach, or use your editor&#x27;s Debug command</span></code></pre></figure>
+<p><strong>Analysers</strong>, which catch what compiles and is wrong. They are on by default in .NET 9;
+raise them to errors and you get Go's strictness:</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">text</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-text">&lt;TreatWarningsAsErrors&gt;true&lt;/TreatWarningsAsErrors&gt;
+&lt;AnalysisLevel&gt;latest-recommended&lt;/AnalysisLevel&gt;</code></pre></figure>
+<p><strong>A focused test</strong>, which beats stepping through a whole program:</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">bash</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-bash">dotnet <span class="hljs-built_in">test</span> <span class="hljs-attr">--filter</span> <span class="hljs-string">&quot;FullyQualifiedName~ParsesEmptyInput&quot;</span></code></pre></figure>
+<p><strong>Conditional logging</strong>, for problems that only appear in a real run:</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">bash</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-bash">dotnet run <span class="hljs-attr">--configuration</span> Release</code></pre></figure>
+<h2 id="exception-details-worth-printing">Exception details worth printing</h2>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">Program.cs</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-csharp"><span class="hljs-keyword">try</span>
+{
+    Load();
+}
+<span class="hljs-keyword">catch</span> (Exception ex)
+{
+    Console.WriteLine(<span class="hljs-string">$&quot;message:   <span class="hljs-subst">{ex.Message}</span>&quot;</span>);
+    Console.WriteLine(<span class="hljs-string">$&quot;type:      <span class="hljs-subst">{ex.GetType().FullName}</span>&quot;</span>);
+    Console.WriteLine(<span class="hljs-string">$&quot;inner:     <span class="hljs-subst">{ex.InnerException?.GetType().Name ?? <span class="hljs-string">&quot;(none)&quot;</span>}</span>&quot;</span>);
+    Console.WriteLine(<span class="hljs-string">$&quot;where:     <span class="hljs-subst">{ex.TargetSite?.Name}</span>&quot;</span>);
+    Console.WriteLine(<span class="hljs-string">$&quot;has trace: <span class="hljs-subst">{!<span class="hljs-built_in">string</span>.IsNullOrEmpty(ex.StackTrace)}</span>&quot;</span>);
+}
+
+<span class="hljs-function"><span class="hljs-keyword">void</span> <span class="hljs-title">Load</span>()</span>
+{
+    <span class="hljs-keyword">try</span>
+    {
+        <span class="hljs-built_in">int</span>.Parse(<span class="hljs-string">&quot;nope&quot;</span>);
+    }
+    <span class="hljs-keyword">catch</span> (FormatException ex)
+    {
+        <span class="hljs-keyword">throw</span> <span class="hljs-keyword">new</span> InvalidOperationException(<span class="hljs-string">&quot;loading failed&quot;</span>, ex);
+    }
+}</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>message:   loading failed
+type:      System.InvalidOperationException
+inner:     FormatException
+where:     &lt;&lt;Main&gt;$&gt;g__Load|0_0
+has trace: True</pre></div>
+<p><code>ex.ToString()</code> prints all of this plus the full trace and every inner exception, which
+is what you want in a log. <code>ex.Message</code> alone throws away the cause — the
+<code>inner: FormatException</code> line above is the part that says what actually broke.</p>
+<h2 id="three-failures-worth-recognising">Three failures worth recognising</h2>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">Program.cs</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-csharp">Show(() =&gt; { <span class="hljs-built_in">string</span>? s = <span class="hljs-literal">null</span>; <span class="hljs-keyword">return</span> s!.Length; });
+Show(() =&gt; { <span class="hljs-keyword">var</span> d = <span class="hljs-keyword">new</span> Dictionary&lt;<span class="hljs-built_in">string</span>, <span class="hljs-built_in">int</span>&gt;(); <span class="hljs-keyword">return</span> d[<span class="hljs-string">&quot;missing&quot;</span>]; });
+Show(() =&gt; { <span class="hljs-built_in">object</span> o = <span class="hljs-string">&quot;text&quot;</span>; <span class="hljs-keyword">return</span> (<span class="hljs-built_in">int</span>)o; });
+
+<span class="hljs-function"><span class="hljs-keyword">void</span> <span class="hljs-title">Show</span>(<span class="hljs-params">Func&lt;<span class="hljs-built_in">int</span>&gt; action</span>)</span>
+{
+    <span class="hljs-keyword">try</span>
+    {
+        action();
+    }
+    <span class="hljs-keyword">catch</span> (Exception ex)
+    {
+        Console.WriteLine(<span class="hljs-string">$&quot;<span class="hljs-subst">{ex.GetType().Name}</span>: <span class="hljs-subst">{ex.Message}</span>&quot;</span>);
+    }
+}</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>NullReferenceException: Object reference not set to an instance of an object.
+KeyNotFoundException: The given key &#39;missing&#39; was not present in the dictionary.
+InvalidCastException: Unable to cast object of type &#39;System.String&#39; to type &#39;System.Int32&#39;.</pre></div>
+<p>All three are catchable with a readable message and a precise type — which is better than
+Go's equivalents, where a nil dereference prints a platform-specific signal line.</p>
+<p>Note the first: the <code>!</code> suppressed the compiler's warning and the crash happened anyway.
+The null-forgiving operator changes nothing at runtime.</p>
+<h2 id="why-it-works">Why it works</h2>
+<p>The runtime builds a trace by walking the frames of the thread that threw, so the order
+is mechanical: most recent call first, down to the entry point.</p>
+<p>That is why reading top down works. The failure is at the top because the top is where
+execution was, and your own code appears as soon as the library frames above it run out.</p>
+<p>Line numbers come from the <strong>PDB</strong>, a separate symbol file produced alongside the
+assembly. .NET produces one for Release builds too, so a trace with no line numbers
+usually means the PDB was not deployed — not that it is an optimised build.</p>
+<p>Async methods and iterators complicate the picture. Both are compiled into state
+machines, so the frames carry generated names such as <code>MoveNext</code> and the logical call
+chain is reconstructed rather than literal. The <strong>file and line</strong> remain accurate, which
+is why they are the part to read.</p>
+<p>One distinction decides which tool to reach for:</p>
+<div class="table-wrap"><table><thead>
+<tr>
+<th>Kind of failure</th>
+<th>What you get</th>
+<th>Covered in</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Expected — bad input, missing file</td>
+<td>a specific exception you can catch</td>
+<td>lessons 30–32</td>
+</tr>
+<tr>
+<td>Programmer mistake — null, bad cast</td>
+<td>an exception with a clear type</td>
+<td>this lesson</td>
+</tr>
+<tr>
+<td>Unrecoverable — stack overflow</td>
+<td>process terminated, <strong>no</strong> trace you can catch</td>
+<td>lesson 29</td>
+</tr>
+</tbody>
+</table></div><p>Only the middle one is something you debug after the fact. The first should be handled,
+and the third has to be prevented.</p>
+<h2 id="common-mistakes">Common mistakes</h2>
+<div class="table-wrap"><table><thead>
+<tr>
+<th>Mistake</th>
+<th>What happens</th>
+<th>The fix</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Reading the trace from the bottom</td>
+<td>You start at the entry point, far from the fault</td>
+<td>Read top down</td>
+</tr>
+<tr>
+<td>Logging <code>ex.Message</code> only</td>
+<td>The inner exception and trace are lost</td>
+<td><code>ex.ToString()</code></td>
+</tr>
+<tr>
+<td><code>Console.WriteLine(array)</code></td>
+<td>Prints <code>System.String[]</code></td>
+<td><code>string.Join</code> or <code>JsonSerializer</code></td>
+</tr>
+<tr>
+<td>Ignoring analyser warnings</td>
+<td>The real one is lost among forty</td>
+<td><code>TreatWarningsAsErrors</code></td>
+</tr>
+<tr>
+<td>Trusting <code>!</code> to make something safe</td>
+<td>It silences the compiler only</td>
+<td>Check for null</td>
+</tr>
+</tbody>
+</table></div><h2 id="practice">Practice</h2>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">Program.cs</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-csharp"><span class="hljs-keyword">var</span> data = <span class="hljs-keyword">new</span> Dictionary&lt;<span class="hljs-built_in">string</span>, <span class="hljs-built_in">int</span>[]&gt; { [<span class="hljs-string">&quot;a&quot;</span>] = <span class="hljs-keyword">new</span>[] { <span class="hljs-number">1</span>, <span class="hljs-number">2</span> } };
+
+<span class="hljs-keyword">try</span>
+{
+    Console.WriteLine(data[<span class="hljs-string">&quot;b&quot;</span>][<span class="hljs-number">0</span>]);
+}
+<span class="hljs-keyword">catch</span> (Exception ex)
+{
+    Console.WriteLine(<span class="hljs-string">$&quot;<span class="hljs-subst">{ex.GetType().Name}</span>: <span class="hljs-subst">{ex.Message}</span>&quot;</span>);
+}</code></pre></figure>
+<details><summary>Which operation fails, and what would Go have done?</summary>
+<p><code>KeyNotFoundException: The given key 'b' was not present in the dictionary.</code></p>
+<p>The <strong>dictionary lookup</strong> fails, before the indexing is ever attempted.</p>
+<p>Go would differ: a missing map key returns the zero value — a <code>nil</code> slice — and the
+program would then panic on <code>[0]</code> with <code>index out of range [0] with length 0</code>. Same bug,
+a line later, and with a message pointing at the wrong thing.</p>
+<p>C# failing at the lookup is the more useful behaviour here.</p>
+</details>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">Program.cs</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-csharp"><span class="hljs-keyword">var</span> order = <span class="hljs-keyword">new</span> Order(<span class="hljs-number">1</span>, <span class="hljs-keyword">new</span>[] { <span class="hljs-string">&quot;pens&quot;</span> });
+
+Console.WriteLine(order);
+Console.WriteLine(System.Text.Json.JsonSerializer.Serialize(order));
+
+<span class="hljs-keyword">record</span> <span class="hljs-title">Order</span>(<span class="hljs-title">int</span> <span class="hljs-title">Id</span>, <span class="hljs-title">string</span>[] <span class="hljs-title">Items</span>);</code></pre></figure>
+<details><summary>Why does the record's own output not show the items?</summary>
+<figure class="code"><figcaption class="code__bar"><span class="code__name"></span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-">Order { Id = 1, Items = System.String[] }
+{&quot;Id&quot;:1,&quot;Items&quot;:[&quot;pens&quot;]}</code></pre></figure>
+<p>A record's generated <code>ToString</code> calls <code>ToString()</code> on each property, and an array's
+<code>ToString</code> returns its <strong>type name</strong> — arrays do not know how to print themselves.</p>
+<p><code>JsonSerializer.Serialize</code> walks the structure properly, which is why it is the better
+default for dumping a value while debugging.</p>
+</details>
+<div class="callout callout--keypoints">
+<p class="callout__label">Key points</p>
+<ul>
+<li>Read a trace from the top: type and message, then the first frame of your own code.</li>
+<li>The file and line are the useful part; generated names are noise.</li>
+<li>Arrays print as <code>System.String[]</code> — use <code>string.Join</code> or <code>JsonSerializer</code>.</li>
+<li>Log <code>ex.ToString()</code>, not <code>ex.Message</code>, or you lose the cause.</li>
+<li><code>TreatWarningsAsErrors</code> turns C#'s warnings into Go-style hard failures.</li>
+</ul>
+</div></div>
+<section class="faq"><h2 id="questions-people-ask">Questions people ask</h2><details class="faq__item"><summary>Which end of a stack trace do I read first?</summary><p>The top. The exception type and message come first, then frames with the most recent call at the top. Scan down to the first frame in your own code.</p></details><details class="faq__item"><summary>Why does my trace stop at a lambda or MoveNext?</summary><p>Because async methods and iterators are compiled into state machines, so the frames show generated names. The line numbers are still yours, and the file and line are what matter.</p></details><details class="faq__item"><summary>Do I need a debugger, or is printing enough?</summary><p>Both have their place. Printing is faster for &quot;what is this value&quot;; the debugger wins when you need to inspect a whole object graph or step through a condition you cannot predict.</p></details><details class="faq__item"><summary>What makes a trace have no line numbers?</summary><p>A missing PDB file. Release builds still produce one by default in .NET, so if line numbers are absent the symbols were not deployed alongside the assembly.</p></details></section>
+<aside class="ad ad--end ad--house" data-ad-placement="end"><span class="ad__mark">From our tools</span><a class="ad__house" href="https://time.thetoolcove.com/" rel="noopener"><span class="ad__tile" aria-hidden="true">TIME</span><span class="ad__text"><span class="ad__title">Time, date and age tools</span><span class="ad__blurb">Differences, timezones and working days.</span></span><span class="ad__cta" aria-hidden="true">Open</span></a></aside>
+<div class="trust"><p class="trust__who">Written by <strong>Vasanth M</strong> · checked against .NET 9</p><p class="trust__date">Last reviewed <time datetime="2026-12-26">26 December 2026</time></p><a class="trust__report" href="mailto:vasanthm996@gmail.com?subject=Correction%3A%20How%20to%20debug%20C%23%2C%20and%20how%20to%20read%20a%20stack%20trace">Report an error on this page</a></div>
+<nav class="pn-row" aria-label="Lesson navigation"><a class="pn pn--prev" href="/csharp/using-and-disposal/"><span>← Previous</span><strong>using and IDisposable in C#</strong></a><a class="pn pn--next" href="/csharp/classes-and-objects/"><span>Next lesson →</span><strong>Classes and objects in C#</strong></a></nav></main>
+<aside class="rail"><div class="railbox"><h2 class="railbox__title">On this page</h2><nav class="toc"><a class="toc__link" href="#reading-a-trace">Reading a trace</a><a class="toc__link" href="#printing-and-the-verbs-that-help">Printing, and the verbs that help</a><a class="toc__link" href="#getting-arrays-to-print">Getting arrays to print</a><a class="toc__link" href="#the-four-tools">The four tools</a><a class="toc__link" href="#exception-details-worth-printing">Exception details worth printing</a><a class="toc__link" href="#three-failures-worth-recognising">Three failures worth recognising</a><a class="toc__link" href="#why-it-works">Why it works</a><a class="toc__link" href="#common-mistakes">Common mistakes</a><a class="toc__link" href="#practice">Practice</a></nav></div><aside class="ad ad--rail ad--house" data-ad-placement="rail"><span class="ad__mark">From our tools</span><a class="ad__house" href="https://runner.thetoolcove.com/" rel="noopener"><span class="ad__tile" aria-hidden="true">RUN</span><span class="ad__text"><span class="ad__title">Endless runner</span><span class="ad__blurb">One button. Ten seconds. Back to work.</span></span><span class="ad__cta" aria-hidden="true">Open</span></a></aside></aside>
+</div>
+<footer class="site-foot">
+  <nav class="foot-links" aria-label="Site information">
+    <a href="/about/">About</a><a href="/contact/">Contact</a>
+    <a href="/privacy/">Privacy</a><a href="/terms/">Terms</a>
+  </nav>
+  <p class="foot-note">© <span data-year>2026</span> Vasanth M · English only, worldwide · every example run before publishing</p>
+</footer>
+<script src="/assets/js/year.046f87a0.js" defer></script>
+<script src="/assets/js/app.a444d18c.js" defer></script>
+<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"Person","@id":"https://programming-learning-hub.pages.dev/#publisher","name":"Vasanth M","url":"https://programming-learning-hub.pages.dev/","description":"Vasanth M writes and reviews every page on Learn Hub."},{"@type":"WebSite","@id":"https://programming-learning-hub.pages.dev/#website","name":"Learn Hub","url":"https://programming-learning-hub.pages.dev/","description":"Programming, SQL, system design, DevOps and interview practice. Every page explains why it works, runs in your browser, and shows when it was last checked.","publisher":{"@id":"https://programming-learning-hub.pages.dev/#publisher"},"inLanguage":"en"},{"@type":"ImageObject","@id":"https://programming-learning-hub.pages.dev/csharp/how-to-debug/#primaryimage","url":"https://programming-learning-hub.pages.dev/assets/og-image.png","contentUrl":"https://programming-learning-hub.pages.dev/assets/og-image.png","width":1200,"height":630,"caption":"How to debug C#, and how to read a stack trace"},{"@type":"WebPage","@id":"https://programming-learning-hub.pages.dev/csharp/how-to-debug/#webpage","url":"https://programming-learning-hub.pages.dev/csharp/how-to-debug/","name":"How to debug C#, and how to read a stack trace","description":"Read a trace from the top, find your own code in it, and use the four tools worth knowing — the debugger, printing, analysers and tests.","isPartOf":{"@id":"https://programming-learning-hub.pages.dev/#website"},"primaryImageOfPage":{"@id":"https://programming-learning-hub.pages.dev/csharp/how-to-debug/#primaryimage"},"image":{"@id":"https://programming-learning-hub.pages.dev/csharp/how-to-debug/#primaryimage"},"inLanguage":"en","dateModified":"2026-12-26","breadcrumb":{"@id":"https://programming-learning-hub.pages.dev/csharp/how-to-debug/#breadcrumb"}},{"@type":"BreadcrumbList","@id":"https://programming-learning-hub.pages.dev/csharp/how-to-debug/#breadcrumb","itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":"https://programming-learning-hub.pages.dev/"},{"@type":"ListItem","position":2,"name":"Learn C#, in order","item":"https://programming-learning-hub.pages.dev/csharp/"},{"@type":"ListItem","position":3,"name":"How to debug C#, and how to read a stack trace","item":"https://programming-learning-hub.pages.dev/csharp/how-to-debug/"}]},{"@type":"FAQPage","@id":"https://programming-learning-hub.pages.dev/csharp/how-to-debug/#faq","mainEntityOfPage":{"@id":"https://programming-learning-hub.pages.dev/csharp/how-to-debug/#webpage"},"inLanguage":"en","mainEntity":[{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/csharp/how-to-debug/#faq-1","name":"Which end of a stack trace do I read first?","acceptedAnswer":{"@type":"Answer","text":"The top. The exception type and message come first, then frames with the most recent call at the top. Scan down to the first frame in your own code."}},{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/csharp/how-to-debug/#faq-2","name":"Why does my trace stop at a lambda or MoveNext?","acceptedAnswer":{"@type":"Answer","text":"Because async methods and iterators are compiled into state machines, so the frames show generated names. The line numbers are still yours, and the file and line are what matter."}},{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/csharp/how-to-debug/#faq-3","name":"Do I need a debugger, or is printing enough?","acceptedAnswer":{"@type":"Answer","text":"Both have their place. Printing is faster for \"what is this value\"; the debugger wins when you need to inspect a whole object graph or step through a condition you cannot predict."}},{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/csharp/how-to-debug/#faq-4","name":"What makes a trace have no line numbers?","acceptedAnswer":{"@type":"Answer","text":"A missing PDB file. Release builds still produce one by default in .NET, so if line numbers are absent the symbols were not deployed alongside the assembly."}}]}]}</script>
+</body>
+</html>

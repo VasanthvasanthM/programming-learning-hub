@@ -1,0 +1,534 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Customers with no orders · Learn Hub</title>
+    <meta name="description" content="Building a win-back list of customers who never ordered, the four ways to write it, and the one that silently returns nothing when a null appears." />
+    <link rel="canonical" href="https://programming-learning-hub.pages.dev/sql/customers-with-no-orders/" />
+    <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1" />
+    <meta property="og:type" content="article" />
+    <meta property="og:title" content="Customers with no orders" />
+    <meta property="og:description" content="Building a win-back list of customers who never ordered, the four ways to write it, and the one that silently returns nothing when a null appears." />
+    <meta property="og:url" content="https://programming-learning-hub.pages.dev/sql/customers-with-no-orders/" />
+    <meta property="og:site_name" content="Learn Hub" />
+    <meta property="og:image" content="https://programming-learning-hub.pages.dev/assets/og-image.png" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:image" content="https://programming-learning-hub.pages.dev/assets/og-image.png" />
+    <link rel="icon" href="/assets/favicon.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="/assets/icon/apple-touch-icon.png" />
+    <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#0f1216" media="(prefers-color-scheme: dark)" />
+    <link rel="stylesheet" href="/assets/css/app.ece6fca0.css" />
+    <script src="/assets/js/theme.7c9479cf.js"></script>
+</head>
+<body class="page--lesson">
+<a class="skip" href="#main">Skip to content</a>
+<header class="site-head">
+  <a class="brand" href="/"><svg class="brand__mark" viewBox="0 0 64 64" width="26" height="26" aria-hidden="true" focusable="false"><rect width="64" height="64" rx="12" fill="currentColor"/><path d="M16 20 L26 32 L16 44" fill="none" stroke="var(--paper)" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/><rect x="32" y="38" width="18" height="6" rx="3" fill="var(--paper)"/><rect x="12" y="52" width="40" height="4" rx="2" fill="var(--accent)"/></svg><span class="brand__word">learn<span>hub</span></span></a>
+  <nav class="nav" aria-label="Sections"><a class="nav__link" href="/cpp/">C++</a><a class="nav__link" href="/csharp/">C#</a><a class="nav__link" href="/css/">CSS</a><a class="nav__link" href="/devops/">DevOps</a><a class="nav__link" href="/go/">Go</a><a class="nav__link" href="/html/">HTML</a><a class="nav__link" href="/java/">Java</a><a class="nav__link" href="/javascript/">JavaScript</a><a class="nav__link" href="/k6/">K6</a><a class="nav__link" href="/lld/">LLD</a><a class="nav__link" href="/nextjs/">Next.js</a><a class="nav__link" href="/numpy/">NumPy</a><a class="nav__link" href="/python/">Python</a><a class="nav__link" href="/react/">React</a><a class="nav__link" href="/rust/">Rust</a><a class="nav__link is-current" href="/sql/" aria-current="page">SQL</a><a class="nav__link" href="/typescript/">TypeScript</a></nav>
+  <button class="theme-toggle" type="button" data-theme-toggle aria-label="Switch theme">◐</button>
+</header>
+<div class="shell">
+<aside class="side" aria-label="In this track"><a class="side__track" href="/sql/">Learn SQL, in order</a><p class="side__count" data-progress-for="sql">82 lessons</p><div class="side__bar"><i data-progress-bar="sql"></i></div><h3 class="side__block">A · Getting started</h3><ul class="side__list"><li><a href="/sql/what-a-table-is/" data-lesson="/sql/what-a-table-is/">What a table really is</a></li><li><a href="/sql/select/" data-lesson="/sql/select/">SELECT — choosing columns</a></li><li><a href="/sql/where/" data-lesson="/sql/where/">WHERE — choosing rows</a></li><li><a href="/sql/order-by/" data-lesson="/sql/order-by/">ORDER BY — putting rows in order</a></li><li><a href="/sql/limit/" data-lesson="/sql/limit/">LIMIT and OFFSET — taking a few rows</a></li><li><a href="/sql/distinct/" data-lesson="/sql/distinct/">DISTINCT — removing duplicate rows</a></li><li><a href="/sql/aliases/" data-lesson="/sql/aliases/">Aliases — naming columns and tables</a></li></ul><h3 class="side__block">B · Filtering</h3><ul class="side__list"><li><a href="/sql/comparison-operators/" data-lesson="/sql/comparison-operators/">Comparison operators</a></li><li><a href="/sql/in-operator/" data-lesson="/sql/in-operator/">IN and NOT IN</a></li><li><a href="/sql/between/" data-lesson="/sql/between/">BETWEEN — matching a range</a></li><li><a href="/sql/like-and-wildcards/" data-lesson="/sql/like-and-wildcards/">LIKE and wildcards</a></li><li><a href="/sql/null-and-is-null/" data-lesson="/sql/null-and-is-null/">NULL and IS NULL</a></li><li><a href="/sql/case-when/" data-lesson="/sql/case-when/">CASE WHEN — conditions inside a query</a></li></ul><h3 class="side__block">C · Aggregation</h3><ul class="side__list"><li><a href="/sql/aggregate-functions/" data-lesson="/sql/aggregate-functions/">COUNT, SUM, AVG, MIN and MAX</a></li><li><a href="/sql/group-by/" data-lesson="/sql/group-by/">GROUP BY — one row per group</a></li><li><a href="/sql/having/" data-lesson="/sql/having/">HAVING — filtering groups</a></li><li><a href="/sql/where-vs-having/" data-lesson="/sql/where-vs-having/">WHERE vs HAVING</a></li><li><a href="/sql/conditional-counts/" data-lesson="/sql/conditional-counts/">Counting with a condition</a></li></ul><h3 class="side__block">D · Joins</h3><ul class="side__list"><li><a href="/sql/what-a-join-is/" data-lesson="/sql/what-a-join-is/">What a join really is</a></li><li><a href="/sql/inner-join/" data-lesson="/sql/inner-join/">INNER JOIN</a></li><li><a href="/sql/left-join/" data-lesson="/sql/left-join/">LEFT JOIN</a></li><li><a href="/sql/right-and-full-outer-join/" data-lesson="/sql/right-and-full-outer-join/">RIGHT JOIN and FULL OUTER JOIN</a></li><li><a href="/sql/cross-join/" data-lesson="/sql/cross-join/">CROSS JOIN</a></li><li><a href="/sql/self-join/" data-lesson="/sql/self-join/">Self join — joining a table to itself</a></li><li><a href="/sql/joining-three-tables/" data-lesson="/sql/joining-three-tables/">Joining three or more tables</a></li><li><a href="/sql/join-vs-subquery/" data-lesson="/sql/join-vs-subquery/">Join vs subquery</a></li></ul><h3 class="side__block">E · Subqueries and CTEs</h3><ul class="side__list"><li><a href="/sql/scalar-subquery/" data-lesson="/sql/scalar-subquery/">Scalar subqueries</a></li><li><a href="/sql/subquery-in-where/" data-lesson="/sql/subquery-in-where/">Subqueries in WHERE</a></li><li><a href="/sql/correlated-subquery/" data-lesson="/sql/correlated-subquery/">Correlated subqueries</a></li><li><a href="/sql/exists-vs-in/" data-lesson="/sql/exists-vs-in/">EXISTS vs IN</a></li><li><a href="/sql/common-table-expressions/" data-lesson="/sql/common-table-expressions/">Common table expressions (WITH)</a></li><li><a href="/sql/recursive-cte/" data-lesson="/sql/recursive-cte/">Recursive CTEs</a></li></ul><h3 class="side__block">F · Window functions</h3><ul class="side__list"><li><a href="/sql/what-a-window-is/" data-lesson="/sql/what-a-window-is/">What a window function is</a></li><li><a href="/sql/row-number/" data-lesson="/sql/row-number/">ROW_NUMBER</a></li><li><a href="/sql/rank-vs-dense-rank/" data-lesson="/sql/rank-vs-dense-rank/">RANK vs DENSE_RANK</a></li><li><a href="/sql/partition-by/" data-lesson="/sql/partition-by/">PARTITION BY</a></li><li><a href="/sql/lag-and-lead/" data-lesson="/sql/lag-and-lead/">LAG and LEAD</a></li><li><a href="/sql/running-total/" data-lesson="/sql/running-total/">Running totals and the frame clause</a></li><li><a href="/sql/window-vs-group-by/" data-lesson="/sql/window-vs-group-by/">Window functions vs GROUP BY</a></li></ul><h3 class="side__block">G · Changing data</h3><ul class="side__list"><li><a href="/sql/insert/" data-lesson="/sql/insert/">INSERT — adding rows</a></li><li><a href="/sql/update/" data-lesson="/sql/update/">UPDATE — changing rows</a></li><li><a href="/sql/delete/" data-lesson="/sql/delete/">DELETE — removing rows</a></li><li><a href="/sql/upsert/" data-lesson="/sql/upsert/">UPSERT — insert or update</a></li><li><a href="/sql/transactions/" data-lesson="/sql/transactions/">Transactions — BEGIN, COMMIT, ROLLBACK</a></li><li><a href="/sql/acid/" data-lesson="/sql/acid/">ACID — what the guarantees actually mean</a></li></ul><h3 class="side__block">H · Schema and keys</h3><ul class="side__list"><li><a href="/sql/create-table/" data-lesson="/sql/create-table/">CREATE TABLE</a></li><li><a href="/sql/data-types/" data-lesson="/sql/data-types/">Data types — picking the right column</a></li><li><a href="/sql/primary-key/" data-lesson="/sql/primary-key/">Primary keys</a></li><li><a href="/sql/foreign-key/" data-lesson="/sql/foreign-key/">Foreign keys</a></li><li><a href="/sql/unique-and-not-null/" data-lesson="/sql/unique-and-not-null/">UNIQUE and NOT NULL</a></li><li><a href="/sql/indexes/" data-lesson="/sql/indexes/">Indexes</a></li><li><a href="/sql/normalisation/" data-lesson="/sql/normalisation/">Normalisation</a></li><li><a href="/sql/denormalisation/" data-lesson="/sql/denormalisation/">Denormalisation</a></li></ul><h3 class="side__block">I · Performance</h3><ul class="side__list"><li><a href="/sql/reading-explain/" data-lesson="/sql/reading-explain/">Reading EXPLAIN</a></li><li><a href="/sql/when-an-index-is-ignored/" data-lesson="/sql/when-an-index-is-ignored/">When an index is ignored</a></li><li><a href="/sql/n-plus-one/" data-lesson="/sql/n-plus-one/">The N+1 query problem</a></li><li><a href="/sql/select-star/" data-lesson="/sql/select-star/">Why SELECT * is a problem</a></li></ul><h3 class="side__block">J · Interview queries</h3><ul class="side__list"><li><a href="/sql/second-highest-salary/" data-lesson="/sql/second-highest-salary/">Second-highest salary</a></li><li><a href="/sql/nth-highest-salary/" data-lesson="/sql/nth-highest-salary/">Nth-highest salary</a></li><li><a href="/sql/find-duplicates/" data-lesson="/sql/find-duplicates/">Find duplicates</a></li><li><a href="/sql/delete-duplicates/" data-lesson="/sql/delete-duplicates/">Deleting duplicates</a></li><li><a href="/sql/employees-earning-more-than-manager/" data-lesson="/sql/employees-earning-more-than-manager/">Employees earning more than their manager</a></li><li><a href="/sql/department-top-earner/" data-lesson="/sql/department-top-earner/">Department top earner</a></li><li><a href="/sql/running-total-per-group/" data-lesson="/sql/running-total-per-group/">Running total per group</a></li><li><a href="/sql/month-over-month-growth/" data-lesson="/sql/month-over-month-growth/">Month-over-month growth</a></li><li><a href="/sql/gaps-and-islands/" data-lesson="/sql/gaps-and-islands/">Gaps and islands</a></li><li><a href="/sql/consecutive-login-days/" data-lesson="/sql/consecutive-login-days/">Consecutive-day streaks</a></li><li><a href="/sql/pivot-rows-to-columns/" data-lesson="/sql/pivot-rows-to-columns/">Pivoting rows into columns</a></li><li><a href="/sql/median-without-median/" data-lesson="/sql/median-without-median/">Median without a median function</a></li><li><a href="/sql/first-and-last-event/" data-lesson="/sql/first-and-last-event/">First and last event per group</a></li><li class="is-current"><a href="/sql/customers-with-no-orders/" data-lesson="/sql/customers-with-no-orders/">Customers with no orders</a></li><li><a href="/sql/self-join-pairs/" data-lesson="/sql/self-join-pairs/">Pairing rows with a self join</a></li><li><a href="/sql/percentage-of-total/" data-lesson="/sql/percentage-of-total/">Percentage of total</a></li><li><a href="/sql/rank-with-ties/" data-lesson="/sql/rank-with-ties/">Ranking with ties</a></li><li><a href="/sql/date-range-overlap/" data-lesson="/sql/date-range-overlap/">Finding overlapping date ranges</a></li><li><a href="/sql/cumulative-distinct-count/" data-lesson="/sql/cumulative-distinct-count/">Cumulative distinct count</a></li><li><a href="/sql/top-n-per-category/" data-lesson="/sql/top-n-per-category/">Top N per category</a></li><li><a href="/sql/dedupe-by-latest-timestamp/" data-lesson="/sql/dedupe-by-latest-timestamp/">The latest row per key</a></li><li><a href="/sql/funnel-conversion/" data-lesson="/sql/funnel-conversion/">Funnel conversion rates</a></li><li><a href="/sql/hierarchical-manager-chain/" data-lesson="/sql/hierarchical-manager-chain/">Walking a manager chain</a></li><li><a href="/sql/retention-cohort/" data-lesson="/sql/retention-cohort/">Retention cohorts</a></li><li><a href="/sql/sessionising-events-by-gap/" data-lesson="/sql/sessionising-events-by-gap/">Grouping events into sessions</a></li></ul></aside>
+<main class="main" id="main"><nav class="crumb" aria-label="Breadcrumb"><a href="/">Home</a><span class="crumb__sep" aria-hidden="true">›</span><a href="/sql/">Learn SQL, in order</a><span class="crumb__sep" aria-hidden="true">›</span><span aria-current="page">Customers with no orders</span></nav><h1>Customers with no orders</h1>
+<p class="meta"><span class="badge badge--ok">✓ code tested</span><span class="badge badge--ver">SQLite 3</span><span class="meta__date">Last reviewed <time datetime="2026-12-25">25 December 2026</time></span></p>
+<div class="answer"><h2 class="answer__label" id="short-answer">Short answer</h2><p>Use NOT EXISTS with a correlated subquery, or a LEFT JOIN filtered to IS NULL on the right-hand key. Avoid NOT IN against a subquery that can return a null, because one null makes the whole condition unknown and the result empty.</p></div>
+<div class="prose"><p><strong>Difficulty: Easy</strong> · Tables: <code>customers</code>, <code>orders</code> · Needs: an anti-join</p>
+<p>Marketing wants a win-back campaign: everybody who signed up and never
+ordered anything. It is one query, and one way of writing it returns nothing
+at all.</p>
+<h2 id="the-problem">The problem</h2>
+<div class="table-wrap"><table><thead>
+<tr>
+<th>Rule</th>
+<th>Why it is there</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Customers with zero orders</td>
+<td>Not customers with small orders</td>
+</tr>
+<tr>
+<td>Return the customer details</td>
+<td>A campaign needs a name, not an id</td>
+</tr>
+<tr>
+<td>Must not silently return nothing</td>
+<td>An empty win-back list reads as &quot;no opportunity&quot;</td>
+</tr>
+</tbody>
+</table></div><p>Rule 3 is not paranoia. One of the four solutions below returns an empty result
+when the data grows a null, and nothing about it looks wrong.</p>
+<h2 id="the-data">The data</h2>
+<p>This page uses the <a href="/sql/the-sample-database/">sample database</a>.</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">SQL</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-sql"><span class="hljs-keyword">SELECT</span> c.id, c.name, c.country, <span class="hljs-built_in">COUNT</span>(o.id) <span class="hljs-keyword">AS</span> orders
+<span class="hljs-keyword">FROM</span> customers <span class="hljs-keyword">AS</span> c
+<span class="hljs-keyword">LEFT</span> <span class="hljs-keyword">JOIN</span> orders <span class="hljs-keyword">AS</span> o <span class="hljs-keyword">ON</span> o.customer_id <span class="hljs-operator">=</span> c.id
+<span class="hljs-keyword">GROUP</span> <span class="hljs-keyword">BY</span> c.id, c.name, c.country
+<span class="hljs-keyword">ORDER</span> <span class="hljs-keyword">BY</span> orders, c.id;</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>id | name          | country   | orders
+---+---------------+-----------+-------
+6  | Tom Becker    | NULL      | 0
+8  | Omar Haddad   | Egypt     | 0
+4  | Sam Okafor    | Nigeria   | 1
+5  | Mia Johansson | Sweden    | 1
+2  | Ravi Kumar    | India     | 2
+7  | Yuki Tanaka   | Japan     | 2
+1  | Ana Silva     | Portugal  | 3
+3  | Lin Wei       | Singapore | 3
+(8 rows)</pre></div>
+<aside class="ad ad--mid ad--house" data-ad-placement="mid"><span class="ad__mark">From our tools</span><a class="ad__house" href="https://walink.thetoolcove.com/" rel="noopener"><span class="ad__tile" aria-hidden="true">CHAT</span><span class="ad__text"><span class="ad__title">WhatsApp link builder</span><span class="ad__blurb">A click-to-chat link with the message ready.</span></span><span class="ad__cta" aria-hidden="true">Open</span></a></aside>
+
+<p>Two customers have never ordered: Tom Becker and Omar Haddad. Tom also has no
+country, which will matter later.</p>
+<div class="callout callout--syntax">
+<p class="callout__label">Syntax</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">SQL</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-sql"><span class="hljs-keyword">SELECT</span> c.name
+<span class="hljs-keyword">FROM</span> customers <span class="hljs-keyword">AS</span> c
+<span class="hljs-keyword">WHERE</span> <span class="hljs-keyword">NOT</span> <span class="hljs-keyword">EXISTS</span> (
+    <span class="hljs-keyword">SELECT</span> <span class="hljs-number">1</span> <span class="hljs-keyword">FROM</span> orders <span class="hljs-keyword">AS</span> o <span class="hljs-keyword">WHERE</span> o.customer_id <span class="hljs-operator">=</span> c.id
+);</code></pre></figure>
+<p>&quot;Keep the customer when no matching order can be found.&quot;</p>
+</div>
+<div class="table-wrap"><table><thead>
+<tr>
+<th>Approach</th>
+<th>Null-safe</th>
+<th>Returns extra columns</th>
+<th>Jump to</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>NOT EXISTS</code></td>
+<td>Yes</td>
+<td>Yes</td>
+<td><a href="#solution-1-not-exists">Solution 1</a></td>
+</tr>
+<tr>
+<td><code>LEFT JOIN … IS NULL</code></td>
+<td>Yes</td>
+<td>Yes</td>
+<td><a href="#solution-2-left-join-with-is-null">Solution 2</a></td>
+</tr>
+<tr>
+<td><code>EXCEPT</code></td>
+<td>Yes</td>
+<td>Compared columns only</td>
+<td><a href="#solution-3-except">Solution 3</a></td>
+</tr>
+<tr>
+<td><code>NOT IN</code></td>
+<td><strong>No</strong></td>
+<td>Yes</td>
+<td><a href="#solution-4-not-in-and-the-trap">Solution 4</a></td>
+</tr>
+</tbody>
+</table></div><h2 id="solution-1-not-exists">Solution 1: NOT EXISTS</h2>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">SQL</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-sql"><span class="hljs-keyword">SELECT</span> c.id, c.name, c.country, c.signed_up
+<span class="hljs-keyword">FROM</span> customers <span class="hljs-keyword">AS</span> c
+<span class="hljs-keyword">WHERE</span> <span class="hljs-keyword">NOT</span> <span class="hljs-keyword">EXISTS</span> (
+    <span class="hljs-keyword">SELECT</span> <span class="hljs-number">1</span> <span class="hljs-keyword">FROM</span> orders <span class="hljs-keyword">AS</span> o <span class="hljs-keyword">WHERE</span> o.customer_id <span class="hljs-operator">=</span> c.id
+)
+<span class="hljs-keyword">ORDER</span> <span class="hljs-keyword">BY</span> c.id;</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>id | name        | country | signed_up
+---+-------------+---------+-----------
+6  | Tom Becker  | NULL    | 2024-06-19
+8  | Omar Haddad | Egypt   | 2024-11-23
+(2 rows)</pre></div>
+<p>The two customers, with every column the campaign needs. <code>SELECT 1</code> inside
+the subquery is a convention: <code>EXISTS</code> only asks whether a row came back, so
+the column list is never read.</p>
+<p>This is the version to reach for. It says what it means, it is null-safe, and
+it can stop scanning a customer's orders at the first one it finds.</p>
+<h2 id="solution-2-left-join-with-is-null">Solution 2: LEFT JOIN with IS NULL</h2>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">SQL</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-sql"><span class="hljs-keyword">SELECT</span> c.id, c.name, c.country, c.signed_up
+<span class="hljs-keyword">FROM</span> customers <span class="hljs-keyword">AS</span> c
+<span class="hljs-keyword">LEFT</span> <span class="hljs-keyword">JOIN</span> orders <span class="hljs-keyword">AS</span> o <span class="hljs-keyword">ON</span> o.customer_id <span class="hljs-operator">=</span> c.id
+<span class="hljs-keyword">WHERE</span> o.id <span class="hljs-keyword">IS</span> <span class="hljs-keyword">NULL</span>
+<span class="hljs-keyword">ORDER</span> <span class="hljs-keyword">BY</span> c.id;</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>id | name        | country | signed_up
+---+-------------+---------+-----------
+6  | Tom Becker  | NULL    | 2024-06-19
+8  | Omar Haddad | Egypt   | 2024-11-23
+(2 rows)</pre></div>
+<p>Same two rows, by a different route. The <code>LEFT JOIN</code> keeps every customer and
+fills the order columns with nulls where there was no match, so testing an
+order column for <code>NULL</code> is testing for &quot;no match&quot;.</p>
+<p>Seeing it before the filter makes it obvious:</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">SQL</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-sql"><span class="hljs-keyword">SELECT</span> c.id, c.name, o.id <span class="hljs-keyword">AS</span> order_id, o.status
+<span class="hljs-keyword">FROM</span> customers <span class="hljs-keyword">AS</span> c
+<span class="hljs-keyword">LEFT</span> <span class="hljs-keyword">JOIN</span> orders <span class="hljs-keyword">AS</span> o <span class="hljs-keyword">ON</span> o.customer_id <span class="hljs-operator">=</span> c.id
+<span class="hljs-keyword">WHERE</span> c.id <span class="hljs-keyword">IN</span> (<span class="hljs-number">5</span>, <span class="hljs-number">6</span>, <span class="hljs-number">7</span>, <span class="hljs-number">8</span>)
+<span class="hljs-keyword">ORDER</span> <span class="hljs-keyword">BY</span> c.id, o.id;</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>id | name          | order_id | status
+---+---------------+----------+----------
+5  | Mia Johansson | 108      | pending
+6  | Tom Becker    | NULL     | NULL
+7  | Yuki Tanaka   | 110      | shipped
+7  | Yuki Tanaka   | 111      | cancelled
+8  | Omar Haddad   | NULL     | NULL
+(5 rows)</pre></div>
+<p>Mia and Yuki have orders. Tom and Omar have one row each with every order
+column null — the shape a <code>LEFT JOIN</code> invents for an unmatched row.</p>
+<div class="callout callout--warning">
+<p class="callout__label">Watch out</p>
+<p>Test the <strong>join key</strong>, not any convenient column. <code>WHERE o.status IS NULL</code>
+happens to work here only because no real order has a null status. The moment
+one does, that customer is reported as having never ordered.</p>
+</div>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">SQL</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-sql"><span class="hljs-keyword">SELECT</span> c.id, c.name
+<span class="hljs-keyword">FROM</span> customers <span class="hljs-keyword">AS</span> c
+<span class="hljs-keyword">LEFT</span> <span class="hljs-keyword">JOIN</span> orders <span class="hljs-keyword">AS</span> o <span class="hljs-keyword">ON</span> o.customer_id <span class="hljs-operator">=</span> c.id
+<span class="hljs-keyword">WHERE</span> o.customer_id <span class="hljs-keyword">IS</span> <span class="hljs-keyword">NULL</span>
+<span class="hljs-keyword">ORDER</span> <span class="hljs-keyword">BY</span> c.id;</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>id | name
+---+------------
+6  | Tom Becker
+8  | Omar Haddad
+(2 rows)</pre></div>
+<p><code>o.customer_id</code> works too, and reads better: it is the column the join was
+made on. Either the key or the primary key is safe, because both are
+guaranteed non-null in a real order row.</p>
+<h2 id="solution-3-except">Solution 3: EXCEPT</h2>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">SQL</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-sql"><span class="hljs-keyword">SELECT</span> id <span class="hljs-keyword">FROM</span> customers
+<span class="hljs-keyword">EXCEPT</span>
+<span class="hljs-keyword">SELECT</span> customer_id <span class="hljs-keyword">FROM</span> orders;</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>id
+--
+6
+8
+(2 rows)</pre></div>
+<p>Set subtraction, and it treats nulls the way you would want — <code>EXCEPT</code>
+compares with <code>IS NOT DISTINCT FROM</code> semantics rather than <code>=</code>, so a null on
+either side does not poison the result.</p>
+<p>The limitation is in the shape. <code>EXCEPT</code> compares whole rows, so it can only
+return the columns being compared. The campaign needs names:</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">SQL</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-sql"><span class="hljs-keyword">SELECT</span> c.id, c.name, c.country, c.signed_up
+<span class="hljs-keyword">FROM</span> customers <span class="hljs-keyword">AS</span> c
+<span class="hljs-keyword">WHERE</span> c.id <span class="hljs-keyword">IN</span> (
+    <span class="hljs-keyword">SELECT</span> id <span class="hljs-keyword">FROM</span> customers
+    <span class="hljs-keyword">EXCEPT</span>
+    <span class="hljs-keyword">SELECT</span> customer_id <span class="hljs-keyword">FROM</span> orders
+)
+<span class="hljs-keyword">ORDER</span> <span class="hljs-keyword">BY</span> c.id;</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>id | name        | country | signed_up
+---+-------------+---------+-----------
+6  | Tom Becker  | NULL    | 2024-06-19
+8  | Omar Haddad | Egypt   | 2024-11-23
+(2 rows)</pre></div>
+<p>A second lookup to get back the rows the set operation discarded. Correct, and
+two steps where <code>NOT EXISTS</code> took one.</p>
+<h2 id="solution-4-not-in-and-the-trap">Solution 4: NOT IN, and the trap</h2>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">SQL</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-sql"><span class="hljs-keyword">SELECT</span> c.id, c.name
+<span class="hljs-keyword">FROM</span> customers <span class="hljs-keyword">AS</span> c
+<span class="hljs-keyword">WHERE</span> c.id <span class="hljs-keyword">NOT</span> <span class="hljs-keyword">IN</span> (<span class="hljs-keyword">SELECT</span> customer_id <span class="hljs-keyword">FROM</span> orders)
+<span class="hljs-keyword">ORDER</span> <span class="hljs-keyword">BY</span> c.id;</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>id | name
+---+------------
+6  | Tom Becker
+8  | Omar Haddad
+(2 rows)</pre></div>
+<p>Right answer today. <code>orders.customer_id</code> is declared <code>NOT NULL</code>, so the
+subquery cannot produce a null and <code>NOT IN</code> behaves.</p>
+<p>Now suppose the schema changes. A new feature lets an order be created before
+it is attached to an account — a guest checkout, say:</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">SQL</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-sql"><span class="hljs-keyword">CREATE TABLE</span> orders_v2 (
+    id          <span class="hljs-type">INTEGER</span> <span class="hljs-keyword">PRIMARY KEY</span>,
+    customer_id <span class="hljs-type">INTEGER</span>,
+    ordered_on  TEXT <span class="hljs-keyword">NOT NULL</span>,
+    status      TEXT <span class="hljs-keyword">NOT NULL</span>
+);
+
+<span class="hljs-keyword">INSERT INTO</span> orders_v2 (id, customer_id, ordered_on, status)
+<span class="hljs-keyword">SELECT</span> id, customer_id, ordered_on, status <span class="hljs-keyword">FROM</span> orders;
+
+<span class="hljs-keyword">INSERT INTO</span> orders_v2 (id, customer_id, ordered_on, status) <span class="hljs-keyword">VALUES</span>
+    (<span class="hljs-number">113</span>, <span class="hljs-keyword">NULL</span>, <span class="hljs-string">&#x27;2024-12-20&#x27;</span>, <span class="hljs-string">&#x27;shipped&#x27;</span>);</code></pre></figure>
+<p>One guest order. Every other row is identical to <code>orders</code>.</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">SQL</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-sql"><span class="hljs-keyword">SELECT</span> c.id, c.name
+<span class="hljs-keyword">FROM</span> customers <span class="hljs-keyword">AS</span> c
+<span class="hljs-keyword">WHERE</span> c.id <span class="hljs-keyword">NOT</span> <span class="hljs-keyword">IN</span> (<span class="hljs-keyword">SELECT</span> customer_id <span class="hljs-keyword">FROM</span> orders_v2)
+<span class="hljs-keyword">ORDER</span> <span class="hljs-keyword">BY</span> c.id;</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>id | name
+---+-----
+(0 rows)</pre></div>
+<p><strong>Zero rows.</strong> Not &quot;fewer rows&quot; — none. The win-back campaign ships to an
+empty list and the report says there is nobody to win back.</p>
+<p>Here is why, in one query:</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">SQL</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-sql"><span class="hljs-keyword">SELECT</span> <span class="hljs-number">6</span> <span class="hljs-keyword">NOT</span> <span class="hljs-keyword">IN</span> (<span class="hljs-number">1</span>, <span class="hljs-number">2</span>, <span class="hljs-number">3</span>)          <span class="hljs-keyword">AS</span> no_null,
+       <span class="hljs-number">6</span> <span class="hljs-keyword">NOT</span> <span class="hljs-keyword">IN</span> (<span class="hljs-number">1</span>, <span class="hljs-number">2</span>, <span class="hljs-keyword">NULL</span>)       <span class="hljs-keyword">AS</span> with_null,
+       <span class="hljs-number">6</span> <span class="hljs-keyword">IN</span>     (<span class="hljs-number">1</span>, <span class="hljs-number">2</span>, <span class="hljs-keyword">NULL</span>)       <span class="hljs-keyword">AS</span> in_with_null;</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>no_null | with_null | in_with_null
+--------+-----------+-------------
+1       | NULL      | NULL
+(1 row)</pre></div>
+<p><code>6 NOT IN (1, 2, NULL)</code> is <code>NULL</code>, not <code>1</code>. <code>NOT IN</code> is shorthand for
+&quot;not equal to this one AND not equal to that one&quot;, and <code>6 &lt;&gt; NULL</code> is
+unknown. An <code>AND</code> chain with an unknown in it can never be true, so <code>WHERE</code>
+rejects every row.</p>
+<p><code>NOT EXISTS</code> on the same table is unaffected:</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">SQL</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-sql"><span class="hljs-keyword">SELECT</span> c.id, c.name
+<span class="hljs-keyword">FROM</span> customers <span class="hljs-keyword">AS</span> c
+<span class="hljs-keyword">WHERE</span> <span class="hljs-keyword">NOT</span> <span class="hljs-keyword">EXISTS</span> (
+    <span class="hljs-keyword">SELECT</span> <span class="hljs-number">1</span> <span class="hljs-keyword">FROM</span> orders_v2 <span class="hljs-keyword">AS</span> o <span class="hljs-keyword">WHERE</span> o.customer_id <span class="hljs-operator">=</span> c.id
+)
+<span class="hljs-keyword">ORDER</span> <span class="hljs-keyword">BY</span> c.id;</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>id | name
+---+------------
+6  | Tom Becker
+8  | Omar Haddad
+(2 rows)</pre></div>
+<p>Both customers, correctly. <code>NOT EXISTS</code> asks whether a matching row exists,
+and the guest order does not match anybody, so it changes nothing.</p>
+<div class="callout callout--tip">
+<p class="callout__label">Tip</p>
+<p>If you must use <code>NOT IN</code>, add <code>WHERE customer_id IS NOT NULL</code> to the
+subquery. It is a guard you have to remember on every such query, which is
+the argument for not using <code>NOT IN</code> here at all.</p>
+</div>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">SQL</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-sql"><span class="hljs-keyword">SELECT</span> c.id, c.name
+<span class="hljs-keyword">FROM</span> customers <span class="hljs-keyword">AS</span> c
+<span class="hljs-keyword">WHERE</span> c.id <span class="hljs-keyword">NOT</span> <span class="hljs-keyword">IN</span> (
+    <span class="hljs-keyword">SELECT</span> customer_id <span class="hljs-keyword">FROM</span> orders_v2 <span class="hljs-keyword">WHERE</span> customer_id <span class="hljs-keyword">IS</span> <span class="hljs-keyword">NOT NULL</span>
+)
+<span class="hljs-keyword">ORDER</span> <span class="hljs-keyword">BY</span> c.id;</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>id | name
+---+------------
+6  | Tom Becker
+8  | Omar Haddad
+(2 rows)</pre></div>
+<h2 id="why-it-works">Why it works</h2>
+<p>All four are the same operation: an <strong>anti-join</strong>. Keep the rows on the left
+for which no row on the right matches.</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">text</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-text">customers          orders
+  1 Ana      ──▶   101, 102, 109     matched   → dropped
+  6 Tom      ──▶   (nothing)         unmatched → kept
+  8 Omar     ──▶   (nothing)         unmatched → kept</code></pre></figure>
+<p>They differ only in how they express &quot;no row matches&quot;, and that is where the
+nulls get in.</p>
+<div class="table-wrap"><table><thead>
+<tr>
+<th>Form</th>
+<th>Asks</th>
+<th>A null on the right</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>NOT EXISTS</code></td>
+<td>Does a matching row exist?</td>
+<td>No match, so no effect</td>
+</tr>
+<tr>
+<td><code>LEFT JOIN … IS NULL</code></td>
+<td>Did the join fill this in?</td>
+<td>Is a non-matching row</td>
+</tr>
+<tr>
+<td><code>EXCEPT</code></td>
+<td>Is this row in that set?</td>
+<td>Compared as a value</td>
+</tr>
+<tr>
+<td><code>NOT IN</code></td>
+<td>Is this unequal to all of them?</td>
+<td>Makes the answer unknown</td>
+</tr>
+</tbody>
+</table></div><p>The first three ask a question about <strong>rows</strong>. <code>NOT IN</code> asks a question about
+<strong>values</strong>, through a chain of inequalities, and SQL's three-valued logic
+means a single unknown in that chain poisons it. <code>NOT EXISTS</code> has no chain to
+poison — a null <code>customer_id</code> simply fails to equal <code>c.id</code>, which is exactly
+what &quot;this order is not theirs&quot; should mean.</p>
+<p>The <code>LEFT JOIN</code> form rests on a different fact: an unmatched row gets nulls
+in every right-hand column. That is why the test must be on the join key or
+the primary key. Testing a nullable column conflates &quot;there was no row&quot; with
+&quot;there was a row and that field was empty&quot;, and those are different findings.</p>
+<h2 id="common-mistakes">Common mistakes</h2>
+<div class="table-wrap"><table><thead>
+<tr>
+<th>Mistake</th>
+<th>What happens</th>
+<th>The fix</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>NOT IN</code> against a nullable column</td>
+<td>Zero rows, silently</td>
+<td><code>NOT EXISTS</code>, or filter the nulls</td>
+</tr>
+<tr>
+<td><code>LEFT JOIN</code> with the filter in <code>ON</code></td>
+<td>Every customer comes back; the filter never excludes anyone</td>
+<td>Put &quot;no match&quot; tests in <code>WHERE</code></td>
+</tr>
+<tr>
+<td><code>WHERE o.status IS NULL</code></td>
+<td>Breaks the day a real order has a null status</td>
+<td>Test the join key</td>
+</tr>
+<tr>
+<td><code>JOIN</code> instead of <code>LEFT JOIN</code></td>
+<td>Returns nothing — the rows you want are the unmatched ones</td>
+<td><code>LEFT JOIN</code></td>
+</tr>
+<tr>
+<td><code>COUNT(*) = 0</code> in <code>HAVING</code> after a <code>LEFT JOIN</code></td>
+<td>Unmatched rows count as one, so nothing has a count of zero</td>
+<td><code>COUNT(o.id) = 0</code></td>
+</tr>
+<tr>
+<td><code>EXCEPT</code> expected to return other columns</td>
+<td>Only the compared columns come back</td>
+<td>Join the ids back</td>
+</tr>
+</tbody>
+</table></div><h2 id="practice">Practice</h2>
+<details><summary><strong>Medium.</strong> Marketing wants it segmented: never ordered, ordered but everything was cancelled, and ordered successfully. One row per customer.</summary>
+<p>Three states, so the query cannot be a filter — it has to classify. Count the
+orders by kind and read the counts.</p>
+<p>The sample data has nobody in the middle state, so there would be nothing to
+see. Omar Haddad ordering twice in January and cancelling both gives the
+report something to find:</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">SQL</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-sql"><span class="hljs-keyword">CREATE TABLE</span> orders_jan <span class="hljs-keyword">AS</span>
+<span class="hljs-keyword">SELECT</span> id, customer_id, ordered_on, status <span class="hljs-keyword">FROM</span> orders;
+
+<span class="hljs-keyword">INSERT INTO</span> orders_jan (id, customer_id, ordered_on, status) <span class="hljs-keyword">VALUES</span>
+    (<span class="hljs-number">114</span>, <span class="hljs-number">8</span>, <span class="hljs-string">&#x27;2025-01-12&#x27;</span>, <span class="hljs-string">&#x27;cancelled&#x27;</span>),
+    (<span class="hljs-number">115</span>, <span class="hljs-number">8</span>, <span class="hljs-string">&#x27;2025-01-20&#x27;</span>, <span class="hljs-string">&#x27;cancelled&#x27;</span>);</code></pre></figure>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">SQL</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-sql"><span class="hljs-keyword">SELECT</span> c.id, c.name,
+       <span class="hljs-built_in">COUNT</span>(o.id) <span class="hljs-keyword">AS</span> orders,
+       <span class="hljs-built_in">COUNT</span>(o.id) <span class="hljs-keyword">FILTER</span> (<span class="hljs-keyword">WHERE</span> o.status <span class="hljs-operator">&lt;&gt;</span> <span class="hljs-string">&#x27;cancelled&#x27;</span>) <span class="hljs-keyword">AS</span> live_orders,
+       <span class="hljs-keyword">CASE</span>
+           <span class="hljs-keyword">WHEN</span> <span class="hljs-built_in">COUNT</span>(o.id) <span class="hljs-operator">=</span> <span class="hljs-number">0</span> <span class="hljs-keyword">THEN</span> <span class="hljs-string">&#x27;never ordered&#x27;</span>
+           <span class="hljs-keyword">WHEN</span> <span class="hljs-built_in">COUNT</span>(o.id) <span class="hljs-keyword">FILTER</span> (<span class="hljs-keyword">WHERE</span> o.status <span class="hljs-operator">&lt;&gt;</span> <span class="hljs-string">&#x27;cancelled&#x27;</span>) <span class="hljs-operator">=</span> <span class="hljs-number">0</span>
+               <span class="hljs-keyword">THEN</span> <span class="hljs-string">&#x27;all cancelled&#x27;</span>
+           <span class="hljs-keyword">ELSE</span> <span class="hljs-string">&#x27;active&#x27;</span>
+       <span class="hljs-keyword">END</span> <span class="hljs-keyword">AS</span> segment
+<span class="hljs-keyword">FROM</span> customers <span class="hljs-keyword">AS</span> c
+<span class="hljs-keyword">LEFT</span> <span class="hljs-keyword">JOIN</span> orders_jan <span class="hljs-keyword">AS</span> o <span class="hljs-keyword">ON</span> o.customer_id <span class="hljs-operator">=</span> c.id
+<span class="hljs-keyword">GROUP</span> <span class="hljs-keyword">BY</span> c.id, c.name
+<span class="hljs-keyword">ORDER</span> <span class="hljs-keyword">BY</span> segment, c.id;</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>id | name          | orders | live_orders | segment
+---+---------------+--------+-------------+--------------
+1  | Ana Silva     | 3      | 3           | active
+2  | Ravi Kumar    | 2      | 1           | active
+3  | Lin Wei       | 3      | 3           | active
+4  | Sam Okafor    | 1      | 1           | active
+5  | Mia Johansson | 1      | 1           | active
+7  | Yuki Tanaka   | 2      | 1           | active
+8  | Omar Haddad   | 2      | 0           | all cancelled
+6  | Tom Becker    | 0      | 0           | never ordered
+(8 rows)</pre></div>
+<p>Three segments. The middle one is the find: Omar has two orders and nothing
+to show for them. A naive report counts him as somebody who ordered. He is a
+lost customer with a story attached, and needs a different campaign from the
+one Tom needs.</p>
+<p><code>COUNT(o.id)</code> rather than <code>COUNT(*)</code> matters here. After the <code>LEFT JOIN</code>, Tom
+has one row with nulls in it, so <code>COUNT(*)</code> would say he ordered once and the
+first <code>WHEN</code> would never fire for anybody.</p>
+<p><code>FILTER (WHERE …)</code> restricts one aggregate without restricting the query.
+Putting <code>o.status &lt;&gt; 'cancelled'</code> in the <code>WHERE</code> instead would discard the
+cancelled rows entirely, and the <code>all cancelled</code> segment would be
+indistinguishable from <code>never ordered</code>. MySQL has no <code>FILTER</code>; write
+<code>COUNT(CASE WHEN o.status &lt;&gt; 'cancelled' THEN o.id END)</code> there.</p>
+</details>
+<details><summary><strong>Hard.</strong> Extend the campaign to dormancy: customers whose last order is older than the median gap between orders across the whole company. Keep the never-ordered.</summary>
+<p>Two different scopes on one row — each customer's own last order, and a
+statistic computed over everybody. The statistic has to be built first.</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">SQL</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-sql"><span class="hljs-keyword">WITH</span> gaps <span class="hljs-keyword">AS</span> (
+    <span class="hljs-keyword">SELECT</span> customer_id,
+           julianday(ordered_on)
+             <span class="hljs-operator">-</span> julianday(<span class="hljs-built_in">LAG</span>(ordered_on) <span class="hljs-keyword">OVER</span> (
+                   <span class="hljs-keyword">PARTITION</span> <span class="hljs-keyword">BY</span> customer_id <span class="hljs-keyword">ORDER</span> <span class="hljs-keyword">BY</span> ordered_on, id
+               )) <span class="hljs-keyword">AS</span> days_since_previous
+    <span class="hljs-keyword">FROM</span> orders
+),
+median_gap <span class="hljs-keyword">AS</span> (
+    <span class="hljs-keyword">SELECT</span> <span class="hljs-built_in">AVG</span>(days_since_previous) <span class="hljs-keyword">AS</span> days
+    <span class="hljs-keyword">FROM</span> (
+        <span class="hljs-keyword">SELECT</span> days_since_previous,
+               <span class="hljs-built_in">ROW_NUMBER</span>() <span class="hljs-keyword">OVER</span> (<span class="hljs-keyword">ORDER</span> <span class="hljs-keyword">BY</span> days_since_previous) <span class="hljs-keyword">AS</span> pos,
+               <span class="hljs-built_in">COUNT</span>(<span class="hljs-operator">*</span>)     <span class="hljs-keyword">OVER</span> ()                             <span class="hljs-keyword">AS</span> n
+        <span class="hljs-keyword">FROM</span> gaps
+        <span class="hljs-keyword">WHERE</span> days_since_previous <span class="hljs-keyword">IS</span> <span class="hljs-keyword">NOT NULL</span>
+    )
+    <span class="hljs-keyword">WHERE</span> pos <span class="hljs-keyword">IN</span> ((n <span class="hljs-operator">+</span> <span class="hljs-number">1</span>) <span class="hljs-operator">/</span> <span class="hljs-number">2</span>, (n <span class="hljs-operator">+</span> <span class="hljs-number">2</span>) <span class="hljs-operator">/</span> <span class="hljs-number">2</span>)
+),
+last_order <span class="hljs-keyword">AS</span> (
+    <span class="hljs-keyword">SELECT</span> c.id, c.name, <span class="hljs-built_in">MAX</span>(o.ordered_on) <span class="hljs-keyword">AS</span> last_ordered
+    <span class="hljs-keyword">FROM</span> customers <span class="hljs-keyword">AS</span> c
+    <span class="hljs-keyword">LEFT</span> <span class="hljs-keyword">JOIN</span> orders <span class="hljs-keyword">AS</span> o <span class="hljs-keyword">ON</span> o.customer_id <span class="hljs-operator">=</span> c.id
+    <span class="hljs-keyword">GROUP</span> <span class="hljs-keyword">BY</span> c.id, c.name
+)
+<span class="hljs-keyword">SELECT</span> l.name,
+       <span class="hljs-built_in">COALESCE</span>(l.last_ordered, <span class="hljs-string">&#x27;never&#x27;</span>) <span class="hljs-keyword">AS</span> last_ordered,
+       <span class="hljs-built_in">CAST</span>(ROUND((<span class="hljs-keyword">SELECT</span> days <span class="hljs-keyword">FROM</span> median_gap)) <span class="hljs-keyword">AS</span> <span class="hljs-type">INTEGER</span>) <span class="hljs-keyword">AS</span> median_gap_days,
+       <span class="hljs-keyword">CASE</span>
+           <span class="hljs-keyword">WHEN</span> l.last_ordered <span class="hljs-keyword">IS</span> <span class="hljs-keyword">NULL</span> <span class="hljs-keyword">THEN</span> <span class="hljs-string">&#x27;never ordered&#x27;</span>
+           <span class="hljs-keyword">WHEN</span> julianday(<span class="hljs-string">&#x27;2025-01-31&#x27;</span>) <span class="hljs-operator">-</span> julianday(l.last_ordered)
+                <span class="hljs-operator">&gt;</span> (<span class="hljs-keyword">SELECT</span> days <span class="hljs-keyword">FROM</span> median_gap) <span class="hljs-keyword">THEN</span> <span class="hljs-string">&#x27;dormant&#x27;</span>
+           <span class="hljs-keyword">ELSE</span> <span class="hljs-string">&#x27;recent&#x27;</span>
+       <span class="hljs-keyword">END</span> <span class="hljs-keyword">AS</span> status
+<span class="hljs-keyword">FROM</span> last_order <span class="hljs-keyword">AS</span> l
+<span class="hljs-keyword">ORDER</span> <span class="hljs-keyword">BY</span> status, l.id;</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>name          | last_ordered | median_gap_days | status
+--------------+--------------+-----------------+--------------
+Ana Silva     | 2024-09-28   | 60              | dormant
+Lin Wei       | 2024-07-14   | 60              | dormant
+Sam Okafor    | 2024-07-30   | 60              | dormant
+Mia Johansson | 2024-09-02   | 60              | dormant
+Yuki Tanaka   | 2024-12-01   | 60              | dormant
+Tom Becker    | never        | 60              | never ordered
+Omar Haddad   | never        | 60              | never ordered
+Ravi Kumar    | 2024-12-15   | 60              | recent
+(8 rows)</pre></div>
+<p>The never-ordered customers survive because the <code>CASE</code> tests for them first.
+A date comparison against <code>NULL</code> is unknown, so without that branch they would
+fall to <code>ELSE 'recent'</code> and be reported as healthy.</p>
+<p><code>julianday()</code> converts a date to a number so it can be subtracted. SQLite has
+no date type, so date arithmetic goes through either <code>julianday</code> or
+<code>strftime</code>; PostgreSQL would subtract the dates directly and MySQL would use
+<code>DATEDIFF</code>.</p>
+<p>The reference date is written into the query rather than taken from
+<code>date('now')</code>. A report whose output changes every time it runs cannot be
+checked against yesterday's, and a published example that moves is worse
+still. In production this is a parameter, not a literal.</p>
+<p><code>MAX(o.ordered_on)</code> on a text column works because the dates are stored in
+<code>YYYY-MM-DD</code>, where lexical order and chronological order agree. That is the
+whole reason for that format, and it stops being true the moment somebody
+stores a date as a day and month first.</p>
+</details>
+<div class="callout callout--keypoints">
+<p class="callout__label">Key points</p>
+<ul>
+<li>All four forms are the same anti-join; they differ in how nulls reach the logic.</li>
+<li><code>NOT IN</code> with a nullable subquery returns <strong>zero rows</strong>, not fewer rows.</li>
+<li><code>NOT EXISTS</code> asks about rows, so a null cannot poison it.</li>
+<li>In the <code>LEFT JOIN</code> form, test the join key or primary key, never a nullable column.</li>
+<li><code>COUNT(child.id)</code> after a <code>LEFT JOIN</code>; <code>COUNT(*)</code> counts the invented row.</li>
+<li><code>EXCEPT</code> is null-safe and can only return the columns it compared.</li>
+</ul>
+</div></div>
+<section class="faq"><h2 id="questions-people-ask">Questions people ask</h2><details class="faq__item"><summary>Which is fastest, NOT EXISTS or LEFT JOIN?</summary><p>On a modern planner they usually compile to the same anti-join. NOT EXISTS stops at the first match per row, which helps when a customer has thousands of orders.</p></details><details class="faq__item"><summary>Why does NOT IN return no rows at all?</summary><p>Because one null in the subquery makes every comparison unknown. &quot;id NOT IN (1, 2, NULL)&quot; is never true, so every row is filtered out and you get an empty result.</p></details><details class="faq__item"><summary>Why must I check the right-hand key for IS NULL?</summary><p>Because an unmatched LEFT JOIN row fills every right-hand column with nulls. Testing the join key is the test for &quot;no match&quot;, and the key is the column guaranteed to be non-null when there is one.</p></details><details class="faq__item"><summary>Does EXCEPT work for this?</summary><p>Yes, and it handles nulls correctly, but it can only return the columns being compared. A win-back list needs the email and the signup date, so it needs a second join.</p></details></section>
+<aside class="ad ad--end ad--house" data-ad-placement="end"><span class="ad__mark">From our tools</span><a class="ad__house" href="https://waves.thetoolcove.com/" rel="noopener"><span class="ad__tile" aria-hidden="true">SVG</span><span class="ad__text"><span class="ad__title">CSS wave and blob generator</span><span class="ad__blurb">Copy the SVG or the CSS. No account.</span></span><span class="ad__cta" aria-hidden="true">Open</span></a></aside>
+<div class="trust"><p class="trust__who">Written by <strong>Vasanth M</strong> · checked against SQLite 3</p><p class="trust__date">Last reviewed <time datetime="2026-12-25">25 December 2026</time></p><a class="trust__report" href="mailto:vasanthm996@gmail.com?subject=Correction%3A%20Customers%20with%20no%20orders">Report an error on this page</a></div>
+<nav class="pn-row" aria-label="Lesson navigation"><a class="pn pn--prev" href="/sql/first-and-last-event/"><span>← Previous</span><strong>First and last event per group</strong></a><a class="pn pn--next" href="/sql/self-join-pairs/"><span>Next lesson →</span><strong>Pairing rows with a self join</strong></a></nav></main>
+<aside class="rail"><div class="railbox"><h2 class="railbox__title">On this page</h2><nav class="toc"><a class="toc__link" href="#the-problem">The problem</a><a class="toc__link" href="#the-data">The data</a><a class="toc__link" href="#solution-1-not-exists">Solution 1: NOT EXISTS</a><a class="toc__link" href="#solution-2-left-join-with-is-null">Solution 2: LEFT JOIN with IS NULL</a><a class="toc__link" href="#solution-3-except">Solution 3: EXCEPT</a><a class="toc__link" href="#solution-4-not-in-and-the-trap">Solution 4: NOT IN, and the trap</a><a class="toc__link" href="#why-it-works">Why it works</a><a class="toc__link" href="#common-mistakes">Common mistakes</a><a class="toc__link" href="#practice">Practice</a></nav></div><aside class="ad ad--rail ad--house" data-ad-placement="rail"><span class="ad__mark">From our tools</span><a class="ad__house" href="https://walink.thetoolcove.com/" rel="noopener"><span class="ad__tile" aria-hidden="true">CHAT</span><span class="ad__text"><span class="ad__title">WhatsApp link builder</span><span class="ad__blurb">A click-to-chat link with the message ready.</span></span><span class="ad__cta" aria-hidden="true">Open</span></a></aside></aside>
+</div>
+<footer class="site-foot">
+  <nav class="foot-links" aria-label="Site information">
+    <a href="/about/">About</a><a href="/contact/">Contact</a>
+    <a href="/privacy/">Privacy</a><a href="/terms/">Terms</a>
+  </nav>
+  <p class="foot-note">© <span data-year>2026</span> Vasanth M · English only, worldwide · every example run before publishing</p>
+</footer>
+<script src="/assets/js/year.046f87a0.js" defer></script>
+<script src="/assets/js/app.a444d18c.js" defer></script>
+<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"Person","@id":"https://programming-learning-hub.pages.dev/#publisher","name":"Vasanth M","url":"https://programming-learning-hub.pages.dev/","description":"Vasanth M writes and reviews every page on Learn Hub."},{"@type":"WebSite","@id":"https://programming-learning-hub.pages.dev/#website","name":"Learn Hub","url":"https://programming-learning-hub.pages.dev/","description":"Programming, SQL, system design, DevOps and interview practice. Every page explains why it works, runs in your browser, and shows when it was last checked.","publisher":{"@id":"https://programming-learning-hub.pages.dev/#publisher"},"inLanguage":"en"},{"@type":"ImageObject","@id":"https://programming-learning-hub.pages.dev/sql/customers-with-no-orders/#primaryimage","url":"https://programming-learning-hub.pages.dev/assets/og-image.png","contentUrl":"https://programming-learning-hub.pages.dev/assets/og-image.png","width":1200,"height":630,"caption":"Customers with no orders"},{"@type":"WebPage","@id":"https://programming-learning-hub.pages.dev/sql/customers-with-no-orders/#webpage","url":"https://programming-learning-hub.pages.dev/sql/customers-with-no-orders/","name":"Customers with no orders","description":"Building a win-back list of customers who never ordered, the four ways to write it, and the one that silently returns nothing when a null appears.","isPartOf":{"@id":"https://programming-learning-hub.pages.dev/#website"},"primaryImageOfPage":{"@id":"https://programming-learning-hub.pages.dev/sql/customers-with-no-orders/#primaryimage"},"image":{"@id":"https://programming-learning-hub.pages.dev/sql/customers-with-no-orders/#primaryimage"},"inLanguage":"en","dateModified":"2026-12-25","breadcrumb":{"@id":"https://programming-learning-hub.pages.dev/sql/customers-with-no-orders/#breadcrumb"}},{"@type":"BreadcrumbList","@id":"https://programming-learning-hub.pages.dev/sql/customers-with-no-orders/#breadcrumb","itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":"https://programming-learning-hub.pages.dev/"},{"@type":"ListItem","position":2,"name":"Learn SQL, in order","item":"https://programming-learning-hub.pages.dev/sql/"},{"@type":"ListItem","position":3,"name":"Customers with no orders","item":"https://programming-learning-hub.pages.dev/sql/customers-with-no-orders/"}]},{"@type":"FAQPage","@id":"https://programming-learning-hub.pages.dev/sql/customers-with-no-orders/#faq","mainEntityOfPage":{"@id":"https://programming-learning-hub.pages.dev/sql/customers-with-no-orders/#webpage"},"inLanguage":"en","mainEntity":[{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/sql/customers-with-no-orders/#faq-1","name":"Which is fastest, NOT EXISTS or LEFT JOIN?","acceptedAnswer":{"@type":"Answer","text":"On a modern planner they usually compile to the same anti-join. NOT EXISTS stops at the first match per row, which helps when a customer has thousands of orders."}},{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/sql/customers-with-no-orders/#faq-2","name":"Why does NOT IN return no rows at all?","acceptedAnswer":{"@type":"Answer","text":"Because one null in the subquery makes every comparison unknown. \"id NOT IN (1, 2, NULL)\" is never true, so every row is filtered out and you get an empty result."}},{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/sql/customers-with-no-orders/#faq-3","name":"Why must I check the right-hand key for IS NULL?","acceptedAnswer":{"@type":"Answer","text":"Because an unmatched LEFT JOIN row fills every right-hand column with nulls. Testing the join key is the test for \"no match\", and the key is the column guaranteed to be non-null when there is one."}},{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/sql/customers-with-no-orders/#faq-4","name":"Does EXCEPT work for this?","acceptedAnswer":{"@type":"Answer","text":"Yes, and it handles nulls correctly, but it can only return the columns being compared. A win-back list needs the email and the signup date, so it needs a second join."}}]}]}</script>
+</body>
+</html>

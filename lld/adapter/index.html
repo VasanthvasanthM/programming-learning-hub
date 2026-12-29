@@ -1,0 +1,432 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Adapter: making a foreign interface fit · Learn Hub</title>
+    <meta name="description" content="One class that translates a library you do not control into the interface you do. Why translating the error model matters more than translating the method names." />
+    <link rel="canonical" href="https://programming-learning-hub.pages.dev/lld/adapter/" />
+    <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1" />
+    <meta property="og:type" content="article" />
+    <meta property="og:title" content="Adapter: making a foreign interface fit" />
+    <meta property="og:description" content="One class that translates a library you do not control into the interface you do. Why translating the error model matters more than translating the method names." />
+    <meta property="og:url" content="https://programming-learning-hub.pages.dev/lld/adapter/" />
+    <meta property="og:site_name" content="Learn Hub" />
+    <meta property="og:image" content="https://programming-learning-hub.pages.dev/assets/og-image.png" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:image" content="https://programming-learning-hub.pages.dev/assets/og-image.png" />
+    <link rel="icon" href="/assets/favicon.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="/assets/icon/apple-touch-icon.png" />
+    <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#0f1216" media="(prefers-color-scheme: dark)" />
+    <link rel="stylesheet" href="/assets/css/app.ece6fca0.css" />
+    <script src="/assets/js/theme.7c9479cf.js"></script>
+</head>
+<body class="page--lesson">
+<a class="skip" href="#main">Skip to content</a>
+<header class="site-head">
+  <a class="brand" href="/"><svg class="brand__mark" viewBox="0 0 64 64" width="26" height="26" aria-hidden="true" focusable="false"><rect width="64" height="64" rx="12" fill="currentColor"/><path d="M16 20 L26 32 L16 44" fill="none" stroke="var(--paper)" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/><rect x="32" y="38" width="18" height="6" rx="3" fill="var(--paper)"/><rect x="12" y="52" width="40" height="4" rx="2" fill="var(--accent)"/></svg><span class="brand__word">learn<span>hub</span></span></a>
+  <nav class="nav" aria-label="Sections"><a class="nav__link" href="/cpp/">C++</a><a class="nav__link" href="/csharp/">C#</a><a class="nav__link" href="/css/">CSS</a><a class="nav__link" href="/devops/">DevOps</a><a class="nav__link" href="/go/">Go</a><a class="nav__link" href="/html/">HTML</a><a class="nav__link" href="/java/">Java</a><a class="nav__link" href="/javascript/">JavaScript</a><a class="nav__link" href="/k6/">K6</a><a class="nav__link is-current" href="/lld/" aria-current="page">LLD</a><a class="nav__link" href="/nextjs/">Next.js</a><a class="nav__link" href="/numpy/">NumPy</a><a class="nav__link" href="/python/">Python</a><a class="nav__link" href="/react/">React</a><a class="nav__link" href="/rust/">Rust</a><a class="nav__link" href="/sql/">SQL</a><a class="nav__link" href="/typescript/">TypeScript</a></nav>
+  <button class="theme-toggle" type="button" data-theme-toggle aria-label="Switch theme">◐</button>
+</header>
+<div class="shell">
+<aside class="side" aria-label="In this track"><a class="side__track" href="/lld/">Low-level design, in order</a><p class="side__count" data-progress-for="lld">43 lessons</p><div class="side__bar"><i data-progress-bar="lld"></i></div><h3 class="side__block">Principles</h3><ul class="side__list"><li><a href="/lld/single-responsibility/" data-lesson="/lld/single-responsibility/">Single responsibility: one reason to change</a></li><li><a href="/lld/open-closed/" data-lesson="/lld/open-closed/">Open for extension, closed for modification</a></li><li><a href="/lld/liskov-substitution/" data-lesson="/lld/liskov-substitution/">Liskov substitution: when a subclass lies</a></li><li><a href="/lld/interface-segregation/" data-lesson="/lld/interface-segregation/">Interface segregation: methods a client cannot use</a></li><li><a href="/lld/dependency-inversion/" data-lesson="/lld/dependency-inversion/">Dependency inversion: who owns the interface</a></li><li><a href="/lld/dry-kiss-yagni/" data-lesson="/lld/dry-kiss-yagni/">DRY, KISS and YAGNI, and when each one is wrong</a></li><li><a href="/lld/composition-over-inheritance/" data-lesson="/lld/composition-over-inheritance/">Composition over inheritance, and when to still inherit</a></li><li><a href="/lld/coupling-and-cohesion/" data-lesson="/lld/coupling-and-cohesion/">Coupling and cohesion, measured not felt</a></li><li><a href="/lld/reading-a-class-diagram/" data-lesson="/lld/reading-a-class-diagram/">Reading a class diagram, and drawing one fast</a></li><li><a href="/lld/sequence-diagrams/" data-lesson="/lld/sequence-diagrams/">Sequence diagrams: proving the objects can talk</a></li></ul><h3 class="side__block">Patterns</h3><ul class="side__list"><li><a href="/lld/strategy/" data-lesson="/lld/strategy/">Strategy: swapping an algorithm at run time</a></li><li><a href="/lld/factory-method/" data-lesson="/lld/factory-method/">Factory method: letting a subclass choose the class</a></li><li><a href="/lld/abstract-factory/" data-lesson="/lld/abstract-factory/">Abstract factory: families that must match</a></li><li><a href="/lld/builder/" data-lesson="/lld/builder/">Builder: assembling something with many parts</a></li><li><a href="/lld/singleton/" data-lesson="/lld/singleton/">Singleton, and why interviewers dislike it</a></li><li><a href="/lld/observer/" data-lesson="/lld/observer/">Observer: telling others without knowing who</a></li><li><a href="/lld/decorator/" data-lesson="/lld/decorator/">Decorator: adding behaviour by wrapping</a></li><li class="is-current"><a href="/lld/adapter/" data-lesson="/lld/adapter/">Adapter: making a foreign interface fit</a></li><li><a href="/lld/facade/" data-lesson="/lld/facade/">Facade: one door into a complicated subsystem</a></li><li><a href="/lld/command/" data-lesson="/lld/command/">Command: a request you can store, queue and undo</a></li><li><a href="/lld/state/" data-lesson="/lld/state/">State: when behaviour depends on the state</a></li><li><a href="/lld/template-method/" data-lesson="/lld/template-method/">Template method: an algorithm with holes in it</a></li><li><a href="/lld/chain-of-responsibility/" data-lesson="/lld/chain-of-responsibility/">Chain of responsibility: pass it on until handled</a></li><li><a href="/lld/proxy/" data-lesson="/lld/proxy/">Proxy: standing in for the real object</a></li><li><a href="/lld/repository/" data-lesson="/lld/repository/">Repository: a collection that hides a database</a></li><li><a href="/lld/dependency-injection/" data-lesson="/lld/dependency-injection/">Dependency injection: three ways to pass a collaborator</a></li><li><a href="/lld/null-object/" data-lesson="/lld/null-object/">Null object: a do-nothing that removes the checks</a></li><li><a href="/lld/iterator/" data-lesson="/lld/iterator/">Iterator: walking a collection without exposing it</a></li></ul><h3 class="side__block">Design problems</h3><ul class="side__list"><li><a href="/lld/parking-lot/" data-lesson="/lld/parking-lot/">Design a parking lot</a></li><li><a href="/lld/elevator-bank/" data-lesson="/lld/elevator-bank/">Design an elevator bank</a></li><li><a href="/lld/atm/" data-lesson="/lld/atm/">Design an ATM</a></li><li><a href="/lld/vending-machine/" data-lesson="/lld/vending-machine/">Design a vending machine</a></li><li><a href="/lld/library/" data-lesson="/lld/library/">Design a library system</a></li><li><a href="/lld/movie-ticket-booking/" data-lesson="/lld/movie-ticket-booking/">Design movie ticket booking</a></li><li><a href="/lld/expense-splitting/" data-lesson="/lld/expense-splitting/">Design an expense splitting app</a></li><li><a href="/lld/tic-tac-toe/" data-lesson="/lld/tic-tac-toe/">Design tic-tac-toe</a></li><li><a href="/lld/chess/" data-lesson="/lld/chess/">Design chess</a></li><li><a href="/lld/snakes-and-ladders/" data-lesson="/lld/snakes-and-ladders/">Design snakes and ladders</a></li><li><a href="/lld/food-ordering/" data-lesson="/lld/food-ordering/">Design a food ordering system</a></li><li><a href="/lld/car-rental/" data-lesson="/lld/car-rental/">Design a car rental system</a></li><li><a href="/lld/hotel-booking/" data-lesson="/lld/hotel-booking/">Design a hotel booking system</a></li><li><a href="/lld/lru-cache/" data-lesson="/lld/lru-cache/">Design an LRU cache</a></li><li><a href="/lld/key-value-store/" data-lesson="/lld/key-value-store/">Design an in-memory key-value store</a></li></ul></aside>
+<main class="main" id="main"><nav class="crumb" aria-label="Breadcrumb"><a href="/">Home</a><span class="crumb__sep" aria-hidden="true">›</span><a href="/lld/">Low-level design, in order</a><span class="crumb__sep" aria-hidden="true">›</span><span aria-current="page">Adapter: making a foreign interface fit</span></nav><h1>Adapter: making a foreign interface fit</h1>
+<p class="meta"><span class="badge badge--ok">✓ code tested</span><span class="badge badge--ver">Python 3.13</span><span class="meta__date">Last reviewed <time datetime="2026-12-20">20 December 2026</time></span></p>
+<div class="answer"><h2 class="answer__label" id="short-answer">Short answer</h2><p>An adapter translates an interface you do not control into the one your code expects, so exactly one class knows the foreign vocabulary. Renaming methods is the easy half; the half that matters is translating the error model, the units and the absent-versus-empty rules.</p></div>
+<div class="prose"><p>An adapter translates an interface you do not control into the one your code
+expects, so exactly one class in the project speaks the foreign vocabulary.</p>
+<p>On this page you will learn:</p>
+<ul>
+<li>the four things an adapter reconciles, ordered by how often each causes damage</li>
+<li>why translating the error model matters far more than translating method names</li>
+<li>where the adapter and the target interface should live</li>
+<li>how to tell an adapter from a decorator on sight</li>
+</ul>
+<div class="callout callout--syntax">
+<p class="callout__label">Syntax</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">Python</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-python"><span class="hljs-keyword">class</span> <span class="hljs-title class_">VendorAdapter</span>:
+    <span class="hljs-keyword">def</span> <span class="hljs-title function_">__init__</span>(<span class="hljs-params">self, gateway: VendorGateway, sender: <span class="hljs-built_in">str</span></span>) -&gt; <span class="hljs-literal">None</span>:
+        <span class="hljs-variable language_">self</span>.<span class="hljs-property">_gateway</span> = gateway                 <span class="hljs-comment"># hold the foreign object</span>
+
+    <span class="hljs-keyword">def</span> <span class="hljs-title function_">notify</span>(<span class="hljs-params">self, address: <span class="hljs-built_in">str</span>, text: <span class="hljs-built_in">str</span></span>) -&gt; <span class="hljs-literal">None</span>:   <span class="hljs-comment"># publish YOUR interface</span>
+        result = <span class="hljs-variable language_">self</span>.<span class="hljs-property">_gateway</span>.<span class="hljs-title function_ invoke__">dispatch</span>({...})
+        <span class="hljs-keyword">if</span> <span class="hljs-keyword">not</span> result.<span class="hljs-title function_ invoke__">get</span>(<span class="hljs-string">&quot;ok&quot;</span>):
+            <span class="hljs-keyword">raise</span> RuntimeError(...)             <span class="hljs-comment"># and translate the error model</span></code></pre></figure>
+<p>An <em>object</em> adapter: hold the adaptee as a field, rather than inheriting from it.</p>
+</div>
+<div class="table-wrap"><table><thead>
+<tr>
+<th>Participant</th>
+<th>Here</th>
+<th>Its job</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Target interface</td>
+<td><code>Notifier</code></td>
+<td>Owned by your policy and given to you — the adapter does not invent it</td>
+</tr>
+<tr>
+<td>Adaptee</td>
+<td><code>VendorGateway</code></td>
+<td>The foreign class you cannot change</td>
+</tr>
+<tr>
+<td>Adapter</td>
+<td><code>VendorAdapter</code></td>
+<td>The only file in the project that imports the vendor</td>
+</tr>
+<tr>
+<td>Client</td>
+<td><code>confirm_order</code></td>
+<td>Has never heard of a gateway, a payload or a priority</td>
+</tr>
+</tbody>
+</table></div><div class="table-wrap"><table><thead>
+<tr>
+<th>Problem it solves</th>
+<th>When to use it</th>
+<th>When not to</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>A vendor's payload shape spread across every call site, so swapping vendors is a search-and-replace with no type to guide it</td>
+<td>An interface you already own has to be satisfied by a class you do not control</td>
+<td>Both interfaces are yours — that is two interfaces for one idea, so change one of them</td>
+</tr>
+</tbody>
+</table></div><h2 id="your-interface-their-library">Your interface, their library</h2>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">Python</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-python"><span class="hljs-keyword">from</span> typing <span class="hljs-keyword">import</span> Protocol
+
+
+<span class="hljs-comment"># --- the interface your code needs. You own this. ---</span>
+<span class="hljs-keyword">class</span> <span class="hljs-title class_">Notifier</span>(<span class="hljs-title class_ inherited__">Protocol</span>):
+    <span class="hljs-keyword">def</span> <span class="hljs-title function_">notify</span>(<span class="hljs-params">self, address: <span class="hljs-built_in">str</span>, text: <span class="hljs-built_in">str</span></span>) -&gt; <span class="hljs-literal">None</span>: ...
+
+
+<span class="hljs-comment"># --- what the vendor package gives you. You do not own this. ---</span>
+<span class="hljs-keyword">class</span> <span class="hljs-title class_">VendorGateway</span>:
+    <span class="hljs-string">&quot;&quot;&quot;Pretend this arrived from a dependency: you cannot change it.&quot;&quot;&quot;</span>
+
+    <span class="hljs-keyword">def</span> <span class="hljs-title function_">__init__</span>(<span class="hljs-params">self</span>) -&gt; <span class="hljs-literal">None</span>:
+        <span class="hljs-variable language_">self</span>.<span class="hljs-property">outbox</span>: <span class="hljs-built_in">list</span>[<span class="hljs-built_in">dict</span>[<span class="hljs-built_in">str</span>, <span class="hljs-built_in">object</span>]] = []
+
+    <span class="hljs-keyword">def</span> <span class="hljs-title function_">dispatch</span>(<span class="hljs-params">self, payload: <span class="hljs-built_in">dict</span>[<span class="hljs-built_in">str</span>, <span class="hljs-built_in">object</span>]</span>) -&gt; <span class="hljs-built_in">dict</span>[<span class="hljs-built_in">str</span>, <span class="hljs-built_in">object</span>]:
+        <span class="hljs-keyword">if</span> <span class="hljs-keyword">not</span> payload.<span class="hljs-title function_ invoke__">get</span>(<span class="hljs-string">&quot;to&quot;</span>) <span class="hljs-keyword">or</span> <span class="hljs-keyword">not</span> payload.<span class="hljs-title function_ invoke__">get</span>(<span class="hljs-string">&quot;message&quot;</span>):
+            <span class="hljs-keyword">return</span> {<span class="hljs-string">&quot;ok&quot;</span>: <span class="hljs-literal">False</span>, <span class="hljs-string">&quot;error&quot;</span>: <span class="hljs-string">&quot;missing to/message&quot;</span>}
+        <span class="hljs-variable language_">self</span>.<span class="hljs-property">outbox</span>.<span class="hljs-title function_ invoke__">append</span>(payload)
+        <span class="hljs-keyword">return</span> {<span class="hljs-string">&quot;ok&quot;</span>: <span class="hljs-literal">True</span>, <span class="hljs-string">&quot;id&quot;</span>: <span class="hljs-string">f&quot;msg-<span class="hljs-subst">{<span class="hljs-built_in">len</span>(self.outbox)}</span>&quot;</span>}
+
+
+<span class="hljs-keyword">class</span> <span class="hljs-title class_">VendorAdapter</span>:
+    <span class="hljs-string">&quot;&quot;&quot;The only class in the project that speaks the vendor&#x27;s vocabulary.&quot;&quot;&quot;</span>
+
+    <span class="hljs-keyword">def</span> <span class="hljs-title function_">__init__</span>(<span class="hljs-params">self, gateway: VendorGateway, sender: <span class="hljs-built_in">str</span></span>) -&gt; <span class="hljs-literal">None</span>:
+        <span class="hljs-variable language_">self</span>.<span class="hljs-property">_gateway</span> = gateway
+        <span class="hljs-variable language_">self</span>.<span class="hljs-property">_sender</span> = sender
+
+    <span class="hljs-keyword">def</span> <span class="hljs-title function_">notify</span>(<span class="hljs-params">self, address: <span class="hljs-built_in">str</span>, text: <span class="hljs-built_in">str</span></span>) -&gt; <span class="hljs-literal">None</span>:
+        result = <span class="hljs-variable language_">self</span>.<span class="hljs-property">_gateway</span>.<span class="hljs-title function_ invoke__">dispatch</span>(
+            {<span class="hljs-string">&quot;to&quot;</span>: address, <span class="hljs-string">&quot;message&quot;</span>: text, <span class="hljs-string">&quot;from&quot;</span>: <span class="hljs-variable language_">self</span>.<span class="hljs-property">_sender</span>, <span class="hljs-string">&quot;priority&quot;</span>: <span class="hljs-number">2</span>}
+        )
+        <span class="hljs-keyword">if</span> <span class="hljs-keyword">not</span> result.<span class="hljs-title function_ invoke__">get</span>(<span class="hljs-string">&quot;ok&quot;</span>):
+            <span class="hljs-keyword">raise</span> RuntimeError(<span class="hljs-string">f&quot;notification failed: <span class="hljs-subst">{result.get(<span class="hljs-string">&#x27;error&#x27;</span>)}</span>&quot;</span>)
+
+
+<span class="hljs-keyword">def</span> <span class="hljs-title function_">confirm_order</span>(<span class="hljs-params">notifier: Notifier, order_id: <span class="hljs-built_in">str</span>, address: <span class="hljs-built_in">str</span></span>) -&gt; <span class="hljs-literal">None</span>:
+    <span class="hljs-string">&quot;&quot;&quot;Policy. It has never heard of a gateway, a payload or a priority.&quot;&quot;&quot;</span>
+    notifier.<span class="hljs-title function_ invoke__">notify</span>(address, <span class="hljs-string">f&quot;Order <span class="hljs-subst">{order_id}</span> confirmed&quot;</span>)
+
+
+gateway = VendorGateway()
+adapter = VendorAdapter(gateway, sender=<span class="hljs-string">&quot;orders@example.com&quot;</span>)
+
+confirm_order(adapter, <span class="hljs-string">&quot;A-1&quot;</span>, <span class="hljs-string">&quot;ada@example.com&quot;</span>)
+confirm_order(adapter, <span class="hljs-string">&quot;A-2&quot;</span>, <span class="hljs-string">&quot;lin@example.com&quot;</span>)
+<span class="hljs-keyword">for</span> entry <span class="hljs-keyword">in</span> gateway.<span class="hljs-property">outbox</span>:
+    <span class="hljs-built_in">print</span>(entry)
+
+<span class="hljs-keyword">try</span>:
+    adapter.<span class="hljs-title function_ invoke__">notify</span>(<span class="hljs-string">&quot;&quot;</span>, <span class="hljs-string">&quot;nobody to send this to&quot;</span>)
+<span class="hljs-keyword">except</span> RuntimeError <span class="hljs-keyword">as</span> error:
+    <span class="hljs-built_in">print</span>(<span class="hljs-string">&quot;adapter raised:&quot;</span>, error)</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>{&#39;to&#39;: &#39;ada@example.com&#39;, &#39;message&#39;: &#39;Order A-1 confirmed&#39;, &#39;from&#39;: &#39;orders@example.com&#39;, &#39;priority&#39;: 2}
+{&#39;to&#39;: &#39;lin@example.com&#39;, &#39;message&#39;: &#39;Order A-2 confirmed&#39;, &#39;from&#39;: &#39;orders@example.com&#39;, &#39;priority&#39;: 2}
+adapter raised: notification failed: missing to/message</pre></div>
+<aside class="ad ad--mid ad--house" data-ad-placement="mid"><span class="ad__mark">From our tools</span><a class="ad__house" href="https://media.thetoolcove.com/" rel="noopener"><span class="ad__tile" aria-hidden="true">AV</span><span class="ad__text"><span class="ad__title">Audio and video studio</span><span class="ad__blurb">Trim, convert and compress without an upload.</span></span><span class="ad__cta" aria-hidden="true">Open</span></a></aside>
+
+<h2 id="why-it-works-the-translation-nobody-remembers-is-the-error-model">Why it works — the translation nobody remembers is the error model</h2>
+<p>Mapping <code>notify</code> onto <code>dispatch</code> is the part everyone gets right, and it is the
+least valuable part. Look again at the last four lines of the adapter.</p>
+<p><code>VendorGateway</code> reports failure by <strong>returning a dictionary with <code>ok: False</code></strong>.
+Your policy reports failure by <strong>raising</strong>. Those are two incompatible error
+models, and if the adapter does not reconcile them, the failure is silently
+dropped: <code>notify</code> returns normally, the order is marked confirmed, and nobody is
+told. That is not a hypothetical — a return code that nobody checks is the single
+most common way an integration fails quietly.</p>
+<p>So the real job of an adapter is reconciling four things, in roughly this order
+of how often they cause damage:</p>
+<p><strong>The error model.</strong> Return codes, <code>None</code>, exceptions, a status field, an empty
+list. Pick the one your policy uses and convert at the boundary.</p>
+<p><strong>Absent versus empty.</strong> The vendor accepted <code>to: &quot;&quot;</code> as present-but-blank. Your
+interface may treat the empty string as no address at all. Decide once, here.</p>
+<p><strong>Units and formats.</strong> Cents or a decimal, seconds or milliseconds, UTC or local,
+ISO dates or a vendor's own. Every one of these has shipped as a production
+incident somewhere, and an adapter is the only sensible place to pin them down.</p>
+<p><strong>Vocabulary.</strong> The method names. Easy, and the only part a reader notices.</p>
+<p>Doing this in one class buys the property that makes the pattern worth the file:
+<strong>swapping vendors is a one-class change</strong>, and the diff is reviewable. Without
+the adapter, the vendor's payload shape is spread across every call site, and the
+swap is a search-and-replace across the codebase with no type to guide it.</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">text</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-text">  +------------------+        +-------------------+        +------------------+
+  |  confirm_order   |-------&gt;|  &lt;&lt;Protocol&gt;&gt;     |&lt;- - - -|  VendorAdapter   |
+  |  (your policy)   |  uses  |    Notifier       |implements                  |
+  +------------------+        |  notify(addr,text)|        +------------------+
+                              +-------------------+                 |
+       you own everything to the left of this line                  | holds
+       ------------------------------------------------------------|---------
+       the vendor owns everything below                             v
+                                                        +----------------------+
+                                                        |    VendorGateway     |
+                                                        |  dispatch(payload)   |
+                                                        +----------------------+</code></pre></figure>
+<p>One arrow crosses the boundary, and it starts at the adapter. That is the picture
+to draw when an interviewer asks how you would integrate a third-party service.</p>
+<p>The four translations, in order of how often each one causes damage:</p>
+<div class="table-wrap"><table><thead>
+<tr>
+<th>What to reconcile</th>
+<th>Here</th>
+<th>Why it ranks there</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>The error model</td>
+<td>The vendor returns <code>ok: False</code>; your policy raises</td>
+<td>A return code nobody checks is the commonest way an integration fails quietly</td>
+</tr>
+<tr>
+<td>Absent versus empty</td>
+<td>The vendor accepted <code>to: &quot;&quot;</code> as present-but-blank</td>
+<td>Decide once, here, or two call sites will decide differently</td>
+</tr>
+<tr>
+<td>Units and formats</td>
+<td>Cents or a decimal, seconds or milliseconds, UTC or local</td>
+<td>Every one of these has shipped as a production incident somewhere</td>
+</tr>
+<tr>
+<td>Vocabulary</td>
+<td><code>notify</code> onto <code>dispatch</code></td>
+<td>Easy — and the only part a reader notices</td>
+</tr>
+</tbody>
+</table></div><h2 id="the-same-pattern-in-java">The same pattern in Java</h2>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">Java</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-java"><span class="hljs-keyword">import</span> java.util.ArrayList;
+<span class="hljs-keyword">import</span> java.util.LinkedHashMap;
+<span class="hljs-keyword">import</span> java.util.List;
+<span class="hljs-keyword">import</span> java.util.Map;
+
+<span class="hljs-keyword">public</span> <span class="hljs-keyword">class</span> <span class="hljs-title class_">AdapterDemo</span> {
+
+    <span class="hljs-comment">/** The interface your code needs. You own this. */</span>
+    <span class="hljs-keyword">interface</span> <span class="hljs-title class_">Notifier</span> {
+        <span class="hljs-type">void</span> <span class="hljs-title function_">notify</span><span class="hljs-params">(String address, String text)</span>;
+    }
+
+    <span class="hljs-comment">/** The vendor&#x27;s class. You do not own this. */</span>
+    <span class="hljs-keyword">static</span> <span class="hljs-keyword">final</span> <span class="hljs-keyword">class</span> <span class="hljs-title class_">VendorGateway</span> {
+        <span class="hljs-keyword">final</span> <span class="hljs-type">List</span>&lt;Map&lt;String, Object&gt;&gt; <span class="hljs-variable">outbox</span> <span class="hljs-operator">=</span> <span class="hljs-keyword">new</span> <span class="hljs-title class_">ArrayList</span>&lt;&gt;();
+
+        <span class="hljs-type">Map</span>&lt;String, Object&gt; <span class="hljs-title function_">dispatch</span><span class="hljs-params">(Map&lt;String, Object&gt; payload)</span> {
+            <span class="hljs-type">Object</span> <span class="hljs-variable">to</span> <span class="hljs-operator">=</span> payload.get(<span class="hljs-string">&quot;to&quot;</span>);
+            <span class="hljs-type">Object</span> <span class="hljs-variable">message</span> <span class="hljs-operator">=</span> payload.get(<span class="hljs-string">&quot;message&quot;</span>);
+            <span class="hljs-keyword">if</span> (to == <span class="hljs-literal">null</span> || to.toString().isEmpty()
+                    || message == <span class="hljs-literal">null</span> || message.toString().isEmpty()) {
+                <span class="hljs-keyword">return</span> Map.of(<span class="hljs-string">&quot;ok&quot;</span>, <span class="hljs-literal">false</span>, <span class="hljs-string">&quot;error&quot;</span>, <span class="hljs-string">&quot;missing to/message&quot;</span>);
+            }
+            outbox.add(payload);
+            <span class="hljs-keyword">return</span> Map.of(<span class="hljs-string">&quot;ok&quot;</span>, <span class="hljs-literal">true</span>, <span class="hljs-string">&quot;id&quot;</span>, <span class="hljs-string">&quot;msg-&quot;</span> + outbox.size());
+        }
+    }
+
+    <span class="hljs-keyword">record</span> <span class="hljs-title class_">VendorAdapter</span><span class="hljs-params">(VendorGateway gateway, String sender)</span> <span class="hljs-keyword">implements</span> <span class="hljs-title class_">Notifier</span> {
+        <span class="hljs-keyword">public</span> <span class="hljs-type">void</span> <span class="hljs-title function_">notify</span><span class="hljs-params">(String address, String text)</span> {
+            <span class="hljs-type">Map</span>&lt;String, Object&gt; <span class="hljs-variable">payload</span> <span class="hljs-operator">=</span> <span class="hljs-keyword">new</span> <span class="hljs-title class_">LinkedHashMap</span>&lt;&gt;();
+            payload.put(<span class="hljs-string">&quot;to&quot;</span>, address);
+            payload.put(<span class="hljs-string">&quot;message&quot;</span>, text);
+            payload.put(<span class="hljs-string">&quot;from&quot;</span>, sender);
+            payload.put(<span class="hljs-string">&quot;priority&quot;</span>, <span class="hljs-number">2</span>);
+
+            <span class="hljs-type">Map</span>&lt;String, Object&gt; <span class="hljs-variable">result</span> <span class="hljs-operator">=</span> gateway.dispatch(payload);
+            <span class="hljs-keyword">if</span> (!Boolean.TRUE.equals(result.get(<span class="hljs-string">&quot;ok&quot;</span>))) {
+                <span class="hljs-keyword">throw</span> <span class="hljs-keyword">new</span> <span class="hljs-title class_">IllegalStateException</span>(<span class="hljs-string">&quot;notification failed: &quot;</span> + result.get(<span class="hljs-string">&quot;error&quot;</span>));
+            }
+        }
+    }
+
+    <span class="hljs-keyword">static</span> <span class="hljs-type">void</span> <span class="hljs-title function_">confirmOrder</span><span class="hljs-params">(Notifier notifier, String orderId, String address)</span> {
+        notifier.notify(address, <span class="hljs-string">&quot;Order &quot;</span> + orderId + <span class="hljs-string">&quot; confirmed&quot;</span>);
+    }
+
+    <span class="hljs-keyword">public</span> <span class="hljs-keyword">static</span> <span class="hljs-type">void</span> <span class="hljs-title function_">main</span><span class="hljs-params">(String[] args)</span> {
+        <span class="hljs-type">VendorGateway</span> <span class="hljs-variable">gateway</span> <span class="hljs-operator">=</span> <span class="hljs-keyword">new</span> <span class="hljs-title class_">VendorGateway</span>();
+        <span class="hljs-type">Notifier</span> <span class="hljs-variable">adapter</span> <span class="hljs-operator">=</span> <span class="hljs-keyword">new</span> <span class="hljs-title class_">VendorAdapter</span>(gateway, <span class="hljs-string">&quot;orders@example.com&quot;</span>);
+
+        confirmOrder(adapter, <span class="hljs-string">&quot;A-1&quot;</span>, <span class="hljs-string">&quot;ada@example.com&quot;</span>);
+        confirmOrder(adapter, <span class="hljs-string">&quot;A-2&quot;</span>, <span class="hljs-string">&quot;lin@example.com&quot;</span>);
+        gateway.outbox.forEach(System.out::println);
+
+        <span class="hljs-keyword">try</span> {
+            adapter.notify(<span class="hljs-string">&quot;&quot;</span>, <span class="hljs-string">&quot;nobody to send this to&quot;</span>);
+        } <span class="hljs-keyword">catch</span> (IllegalStateException e) {
+            System.out.println(<span class="hljs-string">&quot;adapter raised: &quot;</span> + e.getMessage());
+        }
+    }
+}</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>{to=ada@example.com, message=Order A-1 confirmed, from=orders@example.com, priority=2}
+{to=lin@example.com, message=Order A-2 confirmed, from=orders@example.com, priority=2}
+adapter raised: notification failed: missing to/message</pre></div>
+<p>Two Java details worth copying.</p>
+<p><code>Boolean.TRUE.equals(result.get(&quot;ok&quot;))</code> rather than <code>(boolean) result.get(&quot;ok&quot;)</code>.
+The map's value type is <code>Object</code>, so a cast throws <code>NullPointerException</code> when
+the key is missing and <code>ClassCastException</code> when the vendor changes <code>ok</code> to a
+string. Comparing from the known side handles both without a branch — the habit
+to build at any boundary where the data is not yours.</p>
+<p><code>LinkedHashMap</code> rather than <code>Map.of</code>. <code>Map.of</code> has no defined iteration order, so
+the printed payloads would vary between runs and between JDK versions. Ordering
+matters whenever output is logged, hashed, or signed — and a payload sent to a
+vendor is often all three.</p>
+<h2 id="the-jdk-is-full-of-these-and-naming-them-correctly-is-a-good-answer">The JDK is full of these, and naming them correctly is a good answer</h2>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">text</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-text">  new InputStreamReader(stream, UTF_8)   InputStream -&gt; Reader   ADAPTER
+  new BufferedReader(reader)             Reader      -&gt; Reader   DECORATOR
+  Arrays.asList(array)                   array       -&gt; List     ADAPTER
+  Collections.unmodifiableList(list)     List        -&gt; List     DECORATOR (proxy-ish)</code></pre></figure>
+<p>The test is purely whether the interface changed. <code>InputStreamReader</code> takes bytes
+and gives characters, so it adapts; <code>BufferedReader</code> takes a <code>Reader</code> and is a
+<code>Reader</code>, so it decorates. Being able to classify these on sight is the quickest
+way to show you understand both patterns rather than having memorised two
+definitions.</p>
+<p>The three wrappers people mix up:</p>
+<div class="table-wrap"><table><thead>
+<tr>
+<th>Question</th>
+<th>Adapter</th>
+<th>Facade</th>
+<th>Decorator</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Where does its interface come from?</td>
+<td>It already exists, and you must fit it</td>
+<td>You invent it</td>
+<td>It is the wrapped object's own</td>
+</tr>
+<tr>
+<td>What changes</td>
+<td>The interface</td>
+<td>The number of steps</td>
+<td>The behaviour</td>
+</tr>
+<tr>
+<td>It is about</td>
+<td>Compatibility</td>
+<td>Complexity</td>
+<td>Enhancement</td>
+</tr>
+<tr>
+<td>Can several stack?</td>
+<td>No reason to</td>
+<td>No</td>
+<td>Yes, in any order</td>
+</tr>
+</tbody>
+</table></div><div class="callout callout--tip">
+<p class="callout__label">Tip</p>
+<p>Classify on sight by asking only whether the interface changed.
+<code>InputStreamReader</code> takes bytes and gives characters, so it adapts.
+<code>BufferedReader</code> takes a <code>Reader</code> and <em>is</em> a <code>Reader</code>, so it decorates.</p>
+</div>
+<h2 id="common-mistakes">Common mistakes</h2>
+<div class="table-wrap"><table><thead>
+<tr>
+<th>Mistake</th>
+<th>What happens</th>
+<th>The fix</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Letting the vendor's types leak through</td>
+<td>Your <code>Notifier</code> mentions the vendor's payload or exception class, so callers import the vendor too and the swap is no longer one file</td>
+<td>Only your own types on the target interface</td>
+</tr>
+<tr>
+<td>Adapting in several places</td>
+<td>Two adapters for one library, by two people, with two different ideas about what an empty address means</td>
+<td>One adapter, one file</td>
+</tr>
+<tr>
+<td>Putting business rules in it</td>
+<td>&quot;If the address ends in a certain domain, send by SMS&quot; is a policy decision hiding in a translation layer, where nobody will look for it</td>
+<td>Translation, error mapping and unit conversion only</td>
+</tr>
+<tr>
+<td>Adapting something you do control</td>
+<td>A translator sits between two of your own interfaces for ever</td>
+<td>Change one of the interfaces instead</td>
+</tr>
+<tr>
+<td>Skipping the error translation</td>
+<td>The whole point, and the easiest thing to leave out, because the happy path passes every test</td>
+<td>Convert the error model at the boundary, always</td>
+</tr>
+</tbody>
+</table></div><h2 id="practice">Practice</h2>
+<p>A payment library returns <code>{&quot;status&quot;: &quot;PENDING&quot;}</code> for transactions that will
+settle later, and your <code>PaymentGateway</code> interface returns <code>bool</code>. What does the
+adapter do?</p>
+<h3 id="answer">Answer</h3>
+<p>Nothing good, which is the point — the interface is wrong, not the adapter. A
+boolean cannot represent three outcomes, so any mapping loses information:
+<code>True</code> claims money that has not arrived, <code>False</code> fails an order that is about to
+succeed, and an exception turns a normal state into an error. This is the most
+useful thing an adapter does in practice: <strong>it fails loudly when two models do
+not fit, and tells you the interface needs a third case.</strong> Widen the return type
+to an enum of <code>settled</code>, <code>pending</code> and <code>declined</code>, and make every caller handle
+the one they were quietly ignoring. An adapter that quietly picks a lie instead
+is how a payments bug ships.</p>
+<div class="callout callout--keypoints">
+<p class="callout__label">Key points</p>
+<ul>
+<li>One class speaks the vendor's vocabulary, so swapping vendors is a one-file change with a reviewable diff.</li>
+<li>The error model is the translation that matters: return codes, <code>None</code>, status fields and exceptions do not mix.</li>
+<li>Decide &quot;absent versus empty&quot; and the units at the boundary, once, or two call sites will decide differently.</li>
+<li>The target interface belongs to your policy, so the adapter lives just inside your boundary — never with the library.</li>
+<li>Prefer the object adapter: hold the foreign object as a field rather than inheriting from it.</li>
+<li>An adapter that cannot map two models honestly is telling you the interface needs another case. Widen it rather than pick a lie.</li>
+</ul>
+</div></div>
+<section class="faq"><h2 id="questions-people-ask">Questions people ask</h2><details class="faq__item"><summary>What is the difference between an adapter and a facade?</summary><p>An adapter makes a foreign interface match one that already exists, so the target interface is given to you. A facade invents a new, simpler interface over a subsystem. Adapter is about compatibility; facade is about complexity.</p></details><details class="faq__item"><summary>Object adapter or class adapter?</summary><p>Object adapter — hold the foreign object as a field. The class form inherits from the thing being adapted, which ties you to its implementation, and in Java single inheritance means you often cannot do it anyway.</p></details><details class="faq__item"><summary>Where should the adapter live?</summary><p>With the code that needs the interface, not with the library. The target interface belongs to your policy, so the adapter belongs just inside your boundary, and it should be the only file in the project that imports the vendor package.</p></details><details class="faq__item"><summary>Does an adapter add behaviour?</summary><p>As little as possible. Translation, error mapping and unit conversion are in scope; business rules are not. The moment an adapter starts deciding things, it has become a service and should be named like one.</p></details></section>
+<aside class="ad ad--end ad--house" data-ad-placement="end"><span class="ad__mark">From our tools</span><a class="ad__house" href="https://social.thetoolcove.com/" rel="noopener"><span class="ad__tile" aria-hidden="true">CROP</span><span class="ad__text"><span class="ad__title">Aspect ratio and crop sizes</span><span class="ad__blurb">Every platform, current sizes, one table.</span></span><span class="ad__cta" aria-hidden="true">Open</span></a></aside>
+<div class="trust"><p class="trust__who">Written by <strong>Vasanth M</strong> · checked against Python 3.13</p><p class="trust__date">Last reviewed <time datetime="2026-12-20">20 December 2026</time></p><a class="trust__report" href="mailto:vasanthm996@gmail.com?subject=Correction%3A%20Adapter%3A%20making%20a%20foreign%20interface%20fit">Report an error on this page</a></div>
+<nav class="pn-row" aria-label="Lesson navigation"><a class="pn pn--prev" href="/lld/decorator/"><span>← Previous</span><strong>Decorator: adding behaviour by wrapping</strong></a><a class="pn pn--next" href="/lld/facade/"><span>Next lesson →</span><strong>Facade: one door into a complicated subsystem</strong></a></nav></main>
+<aside class="rail"><div class="railbox"><h2 class="railbox__title">On this page</h2><nav class="toc"><a class="toc__link" href="#your-interface-their-library">Your interface, their library</a><a class="toc__link" href="#why-it-works-the-translation-nobody-remembers-is-the-error-model">Why it works — the translation nobody remembers is the error model</a><a class="toc__link" href="#the-same-pattern-in-java">The same pattern in Java</a><a class="toc__link" href="#the-jdk-is-full-of-these-and-naming-them-correctly-is-a-good-answer">The JDK is full of these, and naming them correctly is a good answer</a><a class="toc__link" href="#common-mistakes">Common mistakes</a><a class="toc__link" href="#practice">Practice</a></nav></div><aside class="ad ad--rail ad--house" data-ad-placement="rail"><span class="ad__mark">From our tools</span><a class="ad__house" href="https://pdf.thetoolcove.com/" rel="noopener"><span class="ad__tile" aria-hidden="true">PDF</span><span class="ad__text"><span class="ad__title">Compress and merge PDFs</span><span class="ad__blurb">Runs in your browser. Nothing is uploaded.</span></span><span class="ad__cta" aria-hidden="true">Open</span></a></aside></aside>
+</div>
+<footer class="site-foot">
+  <nav class="foot-links" aria-label="Site information">
+    <a href="/about/">About</a><a href="/contact/">Contact</a>
+    <a href="/privacy/">Privacy</a><a href="/terms/">Terms</a>
+  </nav>
+  <p class="foot-note">© <span data-year>2026</span> Vasanth M · English only, worldwide · every example run before publishing</p>
+</footer>
+<script src="/assets/js/year.046f87a0.js" defer></script>
+<script src="/assets/js/app.a444d18c.js" defer></script>
+<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"Person","@id":"https://programming-learning-hub.pages.dev/#publisher","name":"Vasanth M","url":"https://programming-learning-hub.pages.dev/","description":"Vasanth M writes and reviews every page on Learn Hub."},{"@type":"WebSite","@id":"https://programming-learning-hub.pages.dev/#website","name":"Learn Hub","url":"https://programming-learning-hub.pages.dev/","description":"Programming, SQL, system design, DevOps and interview practice. Every page explains why it works, runs in your browser, and shows when it was last checked.","publisher":{"@id":"https://programming-learning-hub.pages.dev/#publisher"},"inLanguage":"en"},{"@type":"ImageObject","@id":"https://programming-learning-hub.pages.dev/lld/adapter/#primaryimage","url":"https://programming-learning-hub.pages.dev/assets/og-image.png","contentUrl":"https://programming-learning-hub.pages.dev/assets/og-image.png","width":1200,"height":630,"caption":"Adapter: making a foreign interface fit"},{"@type":"WebPage","@id":"https://programming-learning-hub.pages.dev/lld/adapter/#webpage","url":"https://programming-learning-hub.pages.dev/lld/adapter/","name":"Adapter: making a foreign interface fit","description":"One class that translates a library you do not control into the interface you do. Why translating the error model matters more than translating the method names.","isPartOf":{"@id":"https://programming-learning-hub.pages.dev/#website"},"primaryImageOfPage":{"@id":"https://programming-learning-hub.pages.dev/lld/adapter/#primaryimage"},"image":{"@id":"https://programming-learning-hub.pages.dev/lld/adapter/#primaryimage"},"inLanguage":"en","dateModified":"2026-12-20","breadcrumb":{"@id":"https://programming-learning-hub.pages.dev/lld/adapter/#breadcrumb"}},{"@type":"BreadcrumbList","@id":"https://programming-learning-hub.pages.dev/lld/adapter/#breadcrumb","itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":"https://programming-learning-hub.pages.dev/"},{"@type":"ListItem","position":2,"name":"Low-level design, in order","item":"https://programming-learning-hub.pages.dev/lld/"},{"@type":"ListItem","position":3,"name":"Adapter: making a foreign interface fit","item":"https://programming-learning-hub.pages.dev/lld/adapter/"}]},{"@type":"FAQPage","@id":"https://programming-learning-hub.pages.dev/lld/adapter/#faq","mainEntityOfPage":{"@id":"https://programming-learning-hub.pages.dev/lld/adapter/#webpage"},"inLanguage":"en","mainEntity":[{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/lld/adapter/#faq-1","name":"What is the difference between an adapter and a facade?","acceptedAnswer":{"@type":"Answer","text":"An adapter makes a foreign interface match one that already exists, so the target interface is given to you. A facade invents a new, simpler interface over a subsystem. Adapter is about compatibility; facade is about complexity."}},{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/lld/adapter/#faq-2","name":"Object adapter or class adapter?","acceptedAnswer":{"@type":"Answer","text":"Object adapter — hold the foreign object as a field. The class form inherits from the thing being adapted, which ties you to its implementation, and in Java single inheritance means you often cannot do it anyway."}},{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/lld/adapter/#faq-3","name":"Where should the adapter live?","acceptedAnswer":{"@type":"Answer","text":"With the code that needs the interface, not with the library. The target interface belongs to your policy, so the adapter belongs just inside your boundary, and it should be the only file in the project that imports the vendor package."}},{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/lld/adapter/#faq-4","name":"Does an adapter add behaviour?","acceptedAnswer":{"@type":"Answer","text":"As little as possible. Translation, error mapping and unit conversion are in scope; business rules are not. The moment an adapter starts deciding things, it has become a service and should be named like one."}}]}]}</script>
+</body>
+</html>

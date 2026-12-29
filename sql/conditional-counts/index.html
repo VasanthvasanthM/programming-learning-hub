@@ -1,0 +1,458 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Counting with a condition · Learn Hub</title>
+    <meta name="description" content="Building a one-row order status summary, the ELSE 0 that turns every count into the row count, and why COUNT and SUM need different handling of one CASE." />
+    <link rel="canonical" href="https://programming-learning-hub.pages.dev/sql/conditional-counts/" />
+    <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1" />
+    <meta property="og:type" content="article" />
+    <meta property="og:title" content="Counting with a condition" />
+    <meta property="og:description" content="Building a one-row order status summary, the ELSE 0 that turns every count into the row count, and why COUNT and SUM need different handling of one CASE." />
+    <meta property="og:url" content="https://programming-learning-hub.pages.dev/sql/conditional-counts/" />
+    <meta property="og:site_name" content="Learn Hub" />
+    <meta property="og:image" content="https://programming-learning-hub.pages.dev/assets/og-image.png" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:image" content="https://programming-learning-hub.pages.dev/assets/og-image.png" />
+    <link rel="icon" href="/assets/favicon.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="/assets/icon/apple-touch-icon.png" />
+    <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#0f1216" media="(prefers-color-scheme: dark)" />
+    <link rel="stylesheet" href="/assets/css/app.ece6fca0.css" />
+    <script src="/assets/js/theme.7c9479cf.js"></script>
+</head>
+<body class="page--lesson">
+<a class="skip" href="#main">Skip to content</a>
+<header class="site-head">
+  <a class="brand" href="/"><svg class="brand__mark" viewBox="0 0 64 64" width="26" height="26" aria-hidden="true" focusable="false"><rect width="64" height="64" rx="12" fill="currentColor"/><path d="M16 20 L26 32 L16 44" fill="none" stroke="var(--paper)" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/><rect x="32" y="38" width="18" height="6" rx="3" fill="var(--paper)"/><rect x="12" y="52" width="40" height="4" rx="2" fill="var(--accent)"/></svg><span class="brand__word">learn<span>hub</span></span></a>
+  <nav class="nav" aria-label="Sections"><a class="nav__link" href="/cpp/">C++</a><a class="nav__link" href="/csharp/">C#</a><a class="nav__link" href="/css/">CSS</a><a class="nav__link" href="/devops/">DevOps</a><a class="nav__link" href="/go/">Go</a><a class="nav__link" href="/html/">HTML</a><a class="nav__link" href="/java/">Java</a><a class="nav__link" href="/javascript/">JavaScript</a><a class="nav__link" href="/k6/">K6</a><a class="nav__link" href="/lld/">LLD</a><a class="nav__link" href="/nextjs/">Next.js</a><a class="nav__link" href="/numpy/">NumPy</a><a class="nav__link" href="/python/">Python</a><a class="nav__link" href="/react/">React</a><a class="nav__link" href="/rust/">Rust</a><a class="nav__link is-current" href="/sql/" aria-current="page">SQL</a><a class="nav__link" href="/typescript/">TypeScript</a></nav>
+  <button class="theme-toggle" type="button" data-theme-toggle aria-label="Switch theme">◐</button>
+</header>
+<div class="shell">
+<aside class="side" aria-label="In this track"><a class="side__track" href="/sql/">Learn SQL, in order</a><p class="side__count" data-progress-for="sql">82 lessons</p><div class="side__bar"><i data-progress-bar="sql"></i></div><h3 class="side__block">A · Getting started</h3><ul class="side__list"><li><a href="/sql/what-a-table-is/" data-lesson="/sql/what-a-table-is/">What a table really is</a></li><li><a href="/sql/select/" data-lesson="/sql/select/">SELECT — choosing columns</a></li><li><a href="/sql/where/" data-lesson="/sql/where/">WHERE — choosing rows</a></li><li><a href="/sql/order-by/" data-lesson="/sql/order-by/">ORDER BY — putting rows in order</a></li><li><a href="/sql/limit/" data-lesson="/sql/limit/">LIMIT and OFFSET — taking a few rows</a></li><li><a href="/sql/distinct/" data-lesson="/sql/distinct/">DISTINCT — removing duplicate rows</a></li><li><a href="/sql/aliases/" data-lesson="/sql/aliases/">Aliases — naming columns and tables</a></li></ul><h3 class="side__block">B · Filtering</h3><ul class="side__list"><li><a href="/sql/comparison-operators/" data-lesson="/sql/comparison-operators/">Comparison operators</a></li><li><a href="/sql/in-operator/" data-lesson="/sql/in-operator/">IN and NOT IN</a></li><li><a href="/sql/between/" data-lesson="/sql/between/">BETWEEN — matching a range</a></li><li><a href="/sql/like-and-wildcards/" data-lesson="/sql/like-and-wildcards/">LIKE and wildcards</a></li><li><a href="/sql/null-and-is-null/" data-lesson="/sql/null-and-is-null/">NULL and IS NULL</a></li><li><a href="/sql/case-when/" data-lesson="/sql/case-when/">CASE WHEN — conditions inside a query</a></li></ul><h3 class="side__block">C · Aggregation</h3><ul class="side__list"><li><a href="/sql/aggregate-functions/" data-lesson="/sql/aggregate-functions/">COUNT, SUM, AVG, MIN and MAX</a></li><li><a href="/sql/group-by/" data-lesson="/sql/group-by/">GROUP BY — one row per group</a></li><li><a href="/sql/having/" data-lesson="/sql/having/">HAVING — filtering groups</a></li><li><a href="/sql/where-vs-having/" data-lesson="/sql/where-vs-having/">WHERE vs HAVING</a></li><li class="is-current"><a href="/sql/conditional-counts/" data-lesson="/sql/conditional-counts/">Counting with a condition</a></li></ul><h3 class="side__block">D · Joins</h3><ul class="side__list"><li><a href="/sql/what-a-join-is/" data-lesson="/sql/what-a-join-is/">What a join really is</a></li><li><a href="/sql/inner-join/" data-lesson="/sql/inner-join/">INNER JOIN</a></li><li><a href="/sql/left-join/" data-lesson="/sql/left-join/">LEFT JOIN</a></li><li><a href="/sql/right-and-full-outer-join/" data-lesson="/sql/right-and-full-outer-join/">RIGHT JOIN and FULL OUTER JOIN</a></li><li><a href="/sql/cross-join/" data-lesson="/sql/cross-join/">CROSS JOIN</a></li><li><a href="/sql/self-join/" data-lesson="/sql/self-join/">Self join — joining a table to itself</a></li><li><a href="/sql/joining-three-tables/" data-lesson="/sql/joining-three-tables/">Joining three or more tables</a></li><li><a href="/sql/join-vs-subquery/" data-lesson="/sql/join-vs-subquery/">Join vs subquery</a></li></ul><h3 class="side__block">E · Subqueries and CTEs</h3><ul class="side__list"><li><a href="/sql/scalar-subquery/" data-lesson="/sql/scalar-subquery/">Scalar subqueries</a></li><li><a href="/sql/subquery-in-where/" data-lesson="/sql/subquery-in-where/">Subqueries in WHERE</a></li><li><a href="/sql/correlated-subquery/" data-lesson="/sql/correlated-subquery/">Correlated subqueries</a></li><li><a href="/sql/exists-vs-in/" data-lesson="/sql/exists-vs-in/">EXISTS vs IN</a></li><li><a href="/sql/common-table-expressions/" data-lesson="/sql/common-table-expressions/">Common table expressions (WITH)</a></li><li><a href="/sql/recursive-cte/" data-lesson="/sql/recursive-cte/">Recursive CTEs</a></li></ul><h3 class="side__block">F · Window functions</h3><ul class="side__list"><li><a href="/sql/what-a-window-is/" data-lesson="/sql/what-a-window-is/">What a window function is</a></li><li><a href="/sql/row-number/" data-lesson="/sql/row-number/">ROW_NUMBER</a></li><li><a href="/sql/rank-vs-dense-rank/" data-lesson="/sql/rank-vs-dense-rank/">RANK vs DENSE_RANK</a></li><li><a href="/sql/partition-by/" data-lesson="/sql/partition-by/">PARTITION BY</a></li><li><a href="/sql/lag-and-lead/" data-lesson="/sql/lag-and-lead/">LAG and LEAD</a></li><li><a href="/sql/running-total/" data-lesson="/sql/running-total/">Running totals and the frame clause</a></li><li><a href="/sql/window-vs-group-by/" data-lesson="/sql/window-vs-group-by/">Window functions vs GROUP BY</a></li></ul><h3 class="side__block">G · Changing data</h3><ul class="side__list"><li><a href="/sql/insert/" data-lesson="/sql/insert/">INSERT — adding rows</a></li><li><a href="/sql/update/" data-lesson="/sql/update/">UPDATE — changing rows</a></li><li><a href="/sql/delete/" data-lesson="/sql/delete/">DELETE — removing rows</a></li><li><a href="/sql/upsert/" data-lesson="/sql/upsert/">UPSERT — insert or update</a></li><li><a href="/sql/transactions/" data-lesson="/sql/transactions/">Transactions — BEGIN, COMMIT, ROLLBACK</a></li><li><a href="/sql/acid/" data-lesson="/sql/acid/">ACID — what the guarantees actually mean</a></li></ul><h3 class="side__block">H · Schema and keys</h3><ul class="side__list"><li><a href="/sql/create-table/" data-lesson="/sql/create-table/">CREATE TABLE</a></li><li><a href="/sql/data-types/" data-lesson="/sql/data-types/">Data types — picking the right column</a></li><li><a href="/sql/primary-key/" data-lesson="/sql/primary-key/">Primary keys</a></li><li><a href="/sql/foreign-key/" data-lesson="/sql/foreign-key/">Foreign keys</a></li><li><a href="/sql/unique-and-not-null/" data-lesson="/sql/unique-and-not-null/">UNIQUE and NOT NULL</a></li><li><a href="/sql/indexes/" data-lesson="/sql/indexes/">Indexes</a></li><li><a href="/sql/normalisation/" data-lesson="/sql/normalisation/">Normalisation</a></li><li><a href="/sql/denormalisation/" data-lesson="/sql/denormalisation/">Denormalisation</a></li></ul><h3 class="side__block">I · Performance</h3><ul class="side__list"><li><a href="/sql/reading-explain/" data-lesson="/sql/reading-explain/">Reading EXPLAIN</a></li><li><a href="/sql/when-an-index-is-ignored/" data-lesson="/sql/when-an-index-is-ignored/">When an index is ignored</a></li><li><a href="/sql/n-plus-one/" data-lesson="/sql/n-plus-one/">The N+1 query problem</a></li><li><a href="/sql/select-star/" data-lesson="/sql/select-star/">Why SELECT * is a problem</a></li></ul><h3 class="side__block">J · Interview queries</h3><ul class="side__list"><li><a href="/sql/second-highest-salary/" data-lesson="/sql/second-highest-salary/">Second-highest salary</a></li><li><a href="/sql/nth-highest-salary/" data-lesson="/sql/nth-highest-salary/">Nth-highest salary</a></li><li><a href="/sql/find-duplicates/" data-lesson="/sql/find-duplicates/">Find duplicates</a></li><li><a href="/sql/delete-duplicates/" data-lesson="/sql/delete-duplicates/">Deleting duplicates</a></li><li><a href="/sql/employees-earning-more-than-manager/" data-lesson="/sql/employees-earning-more-than-manager/">Employees earning more than their manager</a></li><li><a href="/sql/department-top-earner/" data-lesson="/sql/department-top-earner/">Department top earner</a></li><li><a href="/sql/running-total-per-group/" data-lesson="/sql/running-total-per-group/">Running total per group</a></li><li><a href="/sql/month-over-month-growth/" data-lesson="/sql/month-over-month-growth/">Month-over-month growth</a></li><li><a href="/sql/gaps-and-islands/" data-lesson="/sql/gaps-and-islands/">Gaps and islands</a></li><li><a href="/sql/consecutive-login-days/" data-lesson="/sql/consecutive-login-days/">Consecutive-day streaks</a></li><li><a href="/sql/pivot-rows-to-columns/" data-lesson="/sql/pivot-rows-to-columns/">Pivoting rows into columns</a></li><li><a href="/sql/median-without-median/" data-lesson="/sql/median-without-median/">Median without a median function</a></li><li><a href="/sql/first-and-last-event/" data-lesson="/sql/first-and-last-event/">First and last event per group</a></li><li><a href="/sql/customers-with-no-orders/" data-lesson="/sql/customers-with-no-orders/">Customers with no orders</a></li><li><a href="/sql/self-join-pairs/" data-lesson="/sql/self-join-pairs/">Pairing rows with a self join</a></li><li><a href="/sql/percentage-of-total/" data-lesson="/sql/percentage-of-total/">Percentage of total</a></li><li><a href="/sql/rank-with-ties/" data-lesson="/sql/rank-with-ties/">Ranking with ties</a></li><li><a href="/sql/date-range-overlap/" data-lesson="/sql/date-range-overlap/">Finding overlapping date ranges</a></li><li><a href="/sql/cumulative-distinct-count/" data-lesson="/sql/cumulative-distinct-count/">Cumulative distinct count</a></li><li><a href="/sql/top-n-per-category/" data-lesson="/sql/top-n-per-category/">Top N per category</a></li><li><a href="/sql/dedupe-by-latest-timestamp/" data-lesson="/sql/dedupe-by-latest-timestamp/">The latest row per key</a></li><li><a href="/sql/funnel-conversion/" data-lesson="/sql/funnel-conversion/">Funnel conversion rates</a></li><li><a href="/sql/hierarchical-manager-chain/" data-lesson="/sql/hierarchical-manager-chain/">Walking a manager chain</a></li><li><a href="/sql/retention-cohort/" data-lesson="/sql/retention-cohort/">Retention cohorts</a></li><li><a href="/sql/sessionising-events-by-gap/" data-lesson="/sql/sessionising-events-by-gap/">Grouping events into sessions</a></li></ul></aside>
+<main class="main" id="main"><nav class="crumb" aria-label="Breadcrumb"><a href="/">Home</a><span class="crumb__sep" aria-hidden="true">›</span><a href="/sql/">Learn SQL, in order</a><span class="crumb__sep" aria-hidden="true">›</span><span aria-current="page">Counting with a condition</span></nav><h1>Counting with a condition</h1>
+<p class="meta"><span class="badge badge--ok">✓ code tested</span><span class="badge badge--ver">SQLite 3</span><span class="meta__date">Last reviewed <time datetime="2026-12-26">26 December 2026</time></span></p>
+<div class="answer"><h2 class="answer__label" id="short-answer">Short answer</h2><p>Put a CASE inside the aggregate and leave off the ELSE, so non-matching rows become null and the aggregate skips them. COUNT needs no ELSE at all; SUM needs ELSE 0 only if you want a zero rather than a null from an empty group.</p></div>
+<div class="prose"><p><strong>Difficulty: Easy</strong> · Tables: <code>orders</code> · Needs: <code>CASE</code> inside an aggregate</p>
+<p>Support wants a single line at the top of the dashboard: how many orders are
+shipped, pending and cancelled, and what share of them have gone wrong.</p>
+<h2 id="the-problem">The problem</h2>
+<div class="table-wrap"><table><thead>
+<tr>
+<th>Rule</th>
+<th>Why it is there</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>One row, several counts</td>
+<td>It is a summary line, not a table</td>
+</tr>
+<tr>
+<td>One pass over the data</td>
+<td>A scan per status is a scan too many</td>
+</tr>
+<tr>
+<td>Counts must sum to the total</td>
+<td>Or one of them is counting the wrong thing</td>
+</tr>
+<tr>
+<td>A status with no orders reads as 0</td>
+<td>Not as a missing column</td>
+</tr>
+</tbody>
+</table></div><h2 id="the-data">The data</h2>
+<p>This page uses the <a href="/sql/the-sample-database/">sample database</a>.</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">SQL</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-sql"><span class="hljs-keyword">SELECT</span> status, <span class="hljs-built_in">COUNT</span>(<span class="hljs-operator">*</span>) <span class="hljs-keyword">AS</span> orders
+<span class="hljs-keyword">FROM</span> orders
+<span class="hljs-keyword">GROUP</span> <span class="hljs-keyword">BY</span> status
+<span class="hljs-keyword">ORDER</span> <span class="hljs-keyword">BY</span> orders <span class="hljs-keyword">DESC</span>;</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>status    | orders
+----------+-------
+shipped   | 8
+pending   | 2
+cancelled | 2
+(3 rows)</pre></div>
+<aside class="ad ad--mid ad--house" data-ad-placement="mid"><span class="ad__mark">From our tools</span><a class="ad__house" href="https://emi.thetoolcove.com/" rel="noopener"><span class="ad__tile" aria-hidden="true">EMI</span><span class="ad__text"><span class="ad__title">Loan and EMI planner</span><span class="ad__blurb">See what an extra payment actually saves.</span></span><span class="ad__cta" aria-hidden="true">Open</span></a></aside>
+
+<p>Three statuses down the page. The dashboard wants them across one row.</p>
+<div class="callout callout--syntax">
+<p class="callout__label">Syntax</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">SQL</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-sql"><span class="hljs-keyword">SELECT</span> <span class="hljs-built_in">COUNT</span>(<span class="hljs-operator">*</span>) <span class="hljs-keyword">AS</span> total,
+       <span class="hljs-built_in">COUNT</span>(<span class="hljs-keyword">CASE</span> <span class="hljs-keyword">WHEN</span> status <span class="hljs-operator">=</span> <span class="hljs-string">&#x27;shipped&#x27;</span> <span class="hljs-keyword">THEN</span> <span class="hljs-number">1</span> <span class="hljs-keyword">END</span>) <span class="hljs-keyword">AS</span> shipped
+<span class="hljs-keyword">FROM</span> orders;</code></pre></figure>
+<p>&quot;A <code>CASE</code> with no <code>ELSE</code>, inside the aggregate.&quot;</p>
+</div>
+<h2 id="the-answer">The answer</h2>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">SQL</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-sql"><span class="hljs-keyword">SELECT</span> <span class="hljs-built_in">COUNT</span>(<span class="hljs-operator">*</span>) <span class="hljs-keyword">AS</span> total,
+       <span class="hljs-built_in">COUNT</span>(<span class="hljs-keyword">CASE</span> <span class="hljs-keyword">WHEN</span> status <span class="hljs-operator">=</span> <span class="hljs-string">&#x27;shipped&#x27;</span>   <span class="hljs-keyword">THEN</span> <span class="hljs-number">1</span> <span class="hljs-keyword">END</span>) <span class="hljs-keyword">AS</span> shipped,
+       <span class="hljs-built_in">COUNT</span>(<span class="hljs-keyword">CASE</span> <span class="hljs-keyword">WHEN</span> status <span class="hljs-operator">=</span> <span class="hljs-string">&#x27;pending&#x27;</span>   <span class="hljs-keyword">THEN</span> <span class="hljs-number">1</span> <span class="hljs-keyword">END</span>) <span class="hljs-keyword">AS</span> pending,
+       <span class="hljs-built_in">COUNT</span>(<span class="hljs-keyword">CASE</span> <span class="hljs-keyword">WHEN</span> status <span class="hljs-operator">=</span> <span class="hljs-string">&#x27;cancelled&#x27;</span> <span class="hljs-keyword">THEN</span> <span class="hljs-number">1</span> <span class="hljs-keyword">END</span>) <span class="hljs-keyword">AS</span> cancelled,
+       ROUND(<span class="hljs-number">100.0</span> <span class="hljs-operator">*</span> <span class="hljs-built_in">COUNT</span>(<span class="hljs-keyword">CASE</span> <span class="hljs-keyword">WHEN</span> status <span class="hljs-operator">=</span> <span class="hljs-string">&#x27;cancelled&#x27;</span> <span class="hljs-keyword">THEN</span> <span class="hljs-number">1</span> <span class="hljs-keyword">END</span>)
+             <span class="hljs-operator">/</span> <span class="hljs-built_in">COUNT</span>(<span class="hljs-operator">*</span>), <span class="hljs-number">1</span>) <span class="hljs-keyword">AS</span> cancelled_pct
+<span class="hljs-keyword">FROM</span> orders;</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>total | shipped | pending | cancelled | cancelled_pct
+------+---------+---------+-----------+--------------
+12    | 8       | 2       | 2         | 16.7
+(1 row)</pre></div>
+<p>One row, four counts, one scan. The three status counts add to the total,
+which is the check that nothing was missed or double-counted.</p>
+<h2 id="the-trap-else-0">The trap: ELSE 0</h2>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">SQL</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-sql"><span class="hljs-keyword">SELECT</span> <span class="hljs-built_in">COUNT</span>(<span class="hljs-operator">*</span>) <span class="hljs-keyword">AS</span> total,
+       <span class="hljs-built_in">COUNT</span>(<span class="hljs-keyword">CASE</span> <span class="hljs-keyword">WHEN</span> status <span class="hljs-operator">=</span> <span class="hljs-string">&#x27;shipped&#x27;</span>   <span class="hljs-keyword">THEN</span> <span class="hljs-number">1</span> <span class="hljs-keyword">ELSE</span> <span class="hljs-number">0</span> <span class="hljs-keyword">END</span>) <span class="hljs-keyword">AS</span> shipped,
+       <span class="hljs-built_in">COUNT</span>(<span class="hljs-keyword">CASE</span> <span class="hljs-keyword">WHEN</span> status <span class="hljs-operator">=</span> <span class="hljs-string">&#x27;pending&#x27;</span>   <span class="hljs-keyword">THEN</span> <span class="hljs-number">1</span> <span class="hljs-keyword">ELSE</span> <span class="hljs-number">0</span> <span class="hljs-keyword">END</span>) <span class="hljs-keyword">AS</span> pending,
+       <span class="hljs-built_in">COUNT</span>(<span class="hljs-keyword">CASE</span> <span class="hljs-keyword">WHEN</span> status <span class="hljs-operator">=</span> <span class="hljs-string">&#x27;cancelled&#x27;</span> <span class="hljs-keyword">THEN</span> <span class="hljs-number">1</span> <span class="hljs-keyword">ELSE</span> <span class="hljs-number">0</span> <span class="hljs-keyword">END</span>) <span class="hljs-keyword">AS</span> cancelled
+<span class="hljs-keyword">FROM</span> orders;</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>total | shipped | pending | cancelled
+------+---------+---------+----------
+12    | 12      | 12      | 12
+(1 row)</pre></div>
+<p>Every column is the total. <code>COUNT</code> counts values that are not null, and
+<code>ELSE 0</code> supplies a value for every non-matching row — so every row is counted
+in every column.</p>
+<p>This is the most common conditional-count bug, and the output looks like a
+table rather than an error. Identical numbers next to a total that matches
+them is the signature.</p>
+<div class="callout callout--warning">
+<p class="callout__label">Watch out</p>
+<p><code>ELSE 0</code> is correct inside <code>SUM</code> and wrong inside <code>COUNT</code>. The two aggregates
+treat 0 differently: <code>SUM</code> adds it and nothing changes, <code>COUNT</code> counts it and
+everything does.</p>
+</div>
+<h2 id="the-two-forms-side-by-side">The two forms side by side</h2>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">SQL</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-sql"><span class="hljs-keyword">SELECT</span> <span class="hljs-built_in">COUNT</span>(<span class="hljs-keyword">CASE</span> <span class="hljs-keyword">WHEN</span> status <span class="hljs-operator">=</span> <span class="hljs-string">&#x27;cancelled&#x27;</span> <span class="hljs-keyword">THEN</span> <span class="hljs-number">1</span> <span class="hljs-keyword">END</span>)        <span class="hljs-keyword">AS</span> count_no_else,
+       <span class="hljs-built_in">COUNT</span>(<span class="hljs-keyword">CASE</span> <span class="hljs-keyword">WHEN</span> status <span class="hljs-operator">=</span> <span class="hljs-string">&#x27;cancelled&#x27;</span> <span class="hljs-keyword">THEN</span> <span class="hljs-number">1</span> <span class="hljs-keyword">ELSE</span> <span class="hljs-number">0</span> <span class="hljs-keyword">END</span>) <span class="hljs-keyword">AS</span> count_with_else,
+       <span class="hljs-built_in">SUM</span>(<span class="hljs-keyword">CASE</span> <span class="hljs-keyword">WHEN</span> status <span class="hljs-operator">=</span> <span class="hljs-string">&#x27;cancelled&#x27;</span> <span class="hljs-keyword">THEN</span> <span class="hljs-number">1</span> <span class="hljs-keyword">END</span>)          <span class="hljs-keyword">AS</span> sum_no_else,
+       <span class="hljs-built_in">SUM</span>(<span class="hljs-keyword">CASE</span> <span class="hljs-keyword">WHEN</span> status <span class="hljs-operator">=</span> <span class="hljs-string">&#x27;cancelled&#x27;</span> <span class="hljs-keyword">THEN</span> <span class="hljs-number">1</span> <span class="hljs-keyword">ELSE</span> <span class="hljs-number">0</span> <span class="hljs-keyword">END</span>)   <span class="hljs-keyword">AS</span> sum_with_else
+<span class="hljs-keyword">FROM</span> orders;</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>count_no_else | count_with_else | sum_no_else | sum_with_else
+--------------+-----------------+-------------+--------------
+2             | 12              | 2           | 2
+(1 row)</pre></div>
+<p>Three of the four agree. <code>COUNT</code> with <code>ELSE 0</code> is the odd one out, because it
+is the only combination where the <code>ELSE</code> value is itself countable.</p>
+<div class="table-wrap"><table><thead>
+<tr>
+<th></th>
+<th>No <code>ELSE</code></th>
+<th><code>ELSE 0</code></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>COUNT</code></td>
+<td>Correct</td>
+<td><strong>Wrong</strong> — counts every row</td>
+</tr>
+<tr>
+<td><code>SUM</code></td>
+<td>Correct</td>
+<td>Correct</td>
+</tr>
+</tbody>
+</table></div><p>The two <code>SUM</code> forms differ only when nothing matches:</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">SQL</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-sql"><span class="hljs-keyword">SELECT</span> <span class="hljs-built_in">SUM</span>(<span class="hljs-keyword">CASE</span> <span class="hljs-keyword">WHEN</span> status <span class="hljs-operator">=</span> <span class="hljs-string">&#x27;refunded&#x27;</span> <span class="hljs-keyword">THEN</span> <span class="hljs-number">1</span> <span class="hljs-keyword">END</span>)        <span class="hljs-keyword">AS</span> sum_no_else,
+       <span class="hljs-built_in">SUM</span>(<span class="hljs-keyword">CASE</span> <span class="hljs-keyword">WHEN</span> status <span class="hljs-operator">=</span> <span class="hljs-string">&#x27;refunded&#x27;</span> <span class="hljs-keyword">THEN</span> <span class="hljs-number">1</span> <span class="hljs-keyword">ELSE</span> <span class="hljs-number">0</span> <span class="hljs-keyword">END</span>) <span class="hljs-keyword">AS</span> sum_with_else,
+       <span class="hljs-built_in">COUNT</span>(<span class="hljs-keyword">CASE</span> <span class="hljs-keyword">WHEN</span> status <span class="hljs-operator">=</span> <span class="hljs-string">&#x27;refunded&#x27;</span> <span class="hljs-keyword">THEN</span> <span class="hljs-number">1</span> <span class="hljs-keyword">END</span>)      <span class="hljs-keyword">AS</span> count_no_else
+<span class="hljs-keyword">FROM</span> orders;</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>sum_no_else | sum_with_else | count_no_else
+------------+---------------+--------------
+NULL        | 0             | 0
+(1 row)</pre></div>
+<p>No order has that status. <code>SUM</code> over no values is <code>NULL</code>, <code>SUM</code> over twelve
+zeros is 0, and <code>COUNT</code> of nothing is 0.</p>
+<p>That is the argument for <code>SUM(CASE … THEN 1 ELSE 0 END)</code> despite its length:
+it returns a number whether or not anything matched. A dashboard showing a
+blank where it should show 0 is a bug report waiting to happen.</p>
+<h2 id="filter-where-it-exists">FILTER, where it exists</h2>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">SQL</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-sql"><span class="hljs-keyword">SELECT</span> <span class="hljs-built_in">COUNT</span>(<span class="hljs-operator">*</span>) <span class="hljs-keyword">AS</span> total,
+       <span class="hljs-built_in">COUNT</span>(<span class="hljs-operator">*</span>) <span class="hljs-keyword">FILTER</span> (<span class="hljs-keyword">WHERE</span> status <span class="hljs-operator">=</span> <span class="hljs-string">&#x27;shipped&#x27;</span>)   <span class="hljs-keyword">AS</span> shipped,
+       <span class="hljs-built_in">COUNT</span>(<span class="hljs-operator">*</span>) <span class="hljs-keyword">FILTER</span> (<span class="hljs-keyword">WHERE</span> status <span class="hljs-operator">=</span> <span class="hljs-string">&#x27;pending&#x27;</span>)   <span class="hljs-keyword">AS</span> pending,
+       <span class="hljs-built_in">COUNT</span>(<span class="hljs-operator">*</span>) <span class="hljs-keyword">FILTER</span> (<span class="hljs-keyword">WHERE</span> status <span class="hljs-operator">=</span> <span class="hljs-string">&#x27;cancelled&#x27;</span>) <span class="hljs-keyword">AS</span> cancelled,
+       <span class="hljs-built_in">COUNT</span>(<span class="hljs-operator">*</span>) <span class="hljs-keyword">FILTER</span> (<span class="hljs-keyword">WHERE</span> status <span class="hljs-operator">=</span> <span class="hljs-string">&#x27;refunded&#x27;</span>)  <span class="hljs-keyword">AS</span> refunded
+<span class="hljs-keyword">FROM</span> orders;</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>total | shipped | pending | cancelled | refunded
+------+---------+---------+-----------+---------
+12    | 8       | 2       | 2         | 0
+(1 row)</pre></div>
+<p>Same numbers, and it reads as what it is. <code>FILTER (WHERE …)</code> is standard SQL,
+supported by SQLite 3.30 and later and by PostgreSQL, and absent from MySQL.</p>
+<div class="table-wrap"><table><thead>
+<tr>
+<th></th>
+<th>Portable</th>
+<th>Reads as</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>COUNT(CASE WHEN c THEN 1 END)</code></td>
+<td>Everywhere</td>
+<td>&quot;Count a value I only sometimes produce&quot;</td>
+</tr>
+<tr>
+<td><code>COUNT(*) FILTER (WHERE c)</code></td>
+<td>SQLite, PostgreSQL</td>
+<td>&quot;Count the rows where c&quot;</td>
+</tr>
+</tbody>
+</table></div><p>The <code>CASE</code> form is what to write when the query has to run anywhere. <code>FILTER</code>
+is what to write when it does not, because no <code>ELSE</code> can break it.</p>
+<h2 id="counting-distinct-things-conditionally">Counting distinct things conditionally</h2>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">SQL</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-sql"><span class="hljs-keyword">SELECT</span> <span class="hljs-built_in">COUNT</span>(<span class="hljs-keyword">DISTINCT</span> customer_id) <span class="hljs-keyword">AS</span> customers,
+       <span class="hljs-built_in">COUNT</span>(<span class="hljs-keyword">DISTINCT</span> <span class="hljs-keyword">CASE</span> <span class="hljs-keyword">WHEN</span> status <span class="hljs-operator">=</span> <span class="hljs-string">&#x27;shipped&#x27;</span> <span class="hljs-keyword">THEN</span> customer_id <span class="hljs-keyword">END</span>)
+         <span class="hljs-keyword">AS</span> with_a_shipment,
+       <span class="hljs-built_in">COUNT</span>(<span class="hljs-keyword">DISTINCT</span> <span class="hljs-keyword">CASE</span> <span class="hljs-keyword">WHEN</span> status <span class="hljs-operator">=</span> <span class="hljs-string">&#x27;cancelled&#x27;</span> <span class="hljs-keyword">THEN</span> customer_id <span class="hljs-keyword">END</span>)
+         <span class="hljs-keyword">AS</span> with_a_cancellation
+<span class="hljs-keyword">FROM</span> orders;</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>customers | with_a_shipment | with_a_cancellation
+----------+-----------------+--------------------
+6         | 5               | 2
+(1 row)</pre></div>
+<p>The <code>CASE</code> returns the <code>customer_id</code> rather than a 1, because the distinctness
+has to apply to the customer. Returning 1 would count one distinct value and
+report 1 everywhere.</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">SQL</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-sql"><span class="hljs-keyword">SELECT</span> <span class="hljs-built_in">COUNT</span>(<span class="hljs-keyword">DISTINCT</span> <span class="hljs-keyword">CASE</span> <span class="hljs-keyword">WHEN</span> status <span class="hljs-operator">=</span> <span class="hljs-string">&#x27;shipped&#x27;</span> <span class="hljs-keyword">THEN</span> <span class="hljs-number">1</span> <span class="hljs-keyword">END</span>) <span class="hljs-keyword">AS</span> returning_one
+<span class="hljs-keyword">FROM</span> orders;</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>returning_one
+-------------
+1
+(1 row)</pre></div>
+<p>One, from six customers. The query is counting how many distinct values of the
+literal 1 exist, which is never more than one.</p>
+<p>Note that the distinct columns do <strong>not</strong> add to the customer total. A
+customer can appear in both, and the question has changed from &quot;how many
+orders&quot; to &quot;how many customers&quot; — counts of people do not partition the way
+counts of rows do.</p>
+<h2 id="conditional-counts-per-group">Conditional counts per group</h2>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">SQL</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-sql"><span class="hljs-keyword">SELECT</span> c.country,
+       <span class="hljs-built_in">COUNT</span>(o.id) <span class="hljs-keyword">AS</span> orders,
+       <span class="hljs-built_in">COUNT</span>(<span class="hljs-keyword">CASE</span> <span class="hljs-keyword">WHEN</span> o.status <span class="hljs-operator">=</span> <span class="hljs-string">&#x27;shipped&#x27;</span>   <span class="hljs-keyword">THEN</span> <span class="hljs-number">1</span> <span class="hljs-keyword">END</span>) <span class="hljs-keyword">AS</span> shipped,
+       <span class="hljs-built_in">COUNT</span>(<span class="hljs-keyword">CASE</span> <span class="hljs-keyword">WHEN</span> o.status <span class="hljs-operator">=</span> <span class="hljs-string">&#x27;cancelled&#x27;</span> <span class="hljs-keyword">THEN</span> <span class="hljs-number">1</span> <span class="hljs-keyword">END</span>) <span class="hljs-keyword">AS</span> cancelled,
+       ROUND(<span class="hljs-number">100.0</span> <span class="hljs-operator">*</span> <span class="hljs-built_in">COUNT</span>(<span class="hljs-keyword">CASE</span> <span class="hljs-keyword">WHEN</span> o.status <span class="hljs-operator">=</span> <span class="hljs-string">&#x27;cancelled&#x27;</span> <span class="hljs-keyword">THEN</span> <span class="hljs-number">1</span> <span class="hljs-keyword">END</span>)
+             <span class="hljs-operator">/</span> <span class="hljs-built_in">NULLIF</span>(<span class="hljs-built_in">COUNT</span>(o.id), <span class="hljs-number">0</span>), <span class="hljs-number">1</span>) <span class="hljs-keyword">AS</span> cancelled_pct
+<span class="hljs-keyword">FROM</span> customers <span class="hljs-keyword">AS</span> c
+<span class="hljs-keyword">LEFT</span> <span class="hljs-keyword">JOIN</span> orders <span class="hljs-keyword">AS</span> o <span class="hljs-keyword">ON</span> o.customer_id <span class="hljs-operator">=</span> c.id
+<span class="hljs-keyword">GROUP</span> <span class="hljs-keyword">BY</span> c.country
+<span class="hljs-keyword">ORDER</span> <span class="hljs-keyword">BY</span> orders <span class="hljs-keyword">DESC</span>, c.country;</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>country   | orders | shipped | cancelled | cancelled_pct
+----------+--------+---------+-----------+--------------
+Portugal  | 3      | 3       | 0         | 0.0
+Singapore | 3      | 2       | 0         | 0.0
+India     | 2      | 1       | 1         | 50.0
+Japan     | 2      | 1       | 1         | 50.0
+Nigeria   | 1      | 1       | 0         | 0.0
+Sweden    | 1      | 0       | 0         | 0.0
+NULL      | 0      | 0       | 0         | NULL
+Egypt     | 0      | 0       | 0         | NULL
+(8 rows)</pre></div>
+<p>The same expressions with a <code>GROUP BY</code> under them. <code>COUNT(o.id)</code> rather than
+<code>COUNT(*)</code>, because the <code>LEFT JOIN</code> gives a customer with no orders a row that
+<code>COUNT(*)</code> would count as an order.</p>
+<p><code>NULLIF(COUNT(o.id), 0)</code> guards the percentage for exactly those customers.
+Without it the denominator is zero, and a country with no orders would report
+a cancellation rate instead of a blank.</p>
+<p>Grouping by a nullable column collects every null into one group. That is
+useful here and worth knowing before it surprises you.</p>
+<h2 id="why-it-works">Why it works</h2>
+<p>An aggregate is a loop over the rows of a group that ignores nulls. That
+single fact is the whole mechanism:</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">text</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-text">COUNT(CASE WHEN status=&#x27;cancelled&#x27; THEN 1 END)
+
+  row  status      CASE yields   COUNT sees
+   1   shipped     NULL          skipped
+   2   shipped     NULL          skipped
+   3   cancelled   1             counted
+   …</code></pre></figure>
+<p>The <code>CASE</code> is a filter disguised as an expression. It converts &quot;this row does
+not interest me&quot; into <code>NULL</code>, and the aggregate's null-skipping does the rest.
+That is why <code>ELSE</code> is the dangerous part. Supplying a non-null value for the
+uninteresting rows removes the only signal the aggregate was using.</p>
+<p>Why this beats one query per status is the second half:</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">text</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-text">three queries:   scan, scan, scan — and three places to forget a filter
+one query:       scan — and the counts are arithmetically consistent</code></pre></figure>
+<p>The consistency matters more than the speed. Three separate queries can each
+be correct and still disagree, because a <code>WHERE</code> added to one and not the
+others produces numbers that no longer sum to the total. One query has one
+<code>FROM</code> and one <code>WHERE</code>, so the columns cannot drift apart.</p>
+<p>The last idea is the one the distinct example shows. Conditional counts
+partition <strong>rows</strong> and do not partition <strong>entities</strong>. Order counts by status
+add to the order total, because every order has exactly one status. Customer
+counts by status do not, because a customer can be in several. Checking that
+the parts sum to the whole is a good habit, and a valid check only when the
+conditions are mutually exclusive.</p>
+<h2 id="common-mistakes">Common mistakes</h2>
+<div class="table-wrap"><table><thead>
+<tr>
+<th>Mistake</th>
+<th>What happens</th>
+<th>The fix</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>COUNT(CASE … THEN 1 ELSE 0 END)</code></td>
+<td>Every column equals the row count</td>
+<td>Drop the <code>ELSE</code></td>
+</tr>
+<tr>
+<td><code>SUM(CASE … THEN 1 END)</code> with no match</td>
+<td><code>NULL</code> where a dashboard wants 0</td>
+<td><code>ELSE 0</code>, or <code>COUNT</code></td>
+</tr>
+<tr>
+<td><code>COUNT(DISTINCT CASE … THEN 1 END)</code></td>
+<td>Counts one distinct value, reports 1</td>
+<td>Return the key, not a 1</td>
+</tr>
+<tr>
+<td><code>COUNT(*)</code> after a <code>LEFT JOIN</code></td>
+<td>Unmatched rows counted as one child</td>
+<td><code>COUNT(child.id)</code></td>
+</tr>
+<tr>
+<td>Unguarded percentage</td>
+<td>Division by zero for a group with no rows</td>
+<td><code>NULLIF(denominator, 0)</code></td>
+</tr>
+<tr>
+<td>One query per condition</td>
+<td>Several scans, and the numbers can drift</td>
+<td>One pass</td>
+</tr>
+<tr>
+<td>Expecting entity counts to sum to the total</td>
+<td>They overlap; only row counts partition</td>
+<td>Check exclusivity first</td>
+</tr>
+</tbody>
+</table></div><h2 id="practice">Practice</h2>
+<details><summary><strong>Medium.</strong> Support wants it per month: orders, cancellations and the rate, with all three count forms side by side so the difference is visible.</summary>
+<p>Grouping by month makes most cells empty, which is where the <code>COUNT</code> and <code>SUM</code>
+difference starts to show.</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">SQL</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-sql"><span class="hljs-keyword">SELECT</span> strftime(<span class="hljs-string">&#x27;%Y-%m&#x27;</span>, ordered_on) <span class="hljs-keyword">AS</span> <span class="hljs-keyword">month</span>,
+       <span class="hljs-built_in">COUNT</span>(<span class="hljs-operator">*</span>) <span class="hljs-keyword">AS</span> orders,
+       <span class="hljs-built_in">COUNT</span>(<span class="hljs-keyword">CASE</span> <span class="hljs-keyword">WHEN</span> status <span class="hljs-operator">=</span> <span class="hljs-string">&#x27;cancelled&#x27;</span> <span class="hljs-keyword">THEN</span> <span class="hljs-number">1</span> <span class="hljs-keyword">END</span>)      <span class="hljs-keyword">AS</span> cancelled_count,
+       <span class="hljs-built_in">SUM</span>(<span class="hljs-keyword">CASE</span> <span class="hljs-keyword">WHEN</span> status <span class="hljs-operator">=</span> <span class="hljs-string">&#x27;cancelled&#x27;</span> <span class="hljs-keyword">THEN</span> <span class="hljs-number">1</span> <span class="hljs-keyword">END</span>)        <span class="hljs-keyword">AS</span> cancelled_sum,
+       <span class="hljs-built_in">SUM</span>(<span class="hljs-keyword">CASE</span> <span class="hljs-keyword">WHEN</span> status <span class="hljs-operator">=</span> <span class="hljs-string">&#x27;cancelled&#x27;</span> <span class="hljs-keyword">THEN</span> <span class="hljs-number">1</span> <span class="hljs-keyword">ELSE</span> <span class="hljs-number">0</span> <span class="hljs-keyword">END</span>) <span class="hljs-keyword">AS</span> cancelled_sum_else,
+       ROUND(<span class="hljs-number">100.0</span> <span class="hljs-operator">*</span> <span class="hljs-built_in">COUNT</span>(<span class="hljs-keyword">CASE</span> <span class="hljs-keyword">WHEN</span> status <span class="hljs-operator">=</span> <span class="hljs-string">&#x27;cancelled&#x27;</span> <span class="hljs-keyword">THEN</span> <span class="hljs-number">1</span> <span class="hljs-keyword">END</span>) <span class="hljs-operator">/</span> <span class="hljs-built_in">COUNT</span>(<span class="hljs-operator">*</span>), <span class="hljs-number">1</span>)
+         <span class="hljs-keyword">AS</span> cancelled_pct
+<span class="hljs-keyword">FROM</span> orders
+<span class="hljs-keyword">GROUP</span> <span class="hljs-keyword">BY</span> strftime(<span class="hljs-string">&#x27;%Y-%m&#x27;</span>, ordered_on)
+<span class="hljs-keyword">ORDER</span> <span class="hljs-keyword">BY</span> <span class="hljs-keyword">month</span>;</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>month   | orders | cancelled_count | cancelled_sum | cancelled_sum_else | cancelled_pct
+--------+--------+-----------------+---------------+--------------------+--------------
+2024-03 | 1      | 0               | NULL          | 0                  | 0.0
+2024-04 | 2      | 1               | 1             | 1                  | 50.0
+2024-05 | 2      | 0               | NULL          | 0                  | 0.0
+2024-07 | 2      | 0               | NULL          | 0                  | 0.0
+2024-09 | 2      | 0               | NULL          | 0                  | 0.0
+2024-10 | 1      | 0               | NULL          | 0                  | 0.0
+2024-12 | 2      | 1               | 1             | 1                  | 50.0
+(7 rows)</pre></div>
+<p>Three columns counting the same thing, and one of them is blank in most
+months. <code>SUM</code> with no <code>ELSE</code> returns <code>NULL</code> wherever no order was cancelled,
+because there were no values to add.</p>
+<p>The percentage column is 0.0 rather than <code>NULL</code> in those months, because it is
+built on the <code>COUNT</code>. Mixing the two forms in one query is how a report ends
+up with a blank count beside a 0.0% rate, which reads as a contradiction.</p>
+<p>The <code>GROUP BY</code> only produces months that have orders. A month with none is
+absent entirely, which is the separate problem
+<a href="/sql/month-over-month-growth/">the growth page</a> solves with a spine.</p>
+</details>
+<details><summary><strong>Hard.</strong> Report one row per customer with a column per status, and a verdict for customers whose orders all went wrong.</summary>
+<p>Per-customer counts plus a judgement about the customer as a whole. The
+judgement reads the counts, so it has to come after them.</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">SQL</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-sql"><span class="hljs-keyword">WITH</span> per_customer <span class="hljs-keyword">AS</span> (
+    <span class="hljs-keyword">SELECT</span> c.id, c.name,
+           <span class="hljs-built_in">COUNT</span>(o.id) <span class="hljs-keyword">AS</span> orders,
+           <span class="hljs-built_in">COUNT</span>(<span class="hljs-keyword">CASE</span> <span class="hljs-keyword">WHEN</span> o.status <span class="hljs-operator">=</span> <span class="hljs-string">&#x27;shipped&#x27;</span>   <span class="hljs-keyword">THEN</span> <span class="hljs-number">1</span> <span class="hljs-keyword">END</span>) <span class="hljs-keyword">AS</span> shipped,
+           <span class="hljs-built_in">COUNT</span>(<span class="hljs-keyword">CASE</span> <span class="hljs-keyword">WHEN</span> o.status <span class="hljs-operator">=</span> <span class="hljs-string">&#x27;pending&#x27;</span>   <span class="hljs-keyword">THEN</span> <span class="hljs-number">1</span> <span class="hljs-keyword">END</span>) <span class="hljs-keyword">AS</span> pending,
+           <span class="hljs-built_in">COUNT</span>(<span class="hljs-keyword">CASE</span> <span class="hljs-keyword">WHEN</span> o.status <span class="hljs-operator">=</span> <span class="hljs-string">&#x27;cancelled&#x27;</span> <span class="hljs-keyword">THEN</span> <span class="hljs-number">1</span> <span class="hljs-keyword">END</span>) <span class="hljs-keyword">AS</span> cancelled
+    <span class="hljs-keyword">FROM</span> customers <span class="hljs-keyword">AS</span> c
+    <span class="hljs-keyword">LEFT</span> <span class="hljs-keyword">JOIN</span> orders <span class="hljs-keyword">AS</span> o <span class="hljs-keyword">ON</span> o.customer_id <span class="hljs-operator">=</span> c.id
+    <span class="hljs-keyword">GROUP</span> <span class="hljs-keyword">BY</span> c.id, c.name
+)
+<span class="hljs-keyword">SELECT</span> name, orders, shipped, pending, cancelled,
+       <span class="hljs-keyword">CASE</span>
+           <span class="hljs-keyword">WHEN</span> orders <span class="hljs-operator">=</span> <span class="hljs-number">0</span>         <span class="hljs-keyword">THEN</span> <span class="hljs-string">&#x27;never ordered&#x27;</span>
+           <span class="hljs-keyword">WHEN</span> cancelled <span class="hljs-operator">=</span> orders <span class="hljs-keyword">THEN</span> <span class="hljs-string">&#x27;all cancelled&#x27;</span>
+           <span class="hljs-keyword">WHEN</span> cancelled <span class="hljs-operator">&gt;</span> <span class="hljs-number">0</span>      <span class="hljs-keyword">THEN</span> <span class="hljs-string">&#x27;mixed&#x27;</span>
+           <span class="hljs-keyword">ELSE</span> <span class="hljs-string">&#x27;clean&#x27;</span>
+       <span class="hljs-keyword">END</span> <span class="hljs-keyword">AS</span> verdict
+<span class="hljs-keyword">FROM</span> per_customer
+<span class="hljs-keyword">ORDER</span> <span class="hljs-keyword">BY</span> cancelled <span class="hljs-keyword">DESC</span>, orders <span class="hljs-keyword">DESC</span>, name;</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>name          | orders | shipped | pending | cancelled | verdict
+--------------+--------+---------+---------+-----------+--------------
+Ravi Kumar    | 2      | 1       | 0       | 1         | mixed
+Yuki Tanaka   | 2      | 1       | 0       | 1         | mixed
+Ana Silva     | 3      | 3       | 0       | 0         | clean
+Lin Wei       | 3      | 2       | 1       | 0         | clean
+Mia Johansson | 1      | 0       | 1       | 0         | clean
+Sam Okafor    | 1      | 1       | 0       | 0         | clean
+Omar Haddad   | 0      | 0       | 0       | 0         | never ordered
+Tom Becker    | 0      | 0       | 0       | 0         | never ordered
+(8 rows)</pre></div>
+<p>The ordering of the <code>CASE</code> branches is what makes the verdicts exclusive.
+<code>cancelled = orders</code> is also true for a customer with no orders at all — zero
+equals zero — so the <code>orders = 0</code> branch has to come first.</p>
+<p>Omar and Tom are the proof. Both have <code>orders = 0</code> and <code>cancelled = 0</code>, so
+swapping the first two branches would relabel them <code>all cancelled</code> — a
+customer who never ordered, reported as one whose orders were all cancelled.</p>
+<p>That is the general hazard with a <code>CASE</code> ladder. Branches are evaluated in
+order and the first match wins, so overlapping branches are resolved by
+position rather than by meaning.</p>
+<p>Checking that the grid adds up:</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">SQL</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-sql"><span class="hljs-keyword">WITH</span> per_customer <span class="hljs-keyword">AS</span> (
+    <span class="hljs-keyword">SELECT</span> c.id,
+           <span class="hljs-built_in">COUNT</span>(o.id) <span class="hljs-keyword">AS</span> orders,
+           <span class="hljs-built_in">COUNT</span>(<span class="hljs-keyword">CASE</span> <span class="hljs-keyword">WHEN</span> o.status <span class="hljs-operator">=</span> <span class="hljs-string">&#x27;shipped&#x27;</span>   <span class="hljs-keyword">THEN</span> <span class="hljs-number">1</span> <span class="hljs-keyword">END</span>) <span class="hljs-keyword">AS</span> shipped,
+           <span class="hljs-built_in">COUNT</span>(<span class="hljs-keyword">CASE</span> <span class="hljs-keyword">WHEN</span> o.status <span class="hljs-operator">=</span> <span class="hljs-string">&#x27;pending&#x27;</span>   <span class="hljs-keyword">THEN</span> <span class="hljs-number">1</span> <span class="hljs-keyword">END</span>) <span class="hljs-keyword">AS</span> pending,
+           <span class="hljs-built_in">COUNT</span>(<span class="hljs-keyword">CASE</span> <span class="hljs-keyword">WHEN</span> o.status <span class="hljs-operator">=</span> <span class="hljs-string">&#x27;cancelled&#x27;</span> <span class="hljs-keyword">THEN</span> <span class="hljs-number">1</span> <span class="hljs-keyword">END</span>) <span class="hljs-keyword">AS</span> cancelled
+    <span class="hljs-keyword">FROM</span> customers <span class="hljs-keyword">AS</span> c
+    <span class="hljs-keyword">LEFT</span> <span class="hljs-keyword">JOIN</span> orders <span class="hljs-keyword">AS</span> o <span class="hljs-keyword">ON</span> o.customer_id <span class="hljs-operator">=</span> c.id
+    <span class="hljs-keyword">GROUP</span> <span class="hljs-keyword">BY</span> c.id
+)
+<span class="hljs-keyword">SELECT</span> <span class="hljs-built_in">SUM</span>(orders)                                  <span class="hljs-keyword">AS</span> total_orders,
+       <span class="hljs-built_in">SUM</span>(shipped) <span class="hljs-operator">+</span> <span class="hljs-built_in">SUM</span>(pending) <span class="hljs-operator">+</span> <span class="hljs-built_in">SUM</span>(cancelled) <span class="hljs-keyword">AS</span> sum_of_columns,
+       <span class="hljs-built_in">SUM</span>(orders) <span class="hljs-operator">-</span> (<span class="hljs-built_in">SUM</span>(shipped) <span class="hljs-operator">+</span> <span class="hljs-built_in">SUM</span>(pending) <span class="hljs-operator">+</span> <span class="hljs-built_in">SUM</span>(cancelled))
+         <span class="hljs-keyword">AS</span> unaccounted
+<span class="hljs-keyword">FROM</span> per_customer;</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>total_orders | sum_of_columns | unaccounted
+-------------+----------------+------------
+12           | 12             | 0
+(1 row)</pre></div>
+<p>Zero unaccounted, which means the three status columns cover every order. Run
+that check whenever the conditions are meant to be exhaustive. A fourth status
+added to the table later shows up here as a non-zero, and nowhere else.</p>
+</details>
+<div class="callout callout--keypoints">
+<p class="callout__label">Key points</p>
+<ul>
+<li>A <code>CASE</code> with no <code>ELSE</code> yields <code>NULL</code>, and aggregates skip nulls. That is the mechanism.</li>
+<li><code>ELSE 0</code> is fine in <code>SUM</code> and breaks <code>COUNT</code>, because 0 is countable.</li>
+<li><code>SUM(… ELSE 0)</code> returns 0 where <code>SUM(… no ELSE)</code> returns <code>NULL</code> and nothing matched.</li>
+<li><code>COUNT(DISTINCT CASE … THEN key END)</code> — return the key, never a 1.</li>
+<li>One pass keeps the columns arithmetically consistent; separate queries can drift.</li>
+<li>Row counts by exclusive conditions sum to the total; entity counts do not.</li>
+</ul>
+</div></div>
+<section class="faq"><h2 id="questions-people-ask">Questions people ask</h2><details class="faq__item"><summary>Why does adding ELSE 0 break my COUNT?</summary><p>Because COUNT counts non-null values, and 0 is not null. Every row then matches every count, so each column returns the total row count.</p></details><details class="faq__item"><summary>COUNT(CASE ...) or SUM(CASE ... THEN 1 ELSE 0 END)?</summary><p>Either works. COUNT with no ELSE is shorter; SUM with ELSE 0 is the form that returns 0 rather than null when nothing in the group matched.</p></details><details class="faq__item"><summary>What is FILTER (WHERE ...)?</summary><p>Standard SQL for restricting one aggregate. SQLite and PostgreSQL support it; MySQL does not, so a CASE is the portable form.</p></details><details class="faq__item"><summary>Why not run one query per status?</summary><p>Because that is one scan per status, and the counts can drift apart if a filter changes in only one of them. One pass over the table answers all of them.</p></details></section>
+<aside class="ad ad--end ad--house" data-ad-placement="end"><span class="ad__mark">From our tools</span><a class="ad__house" href="https://gst.thetoolcove.com/" rel="noopener"><span class="ad__tile" aria-hidden="true">GST</span><span class="ad__text"><span class="ad__title">GST and sales-tax calculator</span><span class="ad__blurb">Add it, strip it, or work back to the margin.</span></span><span class="ad__cta" aria-hidden="true">Open</span></a></aside>
+<div class="trust"><p class="trust__who">Written by <strong>Vasanth M</strong> · checked against SQLite 3</p><p class="trust__date">Last reviewed <time datetime="2026-12-26">26 December 2026</time></p><a class="trust__report" href="mailto:vasanthm996@gmail.com?subject=Correction%3A%20Counting%20with%20a%20condition">Report an error on this page</a></div>
+<nav class="pn-row" aria-label="Lesson navigation"><a class="pn pn--prev" href="/sql/where-vs-having/"><span>← Previous</span><strong>WHERE vs HAVING</strong></a><a class="pn pn--next" href="/sql/what-a-join-is/"><span>Next lesson →</span><strong>What a join really is</strong></a></nav></main>
+<aside class="rail"><div class="railbox"><h2 class="railbox__title">On this page</h2><nav class="toc"><a class="toc__link" href="#the-problem">The problem</a><a class="toc__link" href="#the-data">The data</a><a class="toc__link" href="#the-answer">The answer</a><a class="toc__link" href="#the-trap-else-0">The trap: ELSE 0</a><a class="toc__link" href="#the-two-forms-side-by-side">The two forms side by side</a><a class="toc__link" href="#filter-where-it-exists">FILTER, where it exists</a><a class="toc__link" href="#counting-distinct-things-conditionally">Counting distinct things conditionally</a><a class="toc__link" href="#conditional-counts-per-group">Conditional counts per group</a><a class="toc__link" href="#why-it-works">Why it works</a><a class="toc__link" href="#common-mistakes">Common mistakes</a><a class="toc__link" href="#practice">Practice</a></nav></div><aside class="ad ad--rail ad--house" data-ad-placement="rail"><span class="ad__mark">From our tools</span><a class="ad__house" href="https://text.thetoolcove.com/" rel="noopener"><span class="ad__tile" aria-hidden="true">TXT</span><span class="ad__text"><span class="ad__title">Text and copywriting toolkit</span><span class="ad__blurb">Case, counts, slugs and cleanup in one place.</span></span><span class="ad__cta" aria-hidden="true">Open</span></a></aside></aside>
+</div>
+<footer class="site-foot">
+  <nav class="foot-links" aria-label="Site information">
+    <a href="/about/">About</a><a href="/contact/">Contact</a>
+    <a href="/privacy/">Privacy</a><a href="/terms/">Terms</a>
+  </nav>
+  <p class="foot-note">© <span data-year>2026</span> Vasanth M · English only, worldwide · every example run before publishing</p>
+</footer>
+<script src="/assets/js/year.046f87a0.js" defer></script>
+<script src="/assets/js/app.a444d18c.js" defer></script>
+<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"Person","@id":"https://programming-learning-hub.pages.dev/#publisher","name":"Vasanth M","url":"https://programming-learning-hub.pages.dev/","description":"Vasanth M writes and reviews every page on Learn Hub."},{"@type":"WebSite","@id":"https://programming-learning-hub.pages.dev/#website","name":"Learn Hub","url":"https://programming-learning-hub.pages.dev/","description":"Programming, SQL, system design, DevOps and interview practice. Every page explains why it works, runs in your browser, and shows when it was last checked.","publisher":{"@id":"https://programming-learning-hub.pages.dev/#publisher"},"inLanguage":"en"},{"@type":"ImageObject","@id":"https://programming-learning-hub.pages.dev/sql/conditional-counts/#primaryimage","url":"https://programming-learning-hub.pages.dev/assets/og-image.png","contentUrl":"https://programming-learning-hub.pages.dev/assets/og-image.png","width":1200,"height":630,"caption":"Counting with a condition"},{"@type":"WebPage","@id":"https://programming-learning-hub.pages.dev/sql/conditional-counts/#webpage","url":"https://programming-learning-hub.pages.dev/sql/conditional-counts/","name":"Counting with a condition","description":"Building a one-row order status summary, the ELSE 0 that turns every count into the row count, and why COUNT and SUM need different handling of one CASE.","isPartOf":{"@id":"https://programming-learning-hub.pages.dev/#website"},"primaryImageOfPage":{"@id":"https://programming-learning-hub.pages.dev/sql/conditional-counts/#primaryimage"},"image":{"@id":"https://programming-learning-hub.pages.dev/sql/conditional-counts/#primaryimage"},"inLanguage":"en","dateModified":"2026-12-26","breadcrumb":{"@id":"https://programming-learning-hub.pages.dev/sql/conditional-counts/#breadcrumb"}},{"@type":"BreadcrumbList","@id":"https://programming-learning-hub.pages.dev/sql/conditional-counts/#breadcrumb","itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":"https://programming-learning-hub.pages.dev/"},{"@type":"ListItem","position":2,"name":"Learn SQL, in order","item":"https://programming-learning-hub.pages.dev/sql/"},{"@type":"ListItem","position":3,"name":"Counting with a condition","item":"https://programming-learning-hub.pages.dev/sql/conditional-counts/"}]},{"@type":"FAQPage","@id":"https://programming-learning-hub.pages.dev/sql/conditional-counts/#faq","mainEntityOfPage":{"@id":"https://programming-learning-hub.pages.dev/sql/conditional-counts/#webpage"},"inLanguage":"en","mainEntity":[{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/sql/conditional-counts/#faq-1","name":"Why does adding ELSE 0 break my COUNT?","acceptedAnswer":{"@type":"Answer","text":"Because COUNT counts non-null values, and 0 is not null. Every row then matches every count, so each column returns the total row count."}},{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/sql/conditional-counts/#faq-2","name":"COUNT(CASE ...) or SUM(CASE ... THEN 1 ELSE 0 END)?","acceptedAnswer":{"@type":"Answer","text":"Either works. COUNT with no ELSE is shorter; SUM with ELSE 0 is the form that returns 0 rather than null when nothing in the group matched."}},{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/sql/conditional-counts/#faq-3","name":"What is FILTER (WHERE ...)?","acceptedAnswer":{"@type":"Answer","text":"Standard SQL for restricting one aggregate. SQLite and PostgreSQL support it; MySQL does not, so a CASE is the portable form."}},{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/sql/conditional-counts/#faq-4","name":"Why not run one query per status?","acceptedAnswer":{"@type":"Answer","text":"Because that is one scan per status, and the counts can drift apart if a filter changes in only one of them. One pass over the table answers all of them."}}]}]}</script>
+</body>
+</html>

@@ -1,0 +1,545 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>useEffect and the dependency array · Learn Hub</title>
+    <meta name="description" content="What an effect is for, what the dependency array actually does, why cleanup matters, and why your effect runs twice in development." />
+    <link rel="canonical" href="https://programming-learning-hub.pages.dev/react/use-effect/" />
+    <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1" />
+    <meta property="og:type" content="article" />
+    <meta property="og:title" content="useEffect and the dependency array" />
+    <meta property="og:description" content="What an effect is for, what the dependency array actually does, why cleanup matters, and why your effect runs twice in development." />
+    <meta property="og:url" content="https://programming-learning-hub.pages.dev/react/use-effect/" />
+    <meta property="og:site_name" content="Learn Hub" />
+    <meta property="og:image" content="https://programming-learning-hub.pages.dev/assets/og-image.png" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:image" content="https://programming-learning-hub.pages.dev/assets/og-image.png" />
+    <link rel="icon" href="/assets/favicon.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="/assets/icon/apple-touch-icon.png" />
+    <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#0f1216" media="(prefers-color-scheme: dark)" />
+    <link rel="stylesheet" href="/assets/css/app.ece6fca0.css" />
+    <script src="/assets/js/theme.7c9479cf.js"></script>
+</head>
+<body class="page--lesson">
+<a class="skip" href="#main">Skip to content</a>
+<header class="site-head">
+  <a class="brand" href="/"><svg class="brand__mark" viewBox="0 0 64 64" width="26" height="26" aria-hidden="true" focusable="false"><rect width="64" height="64" rx="12" fill="currentColor"/><path d="M16 20 L26 32 L16 44" fill="none" stroke="var(--paper)" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/><rect x="32" y="38" width="18" height="6" rx="3" fill="var(--paper)"/><rect x="12" y="52" width="40" height="4" rx="2" fill="var(--accent)"/></svg><span class="brand__word">learn<span>hub</span></span></a>
+  <nav class="nav" aria-label="Sections"><a class="nav__link" href="/cpp/">C++</a><a class="nav__link" href="/csharp/">C#</a><a class="nav__link" href="/css/">CSS</a><a class="nav__link" href="/devops/">DevOps</a><a class="nav__link" href="/go/">Go</a><a class="nav__link" href="/html/">HTML</a><a class="nav__link" href="/java/">Java</a><a class="nav__link" href="/javascript/">JavaScript</a><a class="nav__link" href="/k6/">K6</a><a class="nav__link" href="/lld/">LLD</a><a class="nav__link" href="/nextjs/">Next.js</a><a class="nav__link" href="/numpy/">NumPy</a><a class="nav__link" href="/python/">Python</a><a class="nav__link is-current" href="/react/" aria-current="page">React</a><a class="nav__link" href="/rust/">Rust</a><a class="nav__link" href="/sql/">SQL</a><a class="nav__link" href="/typescript/">TypeScript</a></nav>
+  <button class="theme-toggle" type="button" data-theme-toggle aria-label="Switch theme">◐</button>
+</header>
+<div class="shell">
+<aside class="side" aria-label="In this track"><a class="side__track" href="/react/">Learn React</a><p class="side__count" data-progress-for="react">28 lessons</p><div class="side__bar"><i data-progress-bar="react"></i></div><h3 class="side__block">A · Rendering</h3><ul class="side__list"><li><a href="/react/what-react-does/" data-lesson="/react/what-react-does/">What React actually does</a></li><li><a href="/react/props-and-composition/" data-lesson="/react/props-and-composition/">Props and composition</a></li><li><a href="/react/conditional-rendering/" data-lesson="/react/conditional-rendering/">Conditional rendering</a></li><li><a href="/react/fragments/" data-lesson="/react/fragments/">Fragments</a></li><li><a href="/react/event-handling/" data-lesson="/react/event-handling/">Handling events</a></li></ul><h3 class="side__block">B · State</h3><ul class="side__list"><li><a href="/react/lists-and-keys/" data-lesson="/react/lists-and-keys/">Lists and keys</a></li><li><a href="/react/use-state/" data-lesson="/react/use-state/">useState</a></li><li><a href="/react/lifting-state-up/" data-lesson="/react/lifting-state-up/">Lifting state up</a></li><li><a href="/react/updating-nested-state/" data-lesson="/react/updating-nested-state/">Updating nested state</a></li><li><a href="/react/forms-and-inputs/" data-lesson="/react/forms-and-inputs/">Forms and controlled inputs</a></li><li><a href="/react/use-reducer/" data-lesson="/react/use-reducer/">useReducer</a></li><li><a href="/react/use-ref/" data-lesson="/react/use-ref/">useRef</a></li></ul><h3 class="side__block">C · Hooks in depth</h3><ul class="side__list"><li class="is-current"><a href="/react/use-effect/" data-lesson="/react/use-effect/">useEffect and the dependency array</a></li><li><a href="/react/you-might-not-need-an-effect/" data-lesson="/react/you-might-not-need-an-effect/">You might not need an effect</a></li><li><a href="/react/custom-hooks/" data-lesson="/react/custom-hooks/">Custom hooks</a></li><li><a href="/react/rules-of-hooks/" data-lesson="/react/rules-of-hooks/">The rules of hooks</a></li><li><a href="/react/use-id/" data-lesson="/react/use-id/">useId</a></li><li><a href="/react/use-layout-effect/" data-lesson="/react/use-layout-effect/">useLayoutEffect</a></li></ul><h3 class="side__block">D · Data and structure</h3><ul class="side__list"><li><a href="/react/context/" data-lesson="/react/context/">Context</a></li><li><a href="/react/fetching-data/" data-lesson="/react/fetching-data/">Fetching data</a></li><li><a href="/react/suspense-and-lazy/" data-lesson="/react/suspense-and-lazy/">Suspense and lazy</a></li><li><a href="/react/form-actions/" data-lesson="/react/form-actions/">Form actions and the React 19 hooks</a></li><li><a href="/react/error-boundaries/" data-lesson="/react/error-boundaries/">Error boundaries</a></li><li><a href="/react/portals/" data-lesson="/react/portals/">Portals</a></li></ul><h3 class="side__block">E · Performance</h3><ul class="side__list"><li><a href="/react/why-components-re-render/" data-lesson="/react/why-components-re-render/">Why components re-render</a></li><li><a href="/react/usememo-and-usecallback/" data-lesson="/react/usememo-and-usecallback/">useMemo and useCallback</a></li><li><a href="/react/use-transition/" data-lesson="/react/use-transition/">useTransition and useDeferredValue</a></li><li><a href="/react/use-sync-external-store/" data-lesson="/react/use-sync-external-store/">useSyncExternalStore</a></li></ul></aside>
+<main class="main" id="main"><nav class="crumb" aria-label="Breadcrumb"><a href="/">Home</a><span class="crumb__sep" aria-hidden="true">›</span><a href="/react/">Learn React</a><span class="crumb__sep" aria-hidden="true">›</span><span aria-current="page">useEffect and the dependency array</span></nav><h1>useEffect and the dependency array</h1>
+<p class="meta"><span class="badge badge--ok">✓ code tested</span><span class="badge badge--ver">React 19.3.1</span><span class="meta__date">Last reviewed <time datetime="2026-12-24">24 December 2026</time></span></p>
+<div class="answer"><h2 class="answer__label" id="short-answer">Short answer</h2><p>An effect runs after React has updated the screen. The dependency array says when to run it again: React compares each value with the previous render and re-runs if any changed. The cleanup function runs before the next effect and when the component goes away.</p></div>
+<div class="prose"><p>An effect is code that runs <strong>after</strong> React has updated the screen.</p>
+<p>Use it to reach outside React: a timer, a subscription, a network request,
+something in the browser. Not to work out what to render — that belongs in the
+render itself.</p>
+<p>On this page you will learn:</p>
+<ul>
+<li>when an effect runs, relative to the screen being updated</li>
+<li>what the dependency array compares, and what each shape means</li>
+<li>why cleanup exists, and what breaks without it</li>
+<li>why your effect runs twice in development, and why that is deliberate</li>
+</ul>
+<div class="callout callout--syntax">
+<p class="callout__label">Syntax</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">JavaScript</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-javascript"><span class="hljs-title function_">useEffect</span>(<span class="hljs-function">() =&gt;</span> {
+  <span class="hljs-comment">// run after the screen is updated</span>
+  <span class="hljs-keyword">return</span> <span class="hljs-function">() =&gt;</span> {
+    <span class="hljs-comment">// tidy up before the next run, and on removal</span>
+  };
+}, [dep]);</code></pre></figure>
+<p>A function, an optional cleanup it returns, and the list React compares.</p>
+</div>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">basic.tsx</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-react-dom">import { useEffect, useState } from &#39;react&#39;;
+
+export default function Counter() {
+  const [count, setCount] = useState(0);
+
+  useEffect(() =&gt; {
+    console.log(&#39;effect ran, count is&#39;, count);
+  });
+
+  return (
+    &lt;button id=&quot;inc&quot; onClick={() =&gt; setCount(count + 1)}&gt;
+      count is {count}
+    &lt;/button&gt;
+  );
+}
+
+export const clicks = [&#39;#inc&#39;, &#39;#inc&#39;];</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>mount: count is 0
+click #inc: count is 1
+click #inc: count is 2
+--- console ---
+effect ran, count is 0
+effect ran, count is 0
+effect ran, count is 1
+effect ran, count is 2</pre></div>
+<aside class="ad ad--mid ad--house" data-ad-placement="mid"><span class="ad__mark">From our tools</span><a class="ad__house" href="https://rental.thetoolcove.com/" rel="noopener"><span class="ad__tile" aria-hidden="true">ROI</span><span class="ad__text"><span class="ad__title">Rental yield calculator</span><span class="ad__blurb">Gross and net yield, and the break-even rent.</span></span><span class="ad__cta" aria-hidden="true">Open</span></a></aside>
+
+<p>With no dependency array at all, the effect runs after <strong>every</strong> render.</p>
+<div class="callout callout--note">
+<p class="callout__label">Note</p>
+<p>The first two lines of that console output are the same. That is React running
+the effect twice on purpose in development — the
+<a href="#why-it-runs-twice">double run</a> has a section of its own further down.</p>
+</div>
+<h2 id="the-dependency-array">The dependency array</h2>
+<p>The second argument says when to run again. React compares each value with the
+last render and re-runs the effect only if something changed.</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">deps.tsx</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-react-dom">import { useEffect, useState } from &#39;react&#39;;
+
+export default function Pair() {
+  const [a, setA] = useState(0);
+  const [b, setB] = useState(0);
+
+  // Only watches `a`.
+  useEffect(() =&gt; {
+    console.log(&#39;a-effect, a is&#39;, a);
+  }, [a]);
+
+  // Watches nothing, so it runs once.
+  useEffect(() =&gt; {
+    console.log(&#39;once-effect&#39;);
+  }, []);
+
+  return (
+    &lt;div&gt;
+      &lt;span&gt;
+        a={a} b={b}
+      &lt;/span&gt;
+      &lt;button id=&quot;bump-a&quot; onClick={() =&gt; setA(a + 1)}&gt;
+        a
+      &lt;/button&gt;
+      &lt;button id=&quot;bump-b&quot; onClick={() =&gt; setB(b + 1)}&gt;
+        b
+      &lt;/button&gt;
+    &lt;/div&gt;
+  );
+}
+
+export const clicks = [&#39;#bump-b&#39;, &#39;#bump-a&#39;];</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>mount: a=0 b=0ab
+click #bump-b: a=0 b=1ab
+click #bump-a: a=1 b=1ab
+--- console ---
+a-effect, a is 0
+once-effect
+a-effect, a is 0
+once-effect
+a-effect, a is 1</pre></div>
+<p>Clicking <code>b</code> re-rendered the component, and the <code>a</code> effect did not run. Only
+changing <code>a</code> ran it.</p>
+<p>So there are three shapes:</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">text</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-text">useEffect(fn)            after every render
+useEffect(fn, [a, b])    when a or b changed
+useEffect(fn, [])        once, after the first render</code></pre></figure>
+<p>Set out in full, including what each shape does to the cleanup:</p>
+<div class="table-wrap"><table><thead>
+<tr>
+<th>Second argument</th>
+<th>The effect runs</th>
+<th>The cleanup runs</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>omitted</td>
+<td>After every render</td>
+<td>Before each re-run, and on removal</td>
+</tr>
+<tr>
+<td><code>[a, b]</code></td>
+<td>After the first render, then whenever <code>a</code> or <code>b</code> changed</td>
+<td>Before each re-run, and on removal</td>
+</tr>
+<tr>
+<td><code>[]</code></td>
+<td>Once, after the first render</td>
+<td>Only when the component is removed</td>
+</tr>
+</tbody>
+</table></div><p>What you put in the list matters as much as how long it is, because React
+compares every entry with <code>===</code>.</p>
+<div class="table-wrap"><table><thead>
+<tr>
+<th>In the array</th>
+<th>Compared by</th>
+<th>So the effect re-runs</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>A number, string or boolean</td>
+<td>its value</td>
+<td>when the value differs</td>
+</tr>
+<tr>
+<td>An object or array written in the body</td>
+<td>its identity</td>
+<td>every render — it is a new one each time</td>
+</tr>
+<tr>
+<td>A function written in the body</td>
+<td>its identity</td>
+<td>every render, for the same reason</td>
+</tr>
+<tr>
+<td>A setter such as <code>setCount</code></td>
+<td>its identity, which React keeps stable</td>
+<td>never</td>
+</tr>
+<tr>
+<td>A ref from <code>useRef</code></td>
+<td>its identity, which is also stable</td>
+<td>never</td>
+</tr>
+</tbody>
+</table></div><div class="callout callout--tip">
+<p class="callout__label">Tip</p>
+<p>An object or a function in the dependency list is the usual reason an effect
+&quot;runs every time for no reason&quot;. Move it inside the effect, or memoise it.</p>
+</div>
+<h2 id="cleanup">Cleanup</h2>
+<p>Return a function and React calls it before running the effect again, and when
+the component is removed.</p>
+<div class="callout callout--syntax">
+<p class="callout__label">Syntax</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">JavaScript</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-javascript"><span class="hljs-title function_">useEffect</span>(<span class="hljs-function">() =&gt;</span> {
+  <span class="hljs-keyword">const</span> timer = <span class="hljs-built_in">setInterval</span>(tick, <span class="hljs-number">1000</span>);
+  <span class="hljs-keyword">return</span> <span class="hljs-function">() =&gt;</span> <span class="hljs-built_in">clearInterval</span>(timer);   <span class="hljs-comment">// undo exactly what was set up</span>
+}, []);</code></pre></figure>
+<p>Whatever the effect starts, the cleanup must stop.</p>
+</div>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">cleanup.tsx</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-react-dom">import { useEffect, useState } from &#39;react&#39;;
+
+export default function Watcher() {
+  const [id, setId] = useState(1);
+
+  useEffect(() =&gt; {
+    console.log(&#39;subscribe to&#39;, id);
+    return () =&gt; console.log(&#39;unsubscribe from&#39;, id);
+  }, [id]);
+
+  return (
+    &lt;button id=&quot;next&quot; onClick={() =&gt; setId(id + 1)}&gt;
+      watching {id}
+    &lt;/button&gt;
+  );
+}
+
+export const clicks = [&#39;#next&#39;, &#39;#next&#39;];</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>mount: watching 1
+click #next: watching 2
+click #next: watching 3
+--- console ---
+subscribe to 1
+unsubscribe from 1
+subscribe to 1
+unsubscribe from 1
+subscribe to 2
+unsubscribe from 2
+subscribe to 3</pre></div>
+<p>Read the order. Before subscribing to 2, React unsubscribed from 1. The
+cleanup closes over the <code>id</code> it was created with, so it always tidies up the
+right thing.</p>
+<p>Without that cleanup you would have three subscriptions open and only the last
+one wanted.</p>
+<div class="table-wrap"><table><thead>
+<tr>
+<th>Started by the effect</th>
+<th>Stopped by the cleanup</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>setInterval</code> or <code>setTimeout</code></td>
+<td><code>clearInterval</code> / <code>clearTimeout</code></td>
+</tr>
+<tr>
+<td><code>addEventListener</code></td>
+<td><code>removeEventListener</code></td>
+</tr>
+<tr>
+<td>A subscription</td>
+<td>Its unsubscribe function</td>
+</tr>
+<tr>
+<td>A fetch whose result sets state</td>
+<td>An <code>AbortController</code>, or an ignore flag</td>
+</tr>
+<tr>
+<td>An observer, socket or animation frame</td>
+<td>Its own disconnect or cancel call</td>
+</tr>
+</tbody>
+</table></div><div class="callout callout--warning">
+<p class="callout__label">Watch out</p>
+<p>A request with no cleanup is the subtle one. A slow response from an old render
+can land after a newer one and overwrite it, so the screen shows the result of
+a search the user has already moved on from.</p>
+</div>
+<h2 id="why-it-runs-twice">Why it runs twice</h2>
+<p>That output has something odd at the start. Here it is on its own.</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">strict.tsx</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-react-dom">import { useEffect } from &#39;react&#39;;
+
+export default function Once() {
+  useEffect(() =&gt; {
+    console.log(&#39;effect&#39;);
+    return () =&gt; console.log(&#39;cleanup&#39;);
+  }, []);
+
+  return &lt;span&gt;mounted&lt;/span&gt;;
+}</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>mount: mounted
+--- console ---
+effect
+cleanup
+effect</pre></div>
+<p>An empty dependency array, and the effect ran, cleaned up, then ran again.</p>
+<p>This is React deliberately mounting your component, unmounting it, and mounting
+it again — <strong>in development only</strong>. It is a test of your cleanup.</p>
+<p>If the effect sets up something and the cleanup undoes it properly, running the
+pair twice looks exactly like running it once. If it does not, you see the
+problem now instead of after a user navigates away and back.</p>
+<div class="callout callout--warning">
+<p class="callout__label">Watch out</p>
+<p>Do not try to defeat it with a flag. The double run is the diagnostic; a flag
+just hides the bug it found, and the bug ships.</p>
+</div>
+<div class="callout callout--note">
+<p class="callout__label">Note</p>
+<p>It does not happen in production, and it does not happen at all without the
+development-mode strictness that triggers it. If an effect looks wrong only
+because it ran twice, the effect is missing a cleanup.</p>
+</div>
+<h2 id="why-it-works">Why it works</h2>
+<p>React splits the work into two phases.</p>
+<p><strong>Render</strong> works out what the screen should look like. It must be pure, and
+React may run it twice or throw the result away.</p>
+<p><strong>Commit</strong> updates the real DOM. Once that is finished, React runs your
+effects.</p>
+<div class="table-wrap"><table><thead>
+<tr>
+<th>Phase</th>
+<th>What happens</th>
+<th>May it touch the DOM?</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Render</td>
+<td>Your component runs and returns a description</td>
+<td>No — it must stay pure</td>
+</tr>
+<tr>
+<td>Commit</td>
+<td>React applies the differences to the real DOM</td>
+<td>That is its whole job</td>
+</tr>
+<tr>
+<td>After commit</td>
+<td>Your effects run</td>
+<td>Yes — the screen already matches the state</td>
+</tr>
+</tbody>
+</table></div><p>That ordering is the whole reason effects exist. By the time one runs, the
+screen already matches your state, so the effect can safely measure a real
+element, start a request, or talk to something outside React.</p>
+<p>The dependency array is a plain <code>===</code> comparison, value by value, against the
+previous render. That is why an object or a function in the list re-runs the
+effect every time: a fresh one is created on each render, so it is never equal
+to the last.</p>
+<p>Cleanup exists because an effect can start something that outlives the render
+that started it. React guarantees cleanup runs before the next effect, so at
+most one is ever active. That guarantee is exactly what the double-invoke in
+development is checking.</p>
+<h3 id="effect-or-event-handler">Effect, or event handler?</h3>
+<p>Most code people put in an effect belongs in neither an effect nor the render.
+The question is what causes it to happen.</p>
+<div class="table-wrap"><table><thead>
+<tr>
+<th>The code should run</th>
+<th>Put it in</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Because the user did something</td>
+<td>The event handler</td>
+</tr>
+<tr>
+<td>To send a form, on submit</td>
+<td>The event handler</td>
+</tr>
+<tr>
+<td>Because the component is now on screen</td>
+<td>An effect</td>
+</tr>
+<tr>
+<td>To stay in step with something outside React</td>
+<td>An effect, with cleanup</td>
+</tr>
+<tr>
+<td>To work out what to display</td>
+<td>Neither — compute it during render</td>
+</tr>
+</tbody>
+</table></div><p>An effect that only ever runs because of a click is an event handler that took
+a detour through a render.</p>
+<div class="callout callout--warning">
+<p class="callout__label">Watch out</p>
+<p>Setting state an effect also depends on is an infinite loop: the effect updates,
+the update re-renders, the dependency changed, the effect runs again. Remove the
+dependency, or stop setting it.</p>
+</div>
+<h2 id="common-mistakes">Common mistakes</h2>
+<div class="table-wrap"><table><thead>
+<tr>
+<th>Mistake</th>
+<th>What happens</th>
+<th>The fix</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Leaving a dependency out</td>
+<td>The effect uses a stale value from an older render</td>
+<td>List everything it reads, and obey the lint rule</td>
+</tr>
+<tr>
+<td>An object or function in the array</td>
+<td>A new one each render, so the effect runs every render</td>
+<td>Move it inside the effect, or memoise it</td>
+</tr>
+<tr>
+<td>Setting state the effect depends on</td>
+<td>An infinite loop</td>
+<td>Remove the dependency, or stop setting it</td>
+</tr>
+<tr>
+<td>Using an effect to derive data</td>
+<td>An extra render, and two copies of one fact</td>
+<td>Compute it during render</td>
+</tr>
+<tr>
+<td>Fighting the double run with a flag</td>
+<td>The missing cleanup it found ships anyway</td>
+<td>Fix the cleanup</td>
+</tr>
+<tr>
+<td>No cleanup on a request</td>
+<td>A slow old response lands after a newer one and overwrites it</td>
+<td>Abort it, or ignore the result on cleanup</td>
+</tr>
+<tr>
+<td>An effect that only ever follows a click</td>
+<td>Extra renders, and logic far from its cause</td>
+<td>Do it in the event handler</td>
+</tr>
+</tbody>
+</table></div><h2 id="practice">Practice</h2>
+<details><summary>An effect registers a handler once. Clicking it sticks at 1. Why?</summary>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">stale.tsx</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-react-dom">import { useEffect, useState } from &#39;react&#39;;
+
+// Somewhere outside React, standing in for a subscription or an event bus.
+let registered: (() =&gt; void) | null = null;
+
+export default function Counter() {
+  const [n, setN] = useState(0);
+
+  useEffect(() =&gt; {
+    // Registered once. It captures `n` from the first render and keeps it.
+    registered = () =&gt; setN(n + 1);
+  }, []);
+
+  return (
+    &lt;div&gt;
+      &lt;span&gt;n is {n}&lt;/span&gt;
+      &lt;button id=&quot;go&quot; onClick={() =&gt; registered?.()}&gt;
+        go
+      &lt;/button&gt;
+    &lt;/div&gt;
+  );
+}
+
+export const clicks = [&#39;#go&#39;, &#39;#go&#39;, &#39;#go&#39;];</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>mount: n is 0go
+click #go: n is 1go
+click #go: n is 1go
+click #go: n is 1go</pre></div>
+<p>Three clicks, and it sticks at 1.</p>
+<p>The empty dependency array means the effect ran once. The function it
+registered captured <code>n</code> as <code>0</code>, and that never changes. So every click sets the
+value to <code>0 + 1</code>.</p>
+<p>This is the <strong>stale closure</strong>: something outside React is holding a value from
+an old render.</p>
+<p>The fix is the function form of the setter, which reads the latest value
+instead of a captured one:</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">stale-fixed.tsx</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-react-dom">import { useEffect, useState } from &#39;react&#39;;
+
+let registered: (() =&gt; void) | null = null;
+
+export default function Counter() {
+  const [n, setN] = useState(0);
+
+  useEffect(() =&gt; {
+    // Nothing is captured, so nothing can go stale.
+    registered = () =&gt; setN((c) =&gt; c + 1);
+  }, []);
+
+  return (
+    &lt;div&gt;
+      &lt;span&gt;n is {n}&lt;/span&gt;
+      &lt;button id=&quot;go&quot; onClick={() =&gt; registered?.()}&gt;
+        go
+      &lt;/button&gt;
+    &lt;/div&gt;
+  );
+}
+
+export const clicks = [&#39;#go&#39;, &#39;#go&#39;, &#39;#go&#39;];</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>mount: n is 0go
+click #go: n is 1go
+click #go: n is 2go
+click #go: n is 3go</pre></div>
+<p>Same three clicks, and now it counts properly.</p>
+<p>The other fix is to add <code>n</code> to the dependencies, so the effect re-registers
+with a fresh value each time. That works, but it tears down and rebuilds the
+registration on every single change. Prefer the function form when the update
+only needs the previous value.</p>
+</details>
+<div class="callout callout--keypoints">
+<p class="callout__label">Key points</p>
+<ul>
+<li>An effect runs after the screen has been updated, never during the render.</li>
+<li>The dependency array is a plain <code>===</code> comparison against the previous render.</li>
+<li>No array means every render; <code>[]</code> means once; a list means when those values change.</li>
+<li>An object or a function in the list is new every render, so the effect is too.</li>
+<li>Whatever an effect starts, its cleanup must stop — timers, listeners, subscriptions, requests.</li>
+<li>The double run in development is a test of your cleanup, not a bug to work around.</li>
+</ul>
+</div></div>
+<section class="faq"><h2 id="questions-people-ask">Questions people ask</h2><details class="faq__item"><summary>When does an effect run?</summary><p>After React has updated the DOM, not during the render. The screen is already correct by the time your effect runs.</p></details><details class="faq__item"><summary>What does an empty dependency array mean?</summary><p>Run once after the first render, and never again. The cleanup then runs when the component is removed.</p></details><details class="faq__item"><summary>Why does my effect run twice?</summary><p>In development React mounts, unmounts and remounts every component once, to prove your cleanup works. It does not happen in production.</p></details><details class="faq__item"><summary>Do I need a cleanup function?</summary><p>Whenever the effect starts something that outlives it — a timer, a subscription, a listener, a request. Otherwise the second effect runs alongside the first.</p></details><details class="faq__item"><summary>Why does my effect loop forever?</summary><p>It sets state that is also in its dependencies, so the update triggers the effect, which updates again. Remove the dependency or stop setting it.</p></details></section>
+<aside class="ad ad--end ad--house" data-ad-placement="end"><span class="ad__mark">From our tools</span><a class="ad__house" href="https://runner.thetoolcove.com/" rel="noopener"><span class="ad__tile" aria-hidden="true">RUN</span><span class="ad__text"><span class="ad__title">Endless runner</span><span class="ad__blurb">One button. Ten seconds. Back to work.</span></span><span class="ad__cta" aria-hidden="true">Open</span></a></aside>
+<div class="trust"><p class="trust__who">Written by <strong>Vasanth M</strong> · checked against React 19.3.1</p><p class="trust__date">Last reviewed <time datetime="2026-12-24">24 December 2026</time></p><a class="trust__report" href="mailto:vasanthm996@gmail.com?subject=Correction%3A%20useEffect%20and%20the%20dependency%20array">Report an error on this page</a></div>
+<nav class="pn-row" aria-label="Lesson navigation"><a class="pn pn--prev" href="/react/use-ref/"><span>← Previous</span><strong>useRef</strong></a><a class="pn pn--next" href="/react/you-might-not-need-an-effect/"><span>Next lesson →</span><strong>You might not need an effect</strong></a></nav></main>
+<aside class="rail"><div class="railbox"><h2 class="railbox__title">On this page</h2><nav class="toc"><a class="toc__link" href="#the-dependency-array">The dependency array</a><a class="toc__link" href="#cleanup">Cleanup</a><a class="toc__link" href="#why-it-runs-twice">Why it runs twice</a><a class="toc__link" href="#why-it-works">Why it works</a><a class="toc__link" href="#common-mistakes">Common mistakes</a><a class="toc__link" href="#practice">Practice</a></nav></div><aside class="ad ad--rail ad--house" data-ad-placement="rail"><span class="ad__mark">From our tools</span><a class="ad__house" href="https://rental.thetoolcove.com/" rel="noopener"><span class="ad__tile" aria-hidden="true">ROI</span><span class="ad__text"><span class="ad__title">Rental yield calculator</span><span class="ad__blurb">Gross and net yield, and the break-even rent.</span></span><span class="ad__cta" aria-hidden="true">Open</span></a></aside></aside>
+</div>
+<footer class="site-foot">
+  <nav class="foot-links" aria-label="Site information">
+    <a href="/about/">About</a><a href="/contact/">Contact</a>
+    <a href="/privacy/">Privacy</a><a href="/terms/">Terms</a>
+  </nav>
+  <p class="foot-note">© <span data-year>2026</span> Vasanth M · English only, worldwide · every example run before publishing</p>
+</footer>
+<script src="/assets/js/year.046f87a0.js" defer></script>
+<script src="/assets/js/app.a444d18c.js" defer></script>
+<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"Person","@id":"https://programming-learning-hub.pages.dev/#publisher","name":"Vasanth M","url":"https://programming-learning-hub.pages.dev/","description":"Vasanth M writes and reviews every page on Learn Hub."},{"@type":"WebSite","@id":"https://programming-learning-hub.pages.dev/#website","name":"Learn Hub","url":"https://programming-learning-hub.pages.dev/","description":"Programming, SQL, system design, DevOps and interview practice. Every page explains why it works, runs in your browser, and shows when it was last checked.","publisher":{"@id":"https://programming-learning-hub.pages.dev/#publisher"},"inLanguage":"en"},{"@type":"ImageObject","@id":"https://programming-learning-hub.pages.dev/react/use-effect/#primaryimage","url":"https://programming-learning-hub.pages.dev/assets/og-image.png","contentUrl":"https://programming-learning-hub.pages.dev/assets/og-image.png","width":1200,"height":630,"caption":"useEffect and the dependency array"},{"@type":"WebPage","@id":"https://programming-learning-hub.pages.dev/react/use-effect/#webpage","url":"https://programming-learning-hub.pages.dev/react/use-effect/","name":"useEffect and the dependency array","description":"What an effect is for, what the dependency array actually does, why cleanup matters, and why your effect runs twice in development.","isPartOf":{"@id":"https://programming-learning-hub.pages.dev/#website"},"primaryImageOfPage":{"@id":"https://programming-learning-hub.pages.dev/react/use-effect/#primaryimage"},"image":{"@id":"https://programming-learning-hub.pages.dev/react/use-effect/#primaryimage"},"inLanguage":"en","dateModified":"2026-12-24","breadcrumb":{"@id":"https://programming-learning-hub.pages.dev/react/use-effect/#breadcrumb"}},{"@type":"BreadcrumbList","@id":"https://programming-learning-hub.pages.dev/react/use-effect/#breadcrumb","itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":"https://programming-learning-hub.pages.dev/"},{"@type":"ListItem","position":2,"name":"Learn React","item":"https://programming-learning-hub.pages.dev/react/"},{"@type":"ListItem","position":3,"name":"useEffect and the dependency array","item":"https://programming-learning-hub.pages.dev/react/use-effect/"}]},{"@type":"FAQPage","@id":"https://programming-learning-hub.pages.dev/react/use-effect/#faq","mainEntityOfPage":{"@id":"https://programming-learning-hub.pages.dev/react/use-effect/#webpage"},"inLanguage":"en","mainEntity":[{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/react/use-effect/#faq-1","name":"When does an effect run?","acceptedAnswer":{"@type":"Answer","text":"After React has updated the DOM, not during the render. The screen is already correct by the time your effect runs."}},{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/react/use-effect/#faq-2","name":"What does an empty dependency array mean?","acceptedAnswer":{"@type":"Answer","text":"Run once after the first render, and never again. The cleanup then runs when the component is removed."}},{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/react/use-effect/#faq-3","name":"Why does my effect run twice?","acceptedAnswer":{"@type":"Answer","text":"In development React mounts, unmounts and remounts every component once, to prove your cleanup works. It does not happen in production."}},{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/react/use-effect/#faq-4","name":"Do I need a cleanup function?","acceptedAnswer":{"@type":"Answer","text":"Whenever the effect starts something that outlives it — a timer, a subscription, a listener, a request. Otherwise the second effect runs alongside the first."}},{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/react/use-effect/#faq-5","name":"Why does my effect loop forever?","acceptedAnswer":{"@type":"Answer","text":"It sets state that is also in its dependencies, so the update triggers the effect, which updates again. Remove the dependency or stop setting it."}}]}]}</script>
+</body>
+</html>

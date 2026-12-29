@@ -1,0 +1,548 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Deleting duplicates · Learn Hub</title>
+    <meta name="description" content="Removing duplicate subscriber rows without losing their message history, why the delete fails on a foreign key, and how to make the whole thing re-runnable." />
+    <link rel="canonical" href="https://programming-learning-hub.pages.dev/sql/delete-duplicates/" />
+    <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1" />
+    <meta property="og:type" content="article" />
+    <meta property="og:title" content="Deleting duplicates" />
+    <meta property="og:description" content="Removing duplicate subscriber rows without losing their message history, why the delete fails on a foreign key, and how to make the whole thing re-runnable." />
+    <meta property="og:url" content="https://programming-learning-hub.pages.dev/sql/delete-duplicates/" />
+    <meta property="og:site_name" content="Learn Hub" />
+    <meta property="og:image" content="https://programming-learning-hub.pages.dev/assets/og-image.png" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:image" content="https://programming-learning-hub.pages.dev/assets/og-image.png" />
+    <link rel="icon" href="/assets/favicon.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="/assets/icon/apple-touch-icon.png" />
+    <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#0f1216" media="(prefers-color-scheme: dark)" />
+    <link rel="stylesheet" href="/assets/css/app.ece6fca0.css" />
+    <script src="/assets/js/theme.7c9479cf.js"></script>
+</head>
+<body class="page--lesson">
+<a class="skip" href="#main">Skip to content</a>
+<header class="site-head">
+  <a class="brand" href="/"><svg class="brand__mark" viewBox="0 0 64 64" width="26" height="26" aria-hidden="true" focusable="false"><rect width="64" height="64" rx="12" fill="currentColor"/><path d="M16 20 L26 32 L16 44" fill="none" stroke="var(--paper)" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/><rect x="32" y="38" width="18" height="6" rx="3" fill="var(--paper)"/><rect x="12" y="52" width="40" height="4" rx="2" fill="var(--accent)"/></svg><span class="brand__word">learn<span>hub</span></span></a>
+  <nav class="nav" aria-label="Sections"><a class="nav__link" href="/cpp/">C++</a><a class="nav__link" href="/csharp/">C#</a><a class="nav__link" href="/css/">CSS</a><a class="nav__link" href="/devops/">DevOps</a><a class="nav__link" href="/go/">Go</a><a class="nav__link" href="/html/">HTML</a><a class="nav__link" href="/java/">Java</a><a class="nav__link" href="/javascript/">JavaScript</a><a class="nav__link" href="/k6/">K6</a><a class="nav__link" href="/lld/">LLD</a><a class="nav__link" href="/nextjs/">Next.js</a><a class="nav__link" href="/numpy/">NumPy</a><a class="nav__link" href="/python/">Python</a><a class="nav__link" href="/react/">React</a><a class="nav__link" href="/rust/">Rust</a><a class="nav__link is-current" href="/sql/" aria-current="page">SQL</a><a class="nav__link" href="/typescript/">TypeScript</a></nav>
+  <button class="theme-toggle" type="button" data-theme-toggle aria-label="Switch theme">◐</button>
+</header>
+<div class="shell">
+<aside class="side" aria-label="In this track"><a class="side__track" href="/sql/">Learn SQL, in order</a><p class="side__count" data-progress-for="sql">82 lessons</p><div class="side__bar"><i data-progress-bar="sql"></i></div><h3 class="side__block">A · Getting started</h3><ul class="side__list"><li><a href="/sql/what-a-table-is/" data-lesson="/sql/what-a-table-is/">What a table really is</a></li><li><a href="/sql/select/" data-lesson="/sql/select/">SELECT — choosing columns</a></li><li><a href="/sql/where/" data-lesson="/sql/where/">WHERE — choosing rows</a></li><li><a href="/sql/order-by/" data-lesson="/sql/order-by/">ORDER BY — putting rows in order</a></li><li><a href="/sql/limit/" data-lesson="/sql/limit/">LIMIT and OFFSET — taking a few rows</a></li><li><a href="/sql/distinct/" data-lesson="/sql/distinct/">DISTINCT — removing duplicate rows</a></li><li><a href="/sql/aliases/" data-lesson="/sql/aliases/">Aliases — naming columns and tables</a></li></ul><h3 class="side__block">B · Filtering</h3><ul class="side__list"><li><a href="/sql/comparison-operators/" data-lesson="/sql/comparison-operators/">Comparison operators</a></li><li><a href="/sql/in-operator/" data-lesson="/sql/in-operator/">IN and NOT IN</a></li><li><a href="/sql/between/" data-lesson="/sql/between/">BETWEEN — matching a range</a></li><li><a href="/sql/like-and-wildcards/" data-lesson="/sql/like-and-wildcards/">LIKE and wildcards</a></li><li><a href="/sql/null-and-is-null/" data-lesson="/sql/null-and-is-null/">NULL and IS NULL</a></li><li><a href="/sql/case-when/" data-lesson="/sql/case-when/">CASE WHEN — conditions inside a query</a></li></ul><h3 class="side__block">C · Aggregation</h3><ul class="side__list"><li><a href="/sql/aggregate-functions/" data-lesson="/sql/aggregate-functions/">COUNT, SUM, AVG, MIN and MAX</a></li><li><a href="/sql/group-by/" data-lesson="/sql/group-by/">GROUP BY — one row per group</a></li><li><a href="/sql/having/" data-lesson="/sql/having/">HAVING — filtering groups</a></li><li><a href="/sql/where-vs-having/" data-lesson="/sql/where-vs-having/">WHERE vs HAVING</a></li><li><a href="/sql/conditional-counts/" data-lesson="/sql/conditional-counts/">Counting with a condition</a></li></ul><h3 class="side__block">D · Joins</h3><ul class="side__list"><li><a href="/sql/what-a-join-is/" data-lesson="/sql/what-a-join-is/">What a join really is</a></li><li><a href="/sql/inner-join/" data-lesson="/sql/inner-join/">INNER JOIN</a></li><li><a href="/sql/left-join/" data-lesson="/sql/left-join/">LEFT JOIN</a></li><li><a href="/sql/right-and-full-outer-join/" data-lesson="/sql/right-and-full-outer-join/">RIGHT JOIN and FULL OUTER JOIN</a></li><li><a href="/sql/cross-join/" data-lesson="/sql/cross-join/">CROSS JOIN</a></li><li><a href="/sql/self-join/" data-lesson="/sql/self-join/">Self join — joining a table to itself</a></li><li><a href="/sql/joining-three-tables/" data-lesson="/sql/joining-three-tables/">Joining three or more tables</a></li><li><a href="/sql/join-vs-subquery/" data-lesson="/sql/join-vs-subquery/">Join vs subquery</a></li></ul><h3 class="side__block">E · Subqueries and CTEs</h3><ul class="side__list"><li><a href="/sql/scalar-subquery/" data-lesson="/sql/scalar-subquery/">Scalar subqueries</a></li><li><a href="/sql/subquery-in-where/" data-lesson="/sql/subquery-in-where/">Subqueries in WHERE</a></li><li><a href="/sql/correlated-subquery/" data-lesson="/sql/correlated-subquery/">Correlated subqueries</a></li><li><a href="/sql/exists-vs-in/" data-lesson="/sql/exists-vs-in/">EXISTS vs IN</a></li><li><a href="/sql/common-table-expressions/" data-lesson="/sql/common-table-expressions/">Common table expressions (WITH)</a></li><li><a href="/sql/recursive-cte/" data-lesson="/sql/recursive-cte/">Recursive CTEs</a></li></ul><h3 class="side__block">F · Window functions</h3><ul class="side__list"><li><a href="/sql/what-a-window-is/" data-lesson="/sql/what-a-window-is/">What a window function is</a></li><li><a href="/sql/row-number/" data-lesson="/sql/row-number/">ROW_NUMBER</a></li><li><a href="/sql/rank-vs-dense-rank/" data-lesson="/sql/rank-vs-dense-rank/">RANK vs DENSE_RANK</a></li><li><a href="/sql/partition-by/" data-lesson="/sql/partition-by/">PARTITION BY</a></li><li><a href="/sql/lag-and-lead/" data-lesson="/sql/lag-and-lead/">LAG and LEAD</a></li><li><a href="/sql/running-total/" data-lesson="/sql/running-total/">Running totals and the frame clause</a></li><li><a href="/sql/window-vs-group-by/" data-lesson="/sql/window-vs-group-by/">Window functions vs GROUP BY</a></li></ul><h3 class="side__block">G · Changing data</h3><ul class="side__list"><li><a href="/sql/insert/" data-lesson="/sql/insert/">INSERT — adding rows</a></li><li><a href="/sql/update/" data-lesson="/sql/update/">UPDATE — changing rows</a></li><li><a href="/sql/delete/" data-lesson="/sql/delete/">DELETE — removing rows</a></li><li><a href="/sql/upsert/" data-lesson="/sql/upsert/">UPSERT — insert or update</a></li><li><a href="/sql/transactions/" data-lesson="/sql/transactions/">Transactions — BEGIN, COMMIT, ROLLBACK</a></li><li><a href="/sql/acid/" data-lesson="/sql/acid/">ACID — what the guarantees actually mean</a></li></ul><h3 class="side__block">H · Schema and keys</h3><ul class="side__list"><li><a href="/sql/create-table/" data-lesson="/sql/create-table/">CREATE TABLE</a></li><li><a href="/sql/data-types/" data-lesson="/sql/data-types/">Data types — picking the right column</a></li><li><a href="/sql/primary-key/" data-lesson="/sql/primary-key/">Primary keys</a></li><li><a href="/sql/foreign-key/" data-lesson="/sql/foreign-key/">Foreign keys</a></li><li><a href="/sql/unique-and-not-null/" data-lesson="/sql/unique-and-not-null/">UNIQUE and NOT NULL</a></li><li><a href="/sql/indexes/" data-lesson="/sql/indexes/">Indexes</a></li><li><a href="/sql/normalisation/" data-lesson="/sql/normalisation/">Normalisation</a></li><li><a href="/sql/denormalisation/" data-lesson="/sql/denormalisation/">Denormalisation</a></li></ul><h3 class="side__block">I · Performance</h3><ul class="side__list"><li><a href="/sql/reading-explain/" data-lesson="/sql/reading-explain/">Reading EXPLAIN</a></li><li><a href="/sql/when-an-index-is-ignored/" data-lesson="/sql/when-an-index-is-ignored/">When an index is ignored</a></li><li><a href="/sql/n-plus-one/" data-lesson="/sql/n-plus-one/">The N+1 query problem</a></li><li><a href="/sql/select-star/" data-lesson="/sql/select-star/">Why SELECT * is a problem</a></li></ul><h3 class="side__block">J · Interview queries</h3><ul class="side__list"><li><a href="/sql/second-highest-salary/" data-lesson="/sql/second-highest-salary/">Second-highest salary</a></li><li><a href="/sql/nth-highest-salary/" data-lesson="/sql/nth-highest-salary/">Nth-highest salary</a></li><li><a href="/sql/find-duplicates/" data-lesson="/sql/find-duplicates/">Find duplicates</a></li><li class="is-current"><a href="/sql/delete-duplicates/" data-lesson="/sql/delete-duplicates/">Deleting duplicates</a></li><li><a href="/sql/employees-earning-more-than-manager/" data-lesson="/sql/employees-earning-more-than-manager/">Employees earning more than their manager</a></li><li><a href="/sql/department-top-earner/" data-lesson="/sql/department-top-earner/">Department top earner</a></li><li><a href="/sql/running-total-per-group/" data-lesson="/sql/running-total-per-group/">Running total per group</a></li><li><a href="/sql/month-over-month-growth/" data-lesson="/sql/month-over-month-growth/">Month-over-month growth</a></li><li><a href="/sql/gaps-and-islands/" data-lesson="/sql/gaps-and-islands/">Gaps and islands</a></li><li><a href="/sql/consecutive-login-days/" data-lesson="/sql/consecutive-login-days/">Consecutive-day streaks</a></li><li><a href="/sql/pivot-rows-to-columns/" data-lesson="/sql/pivot-rows-to-columns/">Pivoting rows into columns</a></li><li><a href="/sql/median-without-median/" data-lesson="/sql/median-without-median/">Median without a median function</a></li><li><a href="/sql/first-and-last-event/" data-lesson="/sql/first-and-last-event/">First and last event per group</a></li><li><a href="/sql/customers-with-no-orders/" data-lesson="/sql/customers-with-no-orders/">Customers with no orders</a></li><li><a href="/sql/self-join-pairs/" data-lesson="/sql/self-join-pairs/">Pairing rows with a self join</a></li><li><a href="/sql/percentage-of-total/" data-lesson="/sql/percentage-of-total/">Percentage of total</a></li><li><a href="/sql/rank-with-ties/" data-lesson="/sql/rank-with-ties/">Ranking with ties</a></li><li><a href="/sql/date-range-overlap/" data-lesson="/sql/date-range-overlap/">Finding overlapping date ranges</a></li><li><a href="/sql/cumulative-distinct-count/" data-lesson="/sql/cumulative-distinct-count/">Cumulative distinct count</a></li><li><a href="/sql/top-n-per-category/" data-lesson="/sql/top-n-per-category/">Top N per category</a></li><li><a href="/sql/dedupe-by-latest-timestamp/" data-lesson="/sql/dedupe-by-latest-timestamp/">The latest row per key</a></li><li><a href="/sql/funnel-conversion/" data-lesson="/sql/funnel-conversion/">Funnel conversion rates</a></li><li><a href="/sql/hierarchical-manager-chain/" data-lesson="/sql/hierarchical-manager-chain/">Walking a manager chain</a></li><li><a href="/sql/retention-cohort/" data-lesson="/sql/retention-cohort/">Retention cohorts</a></li><li><a href="/sql/sessionising-events-by-gap/" data-lesson="/sql/sessionising-events-by-gap/">Grouping events into sessions</a></li></ul></aside>
+<main class="main" id="main"><nav class="crumb" aria-label="Breadcrumb"><a href="/">Home</a><span class="crumb__sep" aria-hidden="true">›</span><a href="/sql/">Learn SQL, in order</a><span class="crumb__sep" aria-hidden="true">›</span><span aria-current="page">Deleting duplicates</span></nav><h1>Deleting duplicates</h1>
+<p class="meta"><span class="badge badge--ok">✓ code tested</span><span class="badge badge--ver">SQLite 3</span><span class="meta__date">Last reviewed <time datetime="2026-12-25">25 December 2026</time></span></p>
+<div class="answer"><h2 class="answer__label" id="short-answer">Short answer</h2><p>Delete the rows whose id is not the keeper for their group, where the keeper is chosen by MIN(id) or by a ROW_NUMBER over the group. Re-point any child rows at the keeper first, or the delete fails on a foreign key or orphans the history.</p></div>
+<div class="prose"><p><strong>Difficulty: Medium</strong> · Needs: <code>DELETE</code>, a subquery over the same table</p>
+<p>The duplicate subscribers have been found. Now they have to go — without
+losing what was sent to them.</p>
+<h2 id="the-problem">The problem</h2>
+<div class="table-wrap"><table><thead>
+<tr>
+<th>Rule</th>
+<th>Why it is there</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>One row per subscriber</td>
+<td>The duplicates are why some people got two welcome emails</td>
+</tr>
+<tr>
+<td>Keep the earliest row</td>
+<td>It carries the original consent date</td>
+</tr>
+<tr>
+<td>Keep the message history</td>
+<td>A deleted row's sends are still a record of what happened</td>
+</tr>
+<tr>
+<td>Safe to run twice</td>
+<td>A migration gets re-run; the second run must change nothing</td>
+</tr>
+</tbody>
+</table></div><p>Rule 3 is the one that stops the obvious <code>DELETE</code> from working at all.</p>
+<h2 id="the-data">The data</h2>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">SQL</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-sql"><span class="hljs-keyword">CREATE TABLE</span> subscriber (
+    id        <span class="hljs-type">INTEGER</span> <span class="hljs-keyword">PRIMARY KEY</span>,
+    email     TEXT <span class="hljs-keyword">NOT NULL</span>,
+    name      TEXT <span class="hljs-keyword">NOT NULL</span>,
+    signed_up TEXT <span class="hljs-keyword">NOT NULL</span>
+) STRICT;
+
+<span class="hljs-keyword">CREATE TABLE</span> message_log (
+    id            <span class="hljs-type">INTEGER</span> <span class="hljs-keyword">PRIMARY KEY</span>,
+    subscriber_id <span class="hljs-type">INTEGER</span> <span class="hljs-keyword">NOT NULL</span> <span class="hljs-keyword">REFERENCES</span> subscriber(id),
+    campaign      TEXT <span class="hljs-keyword">NOT NULL</span>,
+    sent_on       TEXT <span class="hljs-keyword">NOT NULL</span>
+) STRICT;
+
+<span class="hljs-keyword">INSERT INTO</span> subscriber (id, email, name, signed_up) <span class="hljs-keyword">VALUES</span>
+    (<span class="hljs-number">1</span>, <span class="hljs-string">&#x27;ada@example.com&#x27;</span>,   <span class="hljs-string">&#x27;Ada Okoye&#x27;</span>,  <span class="hljs-string">&#x27;2026-01-05&#x27;</span>),
+    (<span class="hljs-number">2</span>, <span class="hljs-string">&#x27;ada@example.com&#x27;</span>,   <span class="hljs-string">&#x27;Ada Okoye&#x27;</span>,  <span class="hljs-string">&#x27;2026-03-11&#x27;</span>),
+    (<span class="hljs-number">3</span>, <span class="hljs-string">&#x27;ada@example.com&#x27;</span>,   <span class="hljs-string">&#x27;A. Okoye&#x27;</span>,   <span class="hljs-string">&#x27;2026-04-02&#x27;</span>),
+    (<span class="hljs-number">4</span>, <span class="hljs-string">&#x27;bruno@example.com&#x27;</span>, <span class="hljs-string">&#x27;Bruno Sato&#x27;</span>, <span class="hljs-string">&#x27;2026-02-20&#x27;</span>),
+    (<span class="hljs-number">5</span>, <span class="hljs-string">&#x27;chen@example.com&#x27;</span>,  <span class="hljs-string">&#x27;Chen Yu&#x27;</span>,    <span class="hljs-string">&#x27;2026-05-14&#x27;</span>),
+    (<span class="hljs-number">6</span>, <span class="hljs-string">&#x27;chen@example.com&#x27;</span>,  <span class="hljs-string">&#x27;Chen Yu&#x27;</span>,    <span class="hljs-string">&#x27;2026-06-01&#x27;</span>);
+
+<span class="hljs-keyword">INSERT INTO</span> message_log (id, subscriber_id, campaign, sent_on) <span class="hljs-keyword">VALUES</span>
+    (<span class="hljs-number">1</span>, <span class="hljs-number">1</span>, <span class="hljs-string">&#x27;welcome&#x27;</span>,    <span class="hljs-string">&#x27;2026-02-01&#x27;</span>),
+    (<span class="hljs-number">2</span>, <span class="hljs-number">2</span>, <span class="hljs-string">&#x27;welcome&#x27;</span>,    <span class="hljs-string">&#x27;2026-03-15&#x27;</span>),
+    (<span class="hljs-number">3</span>, <span class="hljs-number">3</span>, <span class="hljs-string">&#x27;newsletter&#x27;</span>, <span class="hljs-string">&#x27;2026-04-10&#x27;</span>),
+    (<span class="hljs-number">4</span>, <span class="hljs-number">4</span>, <span class="hljs-string">&#x27;welcome&#x27;</span>,    <span class="hljs-string">&#x27;2026-03-01&#x27;</span>),
+    (<span class="hljs-number">5</span>, <span class="hljs-number">6</span>, <span class="hljs-string">&#x27;welcome&#x27;</span>,    <span class="hljs-string">&#x27;2026-06-05&#x27;</span>);</code></pre></figure>
+<aside class="ad ad--mid ad--house" data-ad-placement="mid"><span class="ad__mark">From our tools</span><a class="ad__house" href="https://time.thetoolcove.com/" rel="noopener"><span class="ad__tile" aria-hidden="true">TIME</span><span class="ad__text"><span class="ad__title">Time, date and age tools</span><span class="ad__blurb">Differences, timezones and working days.</span></span><span class="ad__cta" aria-hidden="true">Open</span></a></aside>
+
+<figure class="code"><figcaption class="code__bar"><span class="code__name">SQL</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-sql"><span class="hljs-keyword">SELECT</span> s.id, s.email, s.name, s.signed_up,
+       <span class="hljs-built_in">COUNT</span>(m.id) <span class="hljs-keyword">AS</span> messages_sent
+<span class="hljs-keyword">FROM</span> subscriber <span class="hljs-keyword">AS</span> s
+<span class="hljs-keyword">LEFT</span> <span class="hljs-keyword">JOIN</span> message_log <span class="hljs-keyword">AS</span> m <span class="hljs-keyword">ON</span> m.subscriber_id <span class="hljs-operator">=</span> s.id
+<span class="hljs-keyword">GROUP</span> <span class="hljs-keyword">BY</span> s.id, s.email, s.name, s.signed_up
+<span class="hljs-keyword">ORDER</span> <span class="hljs-keyword">BY</span> s.email, s.id;</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>id | email             | name       | signed_up  | messages_sent
+---+-------------------+------------+------------+--------------
+1  | ada@example.com   | Ada Okoye  | 2026-01-05 | 1
+2  | ada@example.com   | Ada Okoye  | 2026-03-11 | 1
+3  | ada@example.com   | A. Okoye   | 2026-04-02 | 1
+4  | bruno@example.com | Bruno Sato | 2026-02-20 | 1
+5  | chen@example.com  | Chen Yu    | 2026-05-14 | 0
+6  | chen@example.com  | Chen Yu    | 2026-06-01 | 1
+(6 rows)</pre></div>
+<p>Ada is in there three times and has been sent three campaigns, one through
+each of her rows. Chen is in twice, and note which of his rows holds the
+send: the later one, id 6. Bruno is the only row already correct.</p>
+<div class="callout callout--syntax">
+<p class="callout__label">Syntax</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">SQL</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-sql"><span class="hljs-keyword">DELETE</span> <span class="hljs-keyword">FROM</span> subscriber
+<span class="hljs-keyword">WHERE</span> id <span class="hljs-keyword">NOT</span> <span class="hljs-keyword">IN</span> (
+    <span class="hljs-keyword">SELECT</span> <span class="hljs-built_in">MIN</span>(id) <span class="hljs-keyword">FROM</span> subscriber <span class="hljs-keyword">GROUP</span> <span class="hljs-keyword">BY</span> email
+);</code></pre></figure>
+<p>&quot;Delete everything that is not its group's keeper.&quot;</p>
+</div>
+<h2 id="choosing-the-keeper">Choosing the keeper</h2>
+<p>Before deleting anything, name the survivors:</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">SQL</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-sql"><span class="hljs-keyword">SELECT</span> email, <span class="hljs-built_in">MIN</span>(id) <span class="hljs-keyword">AS</span> keep_id, <span class="hljs-built_in">COUNT</span>(<span class="hljs-operator">*</span>) <span class="hljs-keyword">AS</span> copies
+<span class="hljs-keyword">FROM</span> subscriber
+<span class="hljs-keyword">GROUP</span> <span class="hljs-keyword">BY</span> email
+<span class="hljs-keyword">ORDER</span> <span class="hljs-keyword">BY</span> email;</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>email             | keep_id | copies
+------------------+---------+-------
+ada@example.com   | 1       | 3
+bruno@example.com | 4       | 1
+chen@example.com  | 5       | 2
+(3 rows)</pre></div>
+<p>Three keepers for six rows, so three rows are going. Writing the keepers out
+as their own query is worth the extra statement. It is the one thing you can
+check by eye before running a <code>DELETE</code>.</p>
+<h2 id="the-obvious-delete-and-why-it-fails">The obvious delete, and why it fails</h2>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">SQL</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-sql"><span class="hljs-keyword">DELETE</span> <span class="hljs-keyword">FROM</span> subscriber
+<span class="hljs-keyword">WHERE</span> id <span class="hljs-keyword">NOT</span> <span class="hljs-keyword">IN</span> (<span class="hljs-keyword">SELECT</span> <span class="hljs-built_in">MIN</span>(id) <span class="hljs-keyword">FROM</span> subscriber <span class="hljs-keyword">GROUP</span> <span class="hljs-keyword">BY</span> email);
+
+<span class="hljs-keyword">SELECT</span> <span class="hljs-built_in">COUNT</span>(<span class="hljs-operator">*</span>) <span class="hljs-keyword">AS</span> subscribers_left <span class="hljs-keyword">FROM</span> subscriber;</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>Error: FOREIGN KEY constraint failed
+
+subscribers_left
+----------------
+6
+(1 row)</pre></div>
+<p><strong>The delete did not happen.</strong> <code>message_log</code> rows 2, 3 and 5 point at
+subscribers 2, 3 and 6. The database refuses to leave them pointing at
+nothing.</p>
+<p>This is the good outcome. A schema without that foreign key accepts the
+delete and leaves three orphaned message rows, each pointing at a
+<code>subscriber_id</code> that matches nobody. That corruption is silent, and surfaces
+months later as a join that drops rows.</p>
+<div class="callout callout--warning">
+<p class="callout__label">Watch out</p>
+<p><code>PRAGMA foreign_keys = ON</code> is <strong>off</strong> by default in SQLite, per connection.
+A delete that is correctly rejected in production can succeed in a local
+script, which is a particularly unhelpful way to discover this.</p>
+</div>
+<h2 id="re-point-the-children-first">Re-point the children first</h2>
+<p>The message history belongs to the person, not to the duplicate row. So the
+sends move to the keeper:</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">SQL</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-sql"><span class="hljs-keyword">UPDATE</span> message_log
+<span class="hljs-keyword">SET</span> subscriber_id <span class="hljs-operator">=</span> (
+    <span class="hljs-keyword">SELECT</span> <span class="hljs-built_in">MIN</span>(s2.id)
+    <span class="hljs-keyword">FROM</span> subscriber <span class="hljs-keyword">AS</span> s2
+    <span class="hljs-keyword">WHERE</span> s2.email <span class="hljs-operator">=</span> (
+        <span class="hljs-keyword">SELECT</span> s1.email <span class="hljs-keyword">FROM</span> subscriber <span class="hljs-keyword">AS</span> s1 <span class="hljs-keyword">WHERE</span> s1.id <span class="hljs-operator">=</span> message_log.subscriber_id
+    )
+);
+
+<span class="hljs-keyword">SELECT</span> id, subscriber_id, campaign, sent_on <span class="hljs-keyword">FROM</span> message_log <span class="hljs-keyword">ORDER</span> <span class="hljs-keyword">BY</span> id;</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>id | subscriber_id | campaign   | sent_on
+---+---------------+------------+-----------
+1  | 1             | welcome    | 2026-02-01
+2  | 1             | welcome    | 2026-03-15
+3  | 1             | newsletter | 2026-04-10
+4  | 4             | welcome    | 2026-03-01
+5  | 5             | welcome    | 2026-06-05
+(5 rows)</pre></div>
+<p>Every send now points at a keeper. Rows 2, 3 and 5 moved from 2, 3 and 6 onto
+1, 1 and 5.</p>
+<p>The inner <code>SELECT s1.email …</code> is a correlated subquery. It reads
+<code>message_log.subscriber_id</code> from the row being updated, so each row resolves
+its own subscriber's email. That correlation is what lets one <code>UPDATE</code>
+statement handle every row.</p>
+<p>With the children moved, the delete goes through:</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">SQL</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-sql"><span class="hljs-keyword">UPDATE</span> message_log
+<span class="hljs-keyword">SET</span> subscriber_id <span class="hljs-operator">=</span> (
+    <span class="hljs-keyword">SELECT</span> <span class="hljs-built_in">MIN</span>(s2.id) <span class="hljs-keyword">FROM</span> subscriber <span class="hljs-keyword">AS</span> s2
+    <span class="hljs-keyword">WHERE</span> s2.email <span class="hljs-operator">=</span> (
+        <span class="hljs-keyword">SELECT</span> s1.email <span class="hljs-keyword">FROM</span> subscriber <span class="hljs-keyword">AS</span> s1 <span class="hljs-keyword">WHERE</span> s1.id <span class="hljs-operator">=</span> message_log.subscriber_id
+    )
+);
+
+<span class="hljs-keyword">DELETE</span> <span class="hljs-keyword">FROM</span> subscriber
+<span class="hljs-keyword">WHERE</span> id <span class="hljs-keyword">NOT</span> <span class="hljs-keyword">IN</span> (<span class="hljs-keyword">SELECT</span> <span class="hljs-built_in">MIN</span>(id) <span class="hljs-keyword">FROM</span> subscriber <span class="hljs-keyword">GROUP</span> <span class="hljs-keyword">BY</span> email);
+
+<span class="hljs-keyword">SELECT</span> s.id, s.email, s.name, <span class="hljs-built_in">COUNT</span>(m.id) <span class="hljs-keyword">AS</span> messages_sent
+<span class="hljs-keyword">FROM</span> subscriber <span class="hljs-keyword">AS</span> s
+<span class="hljs-keyword">LEFT</span> <span class="hljs-keyword">JOIN</span> message_log <span class="hljs-keyword">AS</span> m <span class="hljs-keyword">ON</span> m.subscriber_id <span class="hljs-operator">=</span> s.id
+<span class="hljs-keyword">GROUP</span> <span class="hljs-keyword">BY</span> s.id, s.email, s.name
+<span class="hljs-keyword">ORDER</span> <span class="hljs-keyword">BY</span> s.id;</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>id | email             | name       | messages_sent
+---+-------------------+------------+--------------
+1  | ada@example.com   | Ada Okoye  | 3
+4  | bruno@example.com | Bruno Sato | 1
+5  | chen@example.com  | Chen Yu    | 1
+(3 rows)</pre></div>
+<p>Three subscribers, five messages, nothing orphaned. Ada's row now carries all
+three of her sends, which is the record that was always true and was spread
+across three rows.</p>
+<div class="callout callout--note">
+<p class="callout__label">Note</p>
+<p>The order matters and is not interchangeable. Re-point, then delete. Delete
+first and there is nothing left to re-point to.</p>
+</div>
+<h2 id="running-it-twice">Running it twice</h2>
+<p>A migration script gets re-run — after a failure, during a rehearsal, or
+because somebody was not sure it worked. The second run must be a no-op:</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">SQL</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-sql"><span class="hljs-keyword">UPDATE</span> message_log
+<span class="hljs-keyword">SET</span> subscriber_id <span class="hljs-operator">=</span> (
+    <span class="hljs-keyword">SELECT</span> <span class="hljs-built_in">MIN</span>(s2.id) <span class="hljs-keyword">FROM</span> subscriber <span class="hljs-keyword">AS</span> s2
+    <span class="hljs-keyword">WHERE</span> s2.email <span class="hljs-operator">=</span> (
+        <span class="hljs-keyword">SELECT</span> s1.email <span class="hljs-keyword">FROM</span> subscriber <span class="hljs-keyword">AS</span> s1 <span class="hljs-keyword">WHERE</span> s1.id <span class="hljs-operator">=</span> message_log.subscriber_id
+    )
+);
+<span class="hljs-keyword">DELETE</span> <span class="hljs-keyword">FROM</span> subscriber <span class="hljs-keyword">WHERE</span> id <span class="hljs-keyword">NOT</span> <span class="hljs-keyword">IN</span> (<span class="hljs-keyword">SELECT</span> <span class="hljs-built_in">MIN</span>(id) <span class="hljs-keyword">FROM</span> subscriber <span class="hljs-keyword">GROUP</span> <span class="hljs-keyword">BY</span> email);
+
+<span class="hljs-keyword">DELETE</span> <span class="hljs-keyword">FROM</span> subscriber <span class="hljs-keyword">WHERE</span> id <span class="hljs-keyword">NOT</span> <span class="hljs-keyword">IN</span> (<span class="hljs-keyword">SELECT</span> <span class="hljs-built_in">MIN</span>(id) <span class="hljs-keyword">FROM</span> subscriber <span class="hljs-keyword">GROUP</span> <span class="hljs-keyword">BY</span> email);
+<span class="hljs-keyword">SELECT</span> changes() <span class="hljs-keyword">AS</span> rows_deleted_on_second_run;
+
+<span class="hljs-keyword">SELECT</span> <span class="hljs-built_in">COUNT</span>(<span class="hljs-operator">*</span>) <span class="hljs-keyword">AS</span> subscribers <span class="hljs-keyword">FROM</span> subscriber;</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>rows_deleted_on_second_run
+--------------------------
+0
+(1 row)
+
+subscribers
+-----------
+3
+(1 row)</pre></div>
+<p>Zero rows deleted the second time. The statement is phrased as a property,
+&quot;nothing that is not a keeper&quot;, rather than as a list of ids. Once the
+property holds there is nothing left to do.</p>
+<p><code>changes()</code> reports how many rows the last statement touched. PostgreSQL
+prints <code>DELETE 0</code> and MySQL <code>Query OK, 0 rows affected</code>; it is the number
+worth capturing in a migration log either way.</p>
+<h2 id="keeping-something-other-than-the-lowest-id">Keeping something other than the lowest id</h2>
+<p><code>MIN(id)</code> keeps the earliest inserted row, which is usually but not always
+what you want. Somebody who unsubscribed and signed up again has their current
+consent on the <strong>newest</strong> row, not the oldest. A <code>ROW_NUMBER</code> lets the rule be
+anything you can sort by:</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">SQL</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-sql"><span class="hljs-keyword">SELECT</span> email, id, name, signed_up,
+       <span class="hljs-built_in">ROW_NUMBER</span>() <span class="hljs-keyword">OVER</span> (
+           <span class="hljs-keyword">PARTITION</span> <span class="hljs-keyword">BY</span> email <span class="hljs-keyword">ORDER</span> <span class="hljs-keyword">BY</span> signed_up <span class="hljs-keyword">DESC</span>, id <span class="hljs-keyword">DESC</span>
+       ) <span class="hljs-keyword">AS</span> seat
+<span class="hljs-keyword">FROM</span> subscriber
+<span class="hljs-keyword">ORDER</span> <span class="hljs-keyword">BY</span> email, seat;</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>email             | id | name       | signed_up  | seat
+------------------+----+------------+------------+-----
+ada@example.com   | 3  | A. Okoye   | 2026-04-02 | 1
+ada@example.com   | 2  | Ada Okoye  | 2026-03-11 | 2
+ada@example.com   | 1  | Ada Okoye  | 2026-01-05 | 3
+bruno@example.com | 4  | Bruno Sato | 2026-02-20 | 1
+chen@example.com  | 6  | Chen Yu    | 2026-06-01 | 1
+chen@example.com  | 5  | Chen Yu    | 2026-05-14 | 2
+(6 rows)</pre></div>
+<p>Seat 1 is now the most recent row in each group. Compare it with the keeper
+table above: <code>MIN(id)</code> kept 1, 4 and 5, and this rule keeps 3, 4 and 6. Two of
+the three groups survive as a different row entirely.</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">SQL</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-sql"><span class="hljs-keyword">DELETE</span> <span class="hljs-keyword">FROM</span> message_log;
+<span class="hljs-keyword">DELETE</span> <span class="hljs-keyword">FROM</span> subscriber
+<span class="hljs-keyword">WHERE</span> id <span class="hljs-keyword">IN</span> (
+    <span class="hljs-keyword">SELECT</span> id <span class="hljs-keyword">FROM</span> (
+        <span class="hljs-keyword">SELECT</span> id, <span class="hljs-built_in">ROW_NUMBER</span>() <span class="hljs-keyword">OVER</span> (
+            <span class="hljs-keyword">PARTITION</span> <span class="hljs-keyword">BY</span> email <span class="hljs-keyword">ORDER</span> <span class="hljs-keyword">BY</span> signed_up <span class="hljs-keyword">DESC</span>, id <span class="hljs-keyword">DESC</span>
+        ) <span class="hljs-keyword">AS</span> seat
+        <span class="hljs-keyword">FROM</span> subscriber
+    )
+    <span class="hljs-keyword">WHERE</span> seat <span class="hljs-operator">&gt;</span> <span class="hljs-number">1</span>
+);
+
+<span class="hljs-keyword">SELECT</span> id, email, name, signed_up <span class="hljs-keyword">FROM</span> subscriber <span class="hljs-keyword">ORDER</span> <span class="hljs-keyword">BY</span> id;</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>id | email             | name       | signed_up
+---+-------------------+------------+-----------
+3  | ada@example.com   | A. Okoye   | 2026-04-02
+4  | bruno@example.com | Bruno Sato | 2026-02-20
+6  | chen@example.com  | Chen Yu    | 2026-06-01
+(3 rows)</pre></div>
+<p>Rows 3, 4 and 6 survive — a different set from the <code>MIN(id)</code> version, from
+the same data and the same table. The keeper rule is a policy, and the query
+has no opinion about which policy is right.</p>
+<p>Note the inversion too. <code>MIN(id)</code> named the keepers and deleted everything
+else; <code>ROW_NUMBER</code> names the victims directly with <code>seat &gt; 1</code>. The second
+reads better, because the rows being deleted are the rows being described.</p>
+<p>The <code>DELETE FROM message_log</code> at the top is there only so this example runs
+on its own. Each example on this page starts from the same fresh data, and
+without clearing the child rows the foreign key would stop it again.</p>
+<h2 id="why-it-works">Why it works</h2>
+<p>A duplicate group holds one row you want and one or more you do not. SQL has
+no notion of &quot;the first one&quot;, so the query has to <strong>construct</strong> it. There are
+two ways:</p>
+<div class="table-wrap"><table><thead>
+<tr>
+<th></th>
+<th>Names</th>
+<th>Keeper rule</th>
+<th>Deletes</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>MIN(id)</code></td>
+<td>The keepers</td>
+<td>Lowest id only</td>
+<td><code>NOT IN</code> the keepers</td>
+</tr>
+<tr>
+<td><code>ROW_NUMBER</code></td>
+<td>Every row's seat</td>
+<td>Anything in the <code>ORDER BY</code></td>
+<td><code>seat &gt; 1</code></td>
+</tr>
+</tbody>
+</table></div><p>Both are the same shape: partition by the key, pick one row per partition,
+act on the rest. <code>GROUP BY</code> collapses the partition to one row, so it can only
+hand back an aggregate like <code>MIN(id)</code>. A window function leaves the rows
+intact and labels them, so it can express any preference you can sort by.</p>
+<p>The foreign key is a separate idea and the more important one in practice. A
+duplicate row is not an isolated mistake — things point at it. Deleting it
+asks a question the database can answer in three ways, depending on the
+schema:</p>
+<div class="table-wrap"><table><thead>
+<tr>
+<th>Reference behaviour</th>
+<th>What the delete does</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>REFERENCES</code> with no action</td>
+<td>Fails, loudly — the case above</td>
+</tr>
+<tr>
+<td><code>ON DELETE CASCADE</code></td>
+<td>Succeeds and takes the message history with it</td>
+</tr>
+<tr>
+<td>No foreign key at all</td>
+<td>Succeeds and silently orphans the children</td>
+</tr>
+</tbody>
+</table></div><p>Only the first leaves you with a decision to make, which is why it is worth
+having. Deduplication is a <strong>merge</strong>, not a delete. The delete is only its
+last step.</p>
+<h2 id="common-mistakes">Common mistakes</h2>
+<div class="table-wrap"><table><thead>
+<tr>
+<th>Mistake</th>
+<th>What happens</th>
+<th>The fix</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Deleting before re-pointing children</td>
+<td>Foreign key error, or silent orphans</td>
+<td>Re-point first, in the same transaction</td>
+</tr>
+<tr>
+<td><code>ON DELETE CASCADE</code> on a dedupe</td>
+<td>The duplicate's history is deleted with it</td>
+<td>Re-point, do not cascade</td>
+</tr>
+<tr>
+<td><code>NOT IN</code> with a nullable key column</td>
+<td>The null group makes <code>NOT IN</code> unknown, so nothing is deleted</td>
+<td>Group on a non-null key, or guard it</td>
+</tr>
+<tr>
+<td><code>ROW_NUMBER</code> without a unique tie-break</td>
+<td>A different row survives on each run</td>
+<td>End <code>ORDER BY</code> with the key</td>
+</tr>
+<tr>
+<td><code>DELETE … WHERE id IN (SELECT … FROM same_table)</code> on MySQL</td>
+<td>&quot;You can't specify target table for update&quot;</td>
+<td>Wrap it in a derived table</td>
+</tr>
+<tr>
+<td>No transaction around the pair</td>
+<td>A failure between the two statements leaves the data half-merged</td>
+<td><code>BEGIN</code> … <code>COMMIT</code></td>
+</tr>
+<tr>
+<td>Running the delete without first listing the keepers</td>
+<td>No chance to check before the rows are gone</td>
+<td>Run the <code>SELECT</code> first</td>
+</tr>
+</tbody>
+</table></div><h2 id="practice">Practice</h2>
+<details><summary><strong>Medium.</strong> Keep the earliest consent date rather than the lowest id, and make the whole merge one transaction that reports what it did.</summary>
+<p>Lowest id and earliest signup agree in this data. That is exactly why the
+rule has to be written out: they will not agree after the next import.</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">SQL</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-sql"><span class="hljs-keyword">BEGIN</span>;
+
+<span class="hljs-keyword">UPDATE</span> message_log
+<span class="hljs-keyword">SET</span> subscriber_id <span class="hljs-operator">=</span> (
+    <span class="hljs-keyword">SELECT</span> keeper.id <span class="hljs-keyword">FROM</span> (
+        <span class="hljs-keyword">SELECT</span> id, email,
+               <span class="hljs-built_in">ROW_NUMBER</span>() <span class="hljs-keyword">OVER</span> (<span class="hljs-keyword">PARTITION</span> <span class="hljs-keyword">BY</span> email <span class="hljs-keyword">ORDER</span> <span class="hljs-keyword">BY</span> signed_up, id) <span class="hljs-keyword">AS</span> seat
+        <span class="hljs-keyword">FROM</span> subscriber
+    ) <span class="hljs-keyword">AS</span> keeper
+    <span class="hljs-keyword">WHERE</span> keeper.seat <span class="hljs-operator">=</span> <span class="hljs-number">1</span>
+      <span class="hljs-keyword">AND</span> keeper.email <span class="hljs-operator">=</span> (
+          <span class="hljs-keyword">SELECT</span> s.email <span class="hljs-keyword">FROM</span> subscriber <span class="hljs-keyword">AS</span> s <span class="hljs-keyword">WHERE</span> s.id <span class="hljs-operator">=</span> message_log.subscriber_id
+      )
+);
+
+<span class="hljs-keyword">DELETE</span> <span class="hljs-keyword">FROM</span> subscriber
+<span class="hljs-keyword">WHERE</span> id <span class="hljs-keyword">IN</span> (
+    <span class="hljs-keyword">SELECT</span> id <span class="hljs-keyword">FROM</span> (
+        <span class="hljs-keyword">SELECT</span> id, <span class="hljs-built_in">ROW_NUMBER</span>() <span class="hljs-keyword">OVER</span> (<span class="hljs-keyword">PARTITION</span> <span class="hljs-keyword">BY</span> email <span class="hljs-keyword">ORDER</span> <span class="hljs-keyword">BY</span> signed_up, id) <span class="hljs-keyword">AS</span> seat
+        <span class="hljs-keyword">FROM</span> subscriber
+    )
+    <span class="hljs-keyword">WHERE</span> seat <span class="hljs-operator">&gt;</span> <span class="hljs-number">1</span>
+);
+
+<span class="hljs-keyword">SELECT</span> changes() <span class="hljs-keyword">AS</span> subscribers_deleted;
+
+<span class="hljs-keyword">COMMIT</span>;
+
+<span class="hljs-keyword">SELECT</span> s.id, s.email, s.signed_up, <span class="hljs-built_in">COUNT</span>(m.id) <span class="hljs-keyword">AS</span> messages_sent
+<span class="hljs-keyword">FROM</span> subscriber <span class="hljs-keyword">AS</span> s
+<span class="hljs-keyword">LEFT</span> <span class="hljs-keyword">JOIN</span> message_log <span class="hljs-keyword">AS</span> m <span class="hljs-keyword">ON</span> m.subscriber_id <span class="hljs-operator">=</span> s.id
+<span class="hljs-keyword">GROUP</span> <span class="hljs-keyword">BY</span> s.id, s.email, s.signed_up
+<span class="hljs-keyword">ORDER</span> <span class="hljs-keyword">BY</span> s.id;</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>subscribers_deleted
+-------------------
+3
+(1 row)
+
+id | email             | signed_up  | messages_sent
+---+-------------------+------------+--------------
+1  | ada@example.com   | 2026-01-05 | 3
+4  | bruno@example.com | 2026-02-20 | 1
+5  | chen@example.com  | 2026-05-14 | 1
+(3 rows)</pre></div>
+<p>Three deleted, three left, five messages still attached.</p>
+<p>The <code>ORDER BY signed_up, id</code> appears twice, which is the weak point: two
+copies of a rule that must agree. If they diverge, the <code>UPDATE</code> re-points at
+one row and the <code>DELETE</code> keeps a different one, and the result is orphans with
+no error. A view, or a temporary table of keepers, removes the duplication.</p>
+<p><code>BEGIN</code> and <code>COMMIT</code> make the pair atomic. Without them, a failure between
+the <code>UPDATE</code> and the <code>DELETE</code> leaves the history re-pointed and the duplicates
+still there. That state is recoverable, and only because of the order chosen.
+The reverse order fails unrecoverably.</p>
+</details>
+<details><summary><strong>Hard.</strong> Produce a dry run. Report exactly what the merge would do — which rows survive, which are removed, and which message rows would move — without changing anything.</summary>
+<p>A dry run is the same logic with every write replaced by a report. The value
+is that it can be read and approved before anything is irreversible.</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">SQL</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-sql"><span class="hljs-keyword">WITH</span> seated <span class="hljs-keyword">AS</span> (
+    <span class="hljs-keyword">SELECT</span> id, email, name, signed_up,
+           <span class="hljs-built_in">ROW_NUMBER</span>() <span class="hljs-keyword">OVER</span> (<span class="hljs-keyword">PARTITION</span> <span class="hljs-keyword">BY</span> email <span class="hljs-keyword">ORDER</span> <span class="hljs-keyword">BY</span> signed_up, id) <span class="hljs-keyword">AS</span> seat,
+           <span class="hljs-built_in">COUNT</span>(<span class="hljs-operator">*</span>)     <span class="hljs-keyword">OVER</span> (<span class="hljs-keyword">PARTITION</span> <span class="hljs-keyword">BY</span> email) <span class="hljs-keyword">AS</span> copies
+    <span class="hljs-keyword">FROM</span> subscriber
+),
+keepers <span class="hljs-keyword">AS</span> (<span class="hljs-keyword">SELECT</span> email, id <span class="hljs-keyword">AS</span> keep_id <span class="hljs-keyword">FROM</span> seated <span class="hljs-keyword">WHERE</span> seat <span class="hljs-operator">=</span> <span class="hljs-number">1</span>)
+<span class="hljs-keyword">SELECT</span> s.email, s.id, s.name,
+       <span class="hljs-keyword">CASE</span> <span class="hljs-keyword">WHEN</span> s.seat <span class="hljs-operator">=</span> <span class="hljs-number">1</span> <span class="hljs-keyword">THEN</span> <span class="hljs-string">&#x27;keep&#x27;</span> <span class="hljs-keyword">ELSE</span> <span class="hljs-string">&#x27;delete&#x27;</span> <span class="hljs-keyword">END</span> <span class="hljs-keyword">AS</span> action,
+       k.keep_id <span class="hljs-keyword">AS</span> merges_into,
+       (<span class="hljs-keyword">SELECT</span> <span class="hljs-built_in">COUNT</span>(<span class="hljs-operator">*</span>) <span class="hljs-keyword">FROM</span> message_log <span class="hljs-keyword">AS</span> m <span class="hljs-keyword">WHERE</span> m.subscriber_id <span class="hljs-operator">=</span> s.id)
+           <span class="hljs-keyword">AS</span> messages_to_move
+<span class="hljs-keyword">FROM</span> seated <span class="hljs-keyword">AS</span> s
+<span class="hljs-keyword">JOIN</span> keepers <span class="hljs-keyword">AS</span> k <span class="hljs-keyword">ON</span> k.email <span class="hljs-operator">=</span> s.email
+<span class="hljs-keyword">WHERE</span> s.copies <span class="hljs-operator">&gt;</span> <span class="hljs-number">1</span>
+<span class="hljs-keyword">ORDER</span> <span class="hljs-keyword">BY</span> s.email, s.seat;</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>email            | id | name      | action | merges_into | messages_to_move
+-----------------+----+-----------+--------+-------------+-----------------
+ada@example.com  | 1  | Ada Okoye | keep   | 1           | 1
+ada@example.com  | 2  | Ada Okoye | delete | 1           | 1
+ada@example.com  | 3  | A. Okoye  | delete | 1           | 1
+chen@example.com | 5  | Chen Yu   | keep   | 5           | 0
+chen@example.com | 6  | Chen Yu   | delete | 5           | 1
+(5 rows)</pre></div>
+<p>Five rows, because Bruno is not in a duplicate group and <code>copies &gt; 1</code> excludes
+him. Each row says what will happen to it and where its sends are going.</p>
+<p><code>merges_into</code> carries the keeper's id even on the keeper's own row. That
+looks redundant and is useful: a reviewer can check that every row in a group
+agrees on one destination. A group whose rows disagreed would be a bug in the
+keeper rule.</p>
+<p>The total that must balance:</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">SQL</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-sql"><span class="hljs-keyword">WITH</span> seated <span class="hljs-keyword">AS</span> (
+    <span class="hljs-keyword">SELECT</span> id, email,
+           <span class="hljs-built_in">ROW_NUMBER</span>() <span class="hljs-keyword">OVER</span> (<span class="hljs-keyword">PARTITION</span> <span class="hljs-keyword">BY</span> email <span class="hljs-keyword">ORDER</span> <span class="hljs-keyword">BY</span> signed_up, id) <span class="hljs-keyword">AS</span> seat
+    <span class="hljs-keyword">FROM</span> subscriber
+)
+<span class="hljs-keyword">SELECT</span> (<span class="hljs-keyword">SELECT</span> <span class="hljs-built_in">COUNT</span>(<span class="hljs-operator">*</span>) <span class="hljs-keyword">FROM</span> subscriber)                      <span class="hljs-keyword">AS</span> before_rows,
+       (<span class="hljs-keyword">SELECT</span> <span class="hljs-built_in">COUNT</span>(<span class="hljs-operator">*</span>) <span class="hljs-keyword">FROM</span> seated <span class="hljs-keyword">WHERE</span> seat <span class="hljs-operator">=</span> <span class="hljs-number">1</span>)           <span class="hljs-keyword">AS</span> after_rows,
+       (<span class="hljs-keyword">SELECT</span> <span class="hljs-built_in">COUNT</span>(<span class="hljs-operator">*</span>) <span class="hljs-keyword">FROM</span> seated <span class="hljs-keyword">WHERE</span> seat <span class="hljs-operator">&gt;</span> <span class="hljs-number">1</span>)           <span class="hljs-keyword">AS</span> to_delete,
+       (<span class="hljs-keyword">SELECT</span> <span class="hljs-built_in">COUNT</span>(<span class="hljs-operator">*</span>) <span class="hljs-keyword">FROM</span> message_log)                     <span class="hljs-keyword">AS</span> messages_before,
+       (<span class="hljs-keyword">SELECT</span> <span class="hljs-built_in">COUNT</span>(<span class="hljs-operator">*</span>) <span class="hljs-keyword">FROM</span> message_log <span class="hljs-keyword">AS</span> m
+         <span class="hljs-keyword">JOIN</span> seated <span class="hljs-keyword">AS</span> s <span class="hljs-keyword">ON</span> s.id <span class="hljs-operator">=</span> m.subscriber_id <span class="hljs-keyword">AND</span> s.seat <span class="hljs-operator">&gt;</span> <span class="hljs-number">1</span>) <span class="hljs-keyword">AS</span> messages_to_move;</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>before_rows | after_rows | to_delete | messages_before | messages_to_move
+------------+------------+-----------+-----------------+-----------------
+6           | 3          | 3         | 5               | 3
+(1 row)</pre></div>
+<p>Six rows in, three out, three deleted. Those numbers have to add up, or the
+keeper rule is wrong. Three of the five message rows move, and the message
+count must not change at all. A merge moves history; it does not remove it.</p>
+<p>This pair of queries is what makes the migration reviewable. Run the dry run,
+have somebody read it, then run the transaction and check that
+<code>subscribers_deleted</code> matches <code>to_delete</code>. A migration whose effect was
+predicted and then confirmed is a different thing from one that simply did not
+error.</p>
+</details>
+<div class="callout callout--keypoints">
+<p class="callout__label">Key points</p>
+<ul>
+<li>Deduplication is a merge; the <code>DELETE</code> is only its last step.</li>
+<li>Re-point child rows at the keeper <strong>before</strong> deleting, inside one transaction.</li>
+<li>A foreign key rejecting the delete is the schema doing its job, not an obstacle.</li>
+<li><code>MIN(id)</code> names the keepers; <code>ROW_NUMBER</code> names the victims and allows any keeper rule.</li>
+<li>Write the delete as a property, so a second run removes nothing.</li>
+<li>List the keepers and check the counts before running anything irreversible.</li>
+</ul>
+</div></div>
+<section class="faq"><h2 id="questions-people-ask">Questions people ask</h2><details class="faq__item"><summary>Why does my delete fail with a foreign key error?</summary><p>Because something references the row you are deleting. Re-point those child rows at the row you are keeping before the delete, inside the same transaction.</p></details><details class="faq__item"><summary>MIN(id) or ROW_NUMBER?</summary><p>MIN(id) is shorter and only lets you keep the lowest id. ROW_NUMBER lets you choose the keeper by any rule, such as the earliest consent date or the most complete record.</p></details><details class="faq__item"><summary>Why does MySQL reject my delete?</summary><p>MySQL cannot read from the table it is deleting from in a subquery. Wrap the subquery in a derived table, or delete via a self join.</p></details><details class="faq__item"><summary>Is the delete safe to run twice?</summary><p>It should be. Written as &quot;delete everything that is not a keeper&quot;, a second run finds no non-keepers and removes nothing. Verify that rather than assume it.</p></details></section>
+<aside class="ad ad--end ad--house" data-ad-placement="end"><span class="ad__mark">From our tools</span><a class="ad__house" href="https://emi.thetoolcove.com/" rel="noopener"><span class="ad__tile" aria-hidden="true">EMI</span><span class="ad__text"><span class="ad__title">Loan and EMI planner</span><span class="ad__blurb">See what an extra payment actually saves.</span></span><span class="ad__cta" aria-hidden="true">Open</span></a></aside>
+<div class="trust"><p class="trust__who">Written by <strong>Vasanth M</strong> · checked against SQLite 3</p><p class="trust__date">Last reviewed <time datetime="2026-12-25">25 December 2026</time></p><a class="trust__report" href="mailto:vasanthm996@gmail.com?subject=Correction%3A%20Deleting%20duplicates">Report an error on this page</a></div>
+<nav class="pn-row" aria-label="Lesson navigation"><a class="pn pn--prev" href="/sql/find-duplicates/"><span>← Previous</span><strong>Find duplicates</strong></a><a class="pn pn--next" href="/sql/employees-earning-more-than-manager/"><span>Next lesson →</span><strong>Employees earning more than their manager</strong></a></nav></main>
+<aside class="rail"><div class="railbox"><h2 class="railbox__title">On this page</h2><nav class="toc"><a class="toc__link" href="#the-problem">The problem</a><a class="toc__link" href="#the-data">The data</a><a class="toc__link" href="#choosing-the-keeper">Choosing the keeper</a><a class="toc__link" href="#the-obvious-delete-and-why-it-fails">The obvious delete, and why it fails</a><a class="toc__link" href="#re-point-the-children-first">Re-point the children first</a><a class="toc__link" href="#running-it-twice">Running it twice</a><a class="toc__link" href="#keeping-something-other-than-the-lowest-id">Keeping something other than the lowest id</a><a class="toc__link" href="#why-it-works">Why it works</a><a class="toc__link" href="#common-mistakes">Common mistakes</a><a class="toc__link" href="#practice">Practice</a></nav></div><aside class="ad ad--rail ad--house" data-ad-placement="rail"><span class="ad__mark">From our tools</span><a class="ad__house" href="https://image.thetoolcove.com/" rel="noopener"><span class="ad__tile" aria-hidden="true">IMG</span><span class="ad__text"><span class="ad__title">Convert HEIC, WebP and PNG</span><span class="ad__blurb">Drag a photo in, pick a format, download it.</span></span><span class="ad__cta" aria-hidden="true">Open</span></a></aside></aside>
+</div>
+<footer class="site-foot">
+  <nav class="foot-links" aria-label="Site information">
+    <a href="/about/">About</a><a href="/contact/">Contact</a>
+    <a href="/privacy/">Privacy</a><a href="/terms/">Terms</a>
+  </nav>
+  <p class="foot-note">© <span data-year>2026</span> Vasanth M · English only, worldwide · every example run before publishing</p>
+</footer>
+<script src="/assets/js/year.046f87a0.js" defer></script>
+<script src="/assets/js/app.a444d18c.js" defer></script>
+<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"Person","@id":"https://programming-learning-hub.pages.dev/#publisher","name":"Vasanth M","url":"https://programming-learning-hub.pages.dev/","description":"Vasanth M writes and reviews every page on Learn Hub."},{"@type":"WebSite","@id":"https://programming-learning-hub.pages.dev/#website","name":"Learn Hub","url":"https://programming-learning-hub.pages.dev/","description":"Programming, SQL, system design, DevOps and interview practice. Every page explains why it works, runs in your browser, and shows when it was last checked.","publisher":{"@id":"https://programming-learning-hub.pages.dev/#publisher"},"inLanguage":"en"},{"@type":"ImageObject","@id":"https://programming-learning-hub.pages.dev/sql/delete-duplicates/#primaryimage","url":"https://programming-learning-hub.pages.dev/assets/og-image.png","contentUrl":"https://programming-learning-hub.pages.dev/assets/og-image.png","width":1200,"height":630,"caption":"Deleting duplicates"},{"@type":"WebPage","@id":"https://programming-learning-hub.pages.dev/sql/delete-duplicates/#webpage","url":"https://programming-learning-hub.pages.dev/sql/delete-duplicates/","name":"Deleting duplicates","description":"Removing duplicate subscriber rows without losing their message history, why the delete fails on a foreign key, and how to make the whole thing re-runnable.","isPartOf":{"@id":"https://programming-learning-hub.pages.dev/#website"},"primaryImageOfPage":{"@id":"https://programming-learning-hub.pages.dev/sql/delete-duplicates/#primaryimage"},"image":{"@id":"https://programming-learning-hub.pages.dev/sql/delete-duplicates/#primaryimage"},"inLanguage":"en","dateModified":"2026-12-25","breadcrumb":{"@id":"https://programming-learning-hub.pages.dev/sql/delete-duplicates/#breadcrumb"}},{"@type":"BreadcrumbList","@id":"https://programming-learning-hub.pages.dev/sql/delete-duplicates/#breadcrumb","itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":"https://programming-learning-hub.pages.dev/"},{"@type":"ListItem","position":2,"name":"Learn SQL, in order","item":"https://programming-learning-hub.pages.dev/sql/"},{"@type":"ListItem","position":3,"name":"Deleting duplicates","item":"https://programming-learning-hub.pages.dev/sql/delete-duplicates/"}]},{"@type":"FAQPage","@id":"https://programming-learning-hub.pages.dev/sql/delete-duplicates/#faq","mainEntityOfPage":{"@id":"https://programming-learning-hub.pages.dev/sql/delete-duplicates/#webpage"},"inLanguage":"en","mainEntity":[{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/sql/delete-duplicates/#faq-1","name":"Why does my delete fail with a foreign key error?","acceptedAnswer":{"@type":"Answer","text":"Because something references the row you are deleting. Re-point those child rows at the row you are keeping before the delete, inside the same transaction."}},{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/sql/delete-duplicates/#faq-2","name":"MIN(id) or ROW_NUMBER?","acceptedAnswer":{"@type":"Answer","text":"MIN(id) is shorter and only lets you keep the lowest id. ROW_NUMBER lets you choose the keeper by any rule, such as the earliest consent date or the most complete record."}},{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/sql/delete-duplicates/#faq-3","name":"Why does MySQL reject my delete?","acceptedAnswer":{"@type":"Answer","text":"MySQL cannot read from the table it is deleting from in a subquery. Wrap the subquery in a derived table, or delete via a self join."}},{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/sql/delete-duplicates/#faq-4","name":"Is the delete safe to run twice?","acceptedAnswer":{"@type":"Answer","text":"It should be. Written as \"delete everything that is not a keeper\", a second run finds no non-keepers and removes nothing. Verify that rather than assume it."}}]}]}</script>
+</body>
+</html>

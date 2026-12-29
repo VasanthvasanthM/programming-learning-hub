@@ -1,0 +1,450 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Command: a request you can store, queue and undo · Learn Hub</title>
+    <meta name="description" content="Turning a method call into an object. Why the undo information has to live in the command, and what that buys beyond an undo button." />
+    <link rel="canonical" href="https://programming-learning-hub.pages.dev/lld/command/" />
+    <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1" />
+    <meta property="og:type" content="article" />
+    <meta property="og:title" content="Command: a request you can store, queue and undo" />
+    <meta property="og:description" content="Turning a method call into an object. Why the undo information has to live in the command, and what that buys beyond an undo button." />
+    <meta property="og:url" content="https://programming-learning-hub.pages.dev/lld/command/" />
+    <meta property="og:site_name" content="Learn Hub" />
+    <meta property="og:image" content="https://programming-learning-hub.pages.dev/assets/og-image.png" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:image" content="https://programming-learning-hub.pages.dev/assets/og-image.png" />
+    <link rel="icon" href="/assets/favicon.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="/assets/icon/apple-touch-icon.png" />
+    <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#0f1216" media="(prefers-color-scheme: dark)" />
+    <link rel="stylesheet" href="/assets/css/app.ece6fca0.css" />
+    <script src="/assets/js/theme.7c9479cf.js"></script>
+</head>
+<body class="page--lesson">
+<a class="skip" href="#main">Skip to content</a>
+<header class="site-head">
+  <a class="brand" href="/"><svg class="brand__mark" viewBox="0 0 64 64" width="26" height="26" aria-hidden="true" focusable="false"><rect width="64" height="64" rx="12" fill="currentColor"/><path d="M16 20 L26 32 L16 44" fill="none" stroke="var(--paper)" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/><rect x="32" y="38" width="18" height="6" rx="3" fill="var(--paper)"/><rect x="12" y="52" width="40" height="4" rx="2" fill="var(--accent)"/></svg><span class="brand__word">learn<span>hub</span></span></a>
+  <nav class="nav" aria-label="Sections"><a class="nav__link" href="/cpp/">C++</a><a class="nav__link" href="/csharp/">C#</a><a class="nav__link" href="/css/">CSS</a><a class="nav__link" href="/devops/">DevOps</a><a class="nav__link" href="/go/">Go</a><a class="nav__link" href="/html/">HTML</a><a class="nav__link" href="/java/">Java</a><a class="nav__link" href="/javascript/">JavaScript</a><a class="nav__link" href="/k6/">K6</a><a class="nav__link is-current" href="/lld/" aria-current="page">LLD</a><a class="nav__link" href="/nextjs/">Next.js</a><a class="nav__link" href="/numpy/">NumPy</a><a class="nav__link" href="/python/">Python</a><a class="nav__link" href="/react/">React</a><a class="nav__link" href="/rust/">Rust</a><a class="nav__link" href="/sql/">SQL</a><a class="nav__link" href="/typescript/">TypeScript</a></nav>
+  <button class="theme-toggle" type="button" data-theme-toggle aria-label="Switch theme">◐</button>
+</header>
+<div class="shell">
+<aside class="side" aria-label="In this track"><a class="side__track" href="/lld/">Low-level design, in order</a><p class="side__count" data-progress-for="lld">43 lessons</p><div class="side__bar"><i data-progress-bar="lld"></i></div><h3 class="side__block">Principles</h3><ul class="side__list"><li><a href="/lld/single-responsibility/" data-lesson="/lld/single-responsibility/">Single responsibility: one reason to change</a></li><li><a href="/lld/open-closed/" data-lesson="/lld/open-closed/">Open for extension, closed for modification</a></li><li><a href="/lld/liskov-substitution/" data-lesson="/lld/liskov-substitution/">Liskov substitution: when a subclass lies</a></li><li><a href="/lld/interface-segregation/" data-lesson="/lld/interface-segregation/">Interface segregation: methods a client cannot use</a></li><li><a href="/lld/dependency-inversion/" data-lesson="/lld/dependency-inversion/">Dependency inversion: who owns the interface</a></li><li><a href="/lld/dry-kiss-yagni/" data-lesson="/lld/dry-kiss-yagni/">DRY, KISS and YAGNI, and when each one is wrong</a></li><li><a href="/lld/composition-over-inheritance/" data-lesson="/lld/composition-over-inheritance/">Composition over inheritance, and when to still inherit</a></li><li><a href="/lld/coupling-and-cohesion/" data-lesson="/lld/coupling-and-cohesion/">Coupling and cohesion, measured not felt</a></li><li><a href="/lld/reading-a-class-diagram/" data-lesson="/lld/reading-a-class-diagram/">Reading a class diagram, and drawing one fast</a></li><li><a href="/lld/sequence-diagrams/" data-lesson="/lld/sequence-diagrams/">Sequence diagrams: proving the objects can talk</a></li></ul><h3 class="side__block">Patterns</h3><ul class="side__list"><li><a href="/lld/strategy/" data-lesson="/lld/strategy/">Strategy: swapping an algorithm at run time</a></li><li><a href="/lld/factory-method/" data-lesson="/lld/factory-method/">Factory method: letting a subclass choose the class</a></li><li><a href="/lld/abstract-factory/" data-lesson="/lld/abstract-factory/">Abstract factory: families that must match</a></li><li><a href="/lld/builder/" data-lesson="/lld/builder/">Builder: assembling something with many parts</a></li><li><a href="/lld/singleton/" data-lesson="/lld/singleton/">Singleton, and why interviewers dislike it</a></li><li><a href="/lld/observer/" data-lesson="/lld/observer/">Observer: telling others without knowing who</a></li><li><a href="/lld/decorator/" data-lesson="/lld/decorator/">Decorator: adding behaviour by wrapping</a></li><li><a href="/lld/adapter/" data-lesson="/lld/adapter/">Adapter: making a foreign interface fit</a></li><li><a href="/lld/facade/" data-lesson="/lld/facade/">Facade: one door into a complicated subsystem</a></li><li class="is-current"><a href="/lld/command/" data-lesson="/lld/command/">Command: a request you can store, queue and undo</a></li><li><a href="/lld/state/" data-lesson="/lld/state/">State: when behaviour depends on the state</a></li><li><a href="/lld/template-method/" data-lesson="/lld/template-method/">Template method: an algorithm with holes in it</a></li><li><a href="/lld/chain-of-responsibility/" data-lesson="/lld/chain-of-responsibility/">Chain of responsibility: pass it on until handled</a></li><li><a href="/lld/proxy/" data-lesson="/lld/proxy/">Proxy: standing in for the real object</a></li><li><a href="/lld/repository/" data-lesson="/lld/repository/">Repository: a collection that hides a database</a></li><li><a href="/lld/dependency-injection/" data-lesson="/lld/dependency-injection/">Dependency injection: three ways to pass a collaborator</a></li><li><a href="/lld/null-object/" data-lesson="/lld/null-object/">Null object: a do-nothing that removes the checks</a></li><li><a href="/lld/iterator/" data-lesson="/lld/iterator/">Iterator: walking a collection without exposing it</a></li></ul><h3 class="side__block">Design problems</h3><ul class="side__list"><li><a href="/lld/parking-lot/" data-lesson="/lld/parking-lot/">Design a parking lot</a></li><li><a href="/lld/elevator-bank/" data-lesson="/lld/elevator-bank/">Design an elevator bank</a></li><li><a href="/lld/atm/" data-lesson="/lld/atm/">Design an ATM</a></li><li><a href="/lld/vending-machine/" data-lesson="/lld/vending-machine/">Design a vending machine</a></li><li><a href="/lld/library/" data-lesson="/lld/library/">Design a library system</a></li><li><a href="/lld/movie-ticket-booking/" data-lesson="/lld/movie-ticket-booking/">Design movie ticket booking</a></li><li><a href="/lld/expense-splitting/" data-lesson="/lld/expense-splitting/">Design an expense splitting app</a></li><li><a href="/lld/tic-tac-toe/" data-lesson="/lld/tic-tac-toe/">Design tic-tac-toe</a></li><li><a href="/lld/chess/" data-lesson="/lld/chess/">Design chess</a></li><li><a href="/lld/snakes-and-ladders/" data-lesson="/lld/snakes-and-ladders/">Design snakes and ladders</a></li><li><a href="/lld/food-ordering/" data-lesson="/lld/food-ordering/">Design a food ordering system</a></li><li><a href="/lld/car-rental/" data-lesson="/lld/car-rental/">Design a car rental system</a></li><li><a href="/lld/hotel-booking/" data-lesson="/lld/hotel-booking/">Design a hotel booking system</a></li><li><a href="/lld/lru-cache/" data-lesson="/lld/lru-cache/">Design an LRU cache</a></li><li><a href="/lld/key-value-store/" data-lesson="/lld/key-value-store/">Design an in-memory key-value store</a></li></ul></aside>
+<main class="main" id="main"><nav class="crumb" aria-label="Breadcrumb"><a href="/">Home</a><span class="crumb__sep" aria-hidden="true">›</span><a href="/lld/">Low-level design, in order</a><span class="crumb__sep" aria-hidden="true">›</span><span aria-current="page">Command: a request you can store, queue and undo</span></nav><h1>Command: a request you can store, queue and undo</h1>
+<p class="meta"><span class="badge badge--ok">✓ code tested</span><span class="badge badge--ver">Python 3.13</span><span class="meta__date">Last reviewed <time datetime="2026-12-20">20 December 2026</time></span></p>
+<div class="answer"><h2 class="answer__label" id="short-answer">Short answer</h2><p>A command turns a method call into an object, so a request can be stored, queued, logged, retried or undone. The design detail that matters is that each command captures the information needed to reverse itself, because once the action has run the document no longer knows what was there.</p></div>
+<div class="prose"><p>A command turns a method call into an object, so a request can be stored,
+queued, logged, retried or undone.</p>
+<p>On this page you will learn:</p>
+<ul>
+<li>why the undo information has to live in the command and not in the receiver</li>
+<li>what having the request as an object buys beyond an undo button</li>
+<li>why a new edit must clear the redo stack</li>
+<li>which commands can be immutable, and which cannot be</li>
+</ul>
+<div class="callout callout--syntax">
+<p class="callout__label">Syntax</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">Python</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-python"><span class="hljs-meta">@dataclass</span>
+<span class="hljs-keyword">class</span> <span class="hljs-title class_">Delete</span>(<span class="hljs-title class_ inherited__">Command</span>):
+    at: <span class="hljs-built_in">int</span>
+    length: <span class="hljs-built_in">int</span>
+    removed: <span class="hljs-built_in">str</span> = <span class="hljs-string">&quot;&quot;</span>        <span class="hljs-comment"># filled in by do(), and needed by undo()</span>
+
+    <span class="hljs-keyword">def</span> <span class="hljs-title function_">do</span>(<span class="hljs-params">self, document: Document</span>) -&gt; <span class="hljs-literal">None</span>:
+        <span class="hljs-variable language_">self</span>.<span class="hljs-property">removed</span> = document.<span class="hljs-title function_ invoke__">delete</span>(<span class="hljs-variable language_">self</span>.<span class="hljs-property">at</span>, <span class="hljs-variable language_">self</span>.<span class="hljs-property">length</span>)
+
+    <span class="hljs-keyword">def</span> <span class="hljs-title function_">undo</span>(<span class="hljs-params">self, document: Document</span>) -&gt; <span class="hljs-literal">None</span>:
+        document.<span class="hljs-title function_ invoke__">insert</span>(<span class="hljs-variable language_">self</span>.<span class="hljs-property">at</span>, <span class="hljs-variable language_">self</span>.<span class="hljs-property">removed</span>)</code></pre></figure>
+<p>Two methods and one field. That field is what makes the request reversible,
+because after <code>do</code> runs the deleted text exists nowhere else.</p>
+</div>
+<div class="table-wrap"><table><thead>
+<tr>
+<th>Participant</th>
+<th>Here</th>
+<th>Its job</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Command interface</td>
+<td><code>Command</code></td>
+<td><code>do</code> and <code>undo</code>, both taking the receiver</td>
+</tr>
+<tr>
+<td>Concrete commands</td>
+<td><code>Insert</code>, <code>Delete</code></td>
+<td>Carry their arguments, and whatever <code>undo</code> will need</td>
+</tr>
+<tr>
+<td>Invoker</td>
+<td><code>Editor</code></td>
+<td>Runs commands and keeps the two stacks</td>
+</tr>
+<tr>
+<td>Receiver</td>
+<td><code>Document</code></td>
+<td>Does the work, and knows nothing about history</td>
+</tr>
+</tbody>
+</table></div><div class="table-wrap"><table><thead>
+<tr>
+<th>Because the request is an object</th>
+<th>You get</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>It can go in a list, a queue, or a broker</td>
+<td>Every background job system: a serialised command, stored, picked up, retried</td>
+</tr>
+<tr>
+<td>It can be written to a log</td>
+<td>An audit trail that reads as intent rather than as state diffs — replaying it is event sourcing</td>
+</tr>
+<tr>
+<td>It can hold other commands</td>
+<td>A <code>Macro</code> whose <code>do</code> runs forwards and whose <code>undo</code> runs <strong>backwards</strong>: multi-step undo in nine lines, and it nests</td>
+</tr>
+<tr>
+<td>It carries its own reverse</td>
+<td>Undo that costs the size of the <em>change</em>, not the size of the document</td>
+</tr>
+</tbody>
+</table></div><h2 id="an-editor-with-undo-and-redo">An editor with undo and redo</h2>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">Python</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-python"><span class="hljs-keyword">from</span> abc <span class="hljs-keyword">import</span> ABC, abstractmethod
+<span class="hljs-keyword">from</span> dataclasses <span class="hljs-keyword">import</span> dataclass
+
+
+<span class="hljs-keyword">class</span> <span class="hljs-title class_">Document</span>:
+    <span class="hljs-keyword">def</span> <span class="hljs-title function_">__init__</span>(<span class="hljs-params">self</span>) -&gt; <span class="hljs-literal">None</span>:
+        <span class="hljs-variable language_">self</span>.<span class="hljs-property">text</span> = <span class="hljs-string">&quot;&quot;</span>
+
+    <span class="hljs-keyword">def</span> <span class="hljs-title function_">insert</span>(<span class="hljs-params">self, at: <span class="hljs-built_in">int</span>, value: <span class="hljs-built_in">str</span></span>) -&gt; <span class="hljs-literal">None</span>:
+        <span class="hljs-variable language_">self</span>.<span class="hljs-property">text</span> = <span class="hljs-variable language_">self</span>.<span class="hljs-property">tex</span>t[:at] + value + <span class="hljs-variable language_">self</span>.<span class="hljs-property">tex</span>t[at:]
+
+    <span class="hljs-keyword">def</span> <span class="hljs-title function_">delete</span>(<span class="hljs-params">self, at: <span class="hljs-built_in">int</span>, length: <span class="hljs-built_in">int</span></span>) -&gt; <span class="hljs-built_in">str</span>:
+        removed = <span class="hljs-variable language_">self</span>.<span class="hljs-property">tex</span>t[at : at + length]
+        <span class="hljs-variable language_">self</span>.<span class="hljs-property">text</span> = <span class="hljs-variable language_">self</span>.<span class="hljs-property">tex</span>t[:at] + <span class="hljs-variable language_">self</span>.<span class="hljs-property">tex</span>t[at + length :]
+        <span class="hljs-keyword">return</span> removed
+
+
+<span class="hljs-keyword">class</span> <span class="hljs-title class_">Command</span>(<span class="hljs-title class_ inherited__">ABC</span>):
+<span class="hljs-meta">    @abstractmethod</span>
+    <span class="hljs-keyword">def</span> <span class="hljs-title function_">do</span>(<span class="hljs-params">self, document: Document</span>) -&gt; <span class="hljs-literal">None</span>: ...
+
+<span class="hljs-meta">    @abstractmethod</span>
+    <span class="hljs-keyword">def</span> <span class="hljs-title function_">undo</span>(<span class="hljs-params">self, document: Document</span>) -&gt; <span class="hljs-literal">None</span>: ...
+
+
+<span class="hljs-meta">@dataclass</span>
+<span class="hljs-keyword">class</span> <span class="hljs-title class_">Insert</span>(<span class="hljs-title class_ inherited__">Command</span>):
+    at: <span class="hljs-built_in">int</span>
+    value: <span class="hljs-built_in">str</span>
+
+    <span class="hljs-keyword">def</span> <span class="hljs-title function_">do</span>(<span class="hljs-params">self, document: Document</span>) -&gt; <span class="hljs-literal">None</span>:
+        document.<span class="hljs-title function_ invoke__">insert</span>(<span class="hljs-variable language_">self</span>.<span class="hljs-property">at</span>, <span class="hljs-variable language_">self</span>.<span class="hljs-property">value</span>)
+
+    <span class="hljs-keyword">def</span> <span class="hljs-title function_">undo</span>(<span class="hljs-params">self, document: Document</span>) -&gt; <span class="hljs-literal">None</span>:
+        document.<span class="hljs-title function_ invoke__">delete</span>(<span class="hljs-variable language_">self</span>.<span class="hljs-property">at</span>, <span class="hljs-built_in">len</span>(<span class="hljs-variable language_">self</span>.<span class="hljs-property">value</span>))
+
+
+<span class="hljs-meta">@dataclass</span>
+<span class="hljs-keyword">class</span> <span class="hljs-title class_">Delete</span>(<span class="hljs-title class_ inherited__">Command</span>):
+    at: <span class="hljs-built_in">int</span>
+    length: <span class="hljs-built_in">int</span>
+    removed: <span class="hljs-built_in">str</span> = <span class="hljs-string">&quot;&quot;</span>        <span class="hljs-comment"># filled in by do(), and needed by undo()</span>
+
+    <span class="hljs-keyword">def</span> <span class="hljs-title function_">do</span>(<span class="hljs-params">self, document: Document</span>) -&gt; <span class="hljs-literal">None</span>:
+        <span class="hljs-variable language_">self</span>.<span class="hljs-property">removed</span> = document.<span class="hljs-title function_ invoke__">delete</span>(<span class="hljs-variable language_">self</span>.<span class="hljs-property">at</span>, <span class="hljs-variable language_">self</span>.<span class="hljs-property">length</span>)
+
+    <span class="hljs-keyword">def</span> <span class="hljs-title function_">undo</span>(<span class="hljs-params">self, document: Document</span>) -&gt; <span class="hljs-literal">None</span>:
+        document.<span class="hljs-title function_ invoke__">insert</span>(<span class="hljs-variable language_">self</span>.<span class="hljs-property">at</span>, <span class="hljs-variable language_">self</span>.<span class="hljs-property">removed</span>)
+
+
+<span class="hljs-keyword">class</span> <span class="hljs-title class_">Editor</span>:
+    <span class="hljs-keyword">def</span> <span class="hljs-title function_">__init__</span>(<span class="hljs-params">self</span>) -&gt; <span class="hljs-literal">None</span>:
+        <span class="hljs-variable language_">self</span>.<span class="hljs-property">document</span> = Document()
+        <span class="hljs-variable language_">self</span>.<span class="hljs-property">_done</span>: <span class="hljs-built_in">list</span>[Command] = []
+        <span class="hljs-variable language_">self</span>.<span class="hljs-property">_undone</span>: <span class="hljs-built_in">list</span>[Command] = []
+
+    <span class="hljs-keyword">def</span> <span class="hljs-title function_">run</span>(<span class="hljs-params">self, command: Command</span>) -&gt; <span class="hljs-literal">None</span>:
+        command.<span class="hljs-title function_ invoke__">do</span>(<span class="hljs-variable language_">self</span>.<span class="hljs-property">document</span>)
+        <span class="hljs-variable language_">self</span>.<span class="hljs-property">_done</span>.<span class="hljs-title function_ invoke__">append</span>(command)
+        <span class="hljs-variable language_">self</span>.<span class="hljs-property">_undone</span>.<span class="hljs-title function_ invoke__">clear</span>()          <span class="hljs-comment"># a new edit invalidates the redo stack</span>
+
+    <span class="hljs-keyword">def</span> <span class="hljs-title function_">undo</span>(<span class="hljs-params">self</span>) -&gt; <span class="hljs-literal">None</span>:
+        <span class="hljs-keyword">if</span> <span class="hljs-variable language_">self</span>.<span class="hljs-property">_done</span>:
+            command = <span class="hljs-variable language_">self</span>.<span class="hljs-property">_done</span>.<span class="hljs-title function_ invoke__">pop</span>()
+            command.<span class="hljs-title function_ invoke__">undo</span>(<span class="hljs-variable language_">self</span>.<span class="hljs-property">document</span>)
+            <span class="hljs-variable language_">self</span>.<span class="hljs-property">_undone</span>.<span class="hljs-title function_ invoke__">append</span>(command)
+
+    <span class="hljs-keyword">def</span> <span class="hljs-title function_">redo</span>(<span class="hljs-params">self</span>) -&gt; <span class="hljs-literal">None</span>:
+        <span class="hljs-keyword">if</span> <span class="hljs-variable language_">self</span>.<span class="hljs-property">_undone</span>:
+            command = <span class="hljs-variable language_">self</span>.<span class="hljs-property">_undone</span>.<span class="hljs-title function_ invoke__">pop</span>()
+            command.<span class="hljs-title function_ invoke__">do</span>(<span class="hljs-variable language_">self</span>.<span class="hljs-property">document</span>)
+            <span class="hljs-variable language_">self</span>.<span class="hljs-property">_done</span>.<span class="hljs-title function_ invoke__">append</span>(command)
+
+
+editor = Editor()
+editor.<span class="hljs-title function_ invoke__">run</span>(Insert(<span class="hljs-number">0</span>, <span class="hljs-string">&quot;hello world&quot;</span>))
+<span class="hljs-built_in">print</span>(<span class="hljs-string">&quot;after insert:&quot;</span>, <span class="hljs-built_in">repr</span>(editor.<span class="hljs-property">document</span>.<span class="hljs-property">text</span>))
+editor.<span class="hljs-title function_ invoke__">run</span>(Delete(<span class="hljs-number">5</span>, <span class="hljs-number">6</span>))
+<span class="hljs-built_in">print</span>(<span class="hljs-string">&quot;after delete:&quot;</span>, <span class="hljs-built_in">repr</span>(editor.<span class="hljs-property">document</span>.<span class="hljs-property">text</span>))
+editor.<span class="hljs-title function_ invoke__">undo</span>()
+<span class="hljs-built_in">print</span>(<span class="hljs-string">&quot;after undo:  &quot;</span>, <span class="hljs-built_in">repr</span>(editor.<span class="hljs-property">document</span>.<span class="hljs-property">text</span>))
+editor.<span class="hljs-title function_ invoke__">undo</span>()
+<span class="hljs-built_in">print</span>(<span class="hljs-string">&quot;after undo:  &quot;</span>, <span class="hljs-built_in">repr</span>(editor.<span class="hljs-property">document</span>.<span class="hljs-property">text</span>))
+editor.<span class="hljs-title function_ invoke__">redo</span>()
+<span class="hljs-built_in">print</span>(<span class="hljs-string">&quot;after redo:  &quot;</span>, <span class="hljs-built_in">repr</span>(editor.<span class="hljs-property">document</span>.<span class="hljs-property">text</span>))</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>after insert: &#39;hello world&#39;
+after delete: &#39;hello&#39;
+after undo:   &#39;hello world&#39;
+after undo:   &#39;&#39;
+after redo:   &#39;hello world&#39;</pre></div>
+<aside class="ad ad--mid ad--house" data-ad-placement="mid"><span class="ad__mark">From our tools</span><a class="ad__house" href="https://fba.thetoolcove.com/" rel="noopener"><span class="ad__tile" aria-hidden="true">FBA</span><span class="ad__text"><span class="ad__title">Marketplace margin calculator</span><span class="ad__blurb">Fees, shipping and the number you keep.</span></span><span class="ad__cta" aria-hidden="true">Open</span></a></aside>
+
+<h2 id="why-it-works-the-document-cannot-undo-anything">Why it works — the document cannot undo anything</h2>
+<p>Look at <code>Delete.removed</code>. Before <code>do</code> runs, the deleted text exists in the
+document. Afterwards it exists nowhere, so <code>undo</code> has to have kept it.</p>
+<p>That single field is the whole reason this is a pattern rather than a pair of
+stacks. <strong>Undo is not a property of the receiver, it is a property of the
+request</strong>, because only the request knows what the world looked like before it
+ran. Push the responsibility into the document and you get a document that must
+keep a history of everything — which is the snapshot approach, and it costs the
+size of the document per edit.</p>
+<p>Three further things fall out of having the request as an object, and they are
+what make this worth more than an undo button:</p>
+<p><strong>It can be queued.</strong> A command is data plus behaviour, so it can go into a list,
+a priority queue, or — once serialised — a message broker. Every background job
+system is this pattern with the command written to a database.</p>
+<p><strong>It can be logged.</strong> A list of commands is an audit trail that reads as intent
+(&quot;inserted 11 characters at 0&quot;) rather than as state diffs. Replaying the log
+reconstructs the document, which is the basis of event sourcing.</p>
+<p><strong>It can be composed.</strong> A <code>Macro</code> command holding a list of commands, whose <code>do</code>
+runs them forwards and whose <code>undo</code> runs them <strong>backwards</strong>, is a complete
+multi-step undo in nine lines — and it is itself a <code>Command</code>, so it nests.</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">text</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-text">   invoker                command                      receiver
+  +--------+   do()      +------------------+   edits  +----------+
+  | Editor |------------&gt;| &lt;&lt;abstract&gt;&gt;     |---------&gt;| Document |
+  +--------+   undo()    |     Command      |          +----------+
+  | _done  |             +------------------+          | insert   |
+  | _undone|             | do(doc)          |          | delete   |
+  +--------+             | undo(doc)        |          +----------+
+      |                  +------------------+
+      | holds                 ^        ^
+      v                       |        |
+  [ Insert, Delete, ... ]  Insert    Delete
+                                     (carries `removed`)</code></pre></figure>
+<p>The redo stack being cleared by <code>run</code> is the other detail worth keeping. Those
+recorded commands were computed against offsets in a document that no longer
+exists; replaying them after a new edit would apply changes in the wrong places.
+Clearing is not laziness, it is correctness.</p>
+<h2 id="the-same-pattern-in-java">The same pattern in Java</h2>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">Java</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-java"><span class="hljs-keyword">import</span> java.util.ArrayDeque;
+<span class="hljs-keyword">import</span> java.util.Deque;
+
+<span class="hljs-keyword">public</span> <span class="hljs-keyword">class</span> <span class="hljs-title class_">EditorCommands</span> {
+
+    <span class="hljs-keyword">static</span> <span class="hljs-keyword">final</span> <span class="hljs-keyword">class</span> <span class="hljs-title class_">Document</span> {
+        <span class="hljs-keyword">private</span> <span class="hljs-keyword">final</span> <span class="hljs-type">StringBuilder</span> <span class="hljs-variable">text</span> <span class="hljs-operator">=</span> <span class="hljs-keyword">new</span> <span class="hljs-title class_">StringBuilder</span>();
+
+        <span class="hljs-type">void</span> <span class="hljs-title function_">insert</span><span class="hljs-params">(<span class="hljs-type">int</span> at, String value)</span> { text.insert(at, value); }
+
+        <span class="hljs-type">String</span> <span class="hljs-title function_">delete</span><span class="hljs-params">(<span class="hljs-type">int</span> at, <span class="hljs-type">int</span> length)</span> {
+            <span class="hljs-type">String</span> <span class="hljs-variable">removed</span> <span class="hljs-operator">=</span> text.substring(at, at + length);
+            text.delete(at, at + length);
+            <span class="hljs-keyword">return</span> removed;
+        }
+
+        <span class="hljs-type">String</span> <span class="hljs-title function_">text</span><span class="hljs-params">()</span> { <span class="hljs-keyword">return</span> text.toString(); }
+    }
+
+    <span class="hljs-keyword">interface</span> <span class="hljs-title class_">Command</span> {
+        <span class="hljs-type">void</span> <span class="hljs-title function_">doIt</span><span class="hljs-params">(Document document)</span>;
+        <span class="hljs-type">void</span> <span class="hljs-title function_">undo</span><span class="hljs-params">(Document document)</span>;
+    }
+
+    <span class="hljs-keyword">record</span> <span class="hljs-title class_">Insert</span><span class="hljs-params">(<span class="hljs-type">int</span> at, String value)</span> <span class="hljs-keyword">implements</span> <span class="hljs-title class_">Command</span> {
+        <span class="hljs-keyword">public</span> <span class="hljs-type">void</span> <span class="hljs-title function_">doIt</span><span class="hljs-params">(Document document)</span> { document.insert(at, value); }
+        <span class="hljs-keyword">public</span> <span class="hljs-type">void</span> <span class="hljs-title function_">undo</span><span class="hljs-params">(Document document)</span> { document.delete(at, value.length()); }
+    }
+
+    <span class="hljs-comment">/** Not a record: `removed` is discovered by doIt(), so it must be mutable. */</span>
+    <span class="hljs-keyword">static</span> <span class="hljs-keyword">final</span> <span class="hljs-keyword">class</span> <span class="hljs-title class_">Delete</span> <span class="hljs-keyword">implements</span> <span class="hljs-title class_">Command</span> {
+        <span class="hljs-keyword">private</span> <span class="hljs-keyword">final</span> <span class="hljs-type">int</span> at;
+        <span class="hljs-keyword">private</span> <span class="hljs-keyword">final</span> <span class="hljs-type">int</span> length;
+        <span class="hljs-keyword">private</span> <span class="hljs-type">String</span> <span class="hljs-variable">removed</span> <span class="hljs-operator">=</span> <span class="hljs-string">&quot;&quot;</span>;
+
+        Delete(<span class="hljs-type">int</span> at, <span class="hljs-type">int</span> length) { <span class="hljs-built_in">this</span>.at = at; <span class="hljs-built_in">this</span>.length = length; }
+
+        <span class="hljs-keyword">public</span> <span class="hljs-type">void</span> <span class="hljs-title function_">doIt</span><span class="hljs-params">(Document document)</span> { removed = document.delete(at, length); }
+        <span class="hljs-keyword">public</span> <span class="hljs-type">void</span> <span class="hljs-title function_">undo</span><span class="hljs-params">(Document document)</span> { document.insert(at, removed); }
+    }
+
+    <span class="hljs-keyword">static</span> <span class="hljs-keyword">final</span> <span class="hljs-keyword">class</span> <span class="hljs-title class_">Editor</span> {
+        <span class="hljs-keyword">final</span> <span class="hljs-type">Document</span> <span class="hljs-variable">document</span> <span class="hljs-operator">=</span> <span class="hljs-keyword">new</span> <span class="hljs-title class_">Document</span>();
+        <span class="hljs-keyword">private</span> <span class="hljs-keyword">final</span> <span class="hljs-type">Deque</span>&lt;Command&gt; <span class="hljs-variable">done</span> <span class="hljs-operator">=</span> <span class="hljs-keyword">new</span> <span class="hljs-title class_">ArrayDeque</span>&lt;&gt;();
+        <span class="hljs-keyword">private</span> <span class="hljs-keyword">final</span> <span class="hljs-type">Deque</span>&lt;Command&gt; <span class="hljs-variable">undone</span> <span class="hljs-operator">=</span> <span class="hljs-keyword">new</span> <span class="hljs-title class_">ArrayDeque</span>&lt;&gt;();
+
+        <span class="hljs-type">void</span> <span class="hljs-title function_">run</span><span class="hljs-params">(Command command)</span> {
+            command.doIt(document);
+            done.push(command);
+            undone.clear();
+        }
+
+        <span class="hljs-type">void</span> <span class="hljs-title function_">undo</span><span class="hljs-params">()</span> {
+            <span class="hljs-keyword">if</span> (!done.isEmpty()) {
+                <span class="hljs-type">Command</span> <span class="hljs-variable">command</span> <span class="hljs-operator">=</span> done.pop();
+                command.undo(document);
+                undone.push(command);
+            }
+        }
+
+        <span class="hljs-type">void</span> <span class="hljs-title function_">redo</span><span class="hljs-params">()</span> {
+            <span class="hljs-keyword">if</span> (!undone.isEmpty()) {
+                <span class="hljs-type">Command</span> <span class="hljs-variable">command</span> <span class="hljs-operator">=</span> undone.pop();
+                command.doIt(document);
+                done.push(command);
+            }
+        }
+    }
+
+    <span class="hljs-keyword">public</span> <span class="hljs-keyword">static</span> <span class="hljs-type">void</span> <span class="hljs-title function_">main</span><span class="hljs-params">(String[] args)</span> {
+        <span class="hljs-type">Editor</span> <span class="hljs-variable">editor</span> <span class="hljs-operator">=</span> <span class="hljs-keyword">new</span> <span class="hljs-title class_">Editor</span>();
+        editor.run(<span class="hljs-keyword">new</span> <span class="hljs-title class_">Insert</span>(<span class="hljs-number">0</span>, <span class="hljs-string">&quot;hello world&quot;</span>));
+        System.out.println(<span class="hljs-string">&quot;after insert: &#x27;&quot;</span> + editor.document.text() + <span class="hljs-string">&quot;&#x27;&quot;</span>);
+        editor.run(<span class="hljs-keyword">new</span> <span class="hljs-title class_">Delete</span>(<span class="hljs-number">5</span>, <span class="hljs-number">6</span>));
+        System.out.println(<span class="hljs-string">&quot;after delete: &#x27;&quot;</span> + editor.document.text() + <span class="hljs-string">&quot;&#x27;&quot;</span>);
+        editor.undo();
+        System.out.println(<span class="hljs-string">&quot;after undo:   &#x27;&quot;</span> + editor.document.text() + <span class="hljs-string">&quot;&#x27;&quot;</span>);
+        editor.undo();
+        System.out.println(<span class="hljs-string">&quot;after undo:   &#x27;&quot;</span> + editor.document.text() + <span class="hljs-string">&quot;&#x27;&quot;</span>);
+        editor.redo();
+        System.out.println(<span class="hljs-string">&quot;after redo:   &#x27;&quot;</span> + editor.document.text() + <span class="hljs-string">&quot;&#x27;&quot;</span>);
+    }
+}</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>after insert: &#39;hello world&#39;
+after delete: &#39;hello&#39;
+after undo:   &#39;hello world&#39;
+after undo:   &#39;&#39;
+after redo:   &#39;hello world&#39;</pre></div>
+<p>Note that <code>Insert</code> is a record and <code>Delete</code> is not. A record's fields are final,
+and <code>Delete</code> has to store what it found during <code>do</code>, so it cannot be one. That is
+a small, honest signal worth noticing in a design: <strong>a command that captures state
+during execution is mutable, and a command that knows everything up front is
+not.</strong> Where you can, compute the undo information in the constructor and keep
+the command immutable — it makes the history safe to share between threads.</p>
+<p><code>ArrayDeque</code> is the right stack here; <code>java.util.Stack</code> is a legacy class that
+extends <code>Vector</code> and synchronises every call, which is both slower and an example
+of the inheritance mistake the composition page describes.</p>
+<p>Which commands can be frozen:</p>
+<div class="table-wrap"><table><thead>
+<tr>
+<th>The command</th>
+<th>Mutable?</th>
+<th>Why</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Knows everything up front (<code>Insert</code>)</td>
+<td>No — keep it frozen</td>
+<td>Safe to store, and safe to share between threads</td>
+</tr>
+<tr>
+<td>Discovers state while running (<code>Delete</code>)</td>
+<td>Yes, necessarily</td>
+<td>It must keep what it found, and it found it during <code>do</code></td>
+</tr>
+<tr>
+<td>Could read what it needs before running</td>
+<td>No</td>
+<td>Prefer this wherever you can: compute the undo information in the constructor</td>
+</tr>
+</tbody>
+</table></div><div class="callout callout--warning">
+<p class="callout__label">Watch out</p>
+<p><code>run</code> must clear the redo stack. Those recorded commands were computed against
+offsets in a document that no longer exists, so replaying them after a new edit
+applies changes in the wrong places. Clearing is correctness, not laziness.</p>
+</div>
+<h2 id="common-mistakes">Common mistakes</h2>
+<div class="table-wrap"><table><thead>
+<tr>
+<th>Mistake</th>
+<th>What happens</th>
+<th>The fix</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Undo that recomputes instead of remembering</td>
+<td>&quot;To undo a delete, re-read the file&quot; works until the file has changed</td>
+<td>Capture what undo needs at the moment <code>do</code> runs</td>
+</tr>
+<tr>
+<td>Commands that hold the receiver</td>
+<td><code>Insert(document, 0, &quot;x&quot;)</code> makes the history unusable against another document, and unserialisable, because the document goes with it</td>
+<td>Pass the receiver to <code>do</code></td>
+</tr>
+<tr>
+<td>Forgetting to clear the redo stack</td>
+<td>An edit history that applies changes at stale offsets, producing corruption that looks random</td>
+<td>Clear <code>_undone</code> in <code>run</code></td>
+</tr>
+<tr>
+<td>A command that is not reversible but pretends to be</td>
+<td>Sending an email has no undo, and the macro reports success anyway</td>
+<td>Declare it irreversible, or make <code>undo</code> a compensating action and say so</td>
+</tr>
+<tr>
+<td>Using it for everything</td>
+<td>A command object for a request with no undo, no queue and no log is a function with ceremony</td>
+<td>Use it when at least one of storing, queueing, logging or reversing is a requirement</td>
+</tr>
+</tbody>
+</table></div><h2 id="practice">Practice</h2>
+<p>You are asked to add &quot;undo&quot; to a system where one user action triggers a database
+write, a search-index update, and an email. What does the command look like?</p>
+<h3 id="answer">Answer</h3>
+<p>It does not look like one command — it looks like three, with three different
+answers. The database write is reversible with a compensating update. The index
+update is reversible by reindexing from the database, so its undo need not store
+anything. The email is not reversible at all. So the honest design is a macro
+command of three, where the email step either moves outside the undoable window
+(send it after a delay, and cancel instead of undoing) or declares itself
+irreversible so the macro's <code>undo</code> can report that it partly succeeded. The
+general lesson is the valuable one: <strong>undo is only as good as the least
+reversible step</strong>, and discovering which step that is usually changes the
+product decision, not just the code.</p>
+<div class="callout callout--keypoints">
+<p class="callout__label">Key points</p>
+<ul>
+<li>Undo is a property of the request, not of the receiver — only the request knows what the world looked like before it ran.</li>
+<li>Storing the difference costs the size of the change; snapshotting costs the size of the document, per edit.</li>
+<li>Pass the receiver to <code>do</code> rather than storing it, or the command cannot be serialised or replayed elsewhere.</li>
+<li>A new command must clear the redo stack, or later commands replay at stale offsets.</li>
+<li>A <code>Macro</code> runs forwards and undoes backwards, and is itself a command, so it nests.</li>
+<li>Undo is only as good as the least reversible step, and finding that step often changes the product decision.</li>
+</ul>
+</div></div>
+<section class="faq"><h2 id="questions-people-ask">Questions people ask</h2><details class="faq__item"><summary>Why not just keep snapshots of the whole document?</summary><p>Because it costs memory proportional to document size for every edit. Commands store only the difference, which is why real editors use them. Snapshots are a reasonable fallback for small state, and the two are often combined.</p></details><details class="faq__item"><summary>Why must a new command clear the redo stack?</summary><p>Because redo replays commands recorded after the current position. Once you edit from that position, those commands were computed against a document that no longer exists, so replaying them would apply changes at the wrong offsets.</p></details><details class="faq__item"><summary>Is a command the same as a function?</summary><p>A function with no arguments is the simplest command, and in Python it is often enough. You need the object when the request must also carry its reverse, its name for an audit log, or its arguments for serialising into a queue.</p></details><details class="faq__item"><summary>Where does this pattern appear outside editors?</summary><p>Every job queue is this pattern: a serialised command, stored, picked up by a worker, retried on failure. So is every migration framework, where up() and down() are do and undo.</p></details></section>
+<aside class="ad ad--end ad--house" data-ad-placement="end"><span class="ad__mark">From our tools</span><a class="ad__house" href="https://social.thetoolcove.com/" rel="noopener"><span class="ad__tile" aria-hidden="true">CROP</span><span class="ad__text"><span class="ad__title">Aspect ratio and crop sizes</span><span class="ad__blurb">Every platform, current sizes, one table.</span></span><span class="ad__cta" aria-hidden="true">Open</span></a></aside>
+<div class="trust"><p class="trust__who">Written by <strong>Vasanth M</strong> · checked against Python 3.13</p><p class="trust__date">Last reviewed <time datetime="2026-12-20">20 December 2026</time></p><a class="trust__report" href="mailto:vasanthm996@gmail.com?subject=Correction%3A%20Command%3A%20a%20request%20you%20can%20store%2C%20queue%20and%20undo">Report an error on this page</a></div>
+<nav class="pn-row" aria-label="Lesson navigation"><a class="pn pn--prev" href="/lld/facade/"><span>← Previous</span><strong>Facade: one door into a complicated subsystem</strong></a><a class="pn pn--next" href="/lld/state/"><span>Next lesson →</span><strong>State: when behaviour depends on the state</strong></a></nav></main>
+<aside class="rail"><div class="railbox"><h2 class="railbox__title">On this page</h2><nav class="toc"><a class="toc__link" href="#an-editor-with-undo-and-redo">An editor with undo and redo</a><a class="toc__link" href="#why-it-works-the-document-cannot-undo-anything">Why it works — the document cannot undo anything</a><a class="toc__link" href="#the-same-pattern-in-java">The same pattern in Java</a><a class="toc__link" href="#common-mistakes">Common mistakes</a><a class="toc__link" href="#practice">Practice</a></nav></div><aside class="ad ad--rail ad--house" data-ad-placement="rail"><span class="ad__mark">From our tools</span><a class="ad__house" href="https://media.thetoolcove.com/" rel="noopener"><span class="ad__tile" aria-hidden="true">AV</span><span class="ad__text"><span class="ad__title">Audio and video studio</span><span class="ad__blurb">Trim, convert and compress without an upload.</span></span><span class="ad__cta" aria-hidden="true">Open</span></a></aside></aside>
+</div>
+<footer class="site-foot">
+  <nav class="foot-links" aria-label="Site information">
+    <a href="/about/">About</a><a href="/contact/">Contact</a>
+    <a href="/privacy/">Privacy</a><a href="/terms/">Terms</a>
+  </nav>
+  <p class="foot-note">© <span data-year>2026</span> Vasanth M · English only, worldwide · every example run before publishing</p>
+</footer>
+<script src="/assets/js/year.046f87a0.js" defer></script>
+<script src="/assets/js/app.a444d18c.js" defer></script>
+<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"Person","@id":"https://programming-learning-hub.pages.dev/#publisher","name":"Vasanth M","url":"https://programming-learning-hub.pages.dev/","description":"Vasanth M writes and reviews every page on Learn Hub."},{"@type":"WebSite","@id":"https://programming-learning-hub.pages.dev/#website","name":"Learn Hub","url":"https://programming-learning-hub.pages.dev/","description":"Programming, SQL, system design, DevOps and interview practice. Every page explains why it works, runs in your browser, and shows when it was last checked.","publisher":{"@id":"https://programming-learning-hub.pages.dev/#publisher"},"inLanguage":"en"},{"@type":"ImageObject","@id":"https://programming-learning-hub.pages.dev/lld/command/#primaryimage","url":"https://programming-learning-hub.pages.dev/assets/og-image.png","contentUrl":"https://programming-learning-hub.pages.dev/assets/og-image.png","width":1200,"height":630,"caption":"Command: a request you can store, queue and undo"},{"@type":"WebPage","@id":"https://programming-learning-hub.pages.dev/lld/command/#webpage","url":"https://programming-learning-hub.pages.dev/lld/command/","name":"Command: a request you can store, queue and undo","description":"Turning a method call into an object. Why the undo information has to live in the command, and what that buys beyond an undo button.","isPartOf":{"@id":"https://programming-learning-hub.pages.dev/#website"},"primaryImageOfPage":{"@id":"https://programming-learning-hub.pages.dev/lld/command/#primaryimage"},"image":{"@id":"https://programming-learning-hub.pages.dev/lld/command/#primaryimage"},"inLanguage":"en","dateModified":"2026-12-20","breadcrumb":{"@id":"https://programming-learning-hub.pages.dev/lld/command/#breadcrumb"}},{"@type":"BreadcrumbList","@id":"https://programming-learning-hub.pages.dev/lld/command/#breadcrumb","itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":"https://programming-learning-hub.pages.dev/"},{"@type":"ListItem","position":2,"name":"Low-level design, in order","item":"https://programming-learning-hub.pages.dev/lld/"},{"@type":"ListItem","position":3,"name":"Command: a request you can store, queue and undo","item":"https://programming-learning-hub.pages.dev/lld/command/"}]},{"@type":"FAQPage","@id":"https://programming-learning-hub.pages.dev/lld/command/#faq","mainEntityOfPage":{"@id":"https://programming-learning-hub.pages.dev/lld/command/#webpage"},"inLanguage":"en","mainEntity":[{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/lld/command/#faq-1","name":"Why not just keep snapshots of the whole document?","acceptedAnswer":{"@type":"Answer","text":"Because it costs memory proportional to document size for every edit. Commands store only the difference, which is why real editors use them. Snapshots are a reasonable fallback for small state, and the two are often combined."}},{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/lld/command/#faq-2","name":"Why must a new command clear the redo stack?","acceptedAnswer":{"@type":"Answer","text":"Because redo replays commands recorded after the current position. Once you edit from that position, those commands were computed against a document that no longer exists, so replaying them would apply changes at the wrong offsets."}},{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/lld/command/#faq-3","name":"Is a command the same as a function?","acceptedAnswer":{"@type":"Answer","text":"A function with no arguments is the simplest command, and in Python it is often enough. You need the object when the request must also carry its reverse, its name for an audit log, or its arguments for serialising into a queue."}},{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/lld/command/#faq-4","name":"Where does this pattern appear outside editors?","acceptedAnswer":{"@type":"Answer","text":"Every job queue is this pattern: a serialised command, stored, picked up by a worker, retried on failure. So is every migration framework, where up() and down() are do and undo."}}]}]}</script>
+</body>
+</html>

@@ -1,0 +1,544 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Gaps and islands · Learn Hub</title>
+    <meta name="description" content="Collapsing a monitor&#39;s minute-by-minute checks into outage windows, the row-number trick that groups consecutive rows, and why the gap size is a decision." />
+    <link rel="canonical" href="https://programming-learning-hub.pages.dev/sql/gaps-and-islands/" />
+    <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1" />
+    <meta property="og:type" content="article" />
+    <meta property="og:title" content="Gaps and islands" />
+    <meta property="og:description" content="Collapsing a monitor&#39;s minute-by-minute checks into outage windows, the row-number trick that groups consecutive rows, and why the gap size is a decision." />
+    <meta property="og:url" content="https://programming-learning-hub.pages.dev/sql/gaps-and-islands/" />
+    <meta property="og:site_name" content="Learn Hub" />
+    <meta property="og:image" content="https://programming-learning-hub.pages.dev/assets/og-image.png" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:image" content="https://programming-learning-hub.pages.dev/assets/og-image.png" />
+    <link rel="icon" href="/assets/favicon.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="/assets/icon/apple-touch-icon.png" />
+    <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#0f1216" media="(prefers-color-scheme: dark)" />
+    <link rel="stylesheet" href="/assets/css/app.ece6fca0.css" />
+    <script src="/assets/js/theme.7c9479cf.js"></script>
+</head>
+<body class="page--lesson">
+<a class="skip" href="#main">Skip to content</a>
+<header class="site-head">
+  <a class="brand" href="/"><svg class="brand__mark" viewBox="0 0 64 64" width="26" height="26" aria-hidden="true" focusable="false"><rect width="64" height="64" rx="12" fill="currentColor"/><path d="M16 20 L26 32 L16 44" fill="none" stroke="var(--paper)" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/><rect x="32" y="38" width="18" height="6" rx="3" fill="var(--paper)"/><rect x="12" y="52" width="40" height="4" rx="2" fill="var(--accent)"/></svg><span class="brand__word">learn<span>hub</span></span></a>
+  <nav class="nav" aria-label="Sections"><a class="nav__link" href="/cpp/">C++</a><a class="nav__link" href="/csharp/">C#</a><a class="nav__link" href="/css/">CSS</a><a class="nav__link" href="/devops/">DevOps</a><a class="nav__link" href="/go/">Go</a><a class="nav__link" href="/html/">HTML</a><a class="nav__link" href="/java/">Java</a><a class="nav__link" href="/javascript/">JavaScript</a><a class="nav__link" href="/k6/">K6</a><a class="nav__link" href="/lld/">LLD</a><a class="nav__link" href="/nextjs/">Next.js</a><a class="nav__link" href="/numpy/">NumPy</a><a class="nav__link" href="/python/">Python</a><a class="nav__link" href="/react/">React</a><a class="nav__link" href="/rust/">Rust</a><a class="nav__link is-current" href="/sql/" aria-current="page">SQL</a><a class="nav__link" href="/typescript/">TypeScript</a></nav>
+  <button class="theme-toggle" type="button" data-theme-toggle aria-label="Switch theme">◐</button>
+</header>
+<div class="shell">
+<aside class="side" aria-label="In this track"><a class="side__track" href="/sql/">Learn SQL, in order</a><p class="side__count" data-progress-for="sql">82 lessons</p><div class="side__bar"><i data-progress-bar="sql"></i></div><h3 class="side__block">A · Getting started</h3><ul class="side__list"><li><a href="/sql/what-a-table-is/" data-lesson="/sql/what-a-table-is/">What a table really is</a></li><li><a href="/sql/select/" data-lesson="/sql/select/">SELECT — choosing columns</a></li><li><a href="/sql/where/" data-lesson="/sql/where/">WHERE — choosing rows</a></li><li><a href="/sql/order-by/" data-lesson="/sql/order-by/">ORDER BY — putting rows in order</a></li><li><a href="/sql/limit/" data-lesson="/sql/limit/">LIMIT and OFFSET — taking a few rows</a></li><li><a href="/sql/distinct/" data-lesson="/sql/distinct/">DISTINCT — removing duplicate rows</a></li><li><a href="/sql/aliases/" data-lesson="/sql/aliases/">Aliases — naming columns and tables</a></li></ul><h3 class="side__block">B · Filtering</h3><ul class="side__list"><li><a href="/sql/comparison-operators/" data-lesson="/sql/comparison-operators/">Comparison operators</a></li><li><a href="/sql/in-operator/" data-lesson="/sql/in-operator/">IN and NOT IN</a></li><li><a href="/sql/between/" data-lesson="/sql/between/">BETWEEN — matching a range</a></li><li><a href="/sql/like-and-wildcards/" data-lesson="/sql/like-and-wildcards/">LIKE and wildcards</a></li><li><a href="/sql/null-and-is-null/" data-lesson="/sql/null-and-is-null/">NULL and IS NULL</a></li><li><a href="/sql/case-when/" data-lesson="/sql/case-when/">CASE WHEN — conditions inside a query</a></li></ul><h3 class="side__block">C · Aggregation</h3><ul class="side__list"><li><a href="/sql/aggregate-functions/" data-lesson="/sql/aggregate-functions/">COUNT, SUM, AVG, MIN and MAX</a></li><li><a href="/sql/group-by/" data-lesson="/sql/group-by/">GROUP BY — one row per group</a></li><li><a href="/sql/having/" data-lesson="/sql/having/">HAVING — filtering groups</a></li><li><a href="/sql/where-vs-having/" data-lesson="/sql/where-vs-having/">WHERE vs HAVING</a></li><li><a href="/sql/conditional-counts/" data-lesson="/sql/conditional-counts/">Counting with a condition</a></li></ul><h3 class="side__block">D · Joins</h3><ul class="side__list"><li><a href="/sql/what-a-join-is/" data-lesson="/sql/what-a-join-is/">What a join really is</a></li><li><a href="/sql/inner-join/" data-lesson="/sql/inner-join/">INNER JOIN</a></li><li><a href="/sql/left-join/" data-lesson="/sql/left-join/">LEFT JOIN</a></li><li><a href="/sql/right-and-full-outer-join/" data-lesson="/sql/right-and-full-outer-join/">RIGHT JOIN and FULL OUTER JOIN</a></li><li><a href="/sql/cross-join/" data-lesson="/sql/cross-join/">CROSS JOIN</a></li><li><a href="/sql/self-join/" data-lesson="/sql/self-join/">Self join — joining a table to itself</a></li><li><a href="/sql/joining-three-tables/" data-lesson="/sql/joining-three-tables/">Joining three or more tables</a></li><li><a href="/sql/join-vs-subquery/" data-lesson="/sql/join-vs-subquery/">Join vs subquery</a></li></ul><h3 class="side__block">E · Subqueries and CTEs</h3><ul class="side__list"><li><a href="/sql/scalar-subquery/" data-lesson="/sql/scalar-subquery/">Scalar subqueries</a></li><li><a href="/sql/subquery-in-where/" data-lesson="/sql/subquery-in-where/">Subqueries in WHERE</a></li><li><a href="/sql/correlated-subquery/" data-lesson="/sql/correlated-subquery/">Correlated subqueries</a></li><li><a href="/sql/exists-vs-in/" data-lesson="/sql/exists-vs-in/">EXISTS vs IN</a></li><li><a href="/sql/common-table-expressions/" data-lesson="/sql/common-table-expressions/">Common table expressions (WITH)</a></li><li><a href="/sql/recursive-cte/" data-lesson="/sql/recursive-cte/">Recursive CTEs</a></li></ul><h3 class="side__block">F · Window functions</h3><ul class="side__list"><li><a href="/sql/what-a-window-is/" data-lesson="/sql/what-a-window-is/">What a window function is</a></li><li><a href="/sql/row-number/" data-lesson="/sql/row-number/">ROW_NUMBER</a></li><li><a href="/sql/rank-vs-dense-rank/" data-lesson="/sql/rank-vs-dense-rank/">RANK vs DENSE_RANK</a></li><li><a href="/sql/partition-by/" data-lesson="/sql/partition-by/">PARTITION BY</a></li><li><a href="/sql/lag-and-lead/" data-lesson="/sql/lag-and-lead/">LAG and LEAD</a></li><li><a href="/sql/running-total/" data-lesson="/sql/running-total/">Running totals and the frame clause</a></li><li><a href="/sql/window-vs-group-by/" data-lesson="/sql/window-vs-group-by/">Window functions vs GROUP BY</a></li></ul><h3 class="side__block">G · Changing data</h3><ul class="side__list"><li><a href="/sql/insert/" data-lesson="/sql/insert/">INSERT — adding rows</a></li><li><a href="/sql/update/" data-lesson="/sql/update/">UPDATE — changing rows</a></li><li><a href="/sql/delete/" data-lesson="/sql/delete/">DELETE — removing rows</a></li><li><a href="/sql/upsert/" data-lesson="/sql/upsert/">UPSERT — insert or update</a></li><li><a href="/sql/transactions/" data-lesson="/sql/transactions/">Transactions — BEGIN, COMMIT, ROLLBACK</a></li><li><a href="/sql/acid/" data-lesson="/sql/acid/">ACID — what the guarantees actually mean</a></li></ul><h3 class="side__block">H · Schema and keys</h3><ul class="side__list"><li><a href="/sql/create-table/" data-lesson="/sql/create-table/">CREATE TABLE</a></li><li><a href="/sql/data-types/" data-lesson="/sql/data-types/">Data types — picking the right column</a></li><li><a href="/sql/primary-key/" data-lesson="/sql/primary-key/">Primary keys</a></li><li><a href="/sql/foreign-key/" data-lesson="/sql/foreign-key/">Foreign keys</a></li><li><a href="/sql/unique-and-not-null/" data-lesson="/sql/unique-and-not-null/">UNIQUE and NOT NULL</a></li><li><a href="/sql/indexes/" data-lesson="/sql/indexes/">Indexes</a></li><li><a href="/sql/normalisation/" data-lesson="/sql/normalisation/">Normalisation</a></li><li><a href="/sql/denormalisation/" data-lesson="/sql/denormalisation/">Denormalisation</a></li></ul><h3 class="side__block">I · Performance</h3><ul class="side__list"><li><a href="/sql/reading-explain/" data-lesson="/sql/reading-explain/">Reading EXPLAIN</a></li><li><a href="/sql/when-an-index-is-ignored/" data-lesson="/sql/when-an-index-is-ignored/">When an index is ignored</a></li><li><a href="/sql/n-plus-one/" data-lesson="/sql/n-plus-one/">The N+1 query problem</a></li><li><a href="/sql/select-star/" data-lesson="/sql/select-star/">Why SELECT * is a problem</a></li></ul><h3 class="side__block">J · Interview queries</h3><ul class="side__list"><li><a href="/sql/second-highest-salary/" data-lesson="/sql/second-highest-salary/">Second-highest salary</a></li><li><a href="/sql/nth-highest-salary/" data-lesson="/sql/nth-highest-salary/">Nth-highest salary</a></li><li><a href="/sql/find-duplicates/" data-lesson="/sql/find-duplicates/">Find duplicates</a></li><li><a href="/sql/delete-duplicates/" data-lesson="/sql/delete-duplicates/">Deleting duplicates</a></li><li><a href="/sql/employees-earning-more-than-manager/" data-lesson="/sql/employees-earning-more-than-manager/">Employees earning more than their manager</a></li><li><a href="/sql/department-top-earner/" data-lesson="/sql/department-top-earner/">Department top earner</a></li><li><a href="/sql/running-total-per-group/" data-lesson="/sql/running-total-per-group/">Running total per group</a></li><li><a href="/sql/month-over-month-growth/" data-lesson="/sql/month-over-month-growth/">Month-over-month growth</a></li><li class="is-current"><a href="/sql/gaps-and-islands/" data-lesson="/sql/gaps-and-islands/">Gaps and islands</a></li><li><a href="/sql/consecutive-login-days/" data-lesson="/sql/consecutive-login-days/">Consecutive-day streaks</a></li><li><a href="/sql/pivot-rows-to-columns/" data-lesson="/sql/pivot-rows-to-columns/">Pivoting rows into columns</a></li><li><a href="/sql/median-without-median/" data-lesson="/sql/median-without-median/">Median without a median function</a></li><li><a href="/sql/first-and-last-event/" data-lesson="/sql/first-and-last-event/">First and last event per group</a></li><li><a href="/sql/customers-with-no-orders/" data-lesson="/sql/customers-with-no-orders/">Customers with no orders</a></li><li><a href="/sql/self-join-pairs/" data-lesson="/sql/self-join-pairs/">Pairing rows with a self join</a></li><li><a href="/sql/percentage-of-total/" data-lesson="/sql/percentage-of-total/">Percentage of total</a></li><li><a href="/sql/rank-with-ties/" data-lesson="/sql/rank-with-ties/">Ranking with ties</a></li><li><a href="/sql/date-range-overlap/" data-lesson="/sql/date-range-overlap/">Finding overlapping date ranges</a></li><li><a href="/sql/cumulative-distinct-count/" data-lesson="/sql/cumulative-distinct-count/">Cumulative distinct count</a></li><li><a href="/sql/top-n-per-category/" data-lesson="/sql/top-n-per-category/">Top N per category</a></li><li><a href="/sql/dedupe-by-latest-timestamp/" data-lesson="/sql/dedupe-by-latest-timestamp/">The latest row per key</a></li><li><a href="/sql/funnel-conversion/" data-lesson="/sql/funnel-conversion/">Funnel conversion rates</a></li><li><a href="/sql/hierarchical-manager-chain/" data-lesson="/sql/hierarchical-manager-chain/">Walking a manager chain</a></li><li><a href="/sql/retention-cohort/" data-lesson="/sql/retention-cohort/">Retention cohorts</a></li><li><a href="/sql/sessionising-events-by-gap/" data-lesson="/sql/sessionising-events-by-gap/">Grouping events into sessions</a></li></ul></aside>
+<main class="main" id="main"><nav class="crumb" aria-label="Breadcrumb"><a href="/">Home</a><span class="crumb__sep" aria-hidden="true">›</span><a href="/sql/">Learn SQL, in order</a><span class="crumb__sep" aria-hidden="true">›</span><span aria-current="page">Gaps and islands</span></nav><h1>Gaps and islands</h1>
+<p class="meta"><span class="badge badge--ok">✓ code tested</span><span class="badge badge--ver">SQLite 3</span><span class="meta__date">Last reviewed <time datetime="2026-12-25">25 December 2026</time></span></p>
+<div class="answer"><h2 class="answer__label" id="short-answer">Short answer</h2><p>Subtract a row number from the sequence value. Consecutive rows give a constant difference, so grouping by that difference collapses each run into one island. The gaps are then the space between one island&#39;s end and the next island&#39;s start.</p></div>
+<div class="prose"><p><strong>Difficulty: Hard</strong> · Needs: <code>ROW_NUMBER</code>, a grouping expression</p>
+<p>The monitor writes one row per minute per service, with a status. The
+incident review does not want 400 rows. It wants &quot;the API was down from 09:03
+to 09:05&quot;.</p>
+<h2 id="the-problem">The problem</h2>
+<div class="table-wrap"><table><thead>
+<tr>
+<th>Rule</th>
+<th>Why it is there</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Collapse consecutive failures into one window</td>
+<td>An outage is one event, not forty</td>
+</tr>
+<tr>
+<td>One row per outage, with start, end and length</td>
+<td>That is what goes in the review</td>
+</tr>
+<tr>
+<td>A single isolated failure is still an outage</td>
+<td>A one-minute window, not a dropped row</td>
+</tr>
+<tr>
+<td>Two services fail independently</td>
+<td>Runs must not join across services</td>
+</tr>
+</tbody>
+</table></div><h2 id="the-data">The data</h2>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">SQL</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-sql"><span class="hljs-keyword">CREATE TABLE</span> health_check (
+    id         <span class="hljs-type">INTEGER</span> <span class="hljs-keyword">PRIMARY KEY</span>,
+    service    TEXT <span class="hljs-keyword">NOT NULL</span>,
+    checked_at TEXT <span class="hljs-keyword">NOT NULL</span>,
+    status     TEXT <span class="hljs-keyword">NOT NULL</span>
+) STRICT;
+
+<span class="hljs-keyword">INSERT INTO</span> health_check (id, service, checked_at, status) <span class="hljs-keyword">VALUES</span>
+    (<span class="hljs-number">1</span>,  <span class="hljs-string">&#x27;api&#x27;</span>, <span class="hljs-string">&#x27;2026-05-12T09:01&#x27;</span>, <span class="hljs-string">&#x27;up&#x27;</span>),
+    (<span class="hljs-number">2</span>,  <span class="hljs-string">&#x27;api&#x27;</span>, <span class="hljs-string">&#x27;2026-05-12T09:02&#x27;</span>, <span class="hljs-string">&#x27;up&#x27;</span>),
+    (<span class="hljs-number">3</span>,  <span class="hljs-string">&#x27;api&#x27;</span>, <span class="hljs-string">&#x27;2026-05-12T09:03&#x27;</span>, <span class="hljs-string">&#x27;down&#x27;</span>),
+    (<span class="hljs-number">4</span>,  <span class="hljs-string">&#x27;api&#x27;</span>, <span class="hljs-string">&#x27;2026-05-12T09:04&#x27;</span>, <span class="hljs-string">&#x27;down&#x27;</span>),
+    (<span class="hljs-number">5</span>,  <span class="hljs-string">&#x27;api&#x27;</span>, <span class="hljs-string">&#x27;2026-05-12T09:05&#x27;</span>, <span class="hljs-string">&#x27;down&#x27;</span>),
+    (<span class="hljs-number">6</span>,  <span class="hljs-string">&#x27;api&#x27;</span>, <span class="hljs-string">&#x27;2026-05-12T09:06&#x27;</span>, <span class="hljs-string">&#x27;up&#x27;</span>),
+    (<span class="hljs-number">7</span>,  <span class="hljs-string">&#x27;api&#x27;</span>, <span class="hljs-string">&#x27;2026-05-12T09:07&#x27;</span>, <span class="hljs-string">&#x27;down&#x27;</span>),
+    (<span class="hljs-number">8</span>,  <span class="hljs-string">&#x27;api&#x27;</span>, <span class="hljs-string">&#x27;2026-05-12T09:08&#x27;</span>, <span class="hljs-string">&#x27;up&#x27;</span>),
+    (<span class="hljs-number">9</span>,  <span class="hljs-string">&#x27;api&#x27;</span>, <span class="hljs-string">&#x27;2026-05-12T09:09&#x27;</span>, <span class="hljs-string">&#x27;up&#x27;</span>),
+    (<span class="hljs-number">10</span>, <span class="hljs-string">&#x27;api&#x27;</span>, <span class="hljs-string">&#x27;2026-05-12T09:10&#x27;</span>, <span class="hljs-string">&#x27;down&#x27;</span>),
+    (<span class="hljs-number">11</span>, <span class="hljs-string">&#x27;api&#x27;</span>, <span class="hljs-string">&#x27;2026-05-12T09:11&#x27;</span>, <span class="hljs-string">&#x27;down&#x27;</span>),
+    (<span class="hljs-number">12</span>, <span class="hljs-string">&#x27;web&#x27;</span>, <span class="hljs-string">&#x27;2026-05-12T09:01&#x27;</span>, <span class="hljs-string">&#x27;up&#x27;</span>),
+    (<span class="hljs-number">13</span>, <span class="hljs-string">&#x27;web&#x27;</span>, <span class="hljs-string">&#x27;2026-05-12T09:02&#x27;</span>, <span class="hljs-string">&#x27;down&#x27;</span>),
+    (<span class="hljs-number">14</span>, <span class="hljs-string">&#x27;web&#x27;</span>, <span class="hljs-string">&#x27;2026-05-12T09:03&#x27;</span>, <span class="hljs-string">&#x27;down&#x27;</span>),
+    (<span class="hljs-number">15</span>, <span class="hljs-string">&#x27;web&#x27;</span>, <span class="hljs-string">&#x27;2026-05-12T09:04&#x27;</span>, <span class="hljs-string">&#x27;up&#x27;</span>),
+    (<span class="hljs-number">16</span>, <span class="hljs-string">&#x27;web&#x27;</span>, <span class="hljs-string">&#x27;2026-05-12T09:05&#x27;</span>, <span class="hljs-string">&#x27;up&#x27;</span>);</code></pre></figure>
+<aside class="ad ad--mid ad--house" data-ad-placement="mid"><span class="ad__mark">From our tools</span><a class="ad__house" href="https://gst.thetoolcove.com/" rel="noopener"><span class="ad__tile" aria-hidden="true">GST</span><span class="ad__text"><span class="ad__title">GST and sales-tax calculator</span><span class="ad__blurb">Add it, strip it, or work back to the margin.</span></span><span class="ad__cta" aria-hidden="true">Open</span></a></aside>
+
+<figure class="code"><figcaption class="code__bar"><span class="code__name">SQL</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-sql"><span class="hljs-keyword">SELECT</span> service, substr(checked_at, <span class="hljs-number">12</span>) <span class="hljs-keyword">AS</span> <span class="hljs-keyword">minute</span>, status
+<span class="hljs-keyword">FROM</span> health_check
+<span class="hljs-keyword">ORDER</span> <span class="hljs-keyword">BY</span> service, checked_at;</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>service | minute | status
+--------+--------+-------
+api     | 09:01  | up
+api     | 09:02  | up
+api     | 09:03  | down
+api     | 09:04  | down
+api     | 09:05  | down
+api     | 09:06  | up
+api     | 09:07  | down
+api     | 09:08  | up
+api     | 09:09  | up
+api     | 09:10  | down
+api     | 09:11  | down
+web     | 09:01  | up
+web     | 09:02  | down
+web     | 09:03  | down
+web     | 09:04  | up
+web     | 09:05  | up
+(16 rows)</pre></div>
+<p>By eye, <code>api</code> had three outages — a three-minute one, a one-minute one, and a
+two-minute one still open at the end of the data. <code>web</code> had one.</p>
+<div class="callout callout--syntax">
+<p class="callout__label">Syntax</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">SQL</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-sql"><span class="hljs-keyword">SELECT</span> <span class="hljs-built_in">MIN</span>(checked_at), <span class="hljs-built_in">MAX</span>(checked_at), <span class="hljs-built_in">COUNT</span>(<span class="hljs-operator">*</span>)
+<span class="hljs-keyword">FROM</span> (
+    <span class="hljs-keyword">SELECT</span> service, checked_at,
+           <span class="hljs-built_in">ROW_NUMBER</span>() <span class="hljs-keyword">OVER</span> (<span class="hljs-keyword">ORDER</span> <span class="hljs-keyword">BY</span> checked_at)                        <span class="hljs-keyword">AS</span> all_rows,
+           <span class="hljs-built_in">ROW_NUMBER</span>() <span class="hljs-keyword">OVER</span> (<span class="hljs-keyword">PARTITION</span> <span class="hljs-keyword">BY</span> status <span class="hljs-keyword">ORDER</span> <span class="hljs-keyword">BY</span> checked_at)    <span class="hljs-keyword">AS</span> same_status
+    <span class="hljs-keyword">FROM</span> health_check
+)
+<span class="hljs-keyword">WHERE</span> status <span class="hljs-operator">=</span> <span class="hljs-string">&#x27;down&#x27;</span>
+<span class="hljs-keyword">GROUP</span> <span class="hljs-keyword">BY</span> all_rows <span class="hljs-operator">-</span> same_status;</code></pre></figure>
+<p>&quot;Two row numbers whose difference is constant along a run.&quot;</p>
+</div>
+<h2 id="the-trick-one-column-at-a-time">The trick, one column at a time</h2>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">SQL</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-sql"><span class="hljs-keyword">SELECT</span> substr(checked_at, <span class="hljs-number">12</span>) <span class="hljs-keyword">AS</span> <span class="hljs-keyword">minute</span>, status,
+       <span class="hljs-built_in">ROW_NUMBER</span>() <span class="hljs-keyword">OVER</span> (<span class="hljs-keyword">ORDER</span> <span class="hljs-keyword">BY</span> checked_at) <span class="hljs-keyword">AS</span> all_rows,
+       <span class="hljs-built_in">ROW_NUMBER</span>() <span class="hljs-keyword">OVER</span> (<span class="hljs-keyword">PARTITION</span> <span class="hljs-keyword">BY</span> status <span class="hljs-keyword">ORDER</span> <span class="hljs-keyword">BY</span> checked_at) <span class="hljs-keyword">AS</span> same_status,
+       <span class="hljs-built_in">ROW_NUMBER</span>() <span class="hljs-keyword">OVER</span> (<span class="hljs-keyword">ORDER</span> <span class="hljs-keyword">BY</span> checked_at)
+         <span class="hljs-operator">-</span> <span class="hljs-built_in">ROW_NUMBER</span>() <span class="hljs-keyword">OVER</span> (<span class="hljs-keyword">PARTITION</span> <span class="hljs-keyword">BY</span> status <span class="hljs-keyword">ORDER</span> <span class="hljs-keyword">BY</span> checked_at) <span class="hljs-keyword">AS</span> island
+<span class="hljs-keyword">FROM</span> health_check
+<span class="hljs-keyword">WHERE</span> service <span class="hljs-operator">=</span> <span class="hljs-string">&#x27;api&#x27;</span>
+<span class="hljs-keyword">ORDER</span> <span class="hljs-keyword">BY</span> checked_at;</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>minute | status | all_rows | same_status | island
+-------+--------+----------+-------------+-------
+09:01  | up     | 1        | 1           | 0
+09:02  | up     | 2        | 2           | 0
+09:03  | down   | 3        | 1           | 2
+09:04  | down   | 4        | 2           | 2
+09:05  | down   | 5        | 3           | 2
+09:06  | up     | 6        | 3           | 3
+09:07  | down   | 7        | 4           | 3
+09:08  | up     | 8        | 4           | 4
+09:09  | up     | 9        | 5           | 4
+09:10  | down   | 10       | 5           | 5
+09:11  | down   | 11       | 6           | 5
+(11 rows)</pre></div>
+<p>Read the <code>island</code> column down the <code>down</code> rows. Minutes 09:03 to 09:05 all
+show 2, minute 09:07 shows 3, and minutes 09:10 and 09:11 both show 5.</p>
+<p>Each run of consecutive same-status rows shares a number, and a different run
+gets a different one. That is the whole technique.</p>
+<p>Why it works, in one line: both counters advance by one for each row inside a
+run, so their difference does not change. When a run is interrupted, the
+all-rows counter keeps going while the same-status counter pauses, and the
+difference jumps.</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">text</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-text">minute  status  all_rows  same_status  difference
+09:01   up        1          1            0   ┐ up island 0
+09:02   up        2          2            0   ┘
+09:03   down      3          1            2   ┐
+09:04   down      4          2            2   ├ down island 2
+09:05   down      5          3            2   ┘
+09:06   up        6          3            3     up island 3
+09:07   down      7          4            3     down island 3</code></pre></figure>
+<p>Note that the <code>up</code> run and the <code>down</code> run both reach difference 3. The number
+is only unique <strong>within a status</strong>, which is why the status has to stay in
+the <code>GROUP BY</code> or be filtered to one value.</p>
+<h2 id="the-answer">The answer</h2>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">SQL</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-sql"><span class="hljs-keyword">SELECT</span> service,
+       substr(<span class="hljs-built_in">MIN</span>(checked_at), <span class="hljs-number">12</span>) <span class="hljs-keyword">AS</span> down_from,
+       substr(<span class="hljs-built_in">MAX</span>(checked_at), <span class="hljs-number">12</span>) <span class="hljs-keyword">AS</span> down_to,
+       <span class="hljs-built_in">COUNT</span>(<span class="hljs-operator">*</span>) <span class="hljs-keyword">AS</span> minutes_down
+<span class="hljs-keyword">FROM</span> (
+    <span class="hljs-keyword">SELECT</span> service, checked_at, status,
+           <span class="hljs-built_in">ROW_NUMBER</span>() <span class="hljs-keyword">OVER</span> (<span class="hljs-keyword">PARTITION</span> <span class="hljs-keyword">BY</span> service <span class="hljs-keyword">ORDER</span> <span class="hljs-keyword">BY</span> checked_at)
+             <span class="hljs-operator">-</span> <span class="hljs-built_in">ROW_NUMBER</span>() <span class="hljs-keyword">OVER</span> (<span class="hljs-keyword">PARTITION</span> <span class="hljs-keyword">BY</span> service, status <span class="hljs-keyword">ORDER</span> <span class="hljs-keyword">BY</span> checked_at)
+             <span class="hljs-keyword">AS</span> island
+    <span class="hljs-keyword">FROM</span> health_check
+)
+<span class="hljs-keyword">WHERE</span> status <span class="hljs-operator">=</span> <span class="hljs-string">&#x27;down&#x27;</span>
+<span class="hljs-keyword">GROUP</span> <span class="hljs-keyword">BY</span> service, island
+<span class="hljs-keyword">ORDER</span> <span class="hljs-keyword">BY</span> service, down_from;</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>service | down_from | down_to | minutes_down
+--------+-----------+---------+-------------
+api     | 09:03     | 09:05   | 3
+api     | 09:07     | 09:07   | 1
+api     | 09:10     | 09:11   | 2
+web     | 09:02     | 09:03   | 2
+(4 rows)</pre></div>
+<p>Four outages across two services, each one row. The single failure at 09:07
+is its own one-minute window, and the open outage at the end of the data runs
+09:10 to 09:11.</p>
+<p><code>PARTITION BY service</code> appears in both windows. Without it the two services'
+rows interleave and a run can appear to continue across the boundary.</p>
+<div class="callout callout--warning">
+<p class="callout__label">Watch out</p>
+<p>The filter must come <strong>after</strong> the island number is computed. Filtering to
+<code>status = 'down'</code> first removes the <code>up</code> rows, the all-rows counter stops
+skipping them, and every outage merges into one.</p>
+</div>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">SQL</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-sql"><span class="hljs-keyword">SELECT</span> substr(<span class="hljs-built_in">MIN</span>(checked_at), <span class="hljs-number">12</span>) <span class="hljs-keyword">AS</span> down_from,
+       substr(<span class="hljs-built_in">MAX</span>(checked_at), <span class="hljs-number">12</span>) <span class="hljs-keyword">AS</span> down_to,
+       <span class="hljs-built_in">COUNT</span>(<span class="hljs-operator">*</span>) <span class="hljs-keyword">AS</span> minutes_down
+<span class="hljs-keyword">FROM</span> (
+    <span class="hljs-keyword">SELECT</span> checked_at,
+           <span class="hljs-built_in">ROW_NUMBER</span>() <span class="hljs-keyword">OVER</span> (<span class="hljs-keyword">ORDER</span> <span class="hljs-keyword">BY</span> checked_at)
+             <span class="hljs-operator">-</span> <span class="hljs-built_in">ROW_NUMBER</span>() <span class="hljs-keyword">OVER</span> (<span class="hljs-keyword">PARTITION</span> <span class="hljs-keyword">BY</span> status <span class="hljs-keyword">ORDER</span> <span class="hljs-keyword">BY</span> checked_at) <span class="hljs-keyword">AS</span> island
+    <span class="hljs-keyword">FROM</span> health_check
+    <span class="hljs-keyword">WHERE</span> service <span class="hljs-operator">=</span> <span class="hljs-string">&#x27;api&#x27;</span> <span class="hljs-keyword">AND</span> status <span class="hljs-operator">=</span> <span class="hljs-string">&#x27;down&#x27;</span>
+)
+<span class="hljs-keyword">GROUP</span> <span class="hljs-keyword">BY</span> island;</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>down_from | down_to | minutes_down
+----------+---------+-------------
+09:03     | 09:11   | 6
+(1 row)</pre></div>
+<p>One row: a six-minute outage from 09:03 to 09:11, which never happened. The
+service was up for three of those minutes.</p>
+<p>The query is unchanged apart from where the filter sits. With only <code>down</code>
+rows left, <code>PARTITION BY status</code> has a single partition, so the two counters
+become identical and every island number is zero. One group, one outage, and
+nothing in the result says it is wrong.</p>
+<h2 id="the-other-form-a-step-counter">The other form: a step counter</h2>
+<p>A second way to find the boundaries is to ask each row whether it starts a
+run, then take a running sum of those answers:</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">SQL</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-sql"><span class="hljs-keyword">SELECT</span> substr(checked_at, <span class="hljs-number">12</span>) <span class="hljs-keyword">AS</span> <span class="hljs-keyword">minute</span>, status, starts_run,
+       <span class="hljs-built_in">SUM</span>(starts_run) <span class="hljs-keyword">OVER</span> (<span class="hljs-keyword">ORDER</span> <span class="hljs-keyword">BY</span> checked_at) <span class="hljs-keyword">AS</span> run_id
+<span class="hljs-keyword">FROM</span> (
+    <span class="hljs-keyword">SELECT</span> checked_at, status,
+           <span class="hljs-keyword">CASE</span> <span class="hljs-keyword">WHEN</span> status <span class="hljs-operator">=</span> <span class="hljs-built_in">LAG</span>(status) <span class="hljs-keyword">OVER</span> (<span class="hljs-keyword">ORDER</span> <span class="hljs-keyword">BY</span> checked_at)
+                <span class="hljs-keyword">THEN</span> <span class="hljs-number">0</span> <span class="hljs-keyword">ELSE</span> <span class="hljs-number">1</span> <span class="hljs-keyword">END</span> <span class="hljs-keyword">AS</span> starts_run
+    <span class="hljs-keyword">FROM</span> health_check
+    <span class="hljs-keyword">WHERE</span> service <span class="hljs-operator">=</span> <span class="hljs-string">&#x27;api&#x27;</span>
+)
+<span class="hljs-keyword">ORDER</span> <span class="hljs-keyword">BY</span> checked_at;</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>minute | status | starts_run | run_id
+-------+--------+------------+-------
+09:01  | up     | 1          | 1
+09:02  | up     | 0          | 1
+09:03  | down   | 1          | 2
+09:04  | down   | 0          | 2
+09:05  | down   | 0          | 2
+09:06  | up     | 1          | 3
+09:07  | down   | 1          | 4
+09:08  | up     | 1          | 5
+09:09  | up     | 0          | 5
+09:10  | down   | 1          | 6
+09:11  | down   | 0          | 6
+(11 rows)</pre></div>
+<p><code>LAG</code> compares each row to the one before. A change of status scores 1, and
+the running <code>SUM</code> turns those into a group number that increments at each
+boundary.</p>
+<div class="table-wrap"><table><thead>
+<tr>
+<th></th>
+<th>Needs</th>
+<th>Handles</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Two row numbers</td>
+<td>A value with no duplicates per group</td>
+<td>Equal-spaced sequences</td>
+</tr>
+<tr>
+<td><code>LAG</code> plus running <code>SUM</code></td>
+<td>Nothing in particular</td>
+<td>Any boundary rule you can express</td>
+</tr>
+</tbody>
+</table></div><p>The step counter is the more general of the two. It does not care whether the
+sequence is evenly spaced, and the boundary condition can be anything — a
+status change, a gap wider than five minutes, a different user. That makes it
+the form to reach for when &quot;consecutive&quot; means something other than &quot;adjacent
+integers&quot;.</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">SQL</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-sql"><span class="hljs-keyword">SELECT</span> substr(<span class="hljs-built_in">MIN</span>(checked_at), <span class="hljs-number">12</span>) <span class="hljs-keyword">AS</span> down_from,
+       substr(<span class="hljs-built_in">MAX</span>(checked_at), <span class="hljs-number">12</span>) <span class="hljs-keyword">AS</span> down_to,
+       <span class="hljs-built_in">COUNT</span>(<span class="hljs-operator">*</span>) <span class="hljs-keyword">AS</span> minutes_down
+<span class="hljs-keyword">FROM</span> (
+    <span class="hljs-keyword">SELECT</span> checked_at, status,
+           <span class="hljs-built_in">SUM</span>(starts_run) <span class="hljs-keyword">OVER</span> (<span class="hljs-keyword">ORDER</span> <span class="hljs-keyword">BY</span> checked_at) <span class="hljs-keyword">AS</span> run_id
+    <span class="hljs-keyword">FROM</span> (
+        <span class="hljs-keyword">SELECT</span> checked_at, status,
+               <span class="hljs-keyword">CASE</span> <span class="hljs-keyword">WHEN</span> status <span class="hljs-operator">=</span> <span class="hljs-built_in">LAG</span>(status) <span class="hljs-keyword">OVER</span> (<span class="hljs-keyword">ORDER</span> <span class="hljs-keyword">BY</span> checked_at)
+                    <span class="hljs-keyword">THEN</span> <span class="hljs-number">0</span> <span class="hljs-keyword">ELSE</span> <span class="hljs-number">1</span> <span class="hljs-keyword">END</span> <span class="hljs-keyword">AS</span> starts_run
+        <span class="hljs-keyword">FROM</span> health_check
+        <span class="hljs-keyword">WHERE</span> service <span class="hljs-operator">=</span> <span class="hljs-string">&#x27;api&#x27;</span>
+    )
+)
+<span class="hljs-keyword">WHERE</span> status <span class="hljs-operator">=</span> <span class="hljs-string">&#x27;down&#x27;</span>
+<span class="hljs-keyword">GROUP</span> <span class="hljs-keyword">BY</span> run_id
+<span class="hljs-keyword">ORDER</span> <span class="hljs-keyword">BY</span> down_from;</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>down_from | down_to | minutes_down
+----------+---------+-------------
+09:03     | 09:05   | 3
+09:07     | 09:07   | 1
+09:10     | 09:11   | 2
+(3 rows)</pre></div>
+<p>The same three <code>api</code> outages.</p>
+<h2 id="the-gaps">The gaps</h2>
+<p>The islands are the outages. The gaps are the healthy stretches between them,
+and they come from <code>LEAD</code> over the island list:</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">SQL</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-sql"><span class="hljs-keyword">WITH</span> outages <span class="hljs-keyword">AS</span> (
+    <span class="hljs-keyword">SELECT</span> <span class="hljs-built_in">MIN</span>(checked_at) <span class="hljs-keyword">AS</span> down_from, <span class="hljs-built_in">MAX</span>(checked_at) <span class="hljs-keyword">AS</span> down_to
+    <span class="hljs-keyword">FROM</span> (
+        <span class="hljs-keyword">SELECT</span> checked_at, status,
+               <span class="hljs-built_in">ROW_NUMBER</span>() <span class="hljs-keyword">OVER</span> (<span class="hljs-keyword">ORDER</span> <span class="hljs-keyword">BY</span> checked_at)
+                 <span class="hljs-operator">-</span> <span class="hljs-built_in">ROW_NUMBER</span>() <span class="hljs-keyword">OVER</span> (<span class="hljs-keyword">PARTITION</span> <span class="hljs-keyword">BY</span> status <span class="hljs-keyword">ORDER</span> <span class="hljs-keyword">BY</span> checked_at) <span class="hljs-keyword">AS</span> island
+        <span class="hljs-keyword">FROM</span> health_check <span class="hljs-keyword">WHERE</span> service <span class="hljs-operator">=</span> <span class="hljs-string">&#x27;api&#x27;</span>
+    )
+    <span class="hljs-keyword">WHERE</span> status <span class="hljs-operator">=</span> <span class="hljs-string">&#x27;down&#x27;</span>
+    <span class="hljs-keyword">GROUP</span> <span class="hljs-keyword">BY</span> island
+)
+<span class="hljs-keyword">SELECT</span> substr(down_to, <span class="hljs-number">12</span>) <span class="hljs-keyword">AS</span> recovered_at,
+       substr(<span class="hljs-built_in">LEAD</span>(down_from) <span class="hljs-keyword">OVER</span> (<span class="hljs-keyword">ORDER</span> <span class="hljs-keyword">BY</span> down_from), <span class="hljs-number">12</span>) <span class="hljs-keyword">AS</span> next_failure,
+       <span class="hljs-built_in">CAST</span>((strftime(<span class="hljs-string">&#x27;%s&#x27;</span>, <span class="hljs-built_in">LEAD</span>(down_from) <span class="hljs-keyword">OVER</span> (<span class="hljs-keyword">ORDER</span> <span class="hljs-keyword">BY</span> down_from))
+             <span class="hljs-operator">-</span> strftime(<span class="hljs-string">&#x27;%s&#x27;</span>, down_to)) <span class="hljs-operator">/</span> <span class="hljs-number">60</span> <span class="hljs-keyword">AS</span> <span class="hljs-type">INTEGER</span>) <span class="hljs-operator">-</span> <span class="hljs-number">1</span> <span class="hljs-keyword">AS</span> minutes_healthy
+<span class="hljs-keyword">FROM</span> outages
+<span class="hljs-keyword">ORDER</span> <span class="hljs-keyword">BY</span> down_from;</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>recovered_at | next_failure | minutes_healthy
+-------------+--------------+----------------
+09:05        | 09:07        | 1
+09:07        | 09:10        | 2
+09:11        | NULL         | NULL
+(3 rows)</pre></div>
+<p>Two gaps and a trailing <code>NULL</code>. The <code>NULL</code> is the last outage, which has no
+next failure to measure against. That is correct, and different from a gap of
+zero.</p>
+<p>The <code>- 1</code> matters. The elapsed time from the end of one outage to the start of
+the next counts both endpoint minutes, and those are failing minutes. The
+service recovered at 09:06 and failed again at 09:07, so one healthy minute
+sits between two outages whose checks are two minutes apart.</p>
+<h2 id="why-it-works">Why it works</h2>
+<p>The problem is that SQL has no concept of &quot;the row before this one being part
+of the same thing&quot;. Grouping needs a key, and the key does not exist in the
+data. Both techniques <strong>manufacture</strong> one.</p>
+<p>The row-number difference manufactures it arithmetically:</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">text</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-text">value    1  2  3     6     8  9  10
+row_num  1  2  3     4     5  6  7
+diff     0  0  0     2     3  3  3
+         └─ island ─┘  └┘  └─ island ─┘</code></pre></figure>
+<p>Any two values that are adjacent in the sequence advance both counters
+equally, so they share a difference. A hole advances one counter and not the
+other, which moves every subsequent row to a new constant. The difference is
+not meaningful on its own — it is just a label that happens to be stable
+along a run, which is all a <code>GROUP BY</code> key has to be.</p>
+<p>The step counter manufactures it by explicit boundary detection. It is the
+same idea with the condition written out instead of implied, and that is
+exactly why it generalises: the arithmetic version hard-codes &quot;consecutive
+means the next integer&quot;, while the <code>CASE</code> can say anything.</p>
+<p>The thing both share, and the thing to remember, is the order of operations:</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">text</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-text">1. order the rows
+2. label each row with its run
+3. filter to the runs you care about
+4. aggregate each run</code></pre></figure>
+<p>Step 3 after step 2. Every broken version of this query does them the other
+way round.</p>
+<h2 id="common-mistakes">Common mistakes</h2>
+<div class="table-wrap"><table><thead>
+<tr>
+<th>Mistake</th>
+<th>What happens</th>
+<th>The fix</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Filtering to <code>status = 'down'</code> before numbering</td>
+<td>Every outage merges into one</td>
+<td>Filter in the outer query</td>
+</tr>
+<tr>
+<td>Omitting <code>PARTITION BY service</code></td>
+<td>Runs continue across service boundaries</td>
+<td>Partition both windows</td>
+</tr>
+<tr>
+<td>Dropping <code>status</code> from the <code>GROUP BY</code></td>
+<td>An <code>up</code> run and a <code>down</code> run can share an island number</td>
+<td>Keep it, or filter to one status</td>
+</tr>
+<tr>
+<td><code>ROW_NUMBER</code> over a sequence with duplicates</td>
+<td>The counter runs past the duplicates and the islands shift</td>
+<td><code>DENSE_RANK</code>, or de-duplicate first</td>
+</tr>
+<tr>
+<td>Applying the integer trick to raw dates</td>
+<td>Text dates do not advance by one</td>
+<td>Convert with <code>julianday</code> first</td>
+</tr>
+<tr>
+<td>Expecting the last gap to be zero</td>
+<td>There is no next island; the answer is <code>NULL</code></td>
+<td>Handle it deliberately</td>
+</tr>
+</tbody>
+</table></div><h2 id="practice">Practice</h2>
+<details><summary><strong>Medium.</strong> The review wants availability. Report each service's uptime percentage and its longest single outage.</summary>
+<p>Two numbers at two scopes: a count over all checks, and a maximum over the
+islands. The islands have to be built first either way.</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">SQL</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-sql"><span class="hljs-keyword">WITH</span> islanded <span class="hljs-keyword">AS</span> (
+    <span class="hljs-keyword">SELECT</span> service, checked_at, status,
+           <span class="hljs-built_in">ROW_NUMBER</span>() <span class="hljs-keyword">OVER</span> (<span class="hljs-keyword">PARTITION</span> <span class="hljs-keyword">BY</span> service <span class="hljs-keyword">ORDER</span> <span class="hljs-keyword">BY</span> checked_at)
+             <span class="hljs-operator">-</span> <span class="hljs-built_in">ROW_NUMBER</span>() <span class="hljs-keyword">OVER</span> (<span class="hljs-keyword">PARTITION</span> <span class="hljs-keyword">BY</span> service, status <span class="hljs-keyword">ORDER</span> <span class="hljs-keyword">BY</span> checked_at)
+             <span class="hljs-keyword">AS</span> island
+    <span class="hljs-keyword">FROM</span> health_check
+),
+outages <span class="hljs-keyword">AS</span> (
+    <span class="hljs-keyword">SELECT</span> service, island, <span class="hljs-built_in">COUNT</span>(<span class="hljs-operator">*</span>) <span class="hljs-keyword">AS</span> minutes_down
+    <span class="hljs-keyword">FROM</span> islanded
+    <span class="hljs-keyword">WHERE</span> status <span class="hljs-operator">=</span> <span class="hljs-string">&#x27;down&#x27;</span>
+    <span class="hljs-keyword">GROUP</span> <span class="hljs-keyword">BY</span> service, island
+),
+totals <span class="hljs-keyword">AS</span> (
+    <span class="hljs-keyword">SELECT</span> service,
+           <span class="hljs-built_in">COUNT</span>(<span class="hljs-operator">*</span>) <span class="hljs-keyword">AS</span> checks,
+           <span class="hljs-built_in">COUNT</span>(<span class="hljs-operator">*</span>) <span class="hljs-keyword">FILTER</span> (<span class="hljs-keyword">WHERE</span> status <span class="hljs-operator">=</span> <span class="hljs-string">&#x27;down&#x27;</span>) <span class="hljs-keyword">AS</span> failed
+    <span class="hljs-keyword">FROM</span> health_check
+    <span class="hljs-keyword">GROUP</span> <span class="hljs-keyword">BY</span> service
+)
+<span class="hljs-keyword">SELECT</span> t.service, t.checks, t.failed,
+       ROUND(<span class="hljs-number">100.0</span> <span class="hljs-operator">*</span> (t.checks <span class="hljs-operator">-</span> t.failed) <span class="hljs-operator">/</span> t.checks, <span class="hljs-number">1</span>) <span class="hljs-keyword">AS</span> uptime_pct,
+       <span class="hljs-built_in">COUNT</span>(o.island) <span class="hljs-keyword">AS</span> outages,
+       <span class="hljs-built_in">MAX</span>(o.minutes_down) <span class="hljs-keyword">AS</span> longest_outage
+<span class="hljs-keyword">FROM</span> totals <span class="hljs-keyword">AS</span> t
+<span class="hljs-keyword">LEFT</span> <span class="hljs-keyword">JOIN</span> outages <span class="hljs-keyword">AS</span> o <span class="hljs-keyword">ON</span> o.service <span class="hljs-operator">=</span> t.service
+<span class="hljs-keyword">GROUP</span> <span class="hljs-keyword">BY</span> t.service, t.checks, t.failed
+<span class="hljs-keyword">ORDER</span> <span class="hljs-keyword">BY</span> uptime_pct;</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>service | checks | failed | uptime_pct | outages | longest_outage
+--------+--------+--------+------------+---------+---------------
+api     | 11     | 6      | 45.5       | 3       | 3
+web     | 5      | 2      | 60.0       | 1       | 2
+(2 rows)</pre></div>
+<p><code>api</code> lost six of eleven minutes across three outages, the longest of them
+three minutes. <code>web</code> lost two of five in one outage.</p>
+<p>The <code>LEFT JOIN</code> is there for the service that never failed. There is no such
+service in this data, which is the point of writing it as a <code>LEFT JOIN</code>
+anyway — the day one appears, it reports 100% rather than vanishing.
+<code>COUNT(o.island)</code> rather than <code>COUNT(*)</code> is the matching half: it gives that
+service zero outages rather than one.</p>
+<p>Uptime computed as failed checks over total checks assumes every check is
+worth the same. A monitor that samples every minute makes that true. One with
+variable intervals does not, and the honest measure there is time, not rows.</p>
+</details>
+<details><summary><strong>Hard.</strong> The monitor dropped some checks. Find the missing minutes — the gaps in the check sequence itself, not in the status.</summary>
+<p>A missing row cannot be grouped, because it is not there. So this is the
+mirror image: instead of collapsing runs of present rows, find the places
+where consecutive rows are more than one minute apart.</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">SQL</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-sql"><span class="hljs-keyword">CREATE TABLE</span> sparse_check <span class="hljs-keyword">AS</span>
+<span class="hljs-keyword">SELECT</span> id, service, checked_at, status <span class="hljs-keyword">FROM</span> health_check
+<span class="hljs-keyword">WHERE</span> <span class="hljs-keyword">NOT</span> (service <span class="hljs-operator">=</span> <span class="hljs-string">&#x27;api&#x27;</span> <span class="hljs-keyword">AND</span> checked_at <span class="hljs-keyword">IN</span> (<span class="hljs-string">&#x27;2026-05-12T09:05&#x27;</span>, <span class="hljs-string">&#x27;2026-05-12T09:06&#x27;</span>, <span class="hljs-string">&#x27;2026-05-12T09:09&#x27;</span>));</code></pre></figure>
+<p>Three <code>api</code> checks never arrived.</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">SQL</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-sql"><span class="hljs-keyword">WITH</span> stepped <span class="hljs-keyword">AS</span> (
+    <span class="hljs-keyword">SELECT</span> service, checked_at,
+           <span class="hljs-built_in">LEAD</span>(checked_at) <span class="hljs-keyword">OVER</span> (<span class="hljs-keyword">PARTITION</span> <span class="hljs-keyword">BY</span> service <span class="hljs-keyword">ORDER</span> <span class="hljs-keyword">BY</span> checked_at) <span class="hljs-keyword">AS</span> next_check
+    <span class="hljs-keyword">FROM</span> sparse_check
+)
+<span class="hljs-keyword">SELECT</span> service,
+       substr(checked_at, <span class="hljs-number">12</span>) <span class="hljs-keyword">AS</span> last_seen,
+       substr(next_check, <span class="hljs-number">12</span>) <span class="hljs-keyword">AS</span> next_seen,
+       <span class="hljs-built_in">CAST</span>(ROUND((julianday(next_check) <span class="hljs-operator">-</span> julianday(checked_at)) <span class="hljs-operator">*</span> <span class="hljs-number">1440</span>) <span class="hljs-keyword">AS</span> <span class="hljs-type">INTEGER</span>) <span class="hljs-operator">-</span> <span class="hljs-number">1</span>
+           <span class="hljs-keyword">AS</span> minutes_missing
+<span class="hljs-keyword">FROM</span> stepped
+<span class="hljs-keyword">WHERE</span> next_check <span class="hljs-keyword">IS</span> <span class="hljs-keyword">NOT NULL</span>
+  <span class="hljs-keyword">AND</span> julianday(next_check) <span class="hljs-operator">-</span> julianday(checked_at) <span class="hljs-operator">&gt;</span> <span class="hljs-number">1.0</span> <span class="hljs-operator">/</span> <span class="hljs-number">1440</span> <span class="hljs-operator">+</span> <span class="hljs-number">1e-9</span>
+<span class="hljs-keyword">ORDER</span> <span class="hljs-keyword">BY</span> service, checked_at;</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>service | last_seen | next_seen | minutes_missing
+--------+-----------+-----------+----------------
+api     | 09:04     | 09:07     | 2
+api     | 09:08     | 09:10     | 1
+(2 rows)</pre></div>
+<p>Two gaps covering three minutes: a two-minute hole and a one-minute hole.</p>
+<p>The <code>1e-9</code> is not decoration. <code>julianday</code> returns a float, and one minute is
+<code>1/1440</code> of a day, which has no exact binary representation. Comparing
+<code>&gt; 1.0/1440</code> directly can admit a genuinely one-minute step whose computed
+difference lands a fraction above the threshold. The tolerance is smaller than
+any real gap and larger than the representation error.</p>
+<p>A cleaner fix is to avoid floats entirely:</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">SQL</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-sql"><span class="hljs-keyword">WITH</span> stepped <span class="hljs-keyword">AS</span> (
+    <span class="hljs-keyword">SELECT</span> service, checked_at,
+           <span class="hljs-built_in">LEAD</span>(checked_at) <span class="hljs-keyword">OVER</span> (<span class="hljs-keyword">PARTITION</span> <span class="hljs-keyword">BY</span> service <span class="hljs-keyword">ORDER</span> <span class="hljs-keyword">BY</span> checked_at) <span class="hljs-keyword">AS</span> next_check
+    <span class="hljs-keyword">FROM</span> sparse_check
+)
+<span class="hljs-keyword">SELECT</span> service,
+       substr(checked_at, <span class="hljs-number">12</span>) <span class="hljs-keyword">AS</span> last_seen,
+       substr(next_check, <span class="hljs-number">12</span>) <span class="hljs-keyword">AS</span> next_seen,
+       <span class="hljs-built_in">CAST</span>((strftime(<span class="hljs-string">&#x27;%s&#x27;</span>, next_check) <span class="hljs-operator">-</span> strftime(<span class="hljs-string">&#x27;%s&#x27;</span>, checked_at)) <span class="hljs-operator">/</span> <span class="hljs-number">60</span> <span class="hljs-keyword">AS</span> <span class="hljs-type">INTEGER</span>) <span class="hljs-operator">-</span> <span class="hljs-number">1</span>
+           <span class="hljs-keyword">AS</span> minutes_missing
+<span class="hljs-keyword">FROM</span> stepped
+<span class="hljs-keyword">WHERE</span> next_check <span class="hljs-keyword">IS</span> <span class="hljs-keyword">NOT NULL</span>
+  <span class="hljs-keyword">AND</span> strftime(<span class="hljs-string">&#x27;%s&#x27;</span>, next_check) <span class="hljs-operator">-</span> strftime(<span class="hljs-string">&#x27;%s&#x27;</span>, checked_at) <span class="hljs-operator">&gt;</span> <span class="hljs-number">60</span>
+<span class="hljs-keyword">ORDER</span> <span class="hljs-keyword">BY</span> service, checked_at;</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>service | last_seen | next_seen | minutes_missing
+--------+-----------+-----------+----------------
+api     | 09:04     | 09:07     | 2
+api     | 09:08     | 09:10     | 1
+(2 rows)</pre></div>
+<p>Same answer, from integer seconds. <code>strftime('%s', …)</code> returns a Unix
+timestamp as text that SQLite coerces to an integer in arithmetic, so the
+comparison is exact.</p>
+<p>That is worth generalising. Date arithmetic in SQLite goes through either
+<code>julianday</code>, which is a float and needs tolerances, or <code>strftime('%s', …)</code>,
+which is an integer and does not. For anything that compares a difference
+against a threshold, prefer the integer.</p>
+<p>Note what this query does <strong>not</strong> find: a missing check at the very start or
+the very end of the window. <code>LEAD</code> can only see gaps between rows that exist,
+and a monitor that was never running produces no rows to step between. That
+needs a generated series of expected minutes and a <code>LEFT JOIN</code>, which is the
+same shape as <a href="/sql/nth-highest-salary/">filling empty slots</a>.</p>
+</details>
+<div class="callout callout--keypoints">
+<p class="callout__label">Key points</p>
+<ul>
+<li>Grouping consecutive rows needs a key the data does not have, so manufacture one.</li>
+<li>Row number subtracted from the sequence stays constant along a run.</li>
+<li>Label the runs first, then filter — filtering first merges everything into one.</li>
+<li>The <code>LAG</code> plus running <code>SUM</code> form generalises to any boundary rule.</li>
+<li>Partition both windows by the group, or runs continue across group boundaries.</li>
+<li>Prefer integer seconds over <code>julianday</code> floats whenever you compare against a threshold.</li>
+</ul>
+</div></div>
+<section class="faq"><h2 id="questions-people-ask">Questions people ask</h2><details class="faq__item"><summary>Why does subtracting a row number work?</summary><p>Both the value and the row number increase by one along a run, so their difference stays constant. A break in the sequence moves the difference to a new constant, which starts a new group.</p></details><details class="faq__item"><summary>Does it work when the sequence has duplicates?</summary><p>Not with ROW_NUMBER, which keeps counting through them. Use DENSE_RANK over the distinct value instead, or de-duplicate first.</p></details><details class="faq__item"><summary>How do I do this with dates rather than integers?</summary><p>Convert the date to a day number first, with julianday or a date difference. The trick needs a value that increases by exactly one per step.</p></details><details class="faq__item"><summary>What counts as consecutive?</summary><p>That is yours to define. One minute apart is consecutive for a per-minute monitor; five minutes apart is a different question with a different answer, and the query should name the threshold.</p></details></section>
+<aside class="ad ad--end ad--house" data-ad-placement="end"><span class="ad__mark">From our tools</span><a class="ad__house" href="https://higherlower.thetoolcove.com/" rel="noopener"><span class="ad__tile" aria-hidden="true">HI/LO</span><span class="ad__text"><span class="ad__title">Higher or Lower</span><span class="ad__blurb">Two numbers. Pick the bigger one. Lose anyway.</span></span><span class="ad__cta" aria-hidden="true">Open</span></a></aside>
+<div class="trust"><p class="trust__who">Written by <strong>Vasanth M</strong> · checked against SQLite 3</p><p class="trust__date">Last reviewed <time datetime="2026-12-25">25 December 2026</time></p><a class="trust__report" href="mailto:vasanthm996@gmail.com?subject=Correction%3A%20Gaps%20and%20islands">Report an error on this page</a></div>
+<nav class="pn-row" aria-label="Lesson navigation"><a class="pn pn--prev" href="/sql/month-over-month-growth/"><span>← Previous</span><strong>Month-over-month growth</strong></a><a class="pn pn--next" href="/sql/consecutive-login-days/"><span>Next lesson →</span><strong>Consecutive-day streaks</strong></a></nav></main>
+<aside class="rail"><div class="railbox"><h2 class="railbox__title">On this page</h2><nav class="toc"><a class="toc__link" href="#the-problem">The problem</a><a class="toc__link" href="#the-data">The data</a><a class="toc__link" href="#the-trick-one-column-at-a-time">The trick, one column at a time</a><a class="toc__link" href="#the-answer">The answer</a><a class="toc__link" href="#the-other-form-a-step-counter">The other form: a step counter</a><a class="toc__link" href="#the-gaps">The gaps</a><a class="toc__link" href="#why-it-works">Why it works</a><a class="toc__link" href="#common-mistakes">Common mistakes</a><a class="toc__link" href="#practice">Practice</a></nav></div><aside class="ad ad--rail ad--house" data-ad-placement="rail"><span class="ad__mark">From our tools</span><a class="ad__house" href="https://bgremover.thetoolcove.com/" rel="noopener"><span class="ad__tile" aria-hidden="true">CUT</span><span class="ad__text"><span class="ad__title">Remove a background</span><span class="ad__blurb">Runs on your machine, so the photo never leaves.</span></span><span class="ad__cta" aria-hidden="true">Open</span></a></aside></aside>
+</div>
+<footer class="site-foot">
+  <nav class="foot-links" aria-label="Site information">
+    <a href="/about/">About</a><a href="/contact/">Contact</a>
+    <a href="/privacy/">Privacy</a><a href="/terms/">Terms</a>
+  </nav>
+  <p class="foot-note">© <span data-year>2026</span> Vasanth M · English only, worldwide · every example run before publishing</p>
+</footer>
+<script src="/assets/js/year.046f87a0.js" defer></script>
+<script src="/assets/js/app.a444d18c.js" defer></script>
+<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"Person","@id":"https://programming-learning-hub.pages.dev/#publisher","name":"Vasanth M","url":"https://programming-learning-hub.pages.dev/","description":"Vasanth M writes and reviews every page on Learn Hub."},{"@type":"WebSite","@id":"https://programming-learning-hub.pages.dev/#website","name":"Learn Hub","url":"https://programming-learning-hub.pages.dev/","description":"Programming, SQL, system design, DevOps and interview practice. Every page explains why it works, runs in your browser, and shows when it was last checked.","publisher":{"@id":"https://programming-learning-hub.pages.dev/#publisher"},"inLanguage":"en"},{"@type":"ImageObject","@id":"https://programming-learning-hub.pages.dev/sql/gaps-and-islands/#primaryimage","url":"https://programming-learning-hub.pages.dev/assets/og-image.png","contentUrl":"https://programming-learning-hub.pages.dev/assets/og-image.png","width":1200,"height":630,"caption":"Gaps and islands"},{"@type":"WebPage","@id":"https://programming-learning-hub.pages.dev/sql/gaps-and-islands/#webpage","url":"https://programming-learning-hub.pages.dev/sql/gaps-and-islands/","name":"Gaps and islands","description":"Collapsing a monitor's minute-by-minute checks into outage windows, the row-number trick that groups consecutive rows, and why the gap size is a decision.","isPartOf":{"@id":"https://programming-learning-hub.pages.dev/#website"},"primaryImageOfPage":{"@id":"https://programming-learning-hub.pages.dev/sql/gaps-and-islands/#primaryimage"},"image":{"@id":"https://programming-learning-hub.pages.dev/sql/gaps-and-islands/#primaryimage"},"inLanguage":"en","dateModified":"2026-12-25","breadcrumb":{"@id":"https://programming-learning-hub.pages.dev/sql/gaps-and-islands/#breadcrumb"}},{"@type":"BreadcrumbList","@id":"https://programming-learning-hub.pages.dev/sql/gaps-and-islands/#breadcrumb","itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":"https://programming-learning-hub.pages.dev/"},{"@type":"ListItem","position":2,"name":"Learn SQL, in order","item":"https://programming-learning-hub.pages.dev/sql/"},{"@type":"ListItem","position":3,"name":"Gaps and islands","item":"https://programming-learning-hub.pages.dev/sql/gaps-and-islands/"}]},{"@type":"FAQPage","@id":"https://programming-learning-hub.pages.dev/sql/gaps-and-islands/#faq","mainEntityOfPage":{"@id":"https://programming-learning-hub.pages.dev/sql/gaps-and-islands/#webpage"},"inLanguage":"en","mainEntity":[{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/sql/gaps-and-islands/#faq-1","name":"Why does subtracting a row number work?","acceptedAnswer":{"@type":"Answer","text":"Both the value and the row number increase by one along a run, so their difference stays constant. A break in the sequence moves the difference to a new constant, which starts a new group."}},{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/sql/gaps-and-islands/#faq-2","name":"Does it work when the sequence has duplicates?","acceptedAnswer":{"@type":"Answer","text":"Not with ROW_NUMBER, which keeps counting through them. Use DENSE_RANK over the distinct value instead, or de-duplicate first."}},{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/sql/gaps-and-islands/#faq-3","name":"How do I do this with dates rather than integers?","acceptedAnswer":{"@type":"Answer","text":"Convert the date to a day number first, with julianday or a date difference. The trick needs a value that increases by exactly one per step."}},{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/sql/gaps-and-islands/#faq-4","name":"What counts as consecutive?","acceptedAnswer":{"@type":"Answer","text":"That is yours to define. One minute apart is consecutive for a per-minute monitor; five minutes apart is a different question with a different answer, and the query should name the threshold."}}]}]}</script>
+</body>
+</html>

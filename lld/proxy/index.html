@@ -1,0 +1,423 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Proxy: standing in for the real object · Learn Hub</title>
+    <meta name="description" content="Four kinds of proxy, the one line that separates it from a decorator, and a demonstration that a refused call never builds the expensive object at all." />
+    <link rel="canonical" href="https://programming-learning-hub.pages.dev/lld/proxy/" />
+    <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1" />
+    <meta property="og:type" content="article" />
+    <meta property="og:title" content="Proxy: standing in for the real object" />
+    <meta property="og:description" content="Four kinds of proxy, the one line that separates it from a decorator, and a demonstration that a refused call never builds the expensive object at all." />
+    <meta property="og:url" content="https://programming-learning-hub.pages.dev/lld/proxy/" />
+    <meta property="og:site_name" content="Learn Hub" />
+    <meta property="og:image" content="https://programming-learning-hub.pages.dev/assets/og-image.png" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:image" content="https://programming-learning-hub.pages.dev/assets/og-image.png" />
+    <link rel="icon" href="/assets/favicon.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="/assets/icon/apple-touch-icon.png" />
+    <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#0f1216" media="(prefers-color-scheme: dark)" />
+    <link rel="stylesheet" href="/assets/css/app.ece6fca0.css" />
+    <script src="/assets/js/theme.7c9479cf.js"></script>
+</head>
+<body class="page--lesson">
+<a class="skip" href="#main">Skip to content</a>
+<header class="site-head">
+  <a class="brand" href="/"><svg class="brand__mark" viewBox="0 0 64 64" width="26" height="26" aria-hidden="true" focusable="false"><rect width="64" height="64" rx="12" fill="currentColor"/><path d="M16 20 L26 32 L16 44" fill="none" stroke="var(--paper)" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/><rect x="32" y="38" width="18" height="6" rx="3" fill="var(--paper)"/><rect x="12" y="52" width="40" height="4" rx="2" fill="var(--accent)"/></svg><span class="brand__word">learn<span>hub</span></span></a>
+  <nav class="nav" aria-label="Sections"><a class="nav__link" href="/cpp/">C++</a><a class="nav__link" href="/csharp/">C#</a><a class="nav__link" href="/css/">CSS</a><a class="nav__link" href="/devops/">DevOps</a><a class="nav__link" href="/go/">Go</a><a class="nav__link" href="/html/">HTML</a><a class="nav__link" href="/java/">Java</a><a class="nav__link" href="/javascript/">JavaScript</a><a class="nav__link" href="/k6/">K6</a><a class="nav__link is-current" href="/lld/" aria-current="page">LLD</a><a class="nav__link" href="/nextjs/">Next.js</a><a class="nav__link" href="/numpy/">NumPy</a><a class="nav__link" href="/python/">Python</a><a class="nav__link" href="/react/">React</a><a class="nav__link" href="/rust/">Rust</a><a class="nav__link" href="/sql/">SQL</a><a class="nav__link" href="/typescript/">TypeScript</a></nav>
+  <button class="theme-toggle" type="button" data-theme-toggle aria-label="Switch theme">◐</button>
+</header>
+<div class="shell">
+<aside class="side" aria-label="In this track"><a class="side__track" href="/lld/">Low-level design, in order</a><p class="side__count" data-progress-for="lld">43 lessons</p><div class="side__bar"><i data-progress-bar="lld"></i></div><h3 class="side__block">Principles</h3><ul class="side__list"><li><a href="/lld/single-responsibility/" data-lesson="/lld/single-responsibility/">Single responsibility: one reason to change</a></li><li><a href="/lld/open-closed/" data-lesson="/lld/open-closed/">Open for extension, closed for modification</a></li><li><a href="/lld/liskov-substitution/" data-lesson="/lld/liskov-substitution/">Liskov substitution: when a subclass lies</a></li><li><a href="/lld/interface-segregation/" data-lesson="/lld/interface-segregation/">Interface segregation: methods a client cannot use</a></li><li><a href="/lld/dependency-inversion/" data-lesson="/lld/dependency-inversion/">Dependency inversion: who owns the interface</a></li><li><a href="/lld/dry-kiss-yagni/" data-lesson="/lld/dry-kiss-yagni/">DRY, KISS and YAGNI, and when each one is wrong</a></li><li><a href="/lld/composition-over-inheritance/" data-lesson="/lld/composition-over-inheritance/">Composition over inheritance, and when to still inherit</a></li><li><a href="/lld/coupling-and-cohesion/" data-lesson="/lld/coupling-and-cohesion/">Coupling and cohesion, measured not felt</a></li><li><a href="/lld/reading-a-class-diagram/" data-lesson="/lld/reading-a-class-diagram/">Reading a class diagram, and drawing one fast</a></li><li><a href="/lld/sequence-diagrams/" data-lesson="/lld/sequence-diagrams/">Sequence diagrams: proving the objects can talk</a></li></ul><h3 class="side__block">Patterns</h3><ul class="side__list"><li><a href="/lld/strategy/" data-lesson="/lld/strategy/">Strategy: swapping an algorithm at run time</a></li><li><a href="/lld/factory-method/" data-lesson="/lld/factory-method/">Factory method: letting a subclass choose the class</a></li><li><a href="/lld/abstract-factory/" data-lesson="/lld/abstract-factory/">Abstract factory: families that must match</a></li><li><a href="/lld/builder/" data-lesson="/lld/builder/">Builder: assembling something with many parts</a></li><li><a href="/lld/singleton/" data-lesson="/lld/singleton/">Singleton, and why interviewers dislike it</a></li><li><a href="/lld/observer/" data-lesson="/lld/observer/">Observer: telling others without knowing who</a></li><li><a href="/lld/decorator/" data-lesson="/lld/decorator/">Decorator: adding behaviour by wrapping</a></li><li><a href="/lld/adapter/" data-lesson="/lld/adapter/">Adapter: making a foreign interface fit</a></li><li><a href="/lld/facade/" data-lesson="/lld/facade/">Facade: one door into a complicated subsystem</a></li><li><a href="/lld/command/" data-lesson="/lld/command/">Command: a request you can store, queue and undo</a></li><li><a href="/lld/state/" data-lesson="/lld/state/">State: when behaviour depends on the state</a></li><li><a href="/lld/template-method/" data-lesson="/lld/template-method/">Template method: an algorithm with holes in it</a></li><li><a href="/lld/chain-of-responsibility/" data-lesson="/lld/chain-of-responsibility/">Chain of responsibility: pass it on until handled</a></li><li class="is-current"><a href="/lld/proxy/" data-lesson="/lld/proxy/">Proxy: standing in for the real object</a></li><li><a href="/lld/repository/" data-lesson="/lld/repository/">Repository: a collection that hides a database</a></li><li><a href="/lld/dependency-injection/" data-lesson="/lld/dependency-injection/">Dependency injection: three ways to pass a collaborator</a></li><li><a href="/lld/null-object/" data-lesson="/lld/null-object/">Null object: a do-nothing that removes the checks</a></li><li><a href="/lld/iterator/" data-lesson="/lld/iterator/">Iterator: walking a collection without exposing it</a></li></ul><h3 class="side__block">Design problems</h3><ul class="side__list"><li><a href="/lld/parking-lot/" data-lesson="/lld/parking-lot/">Design a parking lot</a></li><li><a href="/lld/elevator-bank/" data-lesson="/lld/elevator-bank/">Design an elevator bank</a></li><li><a href="/lld/atm/" data-lesson="/lld/atm/">Design an ATM</a></li><li><a href="/lld/vending-machine/" data-lesson="/lld/vending-machine/">Design a vending machine</a></li><li><a href="/lld/library/" data-lesson="/lld/library/">Design a library system</a></li><li><a href="/lld/movie-ticket-booking/" data-lesson="/lld/movie-ticket-booking/">Design movie ticket booking</a></li><li><a href="/lld/expense-splitting/" data-lesson="/lld/expense-splitting/">Design an expense splitting app</a></li><li><a href="/lld/tic-tac-toe/" data-lesson="/lld/tic-tac-toe/">Design tic-tac-toe</a></li><li><a href="/lld/chess/" data-lesson="/lld/chess/">Design chess</a></li><li><a href="/lld/snakes-and-ladders/" data-lesson="/lld/snakes-and-ladders/">Design snakes and ladders</a></li><li><a href="/lld/food-ordering/" data-lesson="/lld/food-ordering/">Design a food ordering system</a></li><li><a href="/lld/car-rental/" data-lesson="/lld/car-rental/">Design a car rental system</a></li><li><a href="/lld/hotel-booking/" data-lesson="/lld/hotel-booking/">Design a hotel booking system</a></li><li><a href="/lld/lru-cache/" data-lesson="/lld/lru-cache/">Design an LRU cache</a></li><li><a href="/lld/key-value-store/" data-lesson="/lld/key-value-store/">Design an in-memory key-value store</a></li></ul></aside>
+<main class="main" id="main"><nav class="crumb" aria-label="Breadcrumb"><a href="/">Home</a><span class="crumb__sep" aria-hidden="true">›</span><a href="/lld/">Low-level design, in order</a><span class="crumb__sep" aria-hidden="true">›</span><span aria-current="page">Proxy: standing in for the real object</span></nav><h1>Proxy: standing in for the real object</h1>
+<p class="meta"><span class="badge badge--ok">✓ code tested</span><span class="badge badge--ver">Python 3.13</span><span class="meta__date">Last reviewed <time datetime="2026-12-20">20 December 2026</time></span></p>
+<div class="answer"><h2 class="answer__label" id="short-answer">Short answer</h2><p>A proxy implements the same interface as the real object and controls access to it — deciding whether, when and how often the call reaches the thing behind. A decorator adds to the result; a proxy decides whether the call happens at all, which is why a refused call can avoid building the object entirely.</p></div>
+<div class="prose"><p>A proxy implements the same interface as the real object and controls access to
+it — deciding whether, when and how often the call reaches the thing behind.</p>
+<p>On this page you will learn:</p>
+<ul>
+<li>the one sentence that separates a proxy from a decorator</li>
+<li>the four kinds, and what each one controls</li>
+<li>why a refused call can avoid building the expensive object entirely</li>
+<li>the stacking order that turns a protection proxy into a denial of service</li>
+</ul>
+<div class="callout callout--syntax">
+<p class="callout__label">Syntax</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">Python</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-python"><span class="hljs-keyword">class</span> <span class="hljs-title class_">LazyReport</span>:
+    <span class="hljs-keyword">def</span> <span class="hljs-title function_">render</span>(<span class="hljs-params">self</span>) -&gt; <span class="hljs-built_in">str</span>:
+        <span class="hljs-keyword">if</span> <span class="hljs-variable language_">self</span>.<span class="hljs-property">_real</span> <span class="hljs-keyword">is</span> <span class="hljs-literal">None</span>:          <span class="hljs-comment"># decides WHEN the real object exists</span>
+            <span class="hljs-variable language_">self</span>.<span class="hljs-property">_real</span> = RealReport(<span class="hljs-variable language_">self</span>.<span class="hljs-property">_name</span>)
+        <span class="hljs-keyword">return</span> <span class="hljs-variable language_">self</span>.<span class="hljs-property">_real</span>.<span class="hljs-title function_ invoke__">render</span>()</code></pre></figure>
+<p>Same interface as the real object, and a decision in front of the call. A
+decorator forwards; a proxy may not.</p>
+</div>
+<blockquote>
+<p>A decorator adds to a call that will happen. A proxy decides whether the call
+happens.</p>
+</blockquote>
+<div class="table-wrap"><table><thead>
+<tr>
+<th>Participant</th>
+<th>Here</th>
+<th>Its job</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Subject interface</td>
+<td><code>Report</code></td>
+<td>What the caller depends on, and what every proxy publishes</td>
+</tr>
+<tr>
+<td>Real subject</td>
+<td><code>RealReport</code></td>
+<td>Does the work, and is expensive to build</td>
+</tr>
+<tr>
+<td>Proxies</td>
+<td><code>LazyReport</code>, <code>RoleChecked</code></td>
+<td>Decide when, and whether, the real subject is reached</td>
+</tr>
+</tbody>
+</table></div><div class="table-wrap"><table><thead>
+<tr>
+<th>Problem it solves</th>
+<th>When to use it</th>
+<th>When not to</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>A caller that should not know whether the object exists yet, is permitted, is cached, or is on another machine</td>
+<td>Access itself is the varying concern: lifetime, permission, locality or frequency</td>
+<td>The behaviour must always reach through — that is a decorator</td>
+</tr>
+</tbody>
+</table></div><h2 id="lazy-and-guarded">Lazy, and guarded</h2>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">Python</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-python"><span class="hljs-keyword">from</span> typing <span class="hljs-keyword">import</span> Protocol
+
+
+<span class="hljs-keyword">class</span> <span class="hljs-title class_">Report</span>(<span class="hljs-title class_ inherited__">Protocol</span>):
+    <span class="hljs-keyword">def</span> <span class="hljs-title function_">render</span>(<span class="hljs-params">self</span>) -&gt; <span class="hljs-built_in">str</span>: ...
+
+
+<span class="hljs-keyword">class</span> <span class="hljs-title class_">RealReport</span>:
+    <span class="hljs-string">&quot;&quot;&quot;Expensive to construct. The class counts how often that happens.&quot;&quot;&quot;</span>
+
+    built = <span class="hljs-number">0</span>
+
+    <span class="hljs-keyword">def</span> <span class="hljs-title function_">__init__</span>(<span class="hljs-params">self, name: <span class="hljs-built_in">str</span></span>) -&gt; <span class="hljs-literal">None</span>:
+        RealReport.<span class="hljs-property">built</span> += <span class="hljs-number">1</span>
+        <span class="hljs-variable language_">self</span>.<span class="hljs-property">_name</span> = name
+
+    <span class="hljs-keyword">def</span> <span class="hljs-title function_">render</span>(<span class="hljs-params">self</span>) -&gt; <span class="hljs-built_in">str</span>:
+        <span class="hljs-keyword">return</span> <span class="hljs-string">f&quot;report:<span class="hljs-subst">{self._name}</span>&quot;</span>
+
+
+<span class="hljs-keyword">class</span> <span class="hljs-title class_">LazyReport</span>:
+    <span class="hljs-string">&quot;&quot;&quot;Virtual proxy: constructs the real object on first use.&quot;&quot;&quot;</span>
+
+    <span class="hljs-keyword">def</span> <span class="hljs-title function_">__init__</span>(<span class="hljs-params">self, name: <span class="hljs-built_in">str</span></span>) -&gt; <span class="hljs-literal">None</span>:
+        <span class="hljs-variable language_">self</span>.<span class="hljs-property">_name</span> = name
+        <span class="hljs-variable language_">self</span>.<span class="hljs-property">_real</span>: RealReport | <span class="hljs-literal">None</span> = <span class="hljs-literal">None</span>
+
+    <span class="hljs-keyword">def</span> <span class="hljs-title function_">render</span>(<span class="hljs-params">self</span>) -&gt; <span class="hljs-built_in">str</span>:
+        <span class="hljs-keyword">if</span> <span class="hljs-variable language_">self</span>.<span class="hljs-property">_real</span> <span class="hljs-keyword">is</span> <span class="hljs-literal">None</span>:
+            <span class="hljs-variable language_">self</span>.<span class="hljs-property">_real</span> = RealReport(<span class="hljs-variable language_">self</span>.<span class="hljs-property">_name</span>)
+        <span class="hljs-keyword">return</span> <span class="hljs-variable language_">self</span>.<span class="hljs-property">_real</span>.<span class="hljs-title function_ invoke__">render</span>()
+
+
+<span class="hljs-keyword">class</span> <span class="hljs-title class_">RoleChecked</span>:
+    <span class="hljs-string">&quot;&quot;&quot;Protection proxy: same interface, decides whether the call happens.&quot;&quot;&quot;</span>
+
+    <span class="hljs-keyword">def</span> <span class="hljs-title function_">__init__</span>(<span class="hljs-params">self, inner: Report, role: <span class="hljs-built_in">str</span></span>) -&gt; <span class="hljs-literal">None</span>:
+        <span class="hljs-variable language_">self</span>.<span class="hljs-property">_inner</span> = inner
+        <span class="hljs-variable language_">self</span>.<span class="hljs-property">_role</span> = role
+
+    <span class="hljs-keyword">def</span> <span class="hljs-title function_">render</span>(<span class="hljs-params">self</span>) -&gt; <span class="hljs-built_in">str</span>:
+        <span class="hljs-keyword">if</span> <span class="hljs-variable language_">self</span>.<span class="hljs-property">_role</span> != <span class="hljs-string">&quot;analyst&quot;</span>:
+            <span class="hljs-keyword">raise</span> PermissionError(<span class="hljs-string">f&quot;role <span class="hljs-subst">{self._role}</span> may not read reports&quot;</span>)
+        <span class="hljs-keyword">return</span> <span class="hljs-variable language_">self</span>.<span class="hljs-property">_inner</span>.<span class="hljs-title function_ invoke__">render</span>()
+
+
+pending = [LazyReport(<span class="hljs-string">f&quot;q<span class="hljs-subst">{index}</span>&quot;</span>) <span class="hljs-keyword">for</span> index <span class="hljs-keyword">in</span> <span class="hljs-built_in">range</span>(<span class="hljs-number">3</span>)]
+<span class="hljs-built_in">print</span>(<span class="hljs-string">&quot;built after constructing 3 proxies:&quot;</span>, RealReport.<span class="hljs-property">built</span>)
+
+<span class="hljs-built_in">print</span>(pending[<span class="hljs-number">0</span>].<span class="hljs-title function_ invoke__">render</span>())
+<span class="hljs-built_in">print</span>(<span class="hljs-string">&quot;built after rendering one:&quot;</span>, RealReport.<span class="hljs-property">built</span>)
+<span class="hljs-built_in">print</span>(pending[<span class="hljs-number">0</span>].<span class="hljs-title function_ invoke__">render</span>())
+<span class="hljs-built_in">print</span>(<span class="hljs-string">&quot;built after rendering it twice:&quot;</span>, RealReport.<span class="hljs-property">built</span>)
+
+guarded = RoleChecked(LazyReport(<span class="hljs-string">&quot;payroll&quot;</span>), role=<span class="hljs-string">&quot;intern&quot;</span>)
+<span class="hljs-keyword">try</span>:
+    guarded.<span class="hljs-title function_ invoke__">render</span>()
+<span class="hljs-keyword">except</span> PermissionError <span class="hljs-keyword">as</span> error:
+    <span class="hljs-built_in">print</span>(<span class="hljs-string">&quot;refused:&quot;</span>, error)
+<span class="hljs-built_in">print</span>(<span class="hljs-string">&quot;built after a refused render:&quot;</span>, RealReport.<span class="hljs-property">built</span>)</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>built after constructing 3 proxies: 0
+report:q0
+built after rendering one: 1
+report:q0
+built after rendering it twice: 1
+refused: role intern may not read reports
+built after a refused render: 1</pre></div>
+<aside class="ad ad--mid ad--house" data-ad-placement="mid"><span class="ad__mark">From our tools</span><a class="ad__house" href="https://rental.thetoolcove.com/" rel="noopener"><span class="ad__tile" aria-hidden="true">ROI</span><span class="ad__text"><span class="ad__title">Rental yield calculator</span><span class="ad__blurb">Gross and net yield, and the break-even rent.</span></span><span class="ad__cta" aria-hidden="true">Open</span></a></aside>
+
+<p>The last two lines are the ones that matter. The refused call did not merely
+return an error — <strong>the expensive object was never constructed</strong>, because the
+protection proxy sits in front of the virtual proxy and the call never reached
+it. A decorator could not do that, because a decorator forwards.</p>
+<h2 id="why-it-works-the-proxy-owns-the-decision-to-call">Why it works — the proxy owns the decision to call</h2>
+<p>Proxy and decorator have the same drawing: one object, the same interface,
+holding another. The difference is a single sentence, and it is the answer to
+the interview question:</p>
+<blockquote>
+<p>A decorator adds to a call that will happen. A proxy decides whether the call
+happens.</p>
+</blockquote>
+<p>From that one difference, four well-known uses follow:</p>
+<div class="table-wrap"><table><thead>
+<tr>
+<th>Kind</th>
+<th>What it controls</th>
+<th>Typical reason</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Virtual</td>
+<td><em>When</em> the real object is built</td>
+<td>Construction is expensive and often unnecessary</td>
+</tr>
+<tr>
+<td>Protection</td>
+<td><em>Whether</em> the call is allowed</td>
+<td>Permission depends on the caller, not the object</td>
+</tr>
+<tr>
+<td>Remote</td>
+<td><em>Where</em> the call runs</td>
+<td>The real object is in another process or machine</td>
+</tr>
+<tr>
+<td>Caching / smart</td>
+<td><em>How often</em> the call reaches through</td>
+<td>Results are reusable, or references must be counted</td>
+</tr>
+</tbody>
+</table></div><p>The virtual proxy deserves a second look, because its value is not the lazy
+construction itself but <strong>what laziness composes with</strong>. Three reports were
+listed, one was read. Had the list been built eagerly, the cost would be three
+constructions regardless of use — and in a real system those are three database
+queries, so the page is three times slower than it needs to be, for reasons no
+profiler will attribute to the list. Every object-relational mapper's lazy
+relationship is this proxy, and every &quot;N+1 query&quot; problem is this proxy used
+without thinking about the loop around it.</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">text</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-text">   caller --&gt; Report (interface)
+                 |
+       +---------+-----------+
+       |                     |
+  +------------+      +-------------+        +-------------+
+  | RoleChecked|-----&gt;| LazyReport  |- - - -&gt;| RealReport  |
+  +------------+      +-------------+ builds +-------------+
+   decides IF          decides WHEN           does the work
+   the call happens    it is built</code></pre></figure>
+<p>Stacked this way the order is deliberate: permission outside, laziness inside.
+Reverse them and an unauthorised request still pays for construction before being
+told no, which is a denial-of-service waiting to be found.</p>
+<h2 id="the-same-pattern-in-java">The same pattern in Java</h2>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">Java</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-java"><span class="hljs-keyword">import</span> java.util.ArrayList;
+<span class="hljs-keyword">import</span> java.util.List;
+
+<span class="hljs-keyword">public</span> <span class="hljs-keyword">class</span> <span class="hljs-title class_">ReportProxies</span> {
+
+    <span class="hljs-keyword">interface</span> <span class="hljs-title class_">Report</span> {
+        <span class="hljs-type">String</span> <span class="hljs-title function_">render</span><span class="hljs-params">()</span>;
+    }
+
+    <span class="hljs-keyword">static</span> <span class="hljs-keyword">final</span> <span class="hljs-keyword">class</span> <span class="hljs-title class_">RealReport</span> <span class="hljs-keyword">implements</span> <span class="hljs-title class_">Report</span> {
+        <span class="hljs-keyword">static</span> <span class="hljs-type">int</span> <span class="hljs-variable">built</span> <span class="hljs-operator">=</span> <span class="hljs-number">0</span>;
+        <span class="hljs-keyword">private</span> <span class="hljs-keyword">final</span> String name;
+
+        RealReport(String name) {
+            built++;
+            <span class="hljs-built_in">this</span>.name = name;
+        }
+
+        <span class="hljs-keyword">public</span> <span class="hljs-type">String</span> <span class="hljs-title function_">render</span><span class="hljs-params">()</span> { <span class="hljs-keyword">return</span> <span class="hljs-string">&quot;report:&quot;</span> + name; }
+    }
+
+    <span class="hljs-comment">/** Virtual proxy. */</span>
+    <span class="hljs-keyword">static</span> <span class="hljs-keyword">final</span> <span class="hljs-keyword">class</span> <span class="hljs-title class_">LazyReport</span> <span class="hljs-keyword">implements</span> <span class="hljs-title class_">Report</span> {
+        <span class="hljs-keyword">private</span> <span class="hljs-keyword">final</span> String name;
+        <span class="hljs-keyword">private</span> RealReport real;
+
+        LazyReport(String name) { <span class="hljs-built_in">this</span>.name = name; }
+
+        <span class="hljs-keyword">public</span> <span class="hljs-type">String</span> <span class="hljs-title function_">render</span><span class="hljs-params">()</span> {
+            <span class="hljs-keyword">if</span> (real == <span class="hljs-literal">null</span>) { real = <span class="hljs-keyword">new</span> <span class="hljs-title class_">RealReport</span>(name); }
+            <span class="hljs-keyword">return</span> real.render();
+        }
+    }
+
+    <span class="hljs-comment">/** Protection proxy. */</span>
+    <span class="hljs-keyword">record</span> <span class="hljs-title class_">RoleChecked</span><span class="hljs-params">(Report inner, String role)</span> <span class="hljs-keyword">implements</span> <span class="hljs-title class_">Report</span> {
+        <span class="hljs-keyword">public</span> <span class="hljs-type">String</span> <span class="hljs-title function_">render</span><span class="hljs-params">()</span> {
+            <span class="hljs-keyword">if</span> (!<span class="hljs-string">&quot;analyst&quot;</span>.equals(role)) {
+                <span class="hljs-keyword">throw</span> <span class="hljs-keyword">new</span> <span class="hljs-title class_">SecurityException</span>(<span class="hljs-string">&quot;role &quot;</span> + role + <span class="hljs-string">&quot; may not read reports&quot;</span>);
+            }
+            <span class="hljs-keyword">return</span> inner.render();
+        }
+    }
+
+    <span class="hljs-keyword">public</span> <span class="hljs-keyword">static</span> <span class="hljs-type">void</span> <span class="hljs-title function_">main</span><span class="hljs-params">(String[] args)</span> {
+        <span class="hljs-type">List</span>&lt;Report&gt; <span class="hljs-variable">pending</span> <span class="hljs-operator">=</span> <span class="hljs-keyword">new</span> <span class="hljs-title class_">ArrayList</span>&lt;&gt;();
+        <span class="hljs-keyword">for</span> (<span class="hljs-type">int</span> <span class="hljs-variable">index</span> <span class="hljs-operator">=</span> <span class="hljs-number">0</span>; index &lt; <span class="hljs-number">3</span>; index++) { pending.add(<span class="hljs-keyword">new</span> <span class="hljs-title class_">LazyReport</span>(<span class="hljs-string">&quot;q&quot;</span> + index)); }
+        System.out.println(<span class="hljs-string">&quot;built after constructing 3 proxies: &quot;</span> + RealReport.built);
+
+        System.out.println(pending.get(<span class="hljs-number">0</span>).render());
+        System.out.println(<span class="hljs-string">&quot;built after rendering one: &quot;</span> + RealReport.built);
+        System.out.println(pending.get(<span class="hljs-number">0</span>).render());
+        System.out.println(<span class="hljs-string">&quot;built after rendering it twice: &quot;</span> + RealReport.built);
+
+        <span class="hljs-type">Report</span> <span class="hljs-variable">guarded</span> <span class="hljs-operator">=</span> <span class="hljs-keyword">new</span> <span class="hljs-title class_">RoleChecked</span>(<span class="hljs-keyword">new</span> <span class="hljs-title class_">LazyReport</span>(<span class="hljs-string">&quot;payroll&quot;</span>), <span class="hljs-string">&quot;intern&quot;</span>);
+        <span class="hljs-keyword">try</span> {
+            guarded.render();
+        } <span class="hljs-keyword">catch</span> (SecurityException e) {
+            System.out.println(<span class="hljs-string">&quot;refused: &quot;</span> + e.getMessage());
+        }
+        System.out.println(<span class="hljs-string">&quot;built after a refused render: &quot;</span> + RealReport.built);
+    }
+}</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>built after constructing 3 proxies: 0
+report:q0
+built after rendering one: 1
+report:q0
+built after rendering it twice: 1
+refused: role intern may not read reports
+built after a refused render: 1</pre></div>
+<p>Note <code>&quot;analyst&quot;.equals(role)</code> with the literal first. If <code>role</code> is <code>null</code>, the
+other spelling throws a <code>NullPointerException</code> and the request fails with a 500
+rather than a 403 — a real difference, because one of those pages an engineer at
+night and the other does not.</p>
+<p>Java's framework-level answer is <code>java.lang.reflect.Proxy</code>, which the sequence
+diagram page already used as a tracer. Spring's <code>@Transactional</code> and <code>@Cacheable</code>
+are proxies generated at run time: your service is wrapped by an object
+implementing the same interface, which decides whether to begin a transaction or
+answer from a cache before calling you. That is also why calling an annotated
+method from <em>inside</em> the same class does nothing — the call never leaves the
+object, so it never passes through the proxy. It is one of the most common
+surprises in Java codebases and it is this pattern, visible.</p>
+<p>Stacking order is not cosmetic:</p>
+<div class="table-wrap"><table><thead>
+<tr>
+<th>Stack</th>
+<th>What an unauthorised request costs</th>
+<th>Verdict</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>RoleChecked(LazyReport(...))</code></td>
+<td>Nothing — the refusal happens before anything is built</td>
+<td>Right</td>
+</tr>
+<tr>
+<td><code>LazyReport(RoleChecked(...))</code></td>
+<td>A full construction, then a refusal</td>
+<td>A denial of service waiting to be found</td>
+</tr>
+<tr>
+<td>Cache outside the permission check</td>
+<td>One user's authorised result served to the next user</td>
+<td>Always wrong</td>
+</tr>
+</tbody>
+</table></div><div class="callout callout--warning">
+<p class="callout__label">Watch out</p>
+<p><code>if self._real is None</code> is the singleton race in a new costume. Under
+concurrency, a virtual proxy needs the same double-checked locking that page
+described.</p>
+</div>
+<h2 id="common-mistakes">Common mistakes</h2>
+<div class="table-wrap"><table><thead>
+<tr>
+<th>Mistake</th>
+<th>What happens</th>
+<th>The fix</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Hiding a network call behind a plain method</td>
+<td><code>for item in items: proxy.get(item)</code> — a thousand round trips written as a loop</td>
+<td>Make remoteness visible: a batch method, or an explicitly asynchronous return</td>
+</tr>
+<tr>
+<td>Lazy loading inside a loop</td>
+<td>The N+1 problem: each item looks cheap and the aggregate is not</td>
+<td>If the collection will be fully used, load it eagerly in one query</td>
+</tr>
+<tr>
+<td>A protection proxy that checks the wrong thing</td>
+<td>A proxy holding only a role string cannot answer &quot;may <em>this user</em> read <em>this report</em>&quot;</td>
+<td>Pass the subject and the resource, or the check is decoration</td>
+</tr>
+<tr>
+<td>Stacking the cache outside the permission check</td>
+<td>One user's authorised result is served to the next user</td>
+<td>Permission outermost, always</td>
+</tr>
+<tr>
+<td>Ignoring thread safety in the virtual proxy</td>
+<td>Two threads both find <code>real is None</code> and build two objects</td>
+<td>The same double-checked locking as the singleton page</td>
+</tr>
+</tbody>
+</table></div><h2 id="practice">Practice</h2>
+<p>A caching proxy sits in front of a <code>UserRepository</code>. A colleague reports that
+after an administrator changes a user's permissions, the old permissions are
+still enforced for up to five minutes. What is the design error?</p>
+<h3 id="answer">Answer</h3>
+<p>The proxy is caching a thing whose freshness is a correctness requirement, not a
+performance preference — and it was almost certainly added for a read path
+without anyone checking what else reads the same object. There are two honest
+repairs and they are different decisions. Either the write path invalidates the
+cache entry, which makes the proxy a participant in writes and therefore no
+longer transparent — so it must sit where writes can reach it. Or permissions
+stop being read through this repository at all, because they have different
+freshness requirements from the rest of the user record. The thing not to do is
+shorten the time to live and call it fixed: that reduces the window without
+changing the fact that the system enforces stale permissions, which is the part
+a security reviewer will object to.</p>
+<div class="callout callout--keypoints">
+<p class="callout__label">Key points</p>
+<ul>
+<li>A decorator adds to a call that will happen; a proxy decides whether the call happens at all.</li>
+<li>Four kinds: virtual controls <em>when</em>, protection controls <em>whether</em>, remote controls <em>where</em>, caching controls <em>how often</em>.</li>
+<li>Because a proxy may refuse, a rejected call can avoid constructing the expensive object entirely — which a decorator cannot do.</li>
+<li>Permission goes outermost. Laziness or caching outside it means paying for, or leaking, work the caller was not entitled to.</li>
+<li>Every lazy ORM relationship is a virtual proxy, and every N+1 query is one used without thinking about the loop around it.</li>
+<li>The virtual proxy's null check is the singleton race again, and needs the same treatment under concurrency.</li>
+</ul>
+</div></div>
+<section class="faq"><h2 id="questions-people-ask">Questions people ask</h2><details class="faq__item"><summary>What is the difference between a proxy and a decorator?</summary><p>Intent, with the same structure. A decorator adds behaviour around a call that will definitely happen. A proxy decides whether and when the call happens — it may defer it, refuse it, or answer from a cache without touching the real object.</p></details><details class="faq__item"><summary>What are the four kinds?</summary><p>Virtual, which creates the real object lazily; protection, which checks permission; remote, which hides that the object is on another machine; and caching or smart, which remembers results or counts references.</p></details><details class="faq__item"><summary>Is a remote proxy a good idea?</summary><p>It is honest about the interface and dishonest about the cost. A method call that crosses a network can fail and can take a second, and a proxy that hides that leads callers to use it in a loop. Prefer an interface that admits it is remote.</p></details><details class="faq__item"><summary>Can I write one without boilerplate?</summary><p>Yes. Python can intercept unknown attributes with __getattr__, and Java has java.lang.reflect.Proxy for interfaces. Both are how frameworks add transactions and caching without writing a proxy class per service.</p></details></section>
+<aside class="ad ad--end ad--house" data-ad-placement="end"><span class="ad__mark">From our tools</span><a class="ad__house" href="https://media.thetoolcove.com/" rel="noopener"><span class="ad__tile" aria-hidden="true">AV</span><span class="ad__text"><span class="ad__title">Audio and video studio</span><span class="ad__blurb">Trim, convert and compress without an upload.</span></span><span class="ad__cta" aria-hidden="true">Open</span></a></aside>
+<div class="trust"><p class="trust__who">Written by <strong>Vasanth M</strong> · checked against Python 3.13</p><p class="trust__date">Last reviewed <time datetime="2026-12-20">20 December 2026</time></p><a class="trust__report" href="mailto:vasanthm996@gmail.com?subject=Correction%3A%20Proxy%3A%20standing%20in%20for%20the%20real%20object">Report an error on this page</a></div>
+<nav class="pn-row" aria-label="Lesson navigation"><a class="pn pn--prev" href="/lld/chain-of-responsibility/"><span>← Previous</span><strong>Chain of responsibility: pass it on until handled</strong></a><a class="pn pn--next" href="/lld/repository/"><span>Next lesson →</span><strong>Repository: a collection that hides a database</strong></a></nav></main>
+<aside class="rail"><div class="railbox"><h2 class="railbox__title">On this page</h2><nav class="toc"><a class="toc__link" href="#lazy-and-guarded">Lazy, and guarded</a><a class="toc__link" href="#why-it-works-the-proxy-owns-the-decision-to-call">Why it works — the proxy owns the decision to call</a><a class="toc__link" href="#the-same-pattern-in-java">The same pattern in Java</a><a class="toc__link" href="#common-mistakes">Common mistakes</a><a class="toc__link" href="#practice">Practice</a></nav></div><aside class="ad ad--rail ad--house" data-ad-placement="rail"><span class="ad__mark">From our tools</span><a class="ad__house" href="https://time.thetoolcove.com/" rel="noopener"><span class="ad__tile" aria-hidden="true">TIME</span><span class="ad__text"><span class="ad__title">Time, date and age tools</span><span class="ad__blurb">Differences, timezones and working days.</span></span><span class="ad__cta" aria-hidden="true">Open</span></a></aside></aside>
+</div>
+<footer class="site-foot">
+  <nav class="foot-links" aria-label="Site information">
+    <a href="/about/">About</a><a href="/contact/">Contact</a>
+    <a href="/privacy/">Privacy</a><a href="/terms/">Terms</a>
+  </nav>
+  <p class="foot-note">© <span data-year>2026</span> Vasanth M · English only, worldwide · every example run before publishing</p>
+</footer>
+<script src="/assets/js/year.046f87a0.js" defer></script>
+<script src="/assets/js/app.a444d18c.js" defer></script>
+<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"Person","@id":"https://programming-learning-hub.pages.dev/#publisher","name":"Vasanth M","url":"https://programming-learning-hub.pages.dev/","description":"Vasanth M writes and reviews every page on Learn Hub."},{"@type":"WebSite","@id":"https://programming-learning-hub.pages.dev/#website","name":"Learn Hub","url":"https://programming-learning-hub.pages.dev/","description":"Programming, SQL, system design, DevOps and interview practice. Every page explains why it works, runs in your browser, and shows when it was last checked.","publisher":{"@id":"https://programming-learning-hub.pages.dev/#publisher"},"inLanguage":"en"},{"@type":"ImageObject","@id":"https://programming-learning-hub.pages.dev/lld/proxy/#primaryimage","url":"https://programming-learning-hub.pages.dev/assets/og-image.png","contentUrl":"https://programming-learning-hub.pages.dev/assets/og-image.png","width":1200,"height":630,"caption":"Proxy: standing in for the real object"},{"@type":"WebPage","@id":"https://programming-learning-hub.pages.dev/lld/proxy/#webpage","url":"https://programming-learning-hub.pages.dev/lld/proxy/","name":"Proxy: standing in for the real object","description":"Four kinds of proxy, the one line that separates it from a decorator, and a demonstration that a refused call never builds the expensive object at all.","isPartOf":{"@id":"https://programming-learning-hub.pages.dev/#website"},"primaryImageOfPage":{"@id":"https://programming-learning-hub.pages.dev/lld/proxy/#primaryimage"},"image":{"@id":"https://programming-learning-hub.pages.dev/lld/proxy/#primaryimage"},"inLanguage":"en","dateModified":"2026-12-20","breadcrumb":{"@id":"https://programming-learning-hub.pages.dev/lld/proxy/#breadcrumb"}},{"@type":"BreadcrumbList","@id":"https://programming-learning-hub.pages.dev/lld/proxy/#breadcrumb","itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":"https://programming-learning-hub.pages.dev/"},{"@type":"ListItem","position":2,"name":"Low-level design, in order","item":"https://programming-learning-hub.pages.dev/lld/"},{"@type":"ListItem","position":3,"name":"Proxy: standing in for the real object","item":"https://programming-learning-hub.pages.dev/lld/proxy/"}]},{"@type":"FAQPage","@id":"https://programming-learning-hub.pages.dev/lld/proxy/#faq","mainEntityOfPage":{"@id":"https://programming-learning-hub.pages.dev/lld/proxy/#webpage"},"inLanguage":"en","mainEntity":[{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/lld/proxy/#faq-1","name":"What is the difference between a proxy and a decorator?","acceptedAnswer":{"@type":"Answer","text":"Intent, with the same structure. A decorator adds behaviour around a call that will definitely happen. A proxy decides whether and when the call happens — it may defer it, refuse it, or answer from a cache without touching the real object."}},{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/lld/proxy/#faq-2","name":"What are the four kinds?","acceptedAnswer":{"@type":"Answer","text":"Virtual, which creates the real object lazily; protection, which checks permission; remote, which hides that the object is on another machine; and caching or smart, which remembers results or counts references."}},{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/lld/proxy/#faq-3","name":"Is a remote proxy a good idea?","acceptedAnswer":{"@type":"Answer","text":"It is honest about the interface and dishonest about the cost. A method call that crosses a network can fail and can take a second, and a proxy that hides that leads callers to use it in a loop. Prefer an interface that admits it is remote."}},{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/lld/proxy/#faq-4","name":"Can I write one without boilerplate?","acceptedAnswer":{"@type":"Answer","text":"Yes. Python can intercept unknown attributes with __getattr__, and Java has java.lang.reflect.Proxy for interfaces. Both are how frameworks add transactions and caching without writing a proxy class per service."}}]}]}</script>
+</body>
+</html>

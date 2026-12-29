@@ -1,0 +1,283 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Parameters in Go, and why there are no defaults · Learn Hub</title>
+    <meta name="description" content="Go has no default parameter values and no named arguments. What to write instead — an options struct, or the functional options pattern." />
+    <link rel="canonical" href="https://programming-learning-hub.pages.dev/go/parameters-and-defaults/" />
+    <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1" />
+    <meta property="og:type" content="article" />
+    <meta property="og:title" content="Parameters in Go, and why there are no defaults" />
+    <meta property="og:description" content="Go has no default parameter values and no named arguments. What to write instead — an options struct, or the functional options pattern." />
+    <meta property="og:url" content="https://programming-learning-hub.pages.dev/go/parameters-and-defaults/" />
+    <meta property="og:site_name" content="Learn Hub" />
+    <meta property="og:image" content="https://programming-learning-hub.pages.dev/assets/og-image.png" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:image" content="https://programming-learning-hub.pages.dev/assets/og-image.png" />
+    <link rel="icon" href="/assets/favicon.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="/assets/icon/apple-touch-icon.png" />
+    <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#0f1216" media="(prefers-color-scheme: dark)" />
+    <link rel="stylesheet" href="/assets/css/app.ece6fca0.css" />
+    <script src="/assets/js/theme.7c9479cf.js"></script>
+</head>
+<body class="page--lesson">
+<a class="skip" href="#main">Skip to content</a>
+<header class="site-head">
+  <a class="brand" href="/"><svg class="brand__mark" viewBox="0 0 64 64" width="26" height="26" aria-hidden="true" focusable="false"><rect width="64" height="64" rx="12" fill="currentColor"/><path d="M16 20 L26 32 L16 44" fill="none" stroke="var(--paper)" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/><rect x="32" y="38" width="18" height="6" rx="3" fill="var(--paper)"/><rect x="12" y="52" width="40" height="4" rx="2" fill="var(--accent)"/></svg><span class="brand__word">learn<span>hub</span></span></a>
+  <nav class="nav" aria-label="Sections"><a class="nav__link" href="/cpp/">C++</a><a class="nav__link" href="/csharp/">C#</a><a class="nav__link" href="/css/">CSS</a><a class="nav__link" href="/devops/">DevOps</a><a class="nav__link is-current" href="/go/" aria-current="page">Go</a><a class="nav__link" href="/html/">HTML</a><a class="nav__link" href="/java/">Java</a><a class="nav__link" href="/javascript/">JavaScript</a><a class="nav__link" href="/k6/">K6</a><a class="nav__link" href="/lld/">LLD</a><a class="nav__link" href="/nextjs/">Next.js</a><a class="nav__link" href="/numpy/">NumPy</a><a class="nav__link" href="/python/">Python</a><a class="nav__link" href="/react/">React</a><a class="nav__link" href="/rust/">Rust</a><a class="nav__link" href="/sql/">SQL</a><a class="nav__link" href="/typescript/">TypeScript</a></nav>
+  <button class="theme-toggle" type="button" data-theme-toggle aria-label="Switch theme">◐</button>
+</header>
+<div class="shell">
+<aside class="side" aria-label="In this track"><a class="side__track" href="/go/">Learn Go, in order</a><p class="side__count" data-progress-for="go">45 lessons</p><div class="side__bar"><i data-progress-bar="go"></i></div><h3 class="side__block">A · Getting started</h3><ul class="side__list"><li><a href="/go/what-go-is/" data-lesson="/go/what-go-is/">What Go is, and where it runs</a></li><li><a href="/go/install-and-first-program/" data-lesson="/go/install-and-first-program/">Install Go and run your first program</a></li><li><a href="/go/variables/" data-lesson="/go/variables/">Variables in Go</a></li><li><a href="/go/data-types/" data-lesson="/go/data-types/">Go data types</a></li><li><a href="/go/printing-and-input/" data-lesson="/go/printing-and-input/">Printing and reading input in Go</a></li><li><a href="/go/operators/" data-lesson="/go/operators/">Go operators</a></li><li><a href="/go/comments-and-style/" data-lesson="/go/comments-and-style/">Comments and style in Go</a></li><li><a href="/go/type-conversion/" data-lesson="/go/type-conversion/">Type conversion in Go</a></li></ul><h3 class="side__block">B · Control flow</h3><ul class="side__list"><li><a href="/go/if-else/" data-lesson="/go/if-else/">if, else if and else in Go</a></li><li><a href="/go/for-loops/" data-lesson="/go/for-loops/">for loops in Go</a></li><li><a href="/go/while-loops/" data-lesson="/go/while-loops/">Looping while a condition holds</a></li><li><a href="/go/break-and-continue/" data-lesson="/go/break-and-continue/">break and continue in Go</a></li><li><a href="/go/nested-loops/" data-lesson="/go/nested-loops/">Nested loops and labels in Go</a></li><li><a href="/go/switch/" data-lesson="/go/switch/">switch in Go</a></li></ul><h3 class="side__block">C · Data structures</h3><ul class="side__list"><li><a href="/go/strings/" data-lesson="/go/strings/">Strings in Go</a></li><li><a href="/go/slices/" data-lesson="/go/slices/">Slices in Go</a></li><li><a href="/go/arrays/" data-lesson="/go/arrays/">Arrays in Go, and how they differ from slices</a></li><li><a href="/go/maps/" data-lesson="/go/maps/">Maps in Go</a></li><li><a href="/go/sets/" data-lesson="/go/sets/">Sets in Go, built from a map</a></li><li><a href="/go/indexing-and-slicing/" data-lesson="/go/indexing-and-slicing/">Indexing and slicing in Go</a></li><li><a href="/go/looping-over-collections/" data-lesson="/go/looping-over-collections/">Looping over collections in Go</a></li><li><a href="/go/copy-vs-reference/" data-lesson="/go/copy-vs-reference/">Copy vs reference in Go</a></li></ul><h3 class="side__block">D · Functions</h3><ul class="side__list"><li><a href="/go/defining-functions/" data-lesson="/go/defining-functions/">Defining and calling functions in Go</a></li><li class="is-current"><a href="/go/parameters-and-defaults/" data-lesson="/go/parameters-and-defaults/">Parameters in Go, and why there are no defaults</a></li><li><a href="/go/return-values/" data-lesson="/go/return-values/">Return values in Go</a></li><li><a href="/go/scope/" data-lesson="/go/scope/">Scope and shadowing in Go</a></li><li><a href="/go/variable-arguments/" data-lesson="/go/variable-arguments/">Variadic functions in Go</a></li><li><a href="/go/closures/" data-lesson="/go/closures/">Anonymous functions and closures in Go</a></li><li><a href="/go/recursion/" data-lesson="/go/recursion/">Recursion in Go</a></li></ul><h3 class="side__block">E · Errors and files</h3><ul class="side__list"><li><a href="/go/errors-are-values/" data-lesson="/go/errors-are-values/">Errors are values in Go, not exceptions</a></li><li><a href="/go/creating-errors/" data-lesson="/go/creating-errors/">Creating and wrapping errors in Go</a></li><li><a href="/go/reading-and-writing-files/" data-lesson="/go/reading-and-writing-files/">Reading and writing files in Go</a></li><li><a href="/go/closing-resources/" data-lesson="/go/closing-resources/">defer, and closing resources properly in Go</a></li><li><a href="/go/how-to-debug/" data-lesson="/go/how-to-debug/">How to debug Go, and how to read a panic</a></li></ul><h3 class="side__block">F · Structs and interfaces</h3><ul class="side__list"><li><a href="/go/structs-and-methods/" data-lesson="/go/structs-and-methods/">Structs and methods in Go</a></li><li><a href="/go/fields-vs-methods/" data-lesson="/go/fields-vs-methods/">Pointer receivers vs value receivers in Go</a></li><li><a href="/go/constructor/" data-lesson="/go/constructor/">Constructors in Go, and the New function</a></li><li><a href="/go/inheritance/" data-lesson="/go/inheritance/">Embedding is not inheritance in Go</a></li><li><a href="/go/encapsulation/" data-lesson="/go/encapsulation/">Encapsulation in Go, by capital letter</a></li><li><a href="/go/equality-and-printing/" data-lesson="/go/equality-and-printing/">Comparing and printing structs in Go</a></li></ul><h3 class="side__block">G · Real code</h3><ul class="side__list"><li><a href="/go/packages-and-imports/" data-lesson="/go/packages-and-imports/">Packages and imports in Go</a></li><li><a href="/go/modules-and-packages/" data-lesson="/go/modules-and-packages/">Go modules, and installing packages</a></li><li><a href="/go/goroutines/" data-lesson="/go/goroutines/">Goroutines in Go</a></li><li><a href="/go/channels/" data-lesson="/go/channels/">Channels in Go</a></li><li><a href="/go/build-a-project/" data-lesson="/go/build-a-project/">Build a small Go project end to end</a></li></ul></aside>
+<main class="main" id="main"><nav class="crumb" aria-label="Breadcrumb"><a href="/">Home</a><span class="crumb__sep" aria-hidden="true">›</span><a href="/go/">Learn Go, in order</a><span class="crumb__sep" aria-hidden="true">›</span><span aria-current="page">Parameters in Go, and why there are no defaults</span></nav><h1>Parameters in Go, and why there are no defaults</h1>
+<p class="meta"><span class="badge badge--ok">✓ code tested</span><span class="badge badge--ver">Go 1.27</span><span class="meta__date">Last reviewed <time datetime="2026-12-24">24 December 2026</time></span></p>
+<div class="answer"><h2 class="answer__label" id="short-answer">Short answer</h2><p>Go has no default parameter values and no named arguments. For a few optional settings pass a struct and let its zero values be the defaults. For a library API that must stay compatible, use functional options.</p></div>
+<div class="prose"><p>Go has no default parameter values, and no named arguments. Every parameter is
+required, every time.</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">main.go</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-go"><span class="hljs-keyword">package</span> main
+
+<span class="hljs-keyword">import</span> <span class="hljs-string">&quot;fmt&quot;</span>
+
+<span class="hljs-function"><span class="hljs-keyword">func</span> <span class="hljs-title">greet</span><span class="hljs-params">(name <span class="hljs-type">string</span>, polite <span class="hljs-type">bool</span>)</span></span> <span class="hljs-type">string</span> {
+	<span class="hljs-keyword">if</span> polite {
+		<span class="hljs-keyword">return</span> <span class="hljs-string">&quot;Good morning, &quot;</span> + name
+	}
+	<span class="hljs-keyword">return</span> <span class="hljs-string">&quot;Oi, &quot;</span> + name
+}
+
+<span class="hljs-function"><span class="hljs-keyword">func</span> <span class="hljs-title">main</span><span class="hljs-params">()</span></span> {
+	fmt.Println(greet(<span class="hljs-string">&quot;Ada&quot;</span>, <span class="hljs-literal">true</span>))
+	fmt.Println(greet(<span class="hljs-string">&quot;Ada&quot;</span>, <span class="hljs-literal">false</span>))
+}</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>Good morning, Ada
+Oi, Ada</pre></div>
+<aside class="ad ad--mid ad--house" data-ad-placement="mid"><span class="ad__mark">From our tools</span><a class="ad__house" href="https://pdf.thetoolcove.com/" rel="noopener"><span class="ad__tile" aria-hidden="true">PDF</span><span class="ad__text"><span class="ad__title">Compress and merge PDFs</span><span class="ad__blurb">Runs in your browser. Nothing is uploaded.</span></span><span class="ad__cta" aria-hidden="true">Open</span></a></aside>
+
+<p>There is no way to make <code>polite</code> default to <code>true</code> and write <code>greet(&quot;Ada&quot;)</code>.</p>
+<div class="callout callout--warning">
+<p class="callout__label">Watch out</p>
+<p><code>greet(&quot;Ada&quot;)</code> is a compile error: <code>not enough arguments in call to greet</code>. Go will
+not fill a parameter in for you.</p>
+</div>
+<h2 id="substitute-one-an-options-struct">Substitute one: an options struct</h2>
+<p>This is the right answer most of the time.</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">main.go</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-go"><span class="hljs-keyword">package</span> main
+
+<span class="hljs-keyword">import</span> <span class="hljs-string">&quot;fmt&quot;</span>
+
+<span class="hljs-keyword">type</span> ServerOptions <span class="hljs-keyword">struct</span> {
+	Host    <span class="hljs-type">string</span>
+	Port    <span class="hljs-type">int</span>
+	Verbose <span class="hljs-type">bool</span>
+}
+
+<span class="hljs-function"><span class="hljs-keyword">func</span> <span class="hljs-title">startServer</span><span class="hljs-params">(opts ServerOptions)</span></span> <span class="hljs-type">string</span> {
+	<span class="hljs-keyword">if</span> opts.Host == <span class="hljs-string">&quot;&quot;</span> {
+		opts.Host = <span class="hljs-string">&quot;localhost&quot;</span>
+	}
+	<span class="hljs-keyword">if</span> opts.Port == <span class="hljs-number">0</span> {
+		opts.Port = <span class="hljs-number">8080</span>
+	}
+	<span class="hljs-keyword">return</span> fmt.Sprintf(<span class="hljs-string">&quot;%s:%d verbose=%t&quot;</span>, opts.Host, opts.Port, opts.Verbose)
+}
+
+<span class="hljs-function"><span class="hljs-keyword">func</span> <span class="hljs-title">main</span><span class="hljs-params">()</span></span> {
+	fmt.Println(startServer(ServerOptions{}))
+	fmt.Println(startServer(ServerOptions{Port: <span class="hljs-number">9000</span>}))
+	fmt.Println(startServer(ServerOptions{Host: <span class="hljs-string">&quot;example.com&quot;</span>, Verbose: <span class="hljs-literal">true</span>}))
+}</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>localhost:8080 verbose=false
+localhost:9000 verbose=false
+example.com:8080 verbose=true</pre></div>
+<p>What this buys you:</p>
+<ul>
+<li><strong>Zero values are the defaults.</strong> An empty <code>ServerOptions{}</code> means &quot;everything
+standard&quot;.</li>
+<li><strong>The call site names the fields.</strong> <code>startServer(ServerOptions{Port: 9000})</code> says
+what 9000 is. A positional <code>startServer(&quot;&quot;, 9000, false)</code> does not.</li>
+<li><strong>Adding a field breaks nobody</strong>, because callers construct the struct by name.</li>
+</ul>
+<p>The one wrinkle: you cannot tell &quot;not set&quot; from &quot;deliberately zero&quot;. If <code>Port: 0</code>
+must be meaningful, use a pointer field or a separate flag.</p>
+<h2 id="substitute-two-functional-options">Substitute two: functional options</h2>
+<p>For a package other people import, where you will keep adding settings for years:</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">main.go</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-go"><span class="hljs-keyword">package</span> main
+
+<span class="hljs-keyword">import</span> <span class="hljs-string">&quot;fmt&quot;</span>
+
+<span class="hljs-keyword">type</span> server <span class="hljs-keyword">struct</span> {
+	host <span class="hljs-type">string</span>
+	port <span class="hljs-type">int</span>
+}
+
+<span class="hljs-keyword">type</span> Option <span class="hljs-function"><span class="hljs-keyword">func</span><span class="hljs-params">(*server)</span></span>
+
+<span class="hljs-function"><span class="hljs-keyword">func</span> <span class="hljs-title">WithHost</span><span class="hljs-params">(h <span class="hljs-type">string</span>)</span></span> Option {
+	<span class="hljs-keyword">return</span> <span class="hljs-function"><span class="hljs-keyword">func</span><span class="hljs-params">(s *server)</span></span> { s.host = h }
+}
+
+<span class="hljs-function"><span class="hljs-keyword">func</span> <span class="hljs-title">WithPort</span><span class="hljs-params">(p <span class="hljs-type">int</span>)</span></span> Option {
+	<span class="hljs-keyword">return</span> <span class="hljs-function"><span class="hljs-keyword">func</span><span class="hljs-params">(s *server)</span></span> { s.port = p }
+}
+
+<span class="hljs-function"><span class="hljs-keyword">func</span> <span class="hljs-title">New</span><span class="hljs-params">(opts ...Option)</span></span> <span class="hljs-type">string</span> {
+	s := &amp;server{host: <span class="hljs-string">&quot;localhost&quot;</span>, port: <span class="hljs-number">8080</span>}
+	<span class="hljs-keyword">for</span> _, apply := <span class="hljs-keyword">range</span> opts {
+		apply(s)
+	}
+	<span class="hljs-keyword">return</span> fmt.Sprintf(<span class="hljs-string">&quot;%s:%d&quot;</span>, s.host, s.port)
+}
+
+<span class="hljs-function"><span class="hljs-keyword">func</span> <span class="hljs-title">main</span><span class="hljs-params">()</span></span> {
+	fmt.Println(New())
+	fmt.Println(New(WithPort(<span class="hljs-number">9000</span>)))
+	fmt.Println(New(WithHost(<span class="hljs-string">&quot;example.com&quot;</span>), WithPort(<span class="hljs-number">443</span>)))
+}</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>localhost:8080
+localhost:9000
+example.com:443</pre></div>
+<p>Each <code>WithX</code> returns a function that modifies the struct. <code>New</code> starts from real
+defaults — written once, in one place — and applies whatever it was given.</p>
+<p>This is more machinery than the struct, and it buys two things the struct cannot:
+genuine defaults that are not zero values, and the freedom to keep the struct
+unexported so callers can never construct one directly.</p>
+<h2 id="why-it-works">Why it works</h2>
+<p>Default parameters look harmless and interact badly with the rest of Go.</p>
+<p>Without overloading, one name means one function, so defaults would be the <em>only</em>
+way to vary a call — and a call site with three arguments omitted tells the reader
+nothing about what it is actually doing. Go's position is that the call should say
+what it means, and that a struct literal naming its fields says it better than
+positional defaults ever could.</p>
+<p>There is also a compatibility argument, which is the real reason libraries use
+functional options. Adding a parameter to an exported function breaks every caller.
+Adding a field to an options struct breaks none. Adding a <code>WithX</code> function breaks
+none either, and keeps the defaults under the package's control rather than tied to
+whatever the zero value happens to be.</p>
+<p>So the decision is about audience:</p>
+<div class="table-wrap"><table><thead>
+<tr>
+<th>Situation</th>
+<th>Use</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>One optional thing</td>
+<td>Two functions: <code>Connect</code>, <code>ConnectWithTimeout</code></td>
+</tr>
+<tr>
+<td>A few settings, inside your own project</td>
+<td>An options struct</td>
+</tr>
+<tr>
+<td>A package others import, settings growing over time</td>
+<td>Functional options</td>
+</tr>
+</tbody>
+</table></div><p>Reach for the struct first. Functional options are a real pattern with a real cost,
+and plenty of Go code uses them where three named fields would have done.</p>
+<div class="callout callout--keypoints">
+<p class="callout__label">Key points</p>
+<ul>
+<li>Every parameter is required; there are no defaults and no named arguments.</li>
+<li>An options struct makes zero values the defaults and names fields at the call
+site.</li>
+<li>Functional options give real non-zero defaults and keep the type unexported.</li>
+<li>Two separate functions is often the clearest answer of the three.</li>
+</ul>
+</div>
+<h2 id="common-mistakes">Common mistakes</h2>
+<div class="table-wrap"><table><thead>
+<tr>
+<th>Mistake</th>
+<th>What happens</th>
+<th>The fix</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Omitting an argument</td>
+<td><code>not enough arguments in call</code></td>
+<td>Pass every parameter</td>
+</tr>
+<tr>
+<td>Expecting named arguments at a call</td>
+<td>Not a Go feature</td>
+<td>Pass a struct and name its fields</td>
+</tr>
+<tr>
+<td>Using zero as a meaningful value in an options struct</td>
+<td>Cannot tell unset from zero</td>
+<td>A pointer field, or a separate flag</td>
+</tr>
+<tr>
+<td>Reaching for functional options inside one project</td>
+<td>Lots of code for no gain</td>
+<td>A plain struct</td>
+</tr>
+<tr>
+<td>Adding a parameter to an exported function</td>
+<td>Breaks every caller</td>
+<td>Add a struct field or a <code>WithX</code></td>
+</tr>
+</tbody>
+</table></div><h2 id="practice">Practice</h2>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">main.go</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-go"><span class="hljs-keyword">package</span> main
+
+<span class="hljs-keyword">import</span> <span class="hljs-string">&quot;fmt&quot;</span>
+
+<span class="hljs-keyword">type</span> Config <span class="hljs-keyword">struct</span> {
+	Retries <span class="hljs-type">int</span>
+	Debug   <span class="hljs-type">bool</span>
+}
+
+<span class="hljs-function"><span class="hljs-keyword">func</span> <span class="hljs-title">run</span><span class="hljs-params">(c Config)</span></span> <span class="hljs-type">string</span> {
+	<span class="hljs-keyword">return</span> fmt.Sprintf(<span class="hljs-string">&quot;retries=%d debug=%t&quot;</span>, c.Retries, c.Debug)
+}
+
+<span class="hljs-function"><span class="hljs-keyword">func</span> <span class="hljs-title">main</span><span class="hljs-params">()</span></span> {
+	fmt.Println(run(Config{}))
+	fmt.Println(run(Config{Debug: <span class="hljs-literal">true</span>}))
+}</code></pre></figure>
+<details><summary>What is printed, and where did the defaults come from?</summary>
+<figure class="code"><figcaption class="code__bar"><span class="code__name"></span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-">retries=0 debug=false
+retries=0 debug=true</code></pre></figure>
+<p>From the zero values. <code>Config{}</code> fills every field with its type's zero value, so an
+empty literal is &quot;all defaults&quot; with no code written to make it so.</p>
+<p>If zero is not the default you want — say three retries — you have to apply it
+inside <code>run</code>, as the <code>startServer</code> example does.</p>
+</details>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">main.go</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-go"><span class="hljs-keyword">package</span> main
+
+<span class="hljs-function"><span class="hljs-keyword">func</span> <span class="hljs-title">greet</span><span class="hljs-params">(name <span class="hljs-type">string</span>, polite <span class="hljs-type">bool</span>)</span></span> <span class="hljs-type">string</span> {
+	<span class="hljs-keyword">return</span> name
+}
+
+<span class="hljs-function"><span class="hljs-keyword">func</span> <span class="hljs-title">main</span><span class="hljs-params">()</span></span> {
+	<span class="hljs-built_in">println</span>(greet(<span class="hljs-string">&quot;Ada&quot;</span>))
+}</code></pre></figure>
+<details><summary>What does the compiler say?</summary>
+<p><code>not enough arguments in call to greet</code>, and it names what is missing: it has
+<code>(string)</code> and wants <code>(string, bool)</code>. There is no default for <code>polite</code> to fall back
+on.</p>
+</details></div>
+<section class="faq"><h2 id="questions-people-ask">Questions people ask</h2><details class="faq__item"><summary>Why did Go leave out default parameters?</summary><p>Because they interact badly with the lack of overloading, and because a call with three defaults omitted does not say what it is doing. Go prefers one explicit signature, or a struct whose fields are named at the call site.</p></details><details class="faq__item"><summary>What is the simplest substitute?</summary><p>An options struct. Its zero values are your defaults for free, the caller names only the fields they care about, and adding a field later breaks nobody.</p></details><details class="faq__item"><summary>When are functional options worth the extra code?</summary><p>For a package other people import, where you need to add settings for years without breaking callers. For code inside one project, a struct is simpler and does the same job.</p></details><details class="faq__item"><summary>Can I just write two functions instead?</summary><p>Yes, and often you should. Connect and ConnectWithTimeout is clearer than either pattern when there is exactly one optional thing.</p></details></section>
+<aside class="ad ad--end ad--house" data-ad-placement="end"><span class="ad__mark">From our tools</span><a class="ad__house" href="https://guess.thetoolcove.com/" rel="noopener"><span class="ad__tile" aria-hidden="true">PRICE</span><span class="ad__text"><span class="ad__title">Price Guessr</span><span class="ad__blurb">Guess the price. Harder than it sounds.</span></span><span class="ad__cta" aria-hidden="true">Open</span></a></aside>
+<div class="trust"><p class="trust__who">Written by <strong>Vasanth M</strong> · checked against Go 1.27</p><p class="trust__date">Last reviewed <time datetime="2026-12-24">24 December 2026</time></p><a class="trust__report" href="mailto:vasanthm996@gmail.com?subject=Correction%3A%20Parameters%20in%20Go%2C%20and%20why%20there%20are%20no%20defaults">Report an error on this page</a></div>
+<nav class="pn-row" aria-label="Lesson navigation"><a class="pn pn--prev" href="/go/defining-functions/"><span>← Previous</span><strong>Defining and calling functions in Go</strong></a><a class="pn pn--next" href="/go/return-values/"><span>Next lesson →</span><strong>Return values in Go</strong></a></nav></main>
+<aside class="rail"><div class="railbox"><h2 class="railbox__title">On this page</h2><nav class="toc"><a class="toc__link" href="#substitute-one-an-options-struct">Substitute one: an options struct</a><a class="toc__link" href="#substitute-two-functional-options">Substitute two: functional options</a><a class="toc__link" href="#why-it-works">Why it works</a><a class="toc__link" href="#common-mistakes">Common mistakes</a><a class="toc__link" href="#practice">Practice</a></nav></div><aside class="ad ad--rail ad--house" data-ad-placement="rail"><span class="ad__mark">From our tools</span><a class="ad__house" href="https://higherlower.thetoolcove.com/" rel="noopener"><span class="ad__tile" aria-hidden="true">HI/LO</span><span class="ad__text"><span class="ad__title">Higher or Lower</span><span class="ad__blurb">Two numbers. Pick the bigger one. Lose anyway.</span></span><span class="ad__cta" aria-hidden="true">Open</span></a></aside></aside>
+</div>
+<footer class="site-foot">
+  <nav class="foot-links" aria-label="Site information">
+    <a href="/about/">About</a><a href="/contact/">Contact</a>
+    <a href="/privacy/">Privacy</a><a href="/terms/">Terms</a>
+  </nav>
+  <p class="foot-note">© <span data-year>2026</span> Vasanth M · English only, worldwide · every example run before publishing</p>
+</footer>
+<script src="/assets/js/year.046f87a0.js" defer></script>
+<script src="/assets/js/app.a444d18c.js" defer></script>
+<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"Person","@id":"https://programming-learning-hub.pages.dev/#publisher","name":"Vasanth M","url":"https://programming-learning-hub.pages.dev/","description":"Vasanth M writes and reviews every page on Learn Hub."},{"@type":"WebSite","@id":"https://programming-learning-hub.pages.dev/#website","name":"Learn Hub","url":"https://programming-learning-hub.pages.dev/","description":"Programming, SQL, system design, DevOps and interview practice. Every page explains why it works, runs in your browser, and shows when it was last checked.","publisher":{"@id":"https://programming-learning-hub.pages.dev/#publisher"},"inLanguage":"en"},{"@type":"ImageObject","@id":"https://programming-learning-hub.pages.dev/go/parameters-and-defaults/#primaryimage","url":"https://programming-learning-hub.pages.dev/assets/og-image.png","contentUrl":"https://programming-learning-hub.pages.dev/assets/og-image.png","width":1200,"height":630,"caption":"Parameters in Go, and why there are no defaults"},{"@type":"WebPage","@id":"https://programming-learning-hub.pages.dev/go/parameters-and-defaults/#webpage","url":"https://programming-learning-hub.pages.dev/go/parameters-and-defaults/","name":"Parameters in Go, and why there are no defaults","description":"Go has no default parameter values and no named arguments. What to write instead — an options struct, or the functional options pattern.","isPartOf":{"@id":"https://programming-learning-hub.pages.dev/#website"},"primaryImageOfPage":{"@id":"https://programming-learning-hub.pages.dev/go/parameters-and-defaults/#primaryimage"},"image":{"@id":"https://programming-learning-hub.pages.dev/go/parameters-and-defaults/#primaryimage"},"inLanguage":"en","dateModified":"2026-12-24","breadcrumb":{"@id":"https://programming-learning-hub.pages.dev/go/parameters-and-defaults/#breadcrumb"}},{"@type":"BreadcrumbList","@id":"https://programming-learning-hub.pages.dev/go/parameters-and-defaults/#breadcrumb","itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":"https://programming-learning-hub.pages.dev/"},{"@type":"ListItem","position":2,"name":"Learn Go, in order","item":"https://programming-learning-hub.pages.dev/go/"},{"@type":"ListItem","position":3,"name":"Parameters in Go, and why there are no defaults","item":"https://programming-learning-hub.pages.dev/go/parameters-and-defaults/"}]},{"@type":"FAQPage","@id":"https://programming-learning-hub.pages.dev/go/parameters-and-defaults/#faq","mainEntityOfPage":{"@id":"https://programming-learning-hub.pages.dev/go/parameters-and-defaults/#webpage"},"inLanguage":"en","mainEntity":[{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/go/parameters-and-defaults/#faq-1","name":"Why did Go leave out default parameters?","acceptedAnswer":{"@type":"Answer","text":"Because they interact badly with the lack of overloading, and because a call with three defaults omitted does not say what it is doing. Go prefers one explicit signature, or a struct whose fields are named at the call site."}},{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/go/parameters-and-defaults/#faq-2","name":"What is the simplest substitute?","acceptedAnswer":{"@type":"Answer","text":"An options struct. Its zero values are your defaults for free, the caller names only the fields they care about, and adding a field later breaks nobody."}},{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/go/parameters-and-defaults/#faq-3","name":"When are functional options worth the extra code?","acceptedAnswer":{"@type":"Answer","text":"For a package other people import, where you need to add settings for years without breaking callers. For code inside one project, a struct is simpler and does the same job."}},{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/go/parameters-and-defaults/#faq-4","name":"Can I just write two functions instead?","acceptedAnswer":{"@type":"Answer","text":"Yes, and often you should. Connect and ConnectWithTimeout is clearer than either pattern when there is exactly one optional thing."}}]}]}</script>
+</body>
+</html>

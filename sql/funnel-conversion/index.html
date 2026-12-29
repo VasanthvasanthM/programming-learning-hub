@@ -1,0 +1,561 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Funnel conversion rates · Learn Hub</title>
+    <meta name="description" content="Measuring a checkout funnel where some users skip a step, why counting events inflates every rate, and the ordering rule most funnel queries quietly ignore." />
+    <link rel="canonical" href="https://programming-learning-hub.pages.dev/sql/funnel-conversion/" />
+    <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1" />
+    <meta property="og:type" content="article" />
+    <meta property="og:title" content="Funnel conversion rates" />
+    <meta property="og:description" content="Measuring a checkout funnel where some users skip a step, why counting events inflates every rate, and the ordering rule most funnel queries quietly ignore." />
+    <meta property="og:url" content="https://programming-learning-hub.pages.dev/sql/funnel-conversion/" />
+    <meta property="og:site_name" content="Learn Hub" />
+    <meta property="og:image" content="https://programming-learning-hub.pages.dev/assets/og-image.png" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:image" content="https://programming-learning-hub.pages.dev/assets/og-image.png" />
+    <link rel="icon" href="/assets/favicon.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="/assets/icon/apple-touch-icon.png" />
+    <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#0f1216" media="(prefers-color-scheme: dark)" />
+    <link rel="stylesheet" href="/assets/css/app.ece6fca0.css" />
+    <script src="/assets/js/theme.7c9479cf.js"></script>
+</head>
+<body class="page--lesson">
+<a class="skip" href="#main">Skip to content</a>
+<header class="site-head">
+  <a class="brand" href="/"><svg class="brand__mark" viewBox="0 0 64 64" width="26" height="26" aria-hidden="true" focusable="false"><rect width="64" height="64" rx="12" fill="currentColor"/><path d="M16 20 L26 32 L16 44" fill="none" stroke="var(--paper)" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/><rect x="32" y="38" width="18" height="6" rx="3" fill="var(--paper)"/><rect x="12" y="52" width="40" height="4" rx="2" fill="var(--accent)"/></svg><span class="brand__word">learn<span>hub</span></span></a>
+  <nav class="nav" aria-label="Sections"><a class="nav__link" href="/cpp/">C++</a><a class="nav__link" href="/csharp/">C#</a><a class="nav__link" href="/css/">CSS</a><a class="nav__link" href="/devops/">DevOps</a><a class="nav__link" href="/go/">Go</a><a class="nav__link" href="/html/">HTML</a><a class="nav__link" href="/java/">Java</a><a class="nav__link" href="/javascript/">JavaScript</a><a class="nav__link" href="/k6/">K6</a><a class="nav__link" href="/lld/">LLD</a><a class="nav__link" href="/nextjs/">Next.js</a><a class="nav__link" href="/numpy/">NumPy</a><a class="nav__link" href="/python/">Python</a><a class="nav__link" href="/react/">React</a><a class="nav__link" href="/rust/">Rust</a><a class="nav__link is-current" href="/sql/" aria-current="page">SQL</a><a class="nav__link" href="/typescript/">TypeScript</a></nav>
+  <button class="theme-toggle" type="button" data-theme-toggle aria-label="Switch theme">◐</button>
+</header>
+<div class="shell">
+<aside class="side" aria-label="In this track"><a class="side__track" href="/sql/">Learn SQL, in order</a><p class="side__count" data-progress-for="sql">82 lessons</p><div class="side__bar"><i data-progress-bar="sql"></i></div><h3 class="side__block">A · Getting started</h3><ul class="side__list"><li><a href="/sql/what-a-table-is/" data-lesson="/sql/what-a-table-is/">What a table really is</a></li><li><a href="/sql/select/" data-lesson="/sql/select/">SELECT — choosing columns</a></li><li><a href="/sql/where/" data-lesson="/sql/where/">WHERE — choosing rows</a></li><li><a href="/sql/order-by/" data-lesson="/sql/order-by/">ORDER BY — putting rows in order</a></li><li><a href="/sql/limit/" data-lesson="/sql/limit/">LIMIT and OFFSET — taking a few rows</a></li><li><a href="/sql/distinct/" data-lesson="/sql/distinct/">DISTINCT — removing duplicate rows</a></li><li><a href="/sql/aliases/" data-lesson="/sql/aliases/">Aliases — naming columns and tables</a></li></ul><h3 class="side__block">B · Filtering</h3><ul class="side__list"><li><a href="/sql/comparison-operators/" data-lesson="/sql/comparison-operators/">Comparison operators</a></li><li><a href="/sql/in-operator/" data-lesson="/sql/in-operator/">IN and NOT IN</a></li><li><a href="/sql/between/" data-lesson="/sql/between/">BETWEEN — matching a range</a></li><li><a href="/sql/like-and-wildcards/" data-lesson="/sql/like-and-wildcards/">LIKE and wildcards</a></li><li><a href="/sql/null-and-is-null/" data-lesson="/sql/null-and-is-null/">NULL and IS NULL</a></li><li><a href="/sql/case-when/" data-lesson="/sql/case-when/">CASE WHEN — conditions inside a query</a></li></ul><h3 class="side__block">C · Aggregation</h3><ul class="side__list"><li><a href="/sql/aggregate-functions/" data-lesson="/sql/aggregate-functions/">COUNT, SUM, AVG, MIN and MAX</a></li><li><a href="/sql/group-by/" data-lesson="/sql/group-by/">GROUP BY — one row per group</a></li><li><a href="/sql/having/" data-lesson="/sql/having/">HAVING — filtering groups</a></li><li><a href="/sql/where-vs-having/" data-lesson="/sql/where-vs-having/">WHERE vs HAVING</a></li><li><a href="/sql/conditional-counts/" data-lesson="/sql/conditional-counts/">Counting with a condition</a></li></ul><h3 class="side__block">D · Joins</h3><ul class="side__list"><li><a href="/sql/what-a-join-is/" data-lesson="/sql/what-a-join-is/">What a join really is</a></li><li><a href="/sql/inner-join/" data-lesson="/sql/inner-join/">INNER JOIN</a></li><li><a href="/sql/left-join/" data-lesson="/sql/left-join/">LEFT JOIN</a></li><li><a href="/sql/right-and-full-outer-join/" data-lesson="/sql/right-and-full-outer-join/">RIGHT JOIN and FULL OUTER JOIN</a></li><li><a href="/sql/cross-join/" data-lesson="/sql/cross-join/">CROSS JOIN</a></li><li><a href="/sql/self-join/" data-lesson="/sql/self-join/">Self join — joining a table to itself</a></li><li><a href="/sql/joining-three-tables/" data-lesson="/sql/joining-three-tables/">Joining three or more tables</a></li><li><a href="/sql/join-vs-subquery/" data-lesson="/sql/join-vs-subquery/">Join vs subquery</a></li></ul><h3 class="side__block">E · Subqueries and CTEs</h3><ul class="side__list"><li><a href="/sql/scalar-subquery/" data-lesson="/sql/scalar-subquery/">Scalar subqueries</a></li><li><a href="/sql/subquery-in-where/" data-lesson="/sql/subquery-in-where/">Subqueries in WHERE</a></li><li><a href="/sql/correlated-subquery/" data-lesson="/sql/correlated-subquery/">Correlated subqueries</a></li><li><a href="/sql/exists-vs-in/" data-lesson="/sql/exists-vs-in/">EXISTS vs IN</a></li><li><a href="/sql/common-table-expressions/" data-lesson="/sql/common-table-expressions/">Common table expressions (WITH)</a></li><li><a href="/sql/recursive-cte/" data-lesson="/sql/recursive-cte/">Recursive CTEs</a></li></ul><h3 class="side__block">F · Window functions</h3><ul class="side__list"><li><a href="/sql/what-a-window-is/" data-lesson="/sql/what-a-window-is/">What a window function is</a></li><li><a href="/sql/row-number/" data-lesson="/sql/row-number/">ROW_NUMBER</a></li><li><a href="/sql/rank-vs-dense-rank/" data-lesson="/sql/rank-vs-dense-rank/">RANK vs DENSE_RANK</a></li><li><a href="/sql/partition-by/" data-lesson="/sql/partition-by/">PARTITION BY</a></li><li><a href="/sql/lag-and-lead/" data-lesson="/sql/lag-and-lead/">LAG and LEAD</a></li><li><a href="/sql/running-total/" data-lesson="/sql/running-total/">Running totals and the frame clause</a></li><li><a href="/sql/window-vs-group-by/" data-lesson="/sql/window-vs-group-by/">Window functions vs GROUP BY</a></li></ul><h3 class="side__block">G · Changing data</h3><ul class="side__list"><li><a href="/sql/insert/" data-lesson="/sql/insert/">INSERT — adding rows</a></li><li><a href="/sql/update/" data-lesson="/sql/update/">UPDATE — changing rows</a></li><li><a href="/sql/delete/" data-lesson="/sql/delete/">DELETE — removing rows</a></li><li><a href="/sql/upsert/" data-lesson="/sql/upsert/">UPSERT — insert or update</a></li><li><a href="/sql/transactions/" data-lesson="/sql/transactions/">Transactions — BEGIN, COMMIT, ROLLBACK</a></li><li><a href="/sql/acid/" data-lesson="/sql/acid/">ACID — what the guarantees actually mean</a></li></ul><h3 class="side__block">H · Schema and keys</h3><ul class="side__list"><li><a href="/sql/create-table/" data-lesson="/sql/create-table/">CREATE TABLE</a></li><li><a href="/sql/data-types/" data-lesson="/sql/data-types/">Data types — picking the right column</a></li><li><a href="/sql/primary-key/" data-lesson="/sql/primary-key/">Primary keys</a></li><li><a href="/sql/foreign-key/" data-lesson="/sql/foreign-key/">Foreign keys</a></li><li><a href="/sql/unique-and-not-null/" data-lesson="/sql/unique-and-not-null/">UNIQUE and NOT NULL</a></li><li><a href="/sql/indexes/" data-lesson="/sql/indexes/">Indexes</a></li><li><a href="/sql/normalisation/" data-lesson="/sql/normalisation/">Normalisation</a></li><li><a href="/sql/denormalisation/" data-lesson="/sql/denormalisation/">Denormalisation</a></li></ul><h3 class="side__block">I · Performance</h3><ul class="side__list"><li><a href="/sql/reading-explain/" data-lesson="/sql/reading-explain/">Reading EXPLAIN</a></li><li><a href="/sql/when-an-index-is-ignored/" data-lesson="/sql/when-an-index-is-ignored/">When an index is ignored</a></li><li><a href="/sql/n-plus-one/" data-lesson="/sql/n-plus-one/">The N+1 query problem</a></li><li><a href="/sql/select-star/" data-lesson="/sql/select-star/">Why SELECT * is a problem</a></li></ul><h3 class="side__block">J · Interview queries</h3><ul class="side__list"><li><a href="/sql/second-highest-salary/" data-lesson="/sql/second-highest-salary/">Second-highest salary</a></li><li><a href="/sql/nth-highest-salary/" data-lesson="/sql/nth-highest-salary/">Nth-highest salary</a></li><li><a href="/sql/find-duplicates/" data-lesson="/sql/find-duplicates/">Find duplicates</a></li><li><a href="/sql/delete-duplicates/" data-lesson="/sql/delete-duplicates/">Deleting duplicates</a></li><li><a href="/sql/employees-earning-more-than-manager/" data-lesson="/sql/employees-earning-more-than-manager/">Employees earning more than their manager</a></li><li><a href="/sql/department-top-earner/" data-lesson="/sql/department-top-earner/">Department top earner</a></li><li><a href="/sql/running-total-per-group/" data-lesson="/sql/running-total-per-group/">Running total per group</a></li><li><a href="/sql/month-over-month-growth/" data-lesson="/sql/month-over-month-growth/">Month-over-month growth</a></li><li><a href="/sql/gaps-and-islands/" data-lesson="/sql/gaps-and-islands/">Gaps and islands</a></li><li><a href="/sql/consecutive-login-days/" data-lesson="/sql/consecutive-login-days/">Consecutive-day streaks</a></li><li><a href="/sql/pivot-rows-to-columns/" data-lesson="/sql/pivot-rows-to-columns/">Pivoting rows into columns</a></li><li><a href="/sql/median-without-median/" data-lesson="/sql/median-without-median/">Median without a median function</a></li><li><a href="/sql/first-and-last-event/" data-lesson="/sql/first-and-last-event/">First and last event per group</a></li><li><a href="/sql/customers-with-no-orders/" data-lesson="/sql/customers-with-no-orders/">Customers with no orders</a></li><li><a href="/sql/self-join-pairs/" data-lesson="/sql/self-join-pairs/">Pairing rows with a self join</a></li><li><a href="/sql/percentage-of-total/" data-lesson="/sql/percentage-of-total/">Percentage of total</a></li><li><a href="/sql/rank-with-ties/" data-lesson="/sql/rank-with-ties/">Ranking with ties</a></li><li><a href="/sql/date-range-overlap/" data-lesson="/sql/date-range-overlap/">Finding overlapping date ranges</a></li><li><a href="/sql/cumulative-distinct-count/" data-lesson="/sql/cumulative-distinct-count/">Cumulative distinct count</a></li><li><a href="/sql/top-n-per-category/" data-lesson="/sql/top-n-per-category/">Top N per category</a></li><li><a href="/sql/dedupe-by-latest-timestamp/" data-lesson="/sql/dedupe-by-latest-timestamp/">The latest row per key</a></li><li class="is-current"><a href="/sql/funnel-conversion/" data-lesson="/sql/funnel-conversion/">Funnel conversion rates</a></li><li><a href="/sql/hierarchical-manager-chain/" data-lesson="/sql/hierarchical-manager-chain/">Walking a manager chain</a></li><li><a href="/sql/retention-cohort/" data-lesson="/sql/retention-cohort/">Retention cohorts</a></li><li><a href="/sql/sessionising-events-by-gap/" data-lesson="/sql/sessionising-events-by-gap/">Grouping events into sessions</a></li></ul></aside>
+<main class="main" id="main"><nav class="crumb" aria-label="Breadcrumb"><a href="/">Home</a><span class="crumb__sep" aria-hidden="true">›</span><a href="/sql/">Learn SQL, in order</a><span class="crumb__sep" aria-hidden="true">›</span><span aria-current="page">Funnel conversion rates</span></nav><h1>Funnel conversion rates</h1>
+<p class="meta"><span class="badge badge--ok">✓ code tested</span><span class="badge badge--ver">SQLite 3</span><span class="meta__date">Last reviewed <time datetime="2026-12-26">26 December 2026</time></span></p>
+<div class="answer"><h2 class="answer__label" id="short-answer">Short answer</h2><p>Reduce the events to one row per user per step, then count distinct users at each step with conditional aggregates. Divide each step by the previous one for step-to-step rates and by the first for overall rates, and decide whether a step must have happened in order.</p></div>
+<div class="prose"><p><strong>Difficulty: Medium</strong> · Needs: conditional aggregates, <code>COUNT(DISTINCT …)</code></p>
+<p>Checkout is losing people and nobody can say where. The event table has
+everything needed and gives the wrong answer three different ways.</p>
+<h2 id="the-problem">The problem</h2>
+<div class="table-wrap"><table><thead>
+<tr>
+<th>Rule</th>
+<th>Why it is there</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>One user counted once per step</td>
+<td>Three cart additions are one user reaching the cart</td>
+</tr>
+<tr>
+<td>Rates at each step and overall</td>
+<td>&quot;Where do we lose them&quot; and &quot;how many get through&quot;</td>
+</tr>
+<tr>
+<td>Decide what a skipped step means</td>
+<td>Some users land straight on checkout</td>
+</tr>
+<tr>
+<td>Show the counts, not just the rates</td>
+<td>A rate off four users is not a rate</td>
+</tr>
+</tbody>
+</table></div><h2 id="the-data">The data</h2>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">SQL</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-sql"><span class="hljs-keyword">CREATE TABLE</span> event (
+    id         <span class="hljs-type">INTEGER</span> <span class="hljs-keyword">PRIMARY KEY</span>,
+    user_id    <span class="hljs-type">INTEGER</span> <span class="hljs-keyword">NOT NULL</span>,
+    step       TEXT <span class="hljs-keyword">NOT NULL</span>,
+    happened_at TEXT <span class="hljs-keyword">NOT NULL</span>
+) STRICT;
+
+<span class="hljs-keyword">INSERT INTO</span> event (id, user_id, step, happened_at) <span class="hljs-keyword">VALUES</span>
+    <span class="hljs-comment">-- 1: full funnel, several cart events</span>
+    (<span class="hljs-number">1</span>,  <span class="hljs-number">1</span>, <span class="hljs-string">&#x27;view_product&#x27;</span>, <span class="hljs-string">&#x27;2026-08-03T10:00&#x27;</span>),
+    (<span class="hljs-number">2</span>,  <span class="hljs-number">1</span>, <span class="hljs-string">&#x27;add_to_cart&#x27;</span>,  <span class="hljs-string">&#x27;2026-08-03T10:02&#x27;</span>),
+    (<span class="hljs-number">3</span>,  <span class="hljs-number">1</span>, <span class="hljs-string">&#x27;add_to_cart&#x27;</span>,  <span class="hljs-string">&#x27;2026-08-03T10:03&#x27;</span>),
+    (<span class="hljs-number">4</span>,  <span class="hljs-number">1</span>, <span class="hljs-string">&#x27;view_cart&#x27;</span>,    <span class="hljs-string">&#x27;2026-08-03T10:05&#x27;</span>),
+    (<span class="hljs-number">5</span>,  <span class="hljs-number">1</span>, <span class="hljs-string">&#x27;checkout&#x27;</span>,     <span class="hljs-string">&#x27;2026-08-03T10:08&#x27;</span>),
+    (<span class="hljs-number">6</span>,  <span class="hljs-number">1</span>, <span class="hljs-string">&#x27;purchase&#x27;</span>,     <span class="hljs-string">&#x27;2026-08-03T10:11&#x27;</span>),
+    <span class="hljs-comment">-- 2: drops after the cart</span>
+    (<span class="hljs-number">7</span>,  <span class="hljs-number">2</span>, <span class="hljs-string">&#x27;view_product&#x27;</span>, <span class="hljs-string">&#x27;2026-08-03T11:20&#x27;</span>),
+    (<span class="hljs-number">8</span>,  <span class="hljs-number">2</span>, <span class="hljs-string">&#x27;add_to_cart&#x27;</span>,  <span class="hljs-string">&#x27;2026-08-03T11:25&#x27;</span>),
+    (<span class="hljs-number">9</span>,  <span class="hljs-number">2</span>, <span class="hljs-string">&#x27;view_cart&#x27;</span>,    <span class="hljs-string">&#x27;2026-08-03T11:26&#x27;</span>),
+    <span class="hljs-comment">-- 3: skips view_cart entirely, still buys</span>
+    (<span class="hljs-number">10</span>, <span class="hljs-number">3</span>, <span class="hljs-string">&#x27;view_product&#x27;</span>, <span class="hljs-string">&#x27;2026-08-03T12:01&#x27;</span>),
+    (<span class="hljs-number">11</span>, <span class="hljs-number">3</span>, <span class="hljs-string">&#x27;add_to_cart&#x27;</span>,  <span class="hljs-string">&#x27;2026-08-03T12:04&#x27;</span>),
+    (<span class="hljs-number">12</span>, <span class="hljs-number">3</span>, <span class="hljs-string">&#x27;checkout&#x27;</span>,     <span class="hljs-string">&#x27;2026-08-03T12:06&#x27;</span>),
+    (<span class="hljs-number">13</span>, <span class="hljs-number">3</span>, <span class="hljs-string">&#x27;purchase&#x27;</span>,     <span class="hljs-string">&#x27;2026-08-03T12:09&#x27;</span>),
+    <span class="hljs-comment">-- 4: browses only</span>
+    (<span class="hljs-number">14</span>, <span class="hljs-number">4</span>, <span class="hljs-string">&#x27;view_product&#x27;</span>, <span class="hljs-string">&#x27;2026-08-03T13:40&#x27;</span>),
+    <span class="hljs-comment">-- 5: reaches checkout and abandons</span>
+    (<span class="hljs-number">15</span>, <span class="hljs-number">5</span>, <span class="hljs-string">&#x27;view_product&#x27;</span>, <span class="hljs-string">&#x27;2026-08-03T14:00&#x27;</span>),
+    (<span class="hljs-number">16</span>, <span class="hljs-number">5</span>, <span class="hljs-string">&#x27;add_to_cart&#x27;</span>,  <span class="hljs-string">&#x27;2026-08-03T14:06&#x27;</span>),
+    (<span class="hljs-number">17</span>, <span class="hljs-number">5</span>, <span class="hljs-string">&#x27;view_cart&#x27;</span>,    <span class="hljs-string">&#x27;2026-08-03T14:07&#x27;</span>),
+    (<span class="hljs-number">26</span>, <span class="hljs-number">5</span>, <span class="hljs-string">&#x27;add_to_cart&#x27;</span>,  <span class="hljs-string">&#x27;2026-08-03T14:08&#x27;</span>),
+    (<span class="hljs-number">18</span>, <span class="hljs-number">5</span>, <span class="hljs-string">&#x27;checkout&#x27;</span>,     <span class="hljs-string">&#x27;2026-08-03T14:12&#x27;</span>),
+    <span class="hljs-comment">-- 6: arrives on checkout with no earlier steps (a saved link)</span>
+    (<span class="hljs-number">19</span>, <span class="hljs-number">6</span>, <span class="hljs-string">&#x27;checkout&#x27;</span>,     <span class="hljs-string">&#x27;2026-08-03T15:30&#x27;</span>),
+    (<span class="hljs-number">20</span>, <span class="hljs-number">6</span>, <span class="hljs-string">&#x27;purchase&#x27;</span>,     <span class="hljs-string">&#x27;2026-08-03T15:33&#x27;</span>),
+    <span class="hljs-comment">-- 7: events out of order — purchase recorded before checkout</span>
+    (<span class="hljs-number">21</span>, <span class="hljs-number">7</span>, <span class="hljs-string">&#x27;view_product&#x27;</span>, <span class="hljs-string">&#x27;2026-08-03T16:00&#x27;</span>),
+    (<span class="hljs-number">22</span>, <span class="hljs-number">7</span>, <span class="hljs-string">&#x27;add_to_cart&#x27;</span>,  <span class="hljs-string">&#x27;2026-08-03T16:02&#x27;</span>),
+    (<span class="hljs-number">23</span>, <span class="hljs-number">7</span>, <span class="hljs-string">&#x27;view_cart&#x27;</span>,    <span class="hljs-string">&#x27;2026-08-03T16:03&#x27;</span>),
+    (<span class="hljs-number">24</span>, <span class="hljs-number">7</span>, <span class="hljs-string">&#x27;purchase&#x27;</span>,     <span class="hljs-string">&#x27;2026-08-03T16:05&#x27;</span>),
+    (<span class="hljs-number">25</span>, <span class="hljs-number">7</span>, <span class="hljs-string">&#x27;checkout&#x27;</span>,     <span class="hljs-string">&#x27;2026-08-03T16:07&#x27;</span>);</code></pre></figure>
+<aside class="ad ad--mid ad--house" data-ad-placement="mid"><span class="ad__mark">From our tools</span><a class="ad__house" href="https://waves.thetoolcove.com/" rel="noopener"><span class="ad__tile" aria-hidden="true">SVG</span><span class="ad__text"><span class="ad__title">CSS wave and blob generator</span><span class="ad__blurb">Copy the SVG or the CSS. No account.</span></span><span class="ad__cta" aria-hidden="true">Open</span></a></aside>
+
+<figure class="code"><figcaption class="code__bar"><span class="code__name">SQL</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-sql"><span class="hljs-keyword">SELECT</span> step, <span class="hljs-built_in">COUNT</span>(<span class="hljs-operator">*</span>) <span class="hljs-keyword">AS</span> events, <span class="hljs-built_in">COUNT</span>(<span class="hljs-keyword">DISTINCT</span> user_id) <span class="hljs-keyword">AS</span> users
+<span class="hljs-keyword">FROM</span> event
+<span class="hljs-keyword">GROUP</span> <span class="hljs-keyword">BY</span> step
+<span class="hljs-keyword">ORDER</span> <span class="hljs-keyword">BY</span> users <span class="hljs-keyword">DESC</span>, step;</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>step         | events | users
+-------------+--------+------
+view_product | 6      | 6
+add_to_cart  | 7      | 5
+checkout     | 5      | 5
+purchase     | 4      | 4
+view_cart    | 4      | 4
+(5 rows)</pre></div>
+<p>Twenty-six events, seven users. <code>add_to_cart</code> already has more events than
+users, which is the first of the three problems.</p>
+<div class="callout callout--syntax">
+<p class="callout__label">Syntax</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">SQL</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-sql"><span class="hljs-keyword">SELECT</span> <span class="hljs-built_in">COUNT</span>(<span class="hljs-keyword">DISTINCT</span> <span class="hljs-keyword">CASE</span> <span class="hljs-keyword">WHEN</span> step <span class="hljs-operator">=</span> <span class="hljs-string">&#x27;view_product&#x27;</span> <span class="hljs-keyword">THEN</span> user_id <span class="hljs-keyword">END</span>) <span class="hljs-keyword">AS</span> viewed,
+       <span class="hljs-built_in">COUNT</span>(<span class="hljs-keyword">DISTINCT</span> <span class="hljs-keyword">CASE</span> <span class="hljs-keyword">WHEN</span> step <span class="hljs-operator">=</span> <span class="hljs-string">&#x27;add_to_cart&#x27;</span>  <span class="hljs-keyword">THEN</span> user_id <span class="hljs-keyword">END</span>) <span class="hljs-keyword">AS</span> carted
+<span class="hljs-keyword">FROM</span> event;</code></pre></figure>
+<p>&quot;One count per step, each over distinct users.&quot;</p>
+</div>
+<h2 id="the-trap-counting-events">The trap: counting events</h2>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">SQL</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-sql"><span class="hljs-keyword">SELECT</span>
+    <span class="hljs-built_in">COUNT</span>(<span class="hljs-keyword">CASE</span> <span class="hljs-keyword">WHEN</span> step <span class="hljs-operator">=</span> <span class="hljs-string">&#x27;view_product&#x27;</span> <span class="hljs-keyword">THEN</span> <span class="hljs-number">1</span> <span class="hljs-keyword">END</span>) <span class="hljs-keyword">AS</span> viewed,
+    <span class="hljs-built_in">COUNT</span>(<span class="hljs-keyword">CASE</span> <span class="hljs-keyword">WHEN</span> step <span class="hljs-operator">=</span> <span class="hljs-string">&#x27;add_to_cart&#x27;</span>  <span class="hljs-keyword">THEN</span> <span class="hljs-number">1</span> <span class="hljs-keyword">END</span>) <span class="hljs-keyword">AS</span> carted,
+    <span class="hljs-built_in">COUNT</span>(<span class="hljs-keyword">CASE</span> <span class="hljs-keyword">WHEN</span> step <span class="hljs-operator">=</span> <span class="hljs-string">&#x27;view_cart&#x27;</span>    <span class="hljs-keyword">THEN</span> <span class="hljs-number">1</span> <span class="hljs-keyword">END</span>) <span class="hljs-keyword">AS</span> viewed_cart,
+    <span class="hljs-built_in">COUNT</span>(<span class="hljs-keyword">CASE</span> <span class="hljs-keyword">WHEN</span> step <span class="hljs-operator">=</span> <span class="hljs-string">&#x27;checkout&#x27;</span>     <span class="hljs-keyword">THEN</span> <span class="hljs-number">1</span> <span class="hljs-keyword">END</span>) <span class="hljs-keyword">AS</span> checked_out,
+    <span class="hljs-built_in">COUNT</span>(<span class="hljs-keyword">CASE</span> <span class="hljs-keyword">WHEN</span> step <span class="hljs-operator">=</span> <span class="hljs-string">&#x27;purchase&#x27;</span>     <span class="hljs-keyword">THEN</span> <span class="hljs-number">1</span> <span class="hljs-keyword">END</span>) <span class="hljs-keyword">AS</span> purchased
+<span class="hljs-keyword">FROM</span> event;</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>viewed | carted | viewed_cart | checked_out | purchased
+-------+--------+-------------+-------------+----------
+6      | 7      | 4           | 5           | 4
+(1 row)</pre></div>
+<p>Six users viewed a product and seven added to a cart. That is a conversion
+rate above 100% at the very first step. It is arithmetic rather than a bug —
+users 1 and 5 each added to the cart twice.</p>
+<p>An event count answers &quot;how many times did this happen&quot;. A funnel asks &quot;how
+many people got this far&quot;. Those are different questions whenever a step can
+repeat.</p>
+<div class="callout callout--warning">
+<p class="callout__label">Watch out</p>
+<p><code>COUNT(CASE …)</code> counts rows. <code>COUNT(DISTINCT CASE … THEN user_id END)</code> counts
+people. Only one of them is a funnel.</p>
+</div>
+<h2 id="the-answer">The answer</h2>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">SQL</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-sql"><span class="hljs-keyword">SELECT</span>
+    <span class="hljs-built_in">COUNT</span>(<span class="hljs-keyword">DISTINCT</span> <span class="hljs-keyword">CASE</span> <span class="hljs-keyword">WHEN</span> step <span class="hljs-operator">=</span> <span class="hljs-string">&#x27;view_product&#x27;</span> <span class="hljs-keyword">THEN</span> user_id <span class="hljs-keyword">END</span>) <span class="hljs-keyword">AS</span> viewed,
+    <span class="hljs-built_in">COUNT</span>(<span class="hljs-keyword">DISTINCT</span> <span class="hljs-keyword">CASE</span> <span class="hljs-keyword">WHEN</span> step <span class="hljs-operator">=</span> <span class="hljs-string">&#x27;add_to_cart&#x27;</span>  <span class="hljs-keyword">THEN</span> user_id <span class="hljs-keyword">END</span>) <span class="hljs-keyword">AS</span> carted,
+    <span class="hljs-built_in">COUNT</span>(<span class="hljs-keyword">DISTINCT</span> <span class="hljs-keyword">CASE</span> <span class="hljs-keyword">WHEN</span> step <span class="hljs-operator">=</span> <span class="hljs-string">&#x27;view_cart&#x27;</span>    <span class="hljs-keyword">THEN</span> user_id <span class="hljs-keyword">END</span>) <span class="hljs-keyword">AS</span> viewed_cart,
+    <span class="hljs-built_in">COUNT</span>(<span class="hljs-keyword">DISTINCT</span> <span class="hljs-keyword">CASE</span> <span class="hljs-keyword">WHEN</span> step <span class="hljs-operator">=</span> <span class="hljs-string">&#x27;checkout&#x27;</span>     <span class="hljs-keyword">THEN</span> user_id <span class="hljs-keyword">END</span>) <span class="hljs-keyword">AS</span> checked_out,
+    <span class="hljs-built_in">COUNT</span>(<span class="hljs-keyword">DISTINCT</span> <span class="hljs-keyword">CASE</span> <span class="hljs-keyword">WHEN</span> step <span class="hljs-operator">=</span> <span class="hljs-string">&#x27;purchase&#x27;</span>     <span class="hljs-keyword">THEN</span> user_id <span class="hljs-keyword">END</span>) <span class="hljs-keyword">AS</span> purchased
+<span class="hljs-keyword">FROM</span> event;</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>viewed | carted | viewed_cart | checked_out | purchased
+-------+--------+-------------+-------------+----------
+6      | 5      | 4           | 5           | 4
+(1 row)</pre></div>
+<p>The <code>CASE</code> with no <code>ELSE</code> returns <code>NULL</code> for non-matching rows, and
+<code>COUNT(DISTINCT …)</code> ignores nulls. So each column counts only the users who
+reached that step, from one pass over the table.</p>
+<p>A funnel reads better down the page than across it:</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">SQL</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-sql"><span class="hljs-keyword">WITH</span> reached <span class="hljs-keyword">AS</span> (
+    <span class="hljs-keyword">SELECT</span> <span class="hljs-keyword">DISTINCT</span> step, user_id <span class="hljs-keyword">FROM</span> event
+),
+counts <span class="hljs-keyword">AS</span> (
+    <span class="hljs-keyword">SELECT</span> step, <span class="hljs-built_in">COUNT</span>(<span class="hljs-operator">*</span>) <span class="hljs-keyword">AS</span> users <span class="hljs-keyword">FROM</span> reached <span class="hljs-keyword">GROUP</span> <span class="hljs-keyword">BY</span> step
+),
+ordered <span class="hljs-keyword">AS</span> (
+    <span class="hljs-keyword">SELECT</span> c.users,
+           <span class="hljs-keyword">CASE</span> s.step
+               <span class="hljs-keyword">WHEN</span> <span class="hljs-string">&#x27;view_product&#x27;</span> <span class="hljs-keyword">THEN</span> <span class="hljs-number">1</span> <span class="hljs-keyword">WHEN</span> <span class="hljs-string">&#x27;add_to_cart&#x27;</span> <span class="hljs-keyword">THEN</span> <span class="hljs-number">2</span>
+               <span class="hljs-keyword">WHEN</span> <span class="hljs-string">&#x27;view_cart&#x27;</span>    <span class="hljs-keyword">THEN</span> <span class="hljs-number">3</span> <span class="hljs-keyword">WHEN</span> <span class="hljs-string">&#x27;checkout&#x27;</span>    <span class="hljs-keyword">THEN</span> <span class="hljs-number">4</span>
+               <span class="hljs-keyword">WHEN</span> <span class="hljs-string">&#x27;purchase&#x27;</span>     <span class="hljs-keyword">THEN</span> <span class="hljs-number">5</span>
+           <span class="hljs-keyword">END</span> <span class="hljs-keyword">AS</span> position,
+           s.step
+    <span class="hljs-keyword">FROM</span> (<span class="hljs-keyword">SELECT</span> <span class="hljs-keyword">DISTINCT</span> step <span class="hljs-keyword">FROM</span> event) <span class="hljs-keyword">AS</span> s
+    <span class="hljs-keyword">JOIN</span> counts <span class="hljs-keyword">AS</span> c <span class="hljs-keyword">ON</span> c.step <span class="hljs-operator">=</span> s.step
+)
+<span class="hljs-keyword">SELECT</span> position, step, users,
+       ROUND(<span class="hljs-number">100.0</span> <span class="hljs-operator">*</span> users <span class="hljs-operator">/</span> <span class="hljs-built_in">FIRST_VALUE</span>(users) <span class="hljs-keyword">OVER</span> (<span class="hljs-keyword">ORDER</span> <span class="hljs-keyword">BY</span> position), <span class="hljs-number">1</span>)
+         <span class="hljs-keyword">AS</span> pct_of_top,
+       ROUND(<span class="hljs-number">100.0</span> <span class="hljs-operator">*</span> users <span class="hljs-operator">/</span> <span class="hljs-built_in">LAG</span>(users) <span class="hljs-keyword">OVER</span> (<span class="hljs-keyword">ORDER</span> <span class="hljs-keyword">BY</span> position), <span class="hljs-number">1</span>)
+         <span class="hljs-keyword">AS</span> pct_of_previous
+<span class="hljs-keyword">FROM</span> ordered
+<span class="hljs-keyword">ORDER</span> <span class="hljs-keyword">BY</span> position;</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>position | step         | users | pct_of_top | pct_of_previous
+---------+--------------+-------+------------+----------------
+1        | view_product | 6     | 100.0      | NULL
+2        | add_to_cart  | 5     | 83.3       | 83.3
+3        | view_cart    | 4     | 66.7       | 80.0
+4        | checkout     | 5     | 83.3       | 125.0
+5        | purchase     | 4     | 66.7       | 80.0
+(5 rows)</pre></div>
+<p>Now the shape is visible. The funnel widens at checkout, from 5 users at
+<code>view_cart</code> to 6 at <code>checkout</code> — <code>pct_of_previous</code> of 120%.</p>
+<p>That is not a bug in the query. Users 3 and 6 reached checkout without
+viewing the cart, and the funnel is measuring them correctly. A funnel built
+from independent step counts has no idea the steps are supposed to be
+sequential.</p>
+<h2 id="enforcing-the-order">Enforcing the order</h2>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">SQL</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-sql"><span class="hljs-keyword">WITH</span> first_at <span class="hljs-keyword">AS</span> (
+    <span class="hljs-keyword">SELECT</span> user_id,
+           <span class="hljs-built_in">MIN</span>(<span class="hljs-keyword">CASE</span> <span class="hljs-keyword">WHEN</span> step <span class="hljs-operator">=</span> <span class="hljs-string">&#x27;view_product&#x27;</span> <span class="hljs-keyword">THEN</span> happened_at <span class="hljs-keyword">END</span>) <span class="hljs-keyword">AS</span> t_view,
+           <span class="hljs-built_in">MIN</span>(<span class="hljs-keyword">CASE</span> <span class="hljs-keyword">WHEN</span> step <span class="hljs-operator">=</span> <span class="hljs-string">&#x27;add_to_cart&#x27;</span>  <span class="hljs-keyword">THEN</span> happened_at <span class="hljs-keyword">END</span>) <span class="hljs-keyword">AS</span> t_cart,
+           <span class="hljs-built_in">MIN</span>(<span class="hljs-keyword">CASE</span> <span class="hljs-keyword">WHEN</span> step <span class="hljs-operator">=</span> <span class="hljs-string">&#x27;view_cart&#x27;</span>    <span class="hljs-keyword">THEN</span> happened_at <span class="hljs-keyword">END</span>) <span class="hljs-keyword">AS</span> t_viewcart,
+           <span class="hljs-built_in">MIN</span>(<span class="hljs-keyword">CASE</span> <span class="hljs-keyword">WHEN</span> step <span class="hljs-operator">=</span> <span class="hljs-string">&#x27;checkout&#x27;</span>     <span class="hljs-keyword">THEN</span> happened_at <span class="hljs-keyword">END</span>) <span class="hljs-keyword">AS</span> t_checkout,
+           <span class="hljs-built_in">MIN</span>(<span class="hljs-keyword">CASE</span> <span class="hljs-keyword">WHEN</span> step <span class="hljs-operator">=</span> <span class="hljs-string">&#x27;purchase&#x27;</span>     <span class="hljs-keyword">THEN</span> happened_at <span class="hljs-keyword">END</span>) <span class="hljs-keyword">AS</span> t_purchase
+    <span class="hljs-keyword">FROM</span> event
+    <span class="hljs-keyword">GROUP</span> <span class="hljs-keyword">BY</span> user_id
+)
+<span class="hljs-keyword">SELECT</span> user_id,
+       t_view <span class="hljs-keyword">IS</span> <span class="hljs-keyword">NOT NULL</span>                        <span class="hljs-keyword">AS</span> s1,
+       t_cart     <span class="hljs-operator">&gt;</span> t_view                       <span class="hljs-keyword">AS</span> s2,
+       t_viewcart <span class="hljs-operator">&gt;</span> t_cart                       <span class="hljs-keyword">AS</span> s3,
+       t_checkout <span class="hljs-operator">&gt;</span> t_viewcart                   <span class="hljs-keyword">AS</span> s4,
+       t_purchase <span class="hljs-operator">&gt;</span> t_checkout                   <span class="hljs-keyword">AS</span> s5
+<span class="hljs-keyword">FROM</span> first_at
+<span class="hljs-keyword">ORDER</span> <span class="hljs-keyword">BY</span> user_id;</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>user_id | s1 | s2   | s3   | s4   | s5
+--------+----+------+------+------+-----
+1       | 1  | 1    | 1    | 1    | 1
+2       | 1  | 1    | 1    | NULL | NULL
+3       | 1  | 1    | NULL | NULL | 1
+4       | 1  | NULL | NULL | NULL | NULL
+5       | 1  | 1    | 1    | 1    | NULL
+6       | 0  | NULL | NULL | NULL | 1
+7       | 1  | 1    | 1    | 1    | 0
+(7 rows)</pre></div>
+<p>Every column after the first is a comparison rather than a presence test. A
+step only counts when it happened <em>after</em> the one before. <code>s1</code> has nothing
+before it, so it stays a presence test.</p>
+<p>User 7 is the case this catches. Its <code>purchase</code> is recorded two minutes
+before its <code>checkout</code>, so <code>s5</code> is 0 — and the loose funnel counted it as a
+completed purchase.</p>
+<p>Where a step is missing the comparison yields <code>NULL</code> rather than 0, because a
+comparison against <code>NULL</code> is unknown. For counting, <code>NULL</code> and false behave
+the same way:</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">SQL</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-sql"><span class="hljs-keyword">WITH</span> first_at <span class="hljs-keyword">AS</span> (
+    <span class="hljs-keyword">SELECT</span> user_id,
+           <span class="hljs-built_in">MIN</span>(<span class="hljs-keyword">CASE</span> <span class="hljs-keyword">WHEN</span> step <span class="hljs-operator">=</span> <span class="hljs-string">&#x27;view_product&#x27;</span> <span class="hljs-keyword">THEN</span> happened_at <span class="hljs-keyword">END</span>) <span class="hljs-keyword">AS</span> t_view,
+           <span class="hljs-built_in">MIN</span>(<span class="hljs-keyword">CASE</span> <span class="hljs-keyword">WHEN</span> step <span class="hljs-operator">=</span> <span class="hljs-string">&#x27;add_to_cart&#x27;</span>  <span class="hljs-keyword">THEN</span> happened_at <span class="hljs-keyword">END</span>) <span class="hljs-keyword">AS</span> t_cart,
+           <span class="hljs-built_in">MIN</span>(<span class="hljs-keyword">CASE</span> <span class="hljs-keyword">WHEN</span> step <span class="hljs-operator">=</span> <span class="hljs-string">&#x27;view_cart&#x27;</span>    <span class="hljs-keyword">THEN</span> happened_at <span class="hljs-keyword">END</span>) <span class="hljs-keyword">AS</span> t_viewcart,
+           <span class="hljs-built_in">MIN</span>(<span class="hljs-keyword">CASE</span> <span class="hljs-keyword">WHEN</span> step <span class="hljs-operator">=</span> <span class="hljs-string">&#x27;checkout&#x27;</span>     <span class="hljs-keyword">THEN</span> happened_at <span class="hljs-keyword">END</span>) <span class="hljs-keyword">AS</span> t_checkout,
+           <span class="hljs-built_in">MIN</span>(<span class="hljs-keyword">CASE</span> <span class="hljs-keyword">WHEN</span> step <span class="hljs-operator">=</span> <span class="hljs-string">&#x27;purchase&#x27;</span>     <span class="hljs-keyword">THEN</span> happened_at <span class="hljs-keyword">END</span>) <span class="hljs-keyword">AS</span> t_purchase
+    <span class="hljs-keyword">FROM</span> event
+    <span class="hljs-keyword">GROUP</span> <span class="hljs-keyword">BY</span> user_id
+)
+<span class="hljs-keyword">SELECT</span>
+    <span class="hljs-built_in">COUNT</span>(<span class="hljs-operator">*</span>) <span class="hljs-keyword">FILTER</span> (<span class="hljs-keyword">WHERE</span> t_view <span class="hljs-keyword">IS</span> <span class="hljs-keyword">NOT NULL</span>)      <span class="hljs-keyword">AS</span> viewed,
+    <span class="hljs-built_in">COUNT</span>(<span class="hljs-operator">*</span>) <span class="hljs-keyword">FILTER</span> (<span class="hljs-keyword">WHERE</span> t_cart     <span class="hljs-operator">&gt;</span> t_view)     <span class="hljs-keyword">AS</span> carted,
+    <span class="hljs-built_in">COUNT</span>(<span class="hljs-operator">*</span>) <span class="hljs-keyword">FILTER</span> (<span class="hljs-keyword">WHERE</span> t_viewcart <span class="hljs-operator">&gt;</span> t_cart)     <span class="hljs-keyword">AS</span> viewed_cart,
+    <span class="hljs-built_in">COUNT</span>(<span class="hljs-operator">*</span>) <span class="hljs-keyword">FILTER</span> (<span class="hljs-keyword">WHERE</span> t_checkout <span class="hljs-operator">&gt;</span> t_viewcart) <span class="hljs-keyword">AS</span> checked_out,
+    <span class="hljs-built_in">COUNT</span>(<span class="hljs-operator">*</span>) <span class="hljs-keyword">FILTER</span> (<span class="hljs-keyword">WHERE</span> t_purchase <span class="hljs-operator">&gt;</span> t_checkout) <span class="hljs-keyword">AS</span> purchased
+<span class="hljs-keyword">FROM</span> first_at;</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>viewed | carted | viewed_cart | checked_out | purchased
+-------+--------+-------------+-------------+----------
+6      | 5      | 4           | 3           | 3
+(1 row)</pre></div>
+<p>6, 5, 4, 3, 3. The widening at checkout is gone, and user 7's out-of-order
+purchase no longer counts.</p>
+<p>But look at the last two columns: 3 and 3, flat. Each column here tests <strong>one
+leg</strong> in isolation, and a user can fail an early leg and pass a late one. User
+3 skipped the cart view, so it fails <code>t_checkout &gt; t_viewcart</code> — and its
+purchase still follows its checkout, so it passes the last leg anyway.</p>
+<p>Per-leg tests are not a nested funnel. Getting that needs the chain carried
+forward:</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">SQL</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-sql"><span class="hljs-keyword">WITH</span> first_at <span class="hljs-keyword">AS</span> (
+    <span class="hljs-keyword">SELECT</span> user_id,
+           <span class="hljs-built_in">MIN</span>(<span class="hljs-keyword">CASE</span> <span class="hljs-keyword">WHEN</span> step <span class="hljs-operator">=</span> <span class="hljs-string">&#x27;view_product&#x27;</span> <span class="hljs-keyword">THEN</span> happened_at <span class="hljs-keyword">END</span>) <span class="hljs-keyword">AS</span> t_view,
+           <span class="hljs-built_in">MIN</span>(<span class="hljs-keyword">CASE</span> <span class="hljs-keyword">WHEN</span> step <span class="hljs-operator">=</span> <span class="hljs-string">&#x27;add_to_cart&#x27;</span>  <span class="hljs-keyword">THEN</span> happened_at <span class="hljs-keyword">END</span>) <span class="hljs-keyword">AS</span> t_cart,
+           <span class="hljs-built_in">MIN</span>(<span class="hljs-keyword">CASE</span> <span class="hljs-keyword">WHEN</span> step <span class="hljs-operator">=</span> <span class="hljs-string">&#x27;view_cart&#x27;</span>    <span class="hljs-keyword">THEN</span> happened_at <span class="hljs-keyword">END</span>) <span class="hljs-keyword">AS</span> t_viewcart,
+           <span class="hljs-built_in">MIN</span>(<span class="hljs-keyword">CASE</span> <span class="hljs-keyword">WHEN</span> step <span class="hljs-operator">=</span> <span class="hljs-string">&#x27;checkout&#x27;</span>     <span class="hljs-keyword">THEN</span> happened_at <span class="hljs-keyword">END</span>) <span class="hljs-keyword">AS</span> t_checkout,
+           <span class="hljs-built_in">MIN</span>(<span class="hljs-keyword">CASE</span> <span class="hljs-keyword">WHEN</span> step <span class="hljs-operator">=</span> <span class="hljs-string">&#x27;purchase&#x27;</span>     <span class="hljs-keyword">THEN</span> happened_at <span class="hljs-keyword">END</span>) <span class="hljs-keyword">AS</span> t_purchase
+    <span class="hljs-keyword">FROM</span> event
+    <span class="hljs-keyword">GROUP</span> <span class="hljs-keyword">BY</span> user_id
+),
+chained <span class="hljs-keyword">AS</span> (
+    <span class="hljs-keyword">SELECT</span> user_id,
+           t_view <span class="hljs-keyword">IS</span> <span class="hljs-keyword">NOT NULL</span>                       <span class="hljs-keyword">AS</span> r1,
+           t_view <span class="hljs-keyword">IS</span> <span class="hljs-keyword">NOT NULL</span>
+             <span class="hljs-keyword">AND</span> t_cart <span class="hljs-operator">&gt;</span> t_view                    <span class="hljs-keyword">AS</span> r2,
+           t_view <span class="hljs-keyword">IS</span> <span class="hljs-keyword">NOT NULL</span>
+             <span class="hljs-keyword">AND</span> t_cart <span class="hljs-operator">&gt;</span> t_view
+             <span class="hljs-keyword">AND</span> t_viewcart <span class="hljs-operator">&gt;</span> t_cart                <span class="hljs-keyword">AS</span> r3,
+           t_view <span class="hljs-keyword">IS</span> <span class="hljs-keyword">NOT NULL</span>
+             <span class="hljs-keyword">AND</span> t_cart <span class="hljs-operator">&gt;</span> t_view
+             <span class="hljs-keyword">AND</span> t_viewcart <span class="hljs-operator">&gt;</span> t_cart
+             <span class="hljs-keyword">AND</span> t_checkout <span class="hljs-operator">&gt;</span> t_viewcart            <span class="hljs-keyword">AS</span> r4,
+           t_view <span class="hljs-keyword">IS</span> <span class="hljs-keyword">NOT NULL</span>
+             <span class="hljs-keyword">AND</span> t_cart <span class="hljs-operator">&gt;</span> t_view
+             <span class="hljs-keyword">AND</span> t_viewcart <span class="hljs-operator">&gt;</span> t_cart
+             <span class="hljs-keyword">AND</span> t_checkout <span class="hljs-operator">&gt;</span> t_viewcart
+             <span class="hljs-keyword">AND</span> t_purchase <span class="hljs-operator">&gt;</span> t_checkout            <span class="hljs-keyword">AS</span> r5
+    <span class="hljs-keyword">FROM</span> first_at
+)
+<span class="hljs-keyword">SELECT</span> <span class="hljs-built_in">SUM</span>(r1) <span class="hljs-keyword">AS</span> viewed, <span class="hljs-built_in">SUM</span>(r2) <span class="hljs-keyword">AS</span> carted, <span class="hljs-built_in">SUM</span>(r3) <span class="hljs-keyword">AS</span> viewed_cart,
+       <span class="hljs-built_in">SUM</span>(r4) <span class="hljs-keyword">AS</span> checked_out, <span class="hljs-built_in">SUM</span>(r5) <span class="hljs-keyword">AS</span> purchased
+<span class="hljs-keyword">FROM</span> chained;</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>viewed | carted | viewed_cart | checked_out | purchased
+-------+--------+-------------+-------------+----------
+6      | 5      | 4           | 3           | 1
+(1 row)</pre></div>
+<p>Now it is monotonic by construction, and the bottom of the funnel collapses
+from 3 to 1. Only user 1 walked the whole path in order.</p>
+<div class="table-wrap"><table><thead>
+<tr>
+<th></th>
+<th>Loose</th>
+<th>Per-leg</th>
+<th>Nested</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Counts</td>
+<td>6, 5, 4, 5, 4</td>
+<td>6, 5, 4, 3, 3</td>
+<td>6, 5, 4, 3, 1</td>
+</tr>
+<tr>
+<td>User 3 (skipped cart view)</td>
+<td>Counted at checkout</td>
+<td>Fails leg 4, passes leg 5</td>
+<td>Dropped from step 3 on</td>
+</tr>
+<tr>
+<td>User 6 (arrived at checkout)</td>
+<td>Counted at checkout</td>
+<td>Fails leg 4, passes leg 5</td>
+<td>Dropped from step 1 on</td>
+</tr>
+<tr>
+<td>User 7 (purchase before checkout)</td>
+<td>Counted as purchased</td>
+<td>Fails leg 5</td>
+<td>Dropped at step 5</td>
+</tr>
+</tbody>
+</table></div><p>None of the three is the truth. The loose funnel answers &quot;how many people did
+this thing&quot;. The per-leg funnel answers &quot;how many made each individual
+transition&quot;. Only the nested one answers &quot;how many walked the path&quot;, and a
+report should say which it is showing.</p>
+<div class="callout callout--tip">
+<p class="callout__label">Tip</p>
+<p>Run all three. A large gap between them is a finding. Either the product has
+a route you did not know about, or the tracking is recording things out of
+order.</p>
+</div>
+<h2 id="why-it-works">Why it works</h2>
+<p>A funnel is a sequence of nested sets, and SQL has no set-nesting operator.
+What it has is conditional aggregation, which evaluates every step in one
+pass:</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">text</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-text">FROM event                    one scan
+  ├─ CASE step=&#x27;view_product&#x27; → user_id or NULL → COUNT DISTINCT
+  ├─ CASE step=&#x27;add_to_cart&#x27;  → user_id or NULL → COUNT DISTINCT
+  └─ …</code></pre></figure>
+<p>The mechanism is the missing <code>ELSE</code>. A <code>CASE</code> with no <code>ELSE</code> yields <code>NULL</code>,
+every aggregate ignores nulls, and a filtered count therefore costs nothing
+beyond the scan. Five steps are five columns over the same rows, not five
+queries.</p>
+<p>The distinctness is the correctness. A funnel's unit is the <strong>person</strong>, and
+the event table's unit is the <strong>event</strong>. Every wrong funnel is that mismatch:
+counting events gives a rate over 100%, and nothing in the result says the
+unit slipped.</p>
+<p>The ordering question separates a working query from a correct one. &quot;Reached
+checkout&quot; and &quot;reached checkout after viewing the cart&quot; are different
+populations. The difference is not a technicality: it is the gap between a
+shortcut existing and the funnel being broken.</p>
+<p>Comparing <code>MIN</code> timestamps per step is how the sequence gets enforced. <code>MIN</code>
+rather than <code>MAX</code>, because the <em>first</em> time a user reached a step is when they
+reached it.</p>
+<h2 id="common-mistakes">Common mistakes</h2>
+<div class="table-wrap"><table><thead>
+<tr>
+<th>Mistake</th>
+<th>What happens</th>
+<th>The fix</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>COUNT(CASE …)</code> instead of <code>COUNT(DISTINCT CASE …)</code></td>
+<td>Repeated steps inflate the count; rates exceed 100%</td>
+<td>Count distinct users</td>
+</tr>
+<tr>
+<td>Adding <code>ELSE 0</code> to the <code>CASE</code></td>
+<td>Every row counts at every step; all columns equal the row count</td>
+<td>No <code>ELSE</code></td>
+</tr>
+<tr>
+<td>Separate query per step</td>
+<td>Five scans, and the steps can drift apart as the funnel changes</td>
+<td>Conditional aggregates</td>
+</tr>
+<tr>
+<td>Presence tests where order matters</td>
+<td>A user who skipped a step is counted as having passed it</td>
+<td>Compare the timestamps</td>
+</tr>
+<tr>
+<td><code>MAX</code> instead of <code>MIN</code> for a step's time</td>
+<td>Measures the last visit to a step, not the first</td>
+<td><code>MIN</code></td>
+</tr>
+<tr>
+<td>Reporting rates without counts</td>
+<td>&quot;33% conversion&quot; over three users reads as a trend</td>
+<td>Show both</td>
+</tr>
+<tr>
+<td>Assuming the funnel cannot widen</td>
+<td>It widens whenever a step is skippable, which is a real finding</td>
+<td>Report loose and strict</td>
+</tr>
+</tbody>
+</table></div><h2 id="practice">Practice</h2>
+<details><summary><strong>Medium.</strong> Report where each user fell out — the furthest step they reached, and how many users stopped at each one.</summary>
+<p>&quot;Furthest step reached&quot; needs the steps ranked, so the ordering has to exist
+as data before it can be maximised over.</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">SQL</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-sql"><span class="hljs-keyword">WITH</span> step_order(step, position) <span class="hljs-keyword">AS</span> (
+    <span class="hljs-keyword">VALUES</span> (<span class="hljs-string">&#x27;view_product&#x27;</span>, <span class="hljs-number">1</span>), (<span class="hljs-string">&#x27;add_to_cart&#x27;</span>, <span class="hljs-number">2</span>), (<span class="hljs-string">&#x27;view_cart&#x27;</span>, <span class="hljs-number">3</span>),
+           (<span class="hljs-string">&#x27;checkout&#x27;</span>, <span class="hljs-number">4</span>), (<span class="hljs-string">&#x27;purchase&#x27;</span>, <span class="hljs-number">5</span>)
+),
+furthest <span class="hljs-keyword">AS</span> (
+    <span class="hljs-keyword">SELECT</span> e.user_id, <span class="hljs-built_in">MAX</span>(s.position) <span class="hljs-keyword">AS</span> reached
+    <span class="hljs-keyword">FROM</span> event <span class="hljs-keyword">AS</span> e
+    <span class="hljs-keyword">JOIN</span> step_order <span class="hljs-keyword">AS</span> s <span class="hljs-keyword">ON</span> s.step <span class="hljs-operator">=</span> e.step
+    <span class="hljs-keyword">GROUP</span> <span class="hljs-keyword">BY</span> e.user_id
+)
+<span class="hljs-keyword">SELECT</span> s.position, s.step <span class="hljs-keyword">AS</span> fell_out_at,
+       <span class="hljs-built_in">COUNT</span>(f.user_id) <span class="hljs-keyword">AS</span> users
+<span class="hljs-keyword">FROM</span> step_order <span class="hljs-keyword">AS</span> s
+<span class="hljs-keyword">LEFT</span> <span class="hljs-keyword">JOIN</span> furthest <span class="hljs-keyword">AS</span> f <span class="hljs-keyword">ON</span> f.reached <span class="hljs-operator">=</span> s.position
+<span class="hljs-keyword">GROUP</span> <span class="hljs-keyword">BY</span> s.position, s.step
+<span class="hljs-keyword">ORDER</span> <span class="hljs-keyword">BY</span> s.position;</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>position | fell_out_at  | users
+---------+--------------+------
+1        | view_product | 1
+2        | add_to_cart  | 0
+3        | view_cart    | 1
+4        | checkout     | 1
+5        | purchase     | 4
+(5 rows)</pre></div>
+<p>Four users got as far as <code>purchase</code> and the other three stopped at three
+different places. The counts sum to seven, which is the check: every user
+falls out exactly once, the finishers included.</p>
+<p>Note what &quot;furthest&quot; means here. It is the highest-numbered step the user
+reached, in any order — user 7 counts as reaching <code>purchase</code> even though its
+purchase preceded its checkout. A drop-off report and a nested funnel disagree
+for exactly that reason.</p>
+<p>The <code>VALUES</code> clause gives the step order a table of its own. A <code>CASE</code> would
+compute the same numbers and cannot be joined against, so the <code>LEFT JOIN</code> that
+keeps empty steps in the report would have nothing to join to.</p>
+<p>That <code>LEFT JOIN</code> is why <code>view_product</code> appears with a count. No user stopped
+there, and the row exists anyway. A drop-off report that omits the steps
+nobody stopped at is harder to read, because the reader cannot tell a zero
+from a missing row.</p>
+</details>
+<details><summary><strong>Hard.</strong> Add time. Report the median minutes between consecutive steps, for users who completed both, so product can see where people hesitate.</summary>
+<p>Two problems stacked: the step pairs have to be built, and a median has to be
+computed per pair without a median function.</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">SQL</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-sql"><span class="hljs-keyword">WITH</span> first_at <span class="hljs-keyword">AS</span> (
+    <span class="hljs-keyword">SELECT</span> user_id,
+           <span class="hljs-built_in">MIN</span>(<span class="hljs-keyword">CASE</span> <span class="hljs-keyword">WHEN</span> step <span class="hljs-operator">=</span> <span class="hljs-string">&#x27;view_product&#x27;</span> <span class="hljs-keyword">THEN</span> happened_at <span class="hljs-keyword">END</span>) <span class="hljs-keyword">AS</span> t_view,
+           <span class="hljs-built_in">MIN</span>(<span class="hljs-keyword">CASE</span> <span class="hljs-keyword">WHEN</span> step <span class="hljs-operator">=</span> <span class="hljs-string">&#x27;add_to_cart&#x27;</span>  <span class="hljs-keyword">THEN</span> happened_at <span class="hljs-keyword">END</span>) <span class="hljs-keyword">AS</span> t_cart,
+           <span class="hljs-built_in">MIN</span>(<span class="hljs-keyword">CASE</span> <span class="hljs-keyword">WHEN</span> step <span class="hljs-operator">=</span> <span class="hljs-string">&#x27;view_cart&#x27;</span>    <span class="hljs-keyword">THEN</span> happened_at <span class="hljs-keyword">END</span>) <span class="hljs-keyword">AS</span> t_viewcart,
+           <span class="hljs-built_in">MIN</span>(<span class="hljs-keyword">CASE</span> <span class="hljs-keyword">WHEN</span> step <span class="hljs-operator">=</span> <span class="hljs-string">&#x27;checkout&#x27;</span>     <span class="hljs-keyword">THEN</span> happened_at <span class="hljs-keyword">END</span>) <span class="hljs-keyword">AS</span> t_checkout,
+           <span class="hljs-built_in">MIN</span>(<span class="hljs-keyword">CASE</span> <span class="hljs-keyword">WHEN</span> step <span class="hljs-operator">=</span> <span class="hljs-string">&#x27;purchase&#x27;</span>     <span class="hljs-keyword">THEN</span> happened_at <span class="hljs-keyword">END</span>) <span class="hljs-keyword">AS</span> t_purchase
+    <span class="hljs-keyword">FROM</span> event <span class="hljs-keyword">GROUP</span> <span class="hljs-keyword">BY</span> user_id
+),
+legs <span class="hljs-keyword">AS</span> (
+    <span class="hljs-keyword">SELECT</span> <span class="hljs-number">1</span> <span class="hljs-keyword">AS</span> leg, <span class="hljs-string">&#x27;view -&gt; cart&#x27;</span>     <span class="hljs-keyword">AS</span> stage,
+           (strftime(<span class="hljs-string">&#x27;%s&#x27;</span>, t_cart)     <span class="hljs-operator">-</span> strftime(<span class="hljs-string">&#x27;%s&#x27;</span>, t_view))     <span class="hljs-operator">/</span> <span class="hljs-number">60</span> <span class="hljs-keyword">AS</span> mins
+    <span class="hljs-keyword">FROM</span> first_at <span class="hljs-keyword">WHERE</span> t_cart <span class="hljs-operator">&gt;</span> t_view
+    <span class="hljs-keyword">UNION</span> <span class="hljs-keyword">ALL</span>
+    <span class="hljs-keyword">SELECT</span> <span class="hljs-number">2</span>, <span class="hljs-string">&#x27;cart -&gt; view_cart&#x27;</span>,
+           (strftime(<span class="hljs-string">&#x27;%s&#x27;</span>, t_viewcart) <span class="hljs-operator">-</span> strftime(<span class="hljs-string">&#x27;%s&#x27;</span>, t_cart))     <span class="hljs-operator">/</span> <span class="hljs-number">60</span>
+    <span class="hljs-keyword">FROM</span> first_at <span class="hljs-keyword">WHERE</span> t_viewcart <span class="hljs-operator">&gt;</span> t_cart
+    <span class="hljs-keyword">UNION</span> <span class="hljs-keyword">ALL</span>
+    <span class="hljs-keyword">SELECT</span> <span class="hljs-number">3</span>, <span class="hljs-string">&#x27;view_cart -&gt; checkout&#x27;</span>,
+           (strftime(<span class="hljs-string">&#x27;%s&#x27;</span>, t_checkout) <span class="hljs-operator">-</span> strftime(<span class="hljs-string">&#x27;%s&#x27;</span>, t_viewcart)) <span class="hljs-operator">/</span> <span class="hljs-number">60</span>
+    <span class="hljs-keyword">FROM</span> first_at <span class="hljs-keyword">WHERE</span> t_checkout <span class="hljs-operator">&gt;</span> t_viewcart
+    <span class="hljs-keyword">UNION</span> <span class="hljs-keyword">ALL</span>
+    <span class="hljs-keyword">SELECT</span> <span class="hljs-number">4</span>, <span class="hljs-string">&#x27;checkout -&gt; purchase&#x27;</span>,
+           (strftime(<span class="hljs-string">&#x27;%s&#x27;</span>, t_purchase) <span class="hljs-operator">-</span> strftime(<span class="hljs-string">&#x27;%s&#x27;</span>, t_checkout)) <span class="hljs-operator">/</span> <span class="hljs-number">60</span>
+    <span class="hljs-keyword">FROM</span> first_at <span class="hljs-keyword">WHERE</span> t_purchase <span class="hljs-operator">&gt;</span> t_checkout
+),
+positioned <span class="hljs-keyword">AS</span> (
+    <span class="hljs-keyword">SELECT</span> leg, stage, mins,
+           <span class="hljs-built_in">ROW_NUMBER</span>() <span class="hljs-keyword">OVER</span> (<span class="hljs-keyword">PARTITION</span> <span class="hljs-keyword">BY</span> leg <span class="hljs-keyword">ORDER</span> <span class="hljs-keyword">BY</span> mins) <span class="hljs-keyword">AS</span> pos,
+           <span class="hljs-built_in">COUNT</span>(<span class="hljs-operator">*</span>)     <span class="hljs-keyword">OVER</span> (<span class="hljs-keyword">PARTITION</span> <span class="hljs-keyword">BY</span> leg)               <span class="hljs-keyword">AS</span> n
+    <span class="hljs-keyword">FROM</span> legs
+)
+<span class="hljs-keyword">SELECT</span> leg, stage, n <span class="hljs-keyword">AS</span> users,
+       <span class="hljs-built_in">MIN</span>(mins) <span class="hljs-keyword">AS</span> fastest,
+       ROUND(<span class="hljs-built_in">AVG</span>(<span class="hljs-keyword">CASE</span> <span class="hljs-keyword">WHEN</span> pos <span class="hljs-keyword">IN</span> ((n <span class="hljs-operator">+</span> <span class="hljs-number">1</span>) <span class="hljs-operator">/</span> <span class="hljs-number">2</span>, (n <span class="hljs-operator">+</span> <span class="hljs-number">2</span>) <span class="hljs-operator">/</span> <span class="hljs-number">2</span>) <span class="hljs-keyword">THEN</span> mins <span class="hljs-keyword">END</span>), <span class="hljs-number">1</span>)
+         <span class="hljs-keyword">AS</span> median_mins,
+       <span class="hljs-built_in">MAX</span>(mins) <span class="hljs-keyword">AS</span> slowest
+<span class="hljs-keyword">FROM</span> positioned
+<span class="hljs-keyword">GROUP</span> <span class="hljs-keyword">BY</span> leg, stage, n
+<span class="hljs-keyword">ORDER</span> <span class="hljs-keyword">BY</span> leg;</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>leg | stage                 | users | fastest | median_mins | slowest
+----+-----------------------+-------+---------+-------------+--------
+1   | view -&gt; cart          | 5     | 2       | 3.0         | 6
+2   | cart -&gt; view_cart     | 4     | 1       | 1.0         | 3
+3   | view_cart -&gt; checkout | 3     | 3       | 4.0         | 5
+4   | checkout -&gt; purchase  | 3     | 3       | 3.0         | 3
+(4 rows)</pre></div>
+<p>The slowest leg is the first one. People take minutes to decide to add
+something to a cart, and seconds to move through the rest. That is the shape
+most checkout funnels have, and the reason optimisation effort goes to the top
+rather than the bottom.</p>
+<p>Each leg has its own population, and the <code>WHERE</code> on each <code>UNION ALL</code> branch
+is what creates it. Only users who completed both ends of a leg contribute to
+it, so <code>users</code> falls down the table. Averaging over users who never reached
+the second step would mean averaging over a <code>NULL</code>, which aggregates skip —
+the same answer, arrived at less clearly.</p>
+<p><code>(n + 1) / 2</code> and <code>(n + 2) / 2</code> are the two middle positions under integer
+division. They are the same value for an odd count and adjacent for an even
+one.
+<code>AVG</code> over the one or two rows at those positions is the median either way.
+It is also the portable form: <code>PERCENTILE_CONT</code> exists in PostgreSQL and not
+in SQLite or MySQL.</p>
+</details>
+<div class="callout callout--keypoints">
+<p class="callout__label">Key points</p>
+<ul>
+<li>A funnel counts <strong>people</strong>, not events; <code>COUNT(DISTINCT …)</code> is the whole difference.</li>
+<li>A <code>CASE</code> with no <code>ELSE</code> yields <code>NULL</code>, and aggregates skip nulls — that is the mechanism.</li>
+<li>Conditional aggregates do every step in one scan rather than one query per step.</li>
+<li>A funnel that widens means a skippable step, a shortcut, or broken tracking.</li>
+<li>Presence tests and ordering tests answer different questions; say which you ran.</li>
+<li>Use <code>MIN</code> per step: the first time a user reached it is when they reached it.</li>
+</ul>
+</div></div>
+<section class="faq"><h2 id="questions-people-ask">Questions people ask</h2><details class="faq__item"><summary>Why count distinct users rather than events?</summary><p>Because a user who added to the cart three times is one user who reached that step. Counting events inflates the step and can produce a conversion rate above 100%.</p></details><details class="faq__item"><summary>Should a skipped step break the funnel?</summary><p>That depends on the product. If checkout is reachable without viewing the cart, a strict funnel undercounts; if it is not, a loose funnel hides a tracking bug.</p></details><details class="faq__item"><summary>Why does my funnel show more users at step 3 than step 2?</summary><p>Either you are counting events, or users genuinely skip step 2. Both are findings, and the query cannot tell you which without enforcing order.</p></details><details class="faq__item"><summary>How do I enforce that steps happened in order?</summary><p>Compare the timestamp of each step to the previous one per user, usually with MIN per step, and require the later step&#39;s time to be greater.</p></details></section>
+<aside class="ad ad--end ad--house" data-ad-placement="end"><span class="ad__mark">From our tools</span><a class="ad__house" href="https://bgremover.thetoolcove.com/" rel="noopener"><span class="ad__tile" aria-hidden="true">CUT</span><span class="ad__text"><span class="ad__title">Remove a background</span><span class="ad__blurb">Runs on your machine, so the photo never leaves.</span></span><span class="ad__cta" aria-hidden="true">Open</span></a></aside>
+<div class="trust"><p class="trust__who">Written by <strong>Vasanth M</strong> · checked against SQLite 3</p><p class="trust__date">Last reviewed <time datetime="2026-12-26">26 December 2026</time></p><a class="trust__report" href="mailto:vasanthm996@gmail.com?subject=Correction%3A%20Funnel%20conversion%20rates">Report an error on this page</a></div>
+<nav class="pn-row" aria-label="Lesson navigation"><a class="pn pn--prev" href="/sql/dedupe-by-latest-timestamp/"><span>← Previous</span><strong>The latest row per key</strong></a><a class="pn pn--next" href="/sql/hierarchical-manager-chain/"><span>Next lesson →</span><strong>Walking a manager chain</strong></a></nav></main>
+<aside class="rail"><div class="railbox"><h2 class="railbox__title">On this page</h2><nav class="toc"><a class="toc__link" href="#the-problem">The problem</a><a class="toc__link" href="#the-data">The data</a><a class="toc__link" href="#the-trap-counting-events">The trap: counting events</a><a class="toc__link" href="#the-answer">The answer</a><a class="toc__link" href="#enforcing-the-order">Enforcing the order</a><a class="toc__link" href="#why-it-works">Why it works</a><a class="toc__link" href="#common-mistakes">Common mistakes</a><a class="toc__link" href="#practice">Practice</a></nav></div><aside class="ad ad--rail ad--house" data-ad-placement="rail"><span class="ad__mark">From our tools</span><a class="ad__house" href="https://emi.thetoolcove.com/" rel="noopener"><span class="ad__tile" aria-hidden="true">EMI</span><span class="ad__text"><span class="ad__title">Loan and EMI planner</span><span class="ad__blurb">See what an extra payment actually saves.</span></span><span class="ad__cta" aria-hidden="true">Open</span></a></aside></aside>
+</div>
+<footer class="site-foot">
+  <nav class="foot-links" aria-label="Site information">
+    <a href="/about/">About</a><a href="/contact/">Contact</a>
+    <a href="/privacy/">Privacy</a><a href="/terms/">Terms</a>
+  </nav>
+  <p class="foot-note">© <span data-year>2026</span> Vasanth M · English only, worldwide · every example run before publishing</p>
+</footer>
+<script src="/assets/js/year.046f87a0.js" defer></script>
+<script src="/assets/js/app.a444d18c.js" defer></script>
+<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"Person","@id":"https://programming-learning-hub.pages.dev/#publisher","name":"Vasanth M","url":"https://programming-learning-hub.pages.dev/","description":"Vasanth M writes and reviews every page on Learn Hub."},{"@type":"WebSite","@id":"https://programming-learning-hub.pages.dev/#website","name":"Learn Hub","url":"https://programming-learning-hub.pages.dev/","description":"Programming, SQL, system design, DevOps and interview practice. Every page explains why it works, runs in your browser, and shows when it was last checked.","publisher":{"@id":"https://programming-learning-hub.pages.dev/#publisher"},"inLanguage":"en"},{"@type":"ImageObject","@id":"https://programming-learning-hub.pages.dev/sql/funnel-conversion/#primaryimage","url":"https://programming-learning-hub.pages.dev/assets/og-image.png","contentUrl":"https://programming-learning-hub.pages.dev/assets/og-image.png","width":1200,"height":630,"caption":"Funnel conversion rates"},{"@type":"WebPage","@id":"https://programming-learning-hub.pages.dev/sql/funnel-conversion/#webpage","url":"https://programming-learning-hub.pages.dev/sql/funnel-conversion/","name":"Funnel conversion rates","description":"Measuring a checkout funnel where some users skip a step, why counting events inflates every rate, and the ordering rule most funnel queries quietly ignore.","isPartOf":{"@id":"https://programming-learning-hub.pages.dev/#website"},"primaryImageOfPage":{"@id":"https://programming-learning-hub.pages.dev/sql/funnel-conversion/#primaryimage"},"image":{"@id":"https://programming-learning-hub.pages.dev/sql/funnel-conversion/#primaryimage"},"inLanguage":"en","dateModified":"2026-12-26","breadcrumb":{"@id":"https://programming-learning-hub.pages.dev/sql/funnel-conversion/#breadcrumb"}},{"@type":"BreadcrumbList","@id":"https://programming-learning-hub.pages.dev/sql/funnel-conversion/#breadcrumb","itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":"https://programming-learning-hub.pages.dev/"},{"@type":"ListItem","position":2,"name":"Learn SQL, in order","item":"https://programming-learning-hub.pages.dev/sql/"},{"@type":"ListItem","position":3,"name":"Funnel conversion rates","item":"https://programming-learning-hub.pages.dev/sql/funnel-conversion/"}]},{"@type":"FAQPage","@id":"https://programming-learning-hub.pages.dev/sql/funnel-conversion/#faq","mainEntityOfPage":{"@id":"https://programming-learning-hub.pages.dev/sql/funnel-conversion/#webpage"},"inLanguage":"en","mainEntity":[{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/sql/funnel-conversion/#faq-1","name":"Why count distinct users rather than events?","acceptedAnswer":{"@type":"Answer","text":"Because a user who added to the cart three times is one user who reached that step. Counting events inflates the step and can produce a conversion rate above 100%."}},{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/sql/funnel-conversion/#faq-2","name":"Should a skipped step break the funnel?","acceptedAnswer":{"@type":"Answer","text":"That depends on the product. If checkout is reachable without viewing the cart, a strict funnel undercounts; if it is not, a loose funnel hides a tracking bug."}},{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/sql/funnel-conversion/#faq-3","name":"Why does my funnel show more users at step 3 than step 2?","acceptedAnswer":{"@type":"Answer","text":"Either you are counting events, or users genuinely skip step 2. Both are findings, and the query cannot tell you which without enforcing order."}},{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/sql/funnel-conversion/#faq-4","name":"How do I enforce that steps happened in order?","acceptedAnswer":{"@type":"Answer","text":"Compare the timestamp of each step to the previous one per user, usually with MIN per step, and require the later step's time to be greater."}}]}]}</script>
+</body>
+</html>

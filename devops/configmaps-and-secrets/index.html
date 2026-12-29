@@ -1,0 +1,556 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Kubernetes ConfigMaps and Secrets — with examples · Learn Hub</title>
+    <meta name="description" content="Keep configuration out of your image. How to create both, the two ways to consume them, and why a Secret is only base64 and not encryption." />
+    <link rel="canonical" href="https://programming-learning-hub.pages.dev/devops/configmaps-and-secrets/" />
+    <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1" />
+    <meta property="og:type" content="article" />
+    <meta property="og:title" content="Kubernetes ConfigMaps and Secrets — with examples" />
+    <meta property="og:description" content="Keep configuration out of your image. How to create both, the two ways to consume them, and why a Secret is only base64 and not encryption." />
+    <meta property="og:url" content="https://programming-learning-hub.pages.dev/devops/configmaps-and-secrets/" />
+    <meta property="og:site_name" content="Learn Hub" />
+    <meta property="og:image" content="https://programming-learning-hub.pages.dev/assets/og-image.png" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:image" content="https://programming-learning-hub.pages.dev/assets/og-image.png" />
+    <link rel="icon" href="/assets/favicon.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="/assets/icon/apple-touch-icon.png" />
+    <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#0f1216" media="(prefers-color-scheme: dark)" />
+    <link rel="stylesheet" href="/assets/css/app.ece6fca0.css" />
+    <script src="/assets/js/theme.7c9479cf.js"></script>
+</head>
+<body class="page--lesson">
+<a class="skip" href="#main">Skip to content</a>
+<header class="site-head">
+  <a class="brand" href="/"><svg class="brand__mark" viewBox="0 0 64 64" width="26" height="26" aria-hidden="true" focusable="false"><rect width="64" height="64" rx="12" fill="currentColor"/><path d="M16 20 L26 32 L16 44" fill="none" stroke="var(--paper)" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/><rect x="32" y="38" width="18" height="6" rx="3" fill="var(--paper)"/><rect x="12" y="52" width="40" height="4" rx="2" fill="var(--accent)"/></svg><span class="brand__word">learn<span>hub</span></span></a>
+  <nav class="nav" aria-label="Sections"><a class="nav__link" href="/cpp/">C++</a><a class="nav__link" href="/csharp/">C#</a><a class="nav__link" href="/css/">CSS</a><a class="nav__link is-current" href="/devops/" aria-current="page">DevOps</a><a class="nav__link" href="/go/">Go</a><a class="nav__link" href="/html/">HTML</a><a class="nav__link" href="/java/">Java</a><a class="nav__link" href="/javascript/">JavaScript</a><a class="nav__link" href="/k6/">K6</a><a class="nav__link" href="/lld/">LLD</a><a class="nav__link" href="/nextjs/">Next.js</a><a class="nav__link" href="/numpy/">NumPy</a><a class="nav__link" href="/python/">Python</a><a class="nav__link" href="/react/">React</a><a class="nav__link" href="/rust/">Rust</a><a class="nav__link" href="/sql/">SQL</a><a class="nav__link" href="/typescript/">TypeScript</a></nav>
+  <button class="theme-toggle" type="button" data-theme-toggle aria-label="Switch theme">◐</button>
+</header>
+<div class="shell">
+<aside class="side" aria-label="In this track"><a class="side__track" href="/devops/">Learn DevOps, in order</a><p class="side__count" data-progress-for="devops">74 lessons</p><div class="side__bar"><i data-progress-bar="devops"></i></div><h3 class="side__block">A · Linux and networking</h3><ul class="side__list"><li><a href="/devops/files-and-permissions/" data-lesson="/devops/files-and-permissions/">Linux files and permissions — commands with examples</a></li><li><a href="/devops/processes-and-signals/" data-lesson="/devops/processes-and-signals/">Linux processes and signals — commands with examples</a></li><li><a href="/devops/ssh-and-keys/" data-lesson="/devops/ssh-and-keys/">SSH and keys — commands with examples</a></li><li><a href="/devops/bash-scripting-basics/" data-lesson="/devops/bash-scripting-basics/">Bash scripting basics — commands with examples</a></li><li><a href="/devops/cron-and-systemd/" data-lesson="/devops/cron-and-systemd/">Cron and systemd — commands with examples</a></li><li><a href="/devops/reading-logs/" data-lesson="/devops/reading-logs/">Reading logs on Linux — commands with examples</a></li><li><a href="/devops/ports-dns-and-curl/" data-lesson="/devops/ports-dns-and-curl/">Ports, DNS and curl — commands with examples</a></li><li><a href="/devops/environment-variables-and-secrets/" data-lesson="/devops/environment-variables-and-secrets/">Environment variables and secrets — commands with examples</a></li></ul><h3 class="side__block">B · Git</h3><ul class="side__list"><li><a href="/devops/commits-and-branches/" data-lesson="/devops/commits-and-branches/">Git commits and branches — commands with examples</a></li><li><a href="/devops/merge-vs-rebase/" data-lesson="/devops/merge-vs-rebase/">Git merge vs rebase — commands with examples</a></li><li><a href="/devops/resolving-conflicts/" data-lesson="/devops/resolving-conflicts/">Resolving Git merge conflicts — commands with examples</a></li><li><a href="/devops/reset-revert-restore/" data-lesson="/devops/reset-revert-restore/">Git reset vs revert vs restore — undo with examples</a></li><li><a href="/devops/pull-request-flow/" data-lesson="/devops/pull-request-flow/">The pull request flow — Git commands with examples</a></li><li><a href="/devops/tags-and-releases/" data-lesson="/devops/tags-and-releases/">Git tags and releases — commands with examples</a></li></ul><h3 class="side__block">C · Docker</h3><ul class="side__list"><li><a href="/devops/image-vs-container/" data-lesson="/devops/image-vs-container/">Docker image vs container — commands with examples</a></li><li><a href="/devops/writing-a-dockerfile/" data-lesson="/devops/writing-a-dockerfile/">Writing a Dockerfile — instructions with examples</a></li><li><a href="/devops/layers-and-build-cache/" data-lesson="/devops/layers-and-build-cache/">Docker layers and the build cache — with examples</a></li><li><a href="/devops/volumes-and-persistence/" data-lesson="/devops/volumes-and-persistence/">Docker volumes and persistence — commands with examples</a></li><li><a href="/devops/networks-and-port-mapping/" data-lesson="/devops/networks-and-port-mapping/">Docker networks and port mapping — commands with examples</a></li><li><a href="/devops/docker-compose/" data-lesson="/devops/docker-compose/">Docker Compose — commands and file reference with examples</a></li><li><a href="/devops/multi-stage-builds/" data-lesson="/devops/multi-stage-builds/">Docker multi-stage builds — with examples</a></li><li><a href="/devops/shrinking-an-image/" data-lesson="/devops/shrinking-an-image/">Shrinking a Docker image — techniques with examples</a></li><li><a href="/devops/containers-vs-virtual-machines/" data-lesson="/devops/containers-vs-virtual-machines/">Containers vs virtual machines — the real difference</a></li></ul><h3 class="side__block">D · CI/CD</h3><ul class="side__list"><li><a href="/devops/what-ci-actually-is/" data-lesson="/devops/what-ci-actually-is/">What continuous integration actually is</a></li><li><a href="/devops/first-github-actions-workflow/" data-lesson="/devops/first-github-actions-workflow/">A first GitHub Actions workflow — with examples</a></li><li><a href="/devops/build-test-deploy/" data-lesson="/devops/build-test-deploy/">Build, test and deploy — chaining jobs with examples</a></li><li><a href="/devops/secrets-in-ci/" data-lesson="/devops/secrets-in-ci/">Secrets in CI — commands and examples</a></li><li><a href="/devops/caching-dependencies-in-ci/" data-lesson="/devops/caching-dependencies-in-ci/">Caching dependencies in CI — with examples</a></li><li><a href="/devops/matrix-builds/" data-lesson="/devops/matrix-builds/">Matrix builds in GitHub Actions — with examples</a></li><li><a href="/devops/green-pipeline-nothing-ran/" data-lesson="/devops/green-pipeline-nothing-ran/">Why a green pipeline can mean nothing ran</a></li></ul><h3 class="side__block">E · Kubernetes</h3><ul class="side__list"><li><a href="/devops/why-kubernetes-and-when-not-to/" data-lesson="/devops/why-kubernetes-and-when-not-to/">Why Kubernetes, and when not to use it</a></li><li><a href="/devops/pods/" data-lesson="/devops/pods/">Kubernetes pods — manifest and commands with examples</a></li><li><a href="/devops/deployments-and-replicas/" data-lesson="/devops/deployments-and-replicas/">Kubernetes deployments and replicas — with examples</a></li><li><a href="/devops/services/" data-lesson="/devops/services/">Kubernetes services — manifest and commands with examples</a></li><li><a href="/devops/ingress/" data-lesson="/devops/ingress/">Kubernetes ingress — manifest and commands with examples</a></li><li class="is-current"><a href="/devops/configmaps-and-secrets/" data-lesson="/devops/configmaps-and-secrets/">Kubernetes ConfigMaps and Secrets — with examples</a></li><li><a href="/devops/liveness-and-readiness-probes/" data-lesson="/devops/liveness-and-readiness-probes/">Kubernetes liveness and readiness probes — with examples</a></li><li><a href="/devops/autoscaling/" data-lesson="/devops/autoscaling/">Kubernetes autoscaling — HPA manifest and commands</a></li><li><a href="/devops/init-containers-and-sidecars/" data-lesson="/devops/init-containers-and-sidecars/">Kubernetes init containers and sidecars — with examples</a></li><li><a href="/devops/taints-tolerations-and-node-selection/" data-lesson="/devops/taints-tolerations-and-node-selection/">Kubernetes taints, tolerations and node selection</a></li><li><a href="/devops/persistent-volumes-and-claims/" data-lesson="/devops/persistent-volumes-and-claims/">Kubernetes persistent volumes and claims — with examples</a></li><li><a href="/devops/jobs-and-cronjobs/" data-lesson="/devops/jobs-and-cronjobs/">Kubernetes Jobs and CronJobs — manifest and commands</a></li><li><a href="/devops/statefulsets-and-daemonsets/" data-lesson="/devops/statefulsets-and-daemonsets/">Kubernetes StatefulSets and DaemonSets — with examples</a></li><li><a href="/devops/namespaces-quotas-and-rbac/" data-lesson="/devops/namespaces-quotas-and-rbac/">Kubernetes namespaces, quotas and RBAC — with examples</a></li></ul><h3 class="side__block">F · Helm</h3><ul class="side__list"><li><a href="/devops/what-helm-is/" data-lesson="/devops/what-helm-is/">What Helm is — charts, releases and commands</a></li><li><a href="/devops/chart-structure-and-values/" data-lesson="/devops/chart-structure-and-values/">Helm chart structure and values — with examples</a></li><li><a href="/devops/writing-helm-templates/" data-lesson="/devops/writing-helm-templates/">Writing Helm templates — functions and examples</a></li><li><a href="/devops/helm-named-templates/" data-lesson="/devops/helm-named-templates/">Helm named templates and helpers — with examples</a></li><li><a href="/devops/helm-control-flow/" data-lesson="/devops/helm-control-flow/">Helm control flow — if, range and with, with examples</a></li><li><a href="/devops/helm-upgrades-and-rollbacks/" data-lesson="/devops/helm-upgrades-and-rollbacks/">Helm upgrades and rollbacks — commands with examples</a></li><li><a href="/devops/helm-dependencies-and-subcharts/" data-lesson="/devops/helm-dependencies-and-subcharts/">Helm dependencies and subcharts — with examples</a></li><li><a href="/devops/helm-hooks-and-debugging/" data-lesson="/devops/helm-hooks-and-debugging/">Helm hooks and debugging — commands with examples</a></li></ul><h3 class="side__block">G · Terraform</h3><ul class="side__list"><li><a href="/devops/why-infrastructure-as-code/" data-lesson="/devops/why-infrastructure-as-code/">Why infrastructure as code</a></li><li><a href="/devops/terraform-basics/" data-lesson="/devops/terraform-basics/">Terraform basics — commands with examples</a></li><li><a href="/devops/terraform-variables-and-outputs/" data-lesson="/devops/terraform-variables-and-outputs/">Terraform variables, outputs and expressions</a></li><li><a href="/devops/terraform-count-for-each-lifecycle/" data-lesson="/devops/terraform-count-for-each-lifecycle/">Terraform count, for_each and lifecycle</a></li><li><a href="/devops/terraform-state-and-locking/" data-lesson="/devops/terraform-state-and-locking/">Terraform state files and locking</a></li><li><a href="/devops/terraform-modules-and-reuse/" data-lesson="/devops/terraform-modules-and-reuse/">Terraform modules and reuse — with examples</a></li></ul><h3 class="side__block">H · Jenkins</h3><ul class="side__list"><li><a href="/devops/what-jenkins-is/" data-lesson="/devops/what-jenkins-is/">What Jenkins is — controller, agents and executors</a></li><li><a href="/devops/your-first-jenkinsfile/" data-lesson="/devops/your-first-jenkinsfile/">Your first Jenkinsfile — declarative pipeline basics</a></li><li><a href="/devops/jenkins-agents-and-labels/" data-lesson="/devops/jenkins-agents-and-labels/">Jenkins agents, labels and workspaces — with examples</a></li><li><a href="/devops/jenkins-stages-parallel-and-when/" data-lesson="/devops/jenkins-stages-parallel-and-when/">Jenkins parallel stages and when conditions</a></li><li><a href="/devops/jenkins-credentials/" data-lesson="/devops/jenkins-credentials/">Credentials in Jenkins — withCredentials and masking</a></li><li><a href="/devops/jenkins-post-and-build-result/" data-lesson="/devops/jenkins-post-and-build-result/">Jenkins post, retry, timeout and build result</a></li><li><a href="/devops/jenkins-triggers-and-cron/" data-lesson="/devops/jenkins-triggers-and-cron/">Jenkins triggers — webhooks, polling and the H in cron</a></li><li><a href="/devops/jenkins-shared-libraries/" data-lesson="/devops/jenkins-shared-libraries/">Jenkins shared libraries — reusing pipeline code</a></li></ul><h3 class="side__block">I · Ansible</h3><ul class="side__list"><li><a href="/devops/what-ansible-is/" data-lesson="/devops/what-ansible-is/">What Ansible is, and how the inventory picks hosts</a></li><li><a href="/devops/your-first-ansible-playbook/" data-lesson="/devops/your-first-ansible-playbook/">Your first Ansible playbook, and what idempotence means</a></li><li><a href="/devops/ansible-modules-you-actually-use/" data-lesson="/devops/ansible-modules-you-actually-use/">The Ansible modules you actually use</a></li><li><a href="/devops/ansible-variables-and-precedence/" data-lesson="/devops/ansible-variables-and-precedence/">Ansible variables and the precedence ladder</a></li><li><a href="/devops/ansible-facts-and-templates/" data-lesson="/devops/ansible-facts-and-templates/">Ansible facts and templates — with examples</a></li><li><a href="/devops/ansible-loops-conditions-handlers/" data-lesson="/devops/ansible-loops-conditions-handlers/">Ansible loops, conditions and handlers</a></li><li><a href="/devops/ansible-roles-and-reuse/" data-lesson="/devops/ansible-roles-and-reuse/">Ansible roles and reuse — structure and variables</a></li><li><a href="/devops/ansible-rolling-updates/" data-lesson="/devops/ansible-rolling-updates/">Ansible rolling updates — serial, forks and failure</a></li></ul></aside>
+<main class="main" id="main"><nav class="crumb" aria-label="Breadcrumb"><a href="/">Home</a><span class="crumb__sep" aria-hidden="true">›</span><a href="/devops/">Learn DevOps, in order</a><span class="crumb__sep" aria-hidden="true">›</span><span aria-current="page">Kubernetes ConfigMaps and Secrets — with examples</span></nav><h1>Kubernetes ConfigMaps and Secrets — with examples</h1>
+<p class="meta"><span class="badge badge--ok">✓ code tested</span><span class="badge badge--ver">kubectl 1.32</span><span class="meta__date">Last reviewed <time datetime="2026-12-27">27 December 2026</time></span></p>
+<div class="answer"><h2 class="answer__label" id="short-answer">Short answer</h2><p>A ConfigMap holds non-secret configuration and a Secret holds sensitive values. Both can be consumed as environment variables or mounted as files. A Secret is only base64-encoded, not encrypted, so anyone who can read it in the API has the plain value.</p></div>
+<div class="prose"><p>Configuration does not belong in your image. If it did, you would rebuild to
+change a log level, and the same image could not serve staging and production.</p>
+<p>Kubernetes separates it into two objects: <strong>ConfigMap</strong> for ordinary
+configuration and <strong>Secret</strong> for sensitive values. They work almost identically,
+and the differences matter.</p>
+<p>On this page you will learn how to:</p>
+<ul>
+<li>create both objects from literals, from files, and by hand</li>
+<li>inject them as environment variables or as mounted files</li>
+<li>see why mounted files update and variables never do</li>
+<li>understand exactly what a Secret protects, and what it does not</li>
+</ul>
+<div class="callout callout--syntax">
+<p class="callout__label">Syntax</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">bash</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-bash">kubectl create configmap &lt;name&gt; <span class="hljs-attr">--from-literal</span>=&lt;KEY&gt;=&lt;value&gt;
+kubectl create secret generic &lt;name&gt; <span class="hljs-attr">--from-file</span>=&lt;KEY&gt;=&lt;path&gt;</code></pre></figure>
+<p>Same shape for both. <code>--from-file</code> keeps the value out of your shell history.</p>
+</div>
+<h2 id="the-commands-at-a-glance">The commands at a glance</h2>
+<div class="table-wrap"><table><thead>
+<tr>
+<th>Command</th>
+<th>What it does</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>kubectl create configmap &lt;name&gt; --from-literal=K=V</code></td>
+<td>Create from a value</td>
+</tr>
+<tr>
+<td><code>kubectl create configmap &lt;name&gt; --from-file=&lt;path&gt;</code></td>
+<td>Create from a file</td>
+</tr>
+<tr>
+<td><code>kubectl create secret generic &lt;name&gt; --from-literal=K=V</code></td>
+<td>Create a Secret</td>
+</tr>
+<tr>
+<td><code>kubectl get configmap &lt;name&gt; -o yaml</code></td>
+<td>Read it back</td>
+</tr>
+<tr>
+<td><code>kubectl get secret &lt;name&gt; -o jsonpath='{.data.K}' | base64 -d</code></td>
+<td>Decode one value</td>
+</tr>
+<tr>
+<td><code>kubectl describe configmap &lt;name&gt;</code></td>
+<td>Keys and values, readably</td>
+</tr>
+<tr>
+<td><code>kubectl rollout restart deploy/&lt;name&gt;</code></td>
+<td>Make pods pick up changes</td>
+</tr>
+</tbody>
+</table></div><div class="callout callout--warning">
+<p class="callout__label">Watch out</p>
+<p><code>describe</code> on a Secret deliberately hides the values, while <code>get -o yaml</code> shows
+them base64-encoded. That is the whole of the &quot;protection&quot;.</p>
+</div>
+<h2 id="the-manifests">The manifests</h2>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">YAML</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-yaml"><span class="hljs-attr">apiVersion:</span> <span class="hljs-string">v1</span>
+<span class="hljs-attr">kind:</span> <span class="hljs-string">ConfigMap</span>
+<span class="hljs-attr">metadata:</span>
+  <span class="hljs-attr">name:</span> <span class="hljs-string">shop-config</span>
+<span class="hljs-attr">data:</span>
+  <span class="hljs-attr">LOG_LEVEL:</span> <span class="hljs-string">&quot;info&quot;</span>
+  <span class="hljs-attr">FEATURE_CHECKOUT_V2:</span> <span class="hljs-string">&quot;true&quot;</span>
+  <span class="hljs-attr">nginx.conf:</span> <span class="hljs-string">|
+    server {
+      listen 80;
+      location /health { return 200 &#x27;ok&#x27;; }
+    }</span></code></pre></figure>
+<aside class="ad ad--mid ad--house" data-ad-placement="mid"><span class="ad__mark">From our tools</span><a class="ad__house" href="https://guess.thetoolcove.com/" rel="noopener"><span class="ad__tile" aria-hidden="true">PRICE</span><span class="ad__text"><span class="ad__title">Price Guessr</span><span class="ad__blurb">Guess the price. Harder than it sounds.</span></span><span class="ad__cta" aria-hidden="true">Open</span></a></aside>
+
+<figure class="code"><figcaption class="code__bar"><span class="code__name">YAML</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-yaml"><span class="hljs-attr">apiVersion:</span> <span class="hljs-string">v1</span>
+<span class="hljs-attr">kind:</span> <span class="hljs-string">Secret</span>
+<span class="hljs-attr">metadata:</span>
+  <span class="hljs-attr">name:</span> <span class="hljs-string">shop-secrets</span>
+<span class="hljs-attr">type:</span> <span class="hljs-string">Opaque</span>
+<span class="hljs-attr">stringData:</span>
+  <span class="hljs-attr">DATABASE_PASSWORD:</span> <span class="hljs-string">&quot;pV8xQ2mL9tRw&quot;</span>
+  <span class="hljs-attr">STRIPE_API_KEY:</span> <span class="hljs-string">&quot;sk_live_4Dt0lF2xQaJ9mB7v&quot;</span></code></pre></figure>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">bash</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-bash">$ kubectl apply <span class="hljs-attr">-f</span> config.yaml
+configmap/shop-config created
+secret/shop-secrets created
+$ kubectl get configmap shop-config
+NAME          DATA   AGE
+shop-config   3      5s</code></pre></figure>
+<div class="table-wrap"><table><thead>
+<tr>
+<th>Field</th>
+<th>What it does</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>data</code></td>
+<td>Key-value pairs. On a Secret, values must be base64.</td>
+</tr>
+<tr>
+<td><code>stringData</code></td>
+<td><strong>Secret only</strong> — plain text that Kubernetes encodes for you</td>
+</tr>
+<tr>
+<td><code>type</code></td>
+<td><code>Opaque</code> for general secrets, or a built-in type such as <code>kubernetes.io/tls</code></td>
+</tr>
+</tbody>
+</table></div><div class="callout callout--tip">
+<p class="callout__label">Tip</p>
+<p>Use <code>stringData</code> when writing a Secret by hand. With <code>data</code> you must encode every
+value yourself, and a value that is not valid base64 is rejected with a message
+that does not obviously say so.</p>
+</div>
+<p>A multi-line value — the <code>nginx.conf</code> above — uses YAML's <code>|</code> block, and that is
+how you ship whole configuration files.</p>
+<h2 id="creating-them-from-the-command-line">Creating them from the command line</h2>
+<p><strong>What it does.</strong> Avoids hand-encoding, and avoids putting values in a file you
+might commit.</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">bash</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-bash">$ kubectl create configmap shop-config \
+    <span class="hljs-attr">--from-literal</span>=LOG_LEVEL=info \
+    <span class="hljs-attr">--from-literal</span>=FEATURE_CHECKOUT_V2=<span class="hljs-literal">true</span>
+configmap/shop-config created
+$ kubectl create configmap shop-nginx <span class="hljs-attr">--from-file</span>=nginx.conf
+configmap/shop-nginx created
+$ kubectl create secret generic shop-secrets \
+    <span class="hljs-attr">--from-literal</span>=DATABASE_PASSWORD=pV8xQ2mL9tRw
+secret/shop-secrets created</code></pre></figure>
+<div class="callout callout--warning">
+<p class="callout__label">Watch out</p>
+<p><code>--from-literal</code> puts the value in your shell history, which the Linux secrets
+lesson warned about. Read it from a file instead.</p>
+</div>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">bash</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-bash">$ kubectl create secret generic shop-secrets \
+    <span class="hljs-attr">--from-file</span>=DATABASE_PASSWORD=/run/secrets/db_password
+secret/shop-secrets created</code></pre></figure>
+<p>To update an existing one, <code>create</code> fails because it already exists. The usual
+idiom regenerates and applies in one step:</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">bash</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-bash">$ kubectl create secret generic shop-secrets \
+    <span class="hljs-attr">--from-file</span>=DATABASE_PASSWORD=/run/secrets/db_password \
+    <span class="hljs-attr">--dry-run</span>=client <span class="hljs-attr">-o</span> yaml | kubectl apply <span class="hljs-attr">-f</span> -
+secret/shop-secrets configured</code></pre></figure>
+<h2 id="using-them-as-environment-variables">Using them as environment variables</h2>
+<p><strong>What it does.</strong> Injects values into the container's environment when it
+starts.</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">YAML</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-yaml"><span class="hljs-attr">spec:</span>
+  <span class="hljs-attr">containers:</span>
+    <span class="hljs-bullet">-</span> <span class="hljs-attr">name:</span> <span class="hljs-string">api</span>
+      <span class="hljs-attr">image:</span> <span class="hljs-string">shop-api:1.0</span>
+      <span class="hljs-attr">env:</span>
+        <span class="hljs-bullet">-</span> <span class="hljs-attr">name:</span> <span class="hljs-string">LOG_LEVEL</span>
+          <span class="hljs-attr">valueFrom:</span>
+            <span class="hljs-attr">configMapKeyRef:</span>
+              <span class="hljs-attr">name:</span> <span class="hljs-string">shop-config</span>
+              <span class="hljs-attr">key:</span> <span class="hljs-string">LOG_LEVEL</span>
+        <span class="hljs-bullet">-</span> <span class="hljs-attr">name:</span> <span class="hljs-string">DATABASE_PASSWORD</span>
+          <span class="hljs-attr">valueFrom:</span>
+            <span class="hljs-attr">secretKeyRef:</span>
+              <span class="hljs-attr">name:</span> <span class="hljs-string">shop-secrets</span>
+              <span class="hljs-attr">key:</span> <span class="hljs-string">DATABASE_PASSWORD</span>
+      <span class="hljs-attr">envFrom:</span>
+        <span class="hljs-bullet">-</span> <span class="hljs-attr">configMapRef:</span>
+            <span class="hljs-attr">name:</span> <span class="hljs-string">shop-config</span></code></pre></figure>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">bash</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-bash">$ kubectl <span class="hljs-built_in">exec</span> <span class="hljs-attr">-it</span> shop-api-7d4b8c9f5d-2xk9p <span class="hljs-attr">--</span> <span class="hljs-built_in">printenv</span> LOG_LEVEL
+info</code></pre></figure>
+<div class="table-wrap"><table><thead>
+<tr>
+<th>Form</th>
+<th>What it does</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>configMapKeyRef</code></td>
+<td>One named key from a ConfigMap</td>
+</tr>
+<tr>
+<td><code>secretKeyRef</code></td>
+<td>One named key from a Secret</td>
+</tr>
+<tr>
+<td><code>envFrom.configMapRef</code></td>
+<td><strong>Every</strong> key, as variables</td>
+</tr>
+<tr>
+<td><code>envFrom.secretRef</code></td>
+<td>Every key of a Secret, as variables</td>
+</tr>
+</tbody>
+</table></div><div class="callout callout--warning">
+<p class="callout__label">Watch out</p>
+<p><code>envFrom</code> is convenient and worth using carefully. Every key becomes a variable,
+so adding a key to the ConfigMap changes the container's environment without
+anyone editing the Deployment. Keys that are not valid variable names are
+silently skipped.</p>
+</div>
+<h2 id="using-them-as-files">Using them as files</h2>
+<p><strong>What it does.</strong> Mounts each key as a file in a directory.</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">YAML</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-yaml"><span class="hljs-attr">spec:</span>
+  <span class="hljs-attr">containers:</span>
+    <span class="hljs-bullet">-</span> <span class="hljs-attr">name:</span> <span class="hljs-string">api</span>
+      <span class="hljs-attr">image:</span> <span class="hljs-string">shop-api:1.0</span>
+      <span class="hljs-attr">volumeMounts:</span>
+        <span class="hljs-bullet">-</span> <span class="hljs-attr">name:</span> <span class="hljs-string">config</span>
+          <span class="hljs-attr">mountPath:</span> <span class="hljs-string">/etc/shop</span>
+          <span class="hljs-attr">readOnly:</span> <span class="hljs-literal">true</span>
+        <span class="hljs-bullet">-</span> <span class="hljs-attr">name:</span> <span class="hljs-string">secrets</span>
+          <span class="hljs-attr">mountPath:</span> <span class="hljs-string">/etc/shop/secrets</span>
+          <span class="hljs-attr">readOnly:</span> <span class="hljs-literal">true</span>
+  <span class="hljs-attr">volumes:</span>
+    <span class="hljs-bullet">-</span> <span class="hljs-attr">name:</span> <span class="hljs-string">config</span>
+      <span class="hljs-attr">configMap:</span>
+        <span class="hljs-attr">name:</span> <span class="hljs-string">shop-config</span>
+    <span class="hljs-bullet">-</span> <span class="hljs-attr">name:</span> <span class="hljs-string">secrets</span>
+      <span class="hljs-attr">secret:</span>
+        <span class="hljs-attr">secretName:</span> <span class="hljs-string">shop-secrets</span>
+        <span class="hljs-attr">defaultMode:</span> <span class="hljs-number">0400</span></code></pre></figure>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">bash</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-bash">$ kubectl <span class="hljs-built_in">exec</span> <span class="hljs-attr">-it</span> shop-api-7d4b8c9f5d-2xk9p <span class="hljs-attr">--</span> <span class="hljs-built_in">ls</span> <span class="hljs-attr">-l</span> /etc/shop
+total 0
+lrwxrwxrwx 1 root root 21 Mar  1 09:14 FEATURE_CHECKOUT_V2 -&gt; ..data/FEATURE_CHECKOUT_V2
+lrwxrwxrwx 1 root root 11 Mar  1 09:14 LOG_LEVEL -&gt; ..data/LOG_LEVEL
+lrwxrwxrwx 1 root root 12 Mar  1 09:14 nginx.conf -&gt; ..data/nginx.conf
+$ kubectl <span class="hljs-built_in">exec</span> <span class="hljs-attr">-it</span> shop-api-7d4b8c9f5d-2xk9p <span class="hljs-attr">--</span> <span class="hljs-built_in">cat</span> /etc/shop/LOG_LEVEL
+info</code></pre></figure>
+<div class="callout callout--note">
+<p class="callout__label">Note</p>
+<p>The symlinks are how Kubernetes updates a mounted ConfigMap atomically — it writes
+a new directory and moves the <code>..data</code> link, so a reader never sees a half-written
+file.</p>
+</div>
+<p>Files are the better choice for secrets, for three reasons:</p>
+<div class="table-wrap"><table><thead>
+<tr>
+<th>Reason</th>
+<th>What it prevents</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>They do not appear in <code>printenv</code> or a crash dump</td>
+<td>A debug endpoint or error report leaking the value</td>
+</tr>
+<tr>
+<td>They are not inherited by child processes</td>
+<td>Every tool the app shells out to holding the credential</td>
+</tr>
+<tr>
+<td><code>defaultMode: 0400</code> applies</td>
+<td>Anything but the container's own user reading the file</td>
+</tr>
+</tbody>
+</table></div><h2 id="the-difference-that-matters-files-update-variables-do-not">The difference that matters: files update, variables do not</h2>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">bash</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-bash">$ kubectl create configmap shop-config <span class="hljs-attr">--from-literal</span>=LOG_LEVEL=debug \
+    <span class="hljs-attr">--dry-run</span>=client <span class="hljs-attr">-o</span> yaml | kubectl apply <span class="hljs-attr">-f</span> -
+configmap/shop-config configured
+$ kubectl <span class="hljs-built_in">exec</span> <span class="hljs-attr">-it</span> shop-api-7d4b8c9f5d-2xk9p <span class="hljs-attr">--</span> <span class="hljs-built_in">cat</span> /etc/shop/LOG_LEVEL
+debug
+$ kubectl <span class="hljs-built_in">exec</span> <span class="hljs-attr">-it</span> shop-api-7d4b8c9f5d-2xk9p <span class="hljs-attr">--</span> <span class="hljs-built_in">printenv</span> LOG_LEVEL
+info</code></pre></figure>
+<div class="callout callout--warning">
+<p class="callout__label">Watch out</p>
+<p>The file changed and the variable did not. Environment variables are set once when
+the process starts and cannot be changed from outside afterwards — a property of
+processes, not a Kubernetes limitation. Mounted files are updated by the kubelet,
+typically within a minute.</p>
+</div>
+<p>To pick up a change in a variable, replace the pods:</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">bash</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-bash">$ kubectl rollout restart deploy/shop-api
+deployment.apps/shop-api restarted</code></pre></figure>
+<div class="callout callout--note">
+<p class="callout__label">Note</p>
+<p>Changing a ConfigMap does not start a rollout on its own, because the pod template
+did not change. That is why <code>rollout restart</code> exists.</p>
+</div>
+<h2 id="why-it-works-base64-is-an-encoding-not-encryption">Why it works — base64 is an encoding, not encryption</h2>
+<p>This is the most important thing on the page, and the most widely
+misunderstood. A Secret's values are base64. Base64 is reversible by anyone, with
+no key.</p>
+<p>This one needs no cluster at all. The generator prints exactly what the object
+will store, so the claim can be checked directly:</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">kubectl</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-kubectl">kubectl create configmap shop-config --from-literal=LOG_LEVEL=debug --from-literal=REGION=eu-west-1 --dry-run=client -o yaml
+kubectl create secret generic shop-db --from-literal=password=hunter2 --dry-run=client -o yaml</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>$ kubectl create configmap shop-config --from-literal=LOG_LEVEL=debug --from-literal=REGION=eu-west-1 --dry-run=client -o yaml
+apiVersion: v1
+data:
+  LOG_LEVEL: debug
+  REGION: eu-west-1
+kind: ConfigMap
+metadata:
+  creationTimestamp: null
+  name: shop-config
+$ kubectl create secret generic shop-db --from-literal=password=hunter2 --dry-run=client -o yaml
+apiVersion: v1
+data:
+  password: aHVudGVyMg==
+kind: Secret
+metadata:
+  creationTimestamp: null
+  name: shop-db</pre></div>
+<p>Look at the Secret. <code>password: aHVudGVyMg==</code> is <code>hunter2</code> in base64, and
+base64 has no key — anyone who can read the object can read the value.</p>
+<div class="table-wrap"><table><thead>
+<tr>
+<th></th>
+<th>ConfigMap</th>
+<th>Secret</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Stored as</td>
+<td>Plain text under <code>data:</code></td>
+<td><strong>base64</strong> under <code>data:</code></td>
+</tr>
+<tr>
+<td>Encrypted at rest</td>
+<td>No</td>
+<td>Only if the cluster enables it</td>
+</tr>
+<tr>
+<td>Readable by anyone with get access</td>
+<td>Yes</td>
+<td>Yes</td>
+</tr>
+</tbody>
+</table></div><div class="callout callout--warning">
+<p class="callout__label">Watch out</p>
+<p>base64 is an <strong>encoding</strong>, not encryption. <code>echo aHVudGVyMg== | base64 -d</code>
+prints <code>hunter2</code> on any machine. A Secret is a Secret because of RBAC and
+encryption-at-rest, not because of the encoding.</p>
+</div>
+<div class="callout callout--note">
+<p class="callout__label">Note</p>
+<p><code>stringData:</code> takes plain text and lets the API server encode it. That is what
+<code>--from-literal</code> used above.</p>
+<p>A hand-written manifest using <code>data:</code> must supply base64 itself. Getting that
+wrong is a common cause of a pod starting with an empty variable.</p>
+</div>
+<div class="callout callout--warning">
+<p class="callout__label">Watch out</p>
+<p>Read that table rather than the name of the object. A Secret is not secret from
+anyone who can <code>get</code> it. What it genuinely gives you is a separate thing to write
+access-control rules about, values kept out of <code>describe</code> output, and an attempt
+to avoid writing them to node disk.</p>
+</div>
+<p>What it does <strong>not</strong> give you, unless somebody configured it:</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">bash</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-bash">$ kubectl get secret shop-secrets <span class="hljs-attr">-o</span> jsonpath=<span class="hljs-string">&#x27;{.data.DATABASE_PASSWORD}&#x27;</span> | <span class="hljs-built_in">base64</span> <span class="hljs-attr">-d</span>
+pV8xQ2mL9tRw</code></pre></figure>
+<p>One command, no credentials beyond read access to the namespace.</p>
+<p>Three things turn this into real protection:</p>
+<div class="table-wrap"><table><thead>
+<tr>
+<th>Measure</th>
+<th>What it stops</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Encryption at rest in etcd, via a cluster <code>EncryptionConfiguration</code></td>
+<td>A stolen etcd backup being a plain-text list of every credential</td>
+</tr>
+<tr>
+<td>RBAC that does not grant <code>get secrets</code> broadly</td>
+<td>A read-only role being equivalent to handing over every value</td>
+</tr>
+<tr>
+<td>An external secret manager, with the cluster holding only a reference</td>
+<td>High-value credentials living in the cluster at all</td>
+</tr>
+</tbody>
+</table></div><h2 id="keeping-secrets-out-of-git">Keeping secrets out of Git</h2>
+<p><strong>The problem.</strong> GitOps wants your manifests in a repository, and a Secret
+manifest contains the value.</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">bash</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-bash">$ kubectl get secret shop-secrets <span class="hljs-attr">-o</span> yaml &gt; secret.yaml
+$ git add secret.yaml   <span class="hljs-comment"># now the password is in history, permanently</span></code></pre></figure>
+<p>Three real answers, in increasing order of effort:</p>
+<div class="table-wrap"><table><thead>
+<tr>
+<th>Approach</th>
+<th>How it works</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Sealed Secrets</strong></td>
+<td>You commit an encrypted <code>SealedSecret</code>; a controller in the cluster decrypts it. Only the cluster can.</td>
+</tr>
+<tr>
+<td><strong>External Secrets Operator</strong></td>
+<td>You commit an <code>ExternalSecret</code> that names a key in a secret manager; the operator fetches and creates the real Secret.</td>
+</tr>
+<tr>
+<td><strong>Provider CSI driver</strong></td>
+<td>The secret is mounted straight from the provider's manager, never becoming a Kubernetes Secret at all.</td>
+</tr>
+</tbody>
+</table></div><div class="callout callout--warning">
+<p class="callout__label">Watch out</p>
+<p>All three keep the plain value out of the repository, which is the requirement.
+Committing a plain Secret manifest means the value is in every clone forever, and
+the only remedy is rotation.</p>
+</div>
+<h2 id="real-world-scenarios">Real-world scenarios</h2>
+<p><strong>&quot;The pod will not start and says <code>CreateContainerConfigError</code>.&quot;</strong></p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">bash</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-bash">$ kubectl describe pod shop-api-7d4b8c9f5d-2xk9p | <span class="hljs-built_in">tail</span> <span class="hljs-attr">-3</span>
+Events:
+  Warning  Failed  12s  kubelet  Error: configmap <span class="hljs-string">&quot;shop-config&quot;</span> not found</code></pre></figure>
+<p>The reference names something that does not exist: a typo, or the wrong
+namespace. ConfigMaps and Secrets are namespaced and never shared across them.</p>
+<p>Mark it <code>optional: true</code> if the pod should start regardless.</p>
+<p><strong>&quot;I changed the Secret and nothing happened.&quot;</strong></p>
+<p>Environment variables need a restart. <code>kubectl rollout restart deploy/&lt;name&gt;</code>.
+If you mounted it as a file, wait up to a minute and check the file rather than
+the variable.</p>
+<p><strong>&quot;Our logs contain the database password.&quot;</strong></p>
+<p>Something printed the environment — a debug endpoint, a crash handler, or an
+error report. This is the strongest argument for mounting secrets as files:
+<code>printenv</code> then shows nothing, and the Linux secrets lesson covers masking by
+name.</p>
+<p><strong>&quot;A developer needs read access to one namespace and we do not want them
+reading secrets.&quot;</strong></p>
+<p>Then do not grant <code>get</code> on <code>secrets</code> in that namespace, because it is
+indistinguishable from granting the values. Split the sensitive values into a
+separate namespace, or move them to an external manager.</p>
+<p><strong>&quot;The same config differs between staging and production.&quot;</strong></p>
+<p>That is exactly what these objects are for: one image, a different ConfigMap per
+environment. If the <em>shape</em> differs too, that is usually a sign the application
+is reading configuration it should be given.</p>
+<p><strong>&quot;Can a pod in another namespace use my ConfigMap?&quot;</strong></p>
+<p>No. Both objects are namespaced and there is no cross-namespace reference.
+Duplicate it, or use a tool that replicates it for you.</p>
+<h2 id="common-mistakes">Common mistakes</h2>
+<div class="table-wrap"><table><thead>
+<tr>
+<th>Mistake</th>
+<th>What happens</th>
+<th>The fix</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Believing a Secret is encrypted</td>
+<td><code>base64 -d</code> reveals it to anyone with read access to the namespace</td>
+<td>Encryption at rest in etcd, plus RBAC that withholds <code>get secrets</code></td>
+</tr>
+<tr>
+<td>Committing a Secret manifest</td>
+<td>The value is in every clone, permanently</td>
+<td>Sealed Secrets, External Secrets Operator, or a provider CSI driver</td>
+</tr>
+<tr>
+<td>Environment variables for secrets</td>
+<td>They leak into crash dumps, child processes and anything that prints the environment</td>
+<td>Mount them as files with <code>defaultMode: 0400</code></td>
+</tr>
+<tr>
+<td>Expecting a ConfigMap change to restart pods</td>
+<td>Nothing happens, because the pod template is unchanged</td>
+<td><code>kubectl rollout restart deploy/&lt;name&gt;</code></td>
+</tr>
+<tr>
+<td>A secret in a ConfigMap</td>
+<td>It shows up in <code>describe</code> and in every tool that dumps configuration</td>
+<td>Use a Secret, even though it is only base64</td>
+</tr>
+<tr>
+<td>Hand-encoding into <code>data</code></td>
+<td>An invalid base64 value is rejected with a message that does not say so</td>
+<td>Use <code>stringData</code></td>
+</tr>
+<tr>
+<td>Assuming a missing key is harmless</td>
+<td>The pod will not start: <code>CreateContainerConfigError</code></td>
+<td>Fix the reference, or mark it <code>optional: true</code></td>
+</tr>
+</tbody>
+</table></div><h2 id="practice">Practice</h2>
+<p>A colleague says &quot;the password is safe, it is in a Secret and base64-encoded&quot;.
+What do you tell them, and what would actually make it safe?</p>
+<p>Base64 is an encoding, not encryption. <code>base64 -d</code> reverses it with no key, so
+anyone who can run <code>kubectl get secret</code> in that namespace has the password.</p>
+<p>The encoding exists so binary values survive YAML, not to protect anything.</p>
+<p>What genuinely helps is three separate things. <strong>Encryption at rest</strong> in etcd, so
+a stolen backup is not a list of credentials. <strong>RBAC</strong> that does not hand out
+<code>get</code> on secrets, since that permission is equivalent to the values themselves.
+And for anything high-value, an <strong>external secret manager</strong>. The cluster then
+holds only a reference, and the audit trail lives somewhere that records it.</p>
+<p>The useful framing for the conversation: a Secret is about <em>access control</em>, not
+<em>secrecy</em>. It gives you a separate object to write rules about — which is worth
+having, and is not the same as being encrypted.</p>
+<div class="callout callout--keypoints">
+<p class="callout__label">Key points</p>
+<ul>
+<li>One image, a different ConfigMap per environment — that is what these objects are for.</li>
+<li>Use <code>stringData</code> when writing a Secret by hand; <code>data</code> requires you to base64-encode every value yourself.</li>
+<li>Mounted files are updated by the kubelet within about a minute. Environment variables are set once and never change.</li>
+<li>Changing a ConfigMap starts no rollout, because the pod template did not change. <code>kubectl rollout restart</code> does.</li>
+<li>A Secret's values are base64 — an encoding anyone can reverse with no key. It buys RBAC separation, not secrecy.</li>
+<li>Encryption at rest, narrow RBAC on <code>get secrets</code>, and an external manager are what make a secret actually safe.</li>
+</ul>
+</div></div>
+<section class="faq"><h2 id="questions-people-ask">Questions people ask</h2><details class="faq__item"><summary>Is a Kubernetes Secret encrypted?</summary><p>No. By default it is base64-encoded, which is an encoding and not encryption — anyone who can read the object can decode it in one command. Encryption at rest in etcd is a cluster setting somebody has to turn on.</p></details><details class="faq__item"><summary>Why did my pod not pick up the changed ConfigMap?</summary><p>Because environment variables are set once when the container starts and never change. Mounted files do update after a delay, but variables require a restart. Use kubectl rollout restart to pick up the new values.</p></details><details class="faq__item"><summary>Should I use environment variables or mounted files?</summary><p>Files for anything secret, because variables leak into crash dumps, child processes and debug endpoints that print the environment. Files also update without a restart, which variables never do.</p></details><details class="faq__item"><summary>What happens if a ConfigMap is missing?</summary><p>The pod stays in ContainerCreating or CreateContainerConfigError and never starts, and the reason is in the pod events. Mark the reference optional if the pod should start without it.</p></details><details class="faq__item"><summary>How do I keep secrets out of Git when the manifest needs them?</summary><p>Do not commit the Secret. Use a sealed or external secret so the repository holds an encrypted reference, with the real value kept in a secret manager and injected into the cluster.</p></details></section>
+<aside class="ad ad--end ad--house" data-ad-placement="end"><span class="ad__mark">From our tools</span><a class="ad__house" href="https://runner.thetoolcove.com/" rel="noopener"><span class="ad__tile" aria-hidden="true">RUN</span><span class="ad__text"><span class="ad__title">Endless runner</span><span class="ad__blurb">One button. Ten seconds. Back to work.</span></span><span class="ad__cta" aria-hidden="true">Open</span></a></aside>
+<div class="trust"><p class="trust__who">Written by <strong>Vasanth M</strong> · checked against kubectl 1.32</p><p class="trust__date">Last reviewed <time datetime="2026-12-27">27 December 2026</time></p><a class="trust__report" href="mailto:vasanthm996@gmail.com?subject=Correction%3A%20Kubernetes%20ConfigMaps%20and%20Secrets%20%E2%80%94%20with%20examples">Report an error on this page</a></div>
+<nav class="pn-row" aria-label="Lesson navigation"><a class="pn pn--prev" href="/devops/ingress/"><span>← Previous</span><strong>Kubernetes ingress — manifest and commands with examples</strong></a><a class="pn pn--next" href="/devops/liveness-and-readiness-probes/"><span>Next lesson →</span><strong>Kubernetes liveness and readiness probes — with examples</strong></a></nav></main>
+<aside class="rail"><div class="railbox"><h2 class="railbox__title">On this page</h2><nav class="toc"><a class="toc__link" href="#the-commands-at-a-glance">The commands at a glance</a><a class="toc__link" href="#the-manifests">The manifests</a><a class="toc__link" href="#creating-them-from-the-command-line">Creating them from the command line</a><a class="toc__link" href="#using-them-as-environment-variables">Using them as environment variables</a><a class="toc__link" href="#using-them-as-files">Using them as files</a><a class="toc__link" href="#the-difference-that-matters-files-update-variables-do-not">The difference that matters: files update, variables do not</a><a class="toc__link" href="#why-it-works-base64-is-an-encoding-not-encryption">Why it works — base64 is an encoding, not encryption</a><a class="toc__link" href="#keeping-secrets-out-of-git">Keeping secrets out of Git</a><a class="toc__link" href="#real-world-scenarios">Real-world scenarios</a><a class="toc__link" href="#common-mistakes">Common mistakes</a><a class="toc__link" href="#practice">Practice</a></nav></div><aside class="ad ad--rail ad--house" data-ad-placement="rail"><span class="ad__mark">From our tools</span><a class="ad__house" href="https://social.thetoolcove.com/" rel="noopener"><span class="ad__tile" aria-hidden="true">CROP</span><span class="ad__text"><span class="ad__title">Aspect ratio and crop sizes</span><span class="ad__blurb">Every platform, current sizes, one table.</span></span><span class="ad__cta" aria-hidden="true">Open</span></a></aside></aside>
+</div>
+<footer class="site-foot">
+  <nav class="foot-links" aria-label="Site information">
+    <a href="/about/">About</a><a href="/contact/">Contact</a>
+    <a href="/privacy/">Privacy</a><a href="/terms/">Terms</a>
+  </nav>
+  <p class="foot-note">© <span data-year>2026</span> Vasanth M · English only, worldwide · every example run before publishing</p>
+</footer>
+<script src="/assets/js/year.046f87a0.js" defer></script>
+<script src="/assets/js/app.a444d18c.js" defer></script>
+<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"Person","@id":"https://programming-learning-hub.pages.dev/#publisher","name":"Vasanth M","url":"https://programming-learning-hub.pages.dev/","description":"Vasanth M writes and reviews every page on Learn Hub."},{"@type":"WebSite","@id":"https://programming-learning-hub.pages.dev/#website","name":"Learn Hub","url":"https://programming-learning-hub.pages.dev/","description":"Programming, SQL, system design, DevOps and interview practice. Every page explains why it works, runs in your browser, and shows when it was last checked.","publisher":{"@id":"https://programming-learning-hub.pages.dev/#publisher"},"inLanguage":"en"},{"@type":"ImageObject","@id":"https://programming-learning-hub.pages.dev/devops/configmaps-and-secrets/#primaryimage","url":"https://programming-learning-hub.pages.dev/assets/og-image.png","contentUrl":"https://programming-learning-hub.pages.dev/assets/og-image.png","width":1200,"height":630,"caption":"Kubernetes ConfigMaps and Secrets — with examples"},{"@type":"WebPage","@id":"https://programming-learning-hub.pages.dev/devops/configmaps-and-secrets/#webpage","url":"https://programming-learning-hub.pages.dev/devops/configmaps-and-secrets/","name":"Kubernetes ConfigMaps and Secrets — with examples","description":"Keep configuration out of your image. How to create both, the two ways to consume them, and why a Secret is only base64 and not encryption.","isPartOf":{"@id":"https://programming-learning-hub.pages.dev/#website"},"primaryImageOfPage":{"@id":"https://programming-learning-hub.pages.dev/devops/configmaps-and-secrets/#primaryimage"},"image":{"@id":"https://programming-learning-hub.pages.dev/devops/configmaps-and-secrets/#primaryimage"},"inLanguage":"en","dateModified":"2026-12-27","breadcrumb":{"@id":"https://programming-learning-hub.pages.dev/devops/configmaps-and-secrets/#breadcrumb"}},{"@type":"BreadcrumbList","@id":"https://programming-learning-hub.pages.dev/devops/configmaps-and-secrets/#breadcrumb","itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":"https://programming-learning-hub.pages.dev/"},{"@type":"ListItem","position":2,"name":"Learn DevOps, in order","item":"https://programming-learning-hub.pages.dev/devops/"},{"@type":"ListItem","position":3,"name":"Kubernetes ConfigMaps and Secrets — with examples","item":"https://programming-learning-hub.pages.dev/devops/configmaps-and-secrets/"}]},{"@type":"FAQPage","@id":"https://programming-learning-hub.pages.dev/devops/configmaps-and-secrets/#faq","mainEntityOfPage":{"@id":"https://programming-learning-hub.pages.dev/devops/configmaps-and-secrets/#webpage"},"inLanguage":"en","mainEntity":[{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/devops/configmaps-and-secrets/#faq-1","name":"Is a Kubernetes Secret encrypted?","acceptedAnswer":{"@type":"Answer","text":"No. By default it is base64-encoded, which is an encoding and not encryption — anyone who can read the object can decode it in one command. Encryption at rest in etcd is a cluster setting somebody has to turn on."}},{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/devops/configmaps-and-secrets/#faq-2","name":"Why did my pod not pick up the changed ConfigMap?","acceptedAnswer":{"@type":"Answer","text":"Because environment variables are set once when the container starts and never change. Mounted files do update after a delay, but variables require a restart. Use kubectl rollout restart to pick up the new values."}},{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/devops/configmaps-and-secrets/#faq-3","name":"Should I use environment variables or mounted files?","acceptedAnswer":{"@type":"Answer","text":"Files for anything secret, because variables leak into crash dumps, child processes and debug endpoints that print the environment. Files also update without a restart, which variables never do."}},{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/devops/configmaps-and-secrets/#faq-4","name":"What happens if a ConfigMap is missing?","acceptedAnswer":{"@type":"Answer","text":"The pod stays in ContainerCreating or CreateContainerConfigError and never starts, and the reason is in the pod events. Mark the reference optional if the pod should start without it."}},{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/devops/configmaps-and-secrets/#faq-5","name":"How do I keep secrets out of Git when the manifest needs them?","acceptedAnswer":{"@type":"Answer","text":"Do not commit the Secret. Use a sealed or external secret so the repository holds an encrypted reference, with the real value kept in a secret manager and injected into the cluster."}}]}]}</script>
+</body>
+</html>

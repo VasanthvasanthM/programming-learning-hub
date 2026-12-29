@@ -1,0 +1,492 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Design an ATM · Learn Hub</title>
+    <meta name="description" content="Two problems in one: a state machine where illegal actions cost no if statements, and note dispensing where the obvious greedy algorithm quietly fails." />
+    <link rel="canonical" href="https://programming-learning-hub.pages.dev/lld/atm/" />
+    <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1" />
+    <meta property="og:type" content="article" />
+    <meta property="og:title" content="Design an ATM" />
+    <meta property="og:description" content="Two problems in one: a state machine where illegal actions cost no if statements, and note dispensing where the obvious greedy algorithm quietly fails." />
+    <meta property="og:url" content="https://programming-learning-hub.pages.dev/lld/atm/" />
+    <meta property="og:site_name" content="Learn Hub" />
+    <meta property="og:image" content="https://programming-learning-hub.pages.dev/assets/og-image.png" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:image" content="https://programming-learning-hub.pages.dev/assets/og-image.png" />
+    <link rel="icon" href="/assets/favicon.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="/assets/icon/apple-touch-icon.png" />
+    <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#0f1216" media="(prefers-color-scheme: dark)" />
+    <link rel="stylesheet" href="/assets/css/app.ece6fca0.css" />
+    <script src="/assets/js/theme.7c9479cf.js"></script>
+</head>
+<body class="page--lesson">
+<a class="skip" href="#main">Skip to content</a>
+<header class="site-head">
+  <a class="brand" href="/"><svg class="brand__mark" viewBox="0 0 64 64" width="26" height="26" aria-hidden="true" focusable="false"><rect width="64" height="64" rx="12" fill="currentColor"/><path d="M16 20 L26 32 L16 44" fill="none" stroke="var(--paper)" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/><rect x="32" y="38" width="18" height="6" rx="3" fill="var(--paper)"/><rect x="12" y="52" width="40" height="4" rx="2" fill="var(--accent)"/></svg><span class="brand__word">learn<span>hub</span></span></a>
+  <nav class="nav" aria-label="Sections"><a class="nav__link" href="/cpp/">C++</a><a class="nav__link" href="/csharp/">C#</a><a class="nav__link" href="/css/">CSS</a><a class="nav__link" href="/devops/">DevOps</a><a class="nav__link" href="/go/">Go</a><a class="nav__link" href="/html/">HTML</a><a class="nav__link" href="/java/">Java</a><a class="nav__link" href="/javascript/">JavaScript</a><a class="nav__link" href="/k6/">K6</a><a class="nav__link is-current" href="/lld/" aria-current="page">LLD</a><a class="nav__link" href="/nextjs/">Next.js</a><a class="nav__link" href="/numpy/">NumPy</a><a class="nav__link" href="/python/">Python</a><a class="nav__link" href="/react/">React</a><a class="nav__link" href="/rust/">Rust</a><a class="nav__link" href="/sql/">SQL</a><a class="nav__link" href="/typescript/">TypeScript</a></nav>
+  <button class="theme-toggle" type="button" data-theme-toggle aria-label="Switch theme">◐</button>
+</header>
+<div class="shell">
+<aside class="side" aria-label="In this track"><a class="side__track" href="/lld/">Low-level design, in order</a><p class="side__count" data-progress-for="lld">43 lessons</p><div class="side__bar"><i data-progress-bar="lld"></i></div><h3 class="side__block">Principles</h3><ul class="side__list"><li><a href="/lld/single-responsibility/" data-lesson="/lld/single-responsibility/">Single responsibility: one reason to change</a></li><li><a href="/lld/open-closed/" data-lesson="/lld/open-closed/">Open for extension, closed for modification</a></li><li><a href="/lld/liskov-substitution/" data-lesson="/lld/liskov-substitution/">Liskov substitution: when a subclass lies</a></li><li><a href="/lld/interface-segregation/" data-lesson="/lld/interface-segregation/">Interface segregation: methods a client cannot use</a></li><li><a href="/lld/dependency-inversion/" data-lesson="/lld/dependency-inversion/">Dependency inversion: who owns the interface</a></li><li><a href="/lld/dry-kiss-yagni/" data-lesson="/lld/dry-kiss-yagni/">DRY, KISS and YAGNI, and when each one is wrong</a></li><li><a href="/lld/composition-over-inheritance/" data-lesson="/lld/composition-over-inheritance/">Composition over inheritance, and when to still inherit</a></li><li><a href="/lld/coupling-and-cohesion/" data-lesson="/lld/coupling-and-cohesion/">Coupling and cohesion, measured not felt</a></li><li><a href="/lld/reading-a-class-diagram/" data-lesson="/lld/reading-a-class-diagram/">Reading a class diagram, and drawing one fast</a></li><li><a href="/lld/sequence-diagrams/" data-lesson="/lld/sequence-diagrams/">Sequence diagrams: proving the objects can talk</a></li></ul><h3 class="side__block">Patterns</h3><ul class="side__list"><li><a href="/lld/strategy/" data-lesson="/lld/strategy/">Strategy: swapping an algorithm at run time</a></li><li><a href="/lld/factory-method/" data-lesson="/lld/factory-method/">Factory method: letting a subclass choose the class</a></li><li><a href="/lld/abstract-factory/" data-lesson="/lld/abstract-factory/">Abstract factory: families that must match</a></li><li><a href="/lld/builder/" data-lesson="/lld/builder/">Builder: assembling something with many parts</a></li><li><a href="/lld/singleton/" data-lesson="/lld/singleton/">Singleton, and why interviewers dislike it</a></li><li><a href="/lld/observer/" data-lesson="/lld/observer/">Observer: telling others without knowing who</a></li><li><a href="/lld/decorator/" data-lesson="/lld/decorator/">Decorator: adding behaviour by wrapping</a></li><li><a href="/lld/adapter/" data-lesson="/lld/adapter/">Adapter: making a foreign interface fit</a></li><li><a href="/lld/facade/" data-lesson="/lld/facade/">Facade: one door into a complicated subsystem</a></li><li><a href="/lld/command/" data-lesson="/lld/command/">Command: a request you can store, queue and undo</a></li><li><a href="/lld/state/" data-lesson="/lld/state/">State: when behaviour depends on the state</a></li><li><a href="/lld/template-method/" data-lesson="/lld/template-method/">Template method: an algorithm with holes in it</a></li><li><a href="/lld/chain-of-responsibility/" data-lesson="/lld/chain-of-responsibility/">Chain of responsibility: pass it on until handled</a></li><li><a href="/lld/proxy/" data-lesson="/lld/proxy/">Proxy: standing in for the real object</a></li><li><a href="/lld/repository/" data-lesson="/lld/repository/">Repository: a collection that hides a database</a></li><li><a href="/lld/dependency-injection/" data-lesson="/lld/dependency-injection/">Dependency injection: three ways to pass a collaborator</a></li><li><a href="/lld/null-object/" data-lesson="/lld/null-object/">Null object: a do-nothing that removes the checks</a></li><li><a href="/lld/iterator/" data-lesson="/lld/iterator/">Iterator: walking a collection without exposing it</a></li></ul><h3 class="side__block">Design problems</h3><ul class="side__list"><li><a href="/lld/parking-lot/" data-lesson="/lld/parking-lot/">Design a parking lot</a></li><li><a href="/lld/elevator-bank/" data-lesson="/lld/elevator-bank/">Design an elevator bank</a></li><li class="is-current"><a href="/lld/atm/" data-lesson="/lld/atm/">Design an ATM</a></li><li><a href="/lld/vending-machine/" data-lesson="/lld/vending-machine/">Design a vending machine</a></li><li><a href="/lld/library/" data-lesson="/lld/library/">Design a library system</a></li><li><a href="/lld/movie-ticket-booking/" data-lesson="/lld/movie-ticket-booking/">Design movie ticket booking</a></li><li><a href="/lld/expense-splitting/" data-lesson="/lld/expense-splitting/">Design an expense splitting app</a></li><li><a href="/lld/tic-tac-toe/" data-lesson="/lld/tic-tac-toe/">Design tic-tac-toe</a></li><li><a href="/lld/chess/" data-lesson="/lld/chess/">Design chess</a></li><li><a href="/lld/snakes-and-ladders/" data-lesson="/lld/snakes-and-ladders/">Design snakes and ladders</a></li><li><a href="/lld/food-ordering/" data-lesson="/lld/food-ordering/">Design a food ordering system</a></li><li><a href="/lld/car-rental/" data-lesson="/lld/car-rental/">Design a car rental system</a></li><li><a href="/lld/hotel-booking/" data-lesson="/lld/hotel-booking/">Design a hotel booking system</a></li><li><a href="/lld/lru-cache/" data-lesson="/lld/lru-cache/">Design an LRU cache</a></li><li><a href="/lld/key-value-store/" data-lesson="/lld/key-value-store/">Design an in-memory key-value store</a></li></ul></aside>
+<main class="main" id="main"><nav class="crumb" aria-label="Breadcrumb"><a href="/">Home</a><span class="crumb__sep" aria-hidden="true">›</span><a href="/lld/">Low-level design, in order</a><span class="crumb__sep" aria-hidden="true">›</span><span aria-current="page">Design an ATM</span></nav><h1>Design an ATM</h1>
+<p class="meta"><span class="badge badge--ok">✓ code tested</span><span class="badge badge--ver">Python 3.13</span><span class="meta__date">Last reviewed <time datetime="2026-12-20">20 December 2026</time></span></p>
+<div class="answer"><h2 class="answer__label" id="short-answer">Short answer</h2><p>An ATM is a state machine plus a change-making problem. Keep the legal transitions as data so an illegal action needs no validation code, and do not dispense notes greedily — with a limited supply of each denomination, greedy refuses withdrawals that are perfectly possible.</p></div>
+<div class="prose"><p>An ATM is two problems in one: a state machine where illegal actions cost no
+<code>if</code> statements, and a change-making problem where the obvious greedy algorithm
+quietly fails.</p>
+<p>On this page you will learn:</p>
+<ul>
+<li>why the transition table <em>is</em> the specification, and what that saves you writing</li>
+<li>why greedy note dispensing refuses withdrawals the machine could easily pay</li>
+<li>why <code>plan</code> and <code>commit</code> must be separate</li>
+<li>what to say when the cash is out and the network call times out</li>
+</ul>
+<div class="callout callout--syntax">
+<p class="callout__label">Syntax</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">Python</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-python">TRANSITIONS: <span class="hljs-built_in">dict</span>[<span class="hljs-built_in">tuple</span>[State, <span class="hljs-built_in">str</span>], State] = {
+    (State.<span class="hljs-property">IDLE</span>, <span class="hljs-string">&quot;insert_card&quot;</span>): State.<span class="hljs-property">CARD_INSERTED</span>,
+    (State.<span class="hljs-property">CARD_INSERTED</span>, <span class="hljs-string">&quot;enter_pin&quot;</span>): State.<span class="hljs-property">AUTHENTICATED</span>,
+    ...
+}</code></pre></figure>
+<p>The legal moves, as data. An action absent from this table cannot happen, and
+rejecting it costs no <code>if</code> anywhere in the ATM.</p>
+</div>
+<div class="table-wrap"><table><thead>
+<tr>
+<th>What is actually graded</th>
+<th>The answer</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>How illegal actions are rejected</td>
+<td>A transition table. Anything not in it is refused, with no validation code written for it</td>
+</tr>
+<tr>
+<td>How notes are chosen</td>
+<td>Not greedily. With a limited supply per denomination, greedy refuses amounts that are perfectly payable</td>
+</tr>
+<tr>
+<td>Who checks the balance</td>
+<td>The bank. The ATM is a terminal and holds no authority over an account</td>
+</tr>
+<tr>
+<td>Where the atomicity lives</td>
+<td>At the bank, as one guarded <code>UPDATE</code>, and in the cash bin as one guarded decrement</td>
+</tr>
+<tr>
+<td>What happens on a timeout after dispensing</td>
+<td>Compensation, not rollback — the boundary of the system is physical</td>
+</tr>
+</tbody>
+</table></div><div class="callout callout--warning">
+<p class="callout__label">Watch out</p>
+<p>Greedy fails for a concrete reason worth being able to state: with one 500-note
+and three 200-notes, a request for 600 takes the 500 first and then cannot make
+the remaining 100 — even though three 200s match exactly.</p>
+</div>
+<h2 id="clarify-first">Clarify first</h2>
+<div class="table-wrap"><table><thead>
+<tr>
+<th>Ask</th>
+<th>Why it matters</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Is this the machine, or the bank?</td>
+<td>The most important question. An ATM is a terminal: it owns no balances and authorises nothing. The account model is a different and larger problem</td>
+</tr>
+<tr>
+<td>Which denominations, and does the machine know its own stock?</td>
+<td>Decides whether dispensing is a real algorithm or a stub</td>
+</tr>
+<tr>
+<td>One card type, or also deposits, transfers and balance queries?</td>
+<td>Each is another transition in the same machine, so the shape does not change — but the answer tells you how many to draw</td>
+</tr>
+<tr>
+<td>Is the PIN checked locally or remotely?</td>
+<td>Remotely, always. Say so: it means authentication is a network call that can fail, and the machine needs a path for that</td>
+</tr>
+<tr>
+<td>Does cash come out before or after the account is debited?</td>
+<td>The extension question in disguise. Flag early that you know it is the hard part</td>
+</tr>
+</tbody>
+</table></div><h2 id="entities-and-relationships">Entities and relationships</h2>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">text</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-text">  +------------------+        +-------------------+
+  |       Atm        |o-- 1   |    CashBin        |
+  +------------------+        +-------------------+
+  | state: State     |        | counts: {int:int} |
+  | do(action)        |       | plan(amount)      |
+  | withdraw(amount)  |       | commit(plan)      |
+  +------------------+        +-------------------+
+          |  ..&gt;                        ^
+          v                             | strategy
+  +-------------------+        +---------------------+
+  |   &lt;&lt;Protocol&gt;&gt;    |        |  GreedyPlanner      |
+  |      Bank         |        |  ExactPlanner       |
+  | authorise(pin)    |        +---------------------+
+  | debit(acct, amt)  |
+  +-------------------+        +---------------------+
+                               |  TRANSITIONS        |
+                               |  (State, action)    |
+                               |     -&gt; State        |
+                               +---------------------+</code></pre></figure>
+<aside class="ad ad--mid ad--house" data-ad-placement="mid"><span class="ad__mark">From our tools</span><a class="ad__house" href="https://walink.thetoolcove.com/" rel="noopener"><span class="ad__tile" aria-hidden="true">CHAT</span><span class="ad__text"><span class="ad__title">WhatsApp link builder</span><span class="ad__blurb">A click-to-chat link with the message ready.</span></span><span class="ad__cta" aria-hidden="true">Open</span></a></aside>
+
+<p><code>Bank</code> is a Protocol owned by the ATM, which is the dependency inversion pattern
+again: the terminal declares what it needs from the bank, and the network client
+implements it. That is what makes the whole machine testable without a network.</p>
+<h2 id="why-it-works-the-transition-table-is-the-specification">Why it works — the transition table is the specification</h2>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">Python</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-python"><span class="hljs-keyword">from</span> enum <span class="hljs-keyword">import</span> Enum, auto
+
+
+<span class="hljs-keyword">class</span> <span class="hljs-title class_">State</span>(<span class="hljs-title class_ inherited__">Enum</span>):
+    IDLE = auto()
+    CARD_INSERTED = auto()
+    AUTHENTICATED = auto()
+    DISPENSING = auto()
+
+
+<span class="hljs-comment"># The legal moves, as data. An action absent from this table cannot happen, and</span>
+<span class="hljs-comment"># rejecting it costs no `if` anywhere in the ATM.</span>
+TRANSITIONS: <span class="hljs-built_in">dict</span>[<span class="hljs-built_in">tuple</span>[State, <span class="hljs-built_in">str</span>], State] = {
+    (State.<span class="hljs-property">IDLE</span>, <span class="hljs-string">&quot;insert_card&quot;</span>): State.<span class="hljs-property">CARD_INSERTED</span>,
+    (State.<span class="hljs-property">CARD_INSERTED</span>, <span class="hljs-string">&quot;enter_pin&quot;</span>): State.<span class="hljs-property">AUTHENTICATED</span>,
+    (State.<span class="hljs-property">CARD_INSERTED</span>, <span class="hljs-string">&quot;eject&quot;</span>): State.<span class="hljs-property">IDLE</span>,
+    (State.<span class="hljs-property">AUTHENTICATED</span>, <span class="hljs-string">&quot;withdraw&quot;</span>): State.<span class="hljs-property">DISPENSING</span>,
+    (State.<span class="hljs-property">DISPENSING</span>, <span class="hljs-string">&quot;take_cash&quot;</span>): State.<span class="hljs-property">AUTHENTICATED</span>,
+    (State.<span class="hljs-property">AUTHENTICATED</span>, <span class="hljs-string">&quot;eject&quot;</span>): State.<span class="hljs-property">IDLE</span>,
+}
+
+
+<span class="hljs-keyword">class</span> <span class="hljs-title class_">Atm</span>:
+    <span class="hljs-keyword">def</span> <span class="hljs-title function_">__init__</span>(<span class="hljs-params">self, cash: <span class="hljs-built_in">dict</span>[<span class="hljs-built_in">int</span>, <span class="hljs-built_in">int</span>]</span>) -&gt; <span class="hljs-literal">None</span>:
+        <span class="hljs-variable language_">self</span>.<span class="hljs-property">state</span> = State.<span class="hljs-property">IDLE</span>
+        <span class="hljs-variable language_">self</span>.<span class="hljs-property">cash</span> = <span class="hljs-built_in">dict</span>(cash)
+
+    <span class="hljs-keyword">def</span> <span class="hljs-title function_">do</span>(<span class="hljs-params">self, action: <span class="hljs-built_in">str</span></span>) -&gt; <span class="hljs-built_in">str</span>:
+        target = TRANSITIONS.<span class="hljs-title function_ invoke__">get</span>((<span class="hljs-variable language_">self</span>.<span class="hljs-property">state</span>, action))
+        <span class="hljs-keyword">if</span> target <span class="hljs-keyword">is</span> <span class="hljs-literal">None</span>:
+            <span class="hljs-keyword">return</span> <span class="hljs-string">f&quot;<span class="hljs-subst">{action}</span> rejected in <span class="hljs-subst">{self.state.name}</span>&quot;</span>
+        <span class="hljs-variable language_">self</span>.<span class="hljs-property">state</span> = target
+        <span class="hljs-keyword">return</span> <span class="hljs-string">f&quot;<span class="hljs-subst">{action}</span> -&gt; <span class="hljs-subst">{self.state.name}</span>&quot;</span>
+
+
+<span class="hljs-keyword">def</span> <span class="hljs-title function_">plan_greedy</span>(<span class="hljs-params">inventory: <span class="hljs-built_in">dict</span>[<span class="hljs-built_in">int</span>, <span class="hljs-built_in">int</span>], amount: <span class="hljs-built_in">int</span></span>) -&gt; <span class="hljs-built_in">dict</span>[<span class="hljs-built_in">int</span>, <span class="hljs-built_in">int</span>] | <span class="hljs-literal">None</span>:
+    <span class="hljs-string">&quot;&quot;&quot;Largest note first. Correct only with an unlimited supply of each.&quot;&quot;&quot;</span>
+    picked: <span class="hljs-built_in">dict</span>[<span class="hljs-built_in">int</span>, <span class="hljs-built_in">int</span>] = {}
+    left = amount
+    <span class="hljs-keyword">for</span> note <span class="hljs-keyword">in</span> <span class="hljs-built_in">sorted</span>(inventory, reverse=<span class="hljs-literal">True</span>):
+        take = <span class="hljs-built_in">min</span>(left // note, inventory[note])
+        <span class="hljs-keyword">if</span> take:
+            picked[note] = take
+            left -= note * take
+    <span class="hljs-keyword">return</span> <span class="hljs-literal">None</span> <span class="hljs-keyword">if</span> left <span class="hljs-keyword">else</span> picked
+
+
+<span class="hljs-keyword">def</span> <span class="hljs-title function_">plan_exact</span>(<span class="hljs-params">inventory: <span class="hljs-built_in">dict</span>[<span class="hljs-built_in">int</span>, <span class="hljs-built_in">int</span>], amount: <span class="hljs-built_in">int</span></span>) -&gt; <span class="hljs-built_in">dict</span>[<span class="hljs-built_in">int</span>, <span class="hljs-built_in">int</span>] | <span class="hljs-literal">None</span>:
+    <span class="hljs-string">&quot;&quot;&quot;Fewest notes that match exactly, respecting how many of each exist.&quot;&quot;&quot;</span>
+    notes = <span class="hljs-built_in">sorted</span>(inventory, reverse=<span class="hljs-literal">True</span>)
+
+    <span class="hljs-keyword">def</span> <span class="hljs-title function_">search</span>(<span class="hljs-params">index: <span class="hljs-built_in">int</span>, left: <span class="hljs-built_in">int</span></span>) -&gt; <span class="hljs-built_in">dict</span>[<span class="hljs-built_in">int</span>, <span class="hljs-built_in">int</span>] | <span class="hljs-literal">None</span>:
+        <span class="hljs-keyword">if</span> left == <span class="hljs-number">0</span>:
+            <span class="hljs-keyword">return</span> {}
+        <span class="hljs-keyword">if</span> index == <span class="hljs-built_in">len</span>(notes):
+            <span class="hljs-keyword">return</span> <span class="hljs-literal">None</span>
+        note = notes[index]
+        <span class="hljs-comment"># Try the most of this note first, so the first hit uses fewest notes.</span>
+        <span class="hljs-keyword">for</span> take <span class="hljs-keyword">in</span> <span class="hljs-built_in">range</span>(<span class="hljs-built_in">min</span>(left // note, inventory[note]), -<span class="hljs-number">1</span>, -<span class="hljs-number">1</span>):
+            rest = search(index + <span class="hljs-number">1</span>, left - note * take)
+            <span class="hljs-keyword">if</span> rest <span class="hljs-keyword">is</span> <span class="hljs-keyword">not</span> <span class="hljs-literal">None</span>:
+                <span class="hljs-keyword">return</span> {note: take, **rest} <span class="hljs-keyword">if</span> take <span class="hljs-keyword">else</span> rest
+        <span class="hljs-keyword">return</span> <span class="hljs-literal">None</span>
+
+    <span class="hljs-keyword">return</span> search(<span class="hljs-number">0</span>, amount)
+
+
+atm = Atm({<span class="hljs-number">500</span>: <span class="hljs-number">1</span>, <span class="hljs-number">200</span>: <span class="hljs-number">3</span>, <span class="hljs-number">100</span>: <span class="hljs-number">0</span>})
+
+<span class="hljs-built_in">print</span>(atm.<span class="hljs-title function_ invoke__">do</span>(<span class="hljs-string">&quot;enter_pin&quot;</span>))          <span class="hljs-comment"># not legal from IDLE</span>
+<span class="hljs-built_in">print</span>(atm.<span class="hljs-title function_ invoke__">do</span>(<span class="hljs-string">&quot;insert_card&quot;</span>))
+<span class="hljs-built_in">print</span>(atm.<span class="hljs-title function_ invoke__">do</span>(<span class="hljs-string">&quot;enter_pin&quot;</span>))
+<span class="hljs-built_in">print</span>(atm.<span class="hljs-title function_ invoke__">do</span>(<span class="hljs-string">&quot;withdraw&quot;</span>))
+<span class="hljs-built_in">print</span>(atm.<span class="hljs-title function_ invoke__">do</span>(<span class="hljs-string">&quot;take_cash&quot;</span>))
+<span class="hljs-built_in">print</span>(atm.<span class="hljs-title function_ invoke__">do</span>(<span class="hljs-string">&quot;eject&quot;</span>))
+
+<span class="hljs-built_in">print</span>()
+<span class="hljs-built_in">print</span>(<span class="hljs-string">&quot;stock:&quot;</span>, atm.<span class="hljs-property">cash</span>)
+<span class="hljs-built_in">print</span>(<span class="hljs-string">&quot;greedy for 600:&quot;</span>, plan_greedy(atm.<span class="hljs-property">cash</span>, <span class="hljs-number">600</span>))
+<span class="hljs-built_in">print</span>(<span class="hljs-string">&quot;exact for 600:&quot;</span>, plan_exact(atm.<span class="hljs-property">cash</span>, <span class="hljs-number">600</span>))
+<span class="hljs-built_in">print</span>(<span class="hljs-string">&quot;exact for 650:&quot;</span>, plan_exact(atm.<span class="hljs-property">cash</span>, <span class="hljs-number">650</span>))</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>enter_pin rejected in IDLE
+insert_card -&gt; CARD_INSERTED
+enter_pin -&gt; AUTHENTICATED
+withdraw -&gt; DISPENSING
+take_cash -&gt; AUTHENTICATED
+eject -&gt; IDLE
+
+stock: {500: 1, 200: 3, 100: 0}
+greedy for 600: None
+exact for 600: {200: 3}
+exact for 650: None</pre></div>
+<p>Three results in that output are the design.</p>
+<p><strong><code>enter_pin</code> was rejected in <code>IDLE</code> with no validation code.</strong> There is exactly
+one <code>if</code> in the whole machine and it is the table lookup. Adding deposits means
+adding rows, not branches, and the complete behaviour of the ATM can be read by
+printing <code>TRANSITIONS</code>.</p>
+<p><strong>Greedy refused 600 that the machine could pay.</strong> It took the single 500 note,
+then needed 100 and had none, and gave up — while three 200s match exactly. This
+is the part of the problem interviewers actually probe, and &quot;use the largest note
+first&quot; is the answer most candidates give. Greedy is only correct for a canonical
+denomination set <em>with unlimited supply of each</em>, and an ATM has neither.</p>
+<p><strong><code>exact</code> also refused 650, and that is correct.</strong> With no 50 or 100 notes in
+stock there is no combination, so the machine must decline rather than
+approximate. An ATM that dispensed 600 for a 650 request would be a much worse
+bug than one that says no.</p>
+<h2 id="key-method-signatures">Key method signatures</h2>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">text</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-text">  Atm.do(action: str) -&gt; str                       # the state machine
+  CashBin.plan(amount: int) -&gt; dict[int, int] | None    # which notes, or None
+  CashBin.commit(plan: dict[int, int]) -&gt; None     # decrement, atomically
+  Bank.authorise(card: str, pin: str) -&gt; bool
+  Bank.debit(account: str, amount: int) -&gt; str     # returns a transaction id</code></pre></figure>
+<p><code>plan</code> and <code>commit</code> being separate is the point worth defending. Planning is a
+pure function of the stock and the amount, so it is trivially testable; committing
+mutates. Fusing them makes the algorithm untestable and the mutation
+untraceable.</p>
+<h2 id="concurrency-concerns">Concurrency concerns</h2>
+<div class="table-wrap"><table><thead>
+<tr>
+<th>Where</th>
+<th>Is there a concurrency problem?</th>
+<th>What to say</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Inside one machine</td>
+<td>No. One card slot, one customer, one cash bin</td>
+<td>A candidate who introduces locks here is solving a problem the hardware does not have</td>
+</tr>
+<tr>
+<td>Between machines</td>
+<td>Yes — the classic double-spend: both read 100, both authorise 100, both dispense</td>
+<td>The check and the debit are one atomic operation <strong>at the bank</strong>: <code>UPDATE accounts SET balance = balance - :amount WHERE id = :id AND balance &gt;= :amount</code>, authorised only if a row changed</td>
+</tr>
+<tr>
+<td>The cash bin</td>
+<td>Yes. <code>plan</code> then <code>commit</code> is a check-then-act pair</td>
+<td>Within one machine a lock is sufficient and honest</td>
+</tr>
+<tr>
+<td>Cash leaving the slot</td>
+<td>Not a contention problem at all</td>
+<td>It is not transactional with a database row, which is the extension question below</td>
+</tr>
+</tbody>
+</table></div><h2 id="the-same-design-in-java">The same design in Java</h2>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">Java</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-java"><span class="hljs-keyword">import</span> java.util.LinkedHashMap;
+<span class="hljs-keyword">import</span> java.util.Map;
+<span class="hljs-keyword">import</span> java.util.TreeMap;
+
+<span class="hljs-keyword">public</span> <span class="hljs-keyword">class</span> <span class="hljs-title class_">AtmDemo</span> {
+
+    <span class="hljs-keyword">enum</span> <span class="hljs-title class_">State</span> { IDLE, CARD_INSERTED, AUTHENTICATED, DISPENSING }
+
+    <span class="hljs-keyword">record</span> <span class="hljs-title class_">Move</span><span class="hljs-params">(State state, String action)</span> {}
+
+    <span class="hljs-keyword">static</span> <span class="hljs-keyword">final</span> <span class="hljs-type">Map</span>&lt;Move, State&gt; <span class="hljs-variable">TRANSITIONS</span> <span class="hljs-operator">=</span> Map.of(
+        <span class="hljs-keyword">new</span> <span class="hljs-title class_">Move</span>(State.IDLE, <span class="hljs-string">&quot;insert_card&quot;</span>), State.CARD_INSERTED,
+        <span class="hljs-keyword">new</span> <span class="hljs-title class_">Move</span>(State.CARD_INSERTED, <span class="hljs-string">&quot;enter_pin&quot;</span>), State.AUTHENTICATED,
+        <span class="hljs-keyword">new</span> <span class="hljs-title class_">Move</span>(State.CARD_INSERTED, <span class="hljs-string">&quot;eject&quot;</span>), State.IDLE,
+        <span class="hljs-keyword">new</span> <span class="hljs-title class_">Move</span>(State.AUTHENTICATED, <span class="hljs-string">&quot;withdraw&quot;</span>), State.DISPENSING,
+        <span class="hljs-keyword">new</span> <span class="hljs-title class_">Move</span>(State.DISPENSING, <span class="hljs-string">&quot;take_cash&quot;</span>), State.AUTHENTICATED,
+        <span class="hljs-keyword">new</span> <span class="hljs-title class_">Move</span>(State.AUTHENTICATED, <span class="hljs-string">&quot;eject&quot;</span>), State.IDLE);
+
+    <span class="hljs-keyword">static</span> <span class="hljs-keyword">final</span> <span class="hljs-keyword">class</span> <span class="hljs-title class_">Atm</span> {
+        <span class="hljs-type">State</span> <span class="hljs-variable">state</span> <span class="hljs-operator">=</span> State.IDLE;
+        <span class="hljs-keyword">final</span> TreeMap&lt;Integer, Integer&gt; cash;
+
+        Atm(Map&lt;Integer, Integer&gt; cash) {
+            <span class="hljs-built_in">this</span>.cash = <span class="hljs-keyword">new</span> <span class="hljs-title class_">TreeMap</span>&lt;&gt;(java.util.Comparator.reverseOrder());
+            <span class="hljs-built_in">this</span>.cash.putAll(cash);
+        }
+
+        <span class="hljs-type">String</span> <span class="hljs-title function_">act</span><span class="hljs-params">(String action)</span> {
+            <span class="hljs-type">State</span> <span class="hljs-variable">target</span> <span class="hljs-operator">=</span> TRANSITIONS.get(<span class="hljs-keyword">new</span> <span class="hljs-title class_">Move</span>(state, action));
+            <span class="hljs-keyword">if</span> (target == <span class="hljs-literal">null</span>) { <span class="hljs-keyword">return</span> action + <span class="hljs-string">&quot; rejected in &quot;</span> + state; }
+            state = target;
+            <span class="hljs-keyword">return</span> action + <span class="hljs-string">&quot; -&gt; &quot;</span> + state;
+        }
+    }
+
+    <span class="hljs-keyword">static</span> <span class="hljs-type">Map</span>&lt;Integer, Integer&gt; <span class="hljs-title function_">planGreedy</span><span class="hljs-params">(TreeMap&lt;Integer, Integer&gt; stock, <span class="hljs-type">int</span> amount)</span> {
+        <span class="hljs-type">Map</span>&lt;Integer, Integer&gt; <span class="hljs-variable">picked</span> <span class="hljs-operator">=</span> <span class="hljs-keyword">new</span> <span class="hljs-title class_">LinkedHashMap</span>&lt;&gt;();
+        <span class="hljs-type">int</span> <span class="hljs-variable">left</span> <span class="hljs-operator">=</span> amount;
+        <span class="hljs-keyword">for</span> (Map.Entry&lt;Integer, Integer&gt; entry : stock.entrySet()) {
+            <span class="hljs-type">int</span> <span class="hljs-variable">note</span> <span class="hljs-operator">=</span> entry.getKey();
+            <span class="hljs-type">int</span> <span class="hljs-variable">take</span> <span class="hljs-operator">=</span> Math.min(left / note, entry.getValue());
+            <span class="hljs-keyword">if</span> (take &gt; <span class="hljs-number">0</span>) {
+                picked.put(note, take);
+                left -= note * take;
+            }
+        }
+        <span class="hljs-keyword">return</span> left == <span class="hljs-number">0</span> ? picked : <span class="hljs-literal">null</span>;
+    }
+
+    <span class="hljs-keyword">static</span> <span class="hljs-type">Map</span>&lt;Integer, Integer&gt; <span class="hljs-title function_">planExact</span><span class="hljs-params">(TreeMap&lt;Integer, Integer&gt; stock, <span class="hljs-type">int</span> amount)</span> {
+        <span class="hljs-type">Integer</span>[] <span class="hljs-variable">notes</span> <span class="hljs-operator">=</span> stock.keySet().toArray(<span class="hljs-keyword">new</span> <span class="hljs-title class_">Integer</span>[<span class="hljs-number">0</span>]);
+        <span class="hljs-keyword">return</span> search(stock, notes, <span class="hljs-number">0</span>, amount);
+    }
+
+    <span class="hljs-keyword">private</span> <span class="hljs-keyword">static</span> <span class="hljs-type">Map</span>&lt;Integer, Integer&gt; <span class="hljs-title function_">search</span><span class="hljs-params">(
+            TreeMap&lt;Integer, Integer&gt; stock, Integer[] notes, <span class="hljs-type">int</span> index, <span class="hljs-type">int</span> left)</span> {
+        <span class="hljs-keyword">if</span> (left == <span class="hljs-number">0</span>) { <span class="hljs-keyword">return</span> <span class="hljs-keyword">new</span> <span class="hljs-title class_">LinkedHashMap</span>&lt;&gt;(); }
+        <span class="hljs-keyword">if</span> (index == notes.length) { <span class="hljs-keyword">return</span> <span class="hljs-literal">null</span>; }
+        <span class="hljs-type">int</span> <span class="hljs-variable">note</span> <span class="hljs-operator">=</span> notes[index];
+        <span class="hljs-type">int</span> <span class="hljs-variable">most</span> <span class="hljs-operator">=</span> Math.min(left / note, stock.get(note));
+        <span class="hljs-keyword">for</span> (<span class="hljs-type">int</span> <span class="hljs-variable">take</span> <span class="hljs-operator">=</span> most; take &gt;= <span class="hljs-number">0</span>; take--) {
+            <span class="hljs-type">Map</span>&lt;Integer, Integer&gt; <span class="hljs-variable">rest</span> <span class="hljs-operator">=</span> search(stock, notes, index + <span class="hljs-number">1</span>, left - note * take);
+            <span class="hljs-keyword">if</span> (rest != <span class="hljs-literal">null</span>) {
+                <span class="hljs-keyword">if</span> (take &gt; <span class="hljs-number">0</span>) {
+                    <span class="hljs-type">Map</span>&lt;Integer, Integer&gt; <span class="hljs-variable">out</span> <span class="hljs-operator">=</span> <span class="hljs-keyword">new</span> <span class="hljs-title class_">LinkedHashMap</span>&lt;&gt;();
+                    out.put(note, take);
+                    out.putAll(rest);
+                    <span class="hljs-keyword">return</span> out;
+                }
+                <span class="hljs-keyword">return</span> rest;
+            }
+        }
+        <span class="hljs-keyword">return</span> <span class="hljs-literal">null</span>;
+    }
+
+    <span class="hljs-keyword">public</span> <span class="hljs-keyword">static</span> <span class="hljs-type">void</span> <span class="hljs-title function_">main</span><span class="hljs-params">(String[] args)</span> {
+        <span class="hljs-type">Atm</span> <span class="hljs-variable">atm</span> <span class="hljs-operator">=</span> <span class="hljs-keyword">new</span> <span class="hljs-title class_">Atm</span>(Map.of(<span class="hljs-number">500</span>, <span class="hljs-number">1</span>, <span class="hljs-number">200</span>, <span class="hljs-number">3</span>, <span class="hljs-number">100</span>, <span class="hljs-number">0</span>));
+
+        System.out.println(atm.act(<span class="hljs-string">&quot;enter_pin&quot;</span>));
+        System.out.println(atm.act(<span class="hljs-string">&quot;insert_card&quot;</span>));
+        System.out.println(atm.act(<span class="hljs-string">&quot;enter_pin&quot;</span>));
+        System.out.println(atm.act(<span class="hljs-string">&quot;withdraw&quot;</span>));
+        System.out.println(atm.act(<span class="hljs-string">&quot;take_cash&quot;</span>));
+        System.out.println(atm.act(<span class="hljs-string">&quot;eject&quot;</span>));
+
+        System.out.println();
+        System.out.println(<span class="hljs-string">&quot;stock: &quot;</span> + atm.cash);
+        System.out.println(<span class="hljs-string">&quot;greedy for 600: &quot;</span> + planGreedy(atm.cash, <span class="hljs-number">600</span>));
+        System.out.println(<span class="hljs-string">&quot;exact for 600: &quot;</span> + planExact(atm.cash, <span class="hljs-number">600</span>));
+        System.out.println(<span class="hljs-string">&quot;exact for 650: &quot;</span> + planExact(atm.cash, <span class="hljs-number">650</span>));
+    }
+}</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>enter_pin rejected in IDLE
+insert_card -&gt; CARD_INSERTED
+enter_pin -&gt; AUTHENTICATED
+withdraw -&gt; DISPENSING
+take_cash -&gt; AUTHENTICATED
+eject -&gt; IDLE
+
+stock: {500=1, 200=3, 100=0}
+greedy for 600: null
+exact for 600: {200=3}
+exact for 650: null</pre></div>
+<p>Same answers, same failure. Two Java details worth copying.</p>
+<p><strong>A <code>record</code> as a composite map key.</strong> <code>Move(State, String)</code> gets <code>equals</code> and
+<code>hashCode</code> for free, which is exactly what Python's tuple key gave. Before
+records, this needed a nested <code>Map&lt;State, Map&lt;String, State&gt;&gt;</code> or a hand-written
+key class, which is why so much Java state-machine code is a <code>switch</code> instead.</p>
+<p><strong><code>TreeMap</code> with a reverse comparator</strong> keeps the notes in descending order
+permanently, so neither planner has to sort. Python sorted on each call;
+declaring the order once is better, and it is why the Java <code>stock</code> prints
+largest-first.</p>
+<h2 id="common-mistakes">Common mistakes</h2>
+<div class="table-wrap"><table><thead>
+<tr>
+<th>Mistake</th>
+<th>What happens</th>
+<th>The fix</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Dispensing greedily</td>
+<td>The machine refuses 600 while holding one 500 and three 200s</td>
+<td>Search the combinations — the whole problem exists to make you notice this</td>
+</tr>
+<tr>
+<td>Branching on state with <code>if</code> statements</td>
+<td>Fine for four states, unreadable at eight, and the specification is nowhere</td>
+<td>Keep the transitions as data</td>
+</tr>
+<tr>
+<td>Letting the ATM decide whether the balance is sufficient</td>
+<td>A terminal with no authority over an account, and two machines can be used at once</td>
+<td>The bank checks and debits in one atomic operation</td>
+</tr>
+<tr>
+<td>Fusing <code>plan</code> and <code>commit</code></td>
+<td>The algorithm becomes untestable and the mutation untraceable</td>
+<td>Planning is a pure function of stock and amount; committing mutates</td>
+</tr>
+<tr>
+<td>Modelling the card reader, printer and screen</td>
+<td>Three classes, no decisions, and the clock running</td>
+<td>Name them and move on</td>
+</tr>
+<tr>
+<td>Treating &quot;insufficient funds&quot; as an exception</td>
+<td>An expected outcome rendered as an error</td>
+<td>Return it as a result the screen can display</td>
+</tr>
+</tbody>
+</table></div><h2 id="the-extension-question">The extension question</h2>
+<p><strong>&quot;The cash has been dispensed and the call to the bank times out. What now?&quot;</strong></p>
+<p>This is the one that is always asked, and the answer has three parts.</p>
+<p><strong>You cannot make cash and a database row transactional.</strong> Say that plainly
+first. There is no two-phase commit with a physical object, so the only
+question is which order to fail in and how to repair.</p>
+<p><strong>Debit first, dispense second.</strong> If the debit succeeds and dispensing fails, the
+customer is owed money and the machine knows it — a reversal entry fixes it and
+the evidence is in the bank. The other order, dispensing first, risks cash out of
+the slot with no record, which is unrecoverable.</p>
+<p><strong>The repair mechanism is an idempotency key plus reconciliation.</strong> Every
+withdrawal carries a client-generated transaction id, so a retry after a timeout
+is recognised as the same withdrawal rather than a second one. At end of day the
+machine's note count is compared against the sum of its committed transactions,
+and any difference becomes a reconciliation case for a human.</p>
+<p>The point an interviewer is listening for is the first one. A candidate who tries
+to make the dispenser transactional has missed that the boundary of the system is
+physical, and everything beyond that boundary is compensation rather than
+rollback.</p>
+<div class="callout callout--keypoints">
+<p class="callout__label">Key points</p>
+<ul>
+<li>The transition table is the specification: an action absent from it is rejected with no code written for that case.</li>
+<li>Greedy dispensing assumes unlimited notes. With a real stock it refuses amounts that are perfectly payable.</li>
+<li>Separate <code>plan</code> from <code>commit</code> — planning is pure and testable, committing mutates.</li>
+<li>The ATM is a terminal: the bank checks the balance and debits it in one guarded operation, or two machines double-spend.</li>
+<li>Debit first and dispense second, because cash out of the slot with no record is unrecoverable.</li>
+<li>Cash and a database row cannot be made transactional, so the repair is an idempotency key plus end-of-day reconciliation.</li>
+</ul>
+</div></div>
+<section class="faq"><h2 id="questions-people-ask">Questions people ask</h2><details class="faq__item"><summary>Why keep transitions in a table rather than in if statements?</summary><p>Because the table is the specification. An action that is not in it is rejected with no code written for that case, and the whole machine can be printed, tested and reviewed as data instead of traced through branches.</p></details><details class="faq__item"><summary>Why does greedy note dispensing fail?</summary><p>Greedy assumes an unlimited supply of each note. With one 500 and three 200s, a request for 600 takes the 500 first and then cannot make the remaining 100, even though three 200s match exactly.</p></details><details class="faq__item"><summary>Should the ATM check the balance or should the bank?</summary><p>The bank. The ATM holds no authority over an account, and two ATMs can be used at once, so the balance check and the debit have to be one atomic operation on the bank side.</p></details><details class="faq__item"><summary>What is the usual extension question?</summary><p>What happens when the cash is dispensed but the network call confirming the debit times out. It is the hardest part of the problem and it has nothing to do with the class diagram.</p></details></section>
+<aside class="ad ad--end ad--house" data-ad-placement="end"><span class="ad__mark">From our tools</span><a class="ad__house" href="https://runner.thetoolcove.com/" rel="noopener"><span class="ad__tile" aria-hidden="true">RUN</span><span class="ad__text"><span class="ad__title">Endless runner</span><span class="ad__blurb">One button. Ten seconds. Back to work.</span></span><span class="ad__cta" aria-hidden="true">Open</span></a></aside>
+<div class="trust"><p class="trust__who">Written by <strong>Vasanth M</strong> · checked against Python 3.13</p><p class="trust__date">Last reviewed <time datetime="2026-12-20">20 December 2026</time></p><a class="trust__report" href="mailto:vasanthm996@gmail.com?subject=Correction%3A%20Design%20an%20ATM">Report an error on this page</a></div>
+<nav class="pn-row" aria-label="Lesson navigation"><a class="pn pn--prev" href="/lld/elevator-bank/"><span>← Previous</span><strong>Design an elevator bank</strong></a><a class="pn pn--next" href="/lld/vending-machine/"><span>Next lesson →</span><strong>Design a vending machine</strong></a></nav></main>
+<aside class="rail"><div class="railbox"><h2 class="railbox__title">On this page</h2><nav class="toc"><a class="toc__link" href="#clarify-first">Clarify first</a><a class="toc__link" href="#entities-and-relationships">Entities and relationships</a><a class="toc__link" href="#why-it-works-the-transition-table-is-the-specification">Why it works — the transition table is the specification</a><a class="toc__link" href="#key-method-signatures">Key method signatures</a><a class="toc__link" href="#concurrency-concerns">Concurrency concerns</a><a class="toc__link" href="#the-same-design-in-java">The same design in Java</a><a class="toc__link" href="#common-mistakes">Common mistakes</a><a class="toc__link" href="#the-extension-question">The extension question</a></nav></div><aside class="ad ad--rail ad--house" data-ad-placement="rail"><span class="ad__mark">From our tools</span><a class="ad__house" href="https://time.thetoolcove.com/" rel="noopener"><span class="ad__tile" aria-hidden="true">TIME</span><span class="ad__text"><span class="ad__title">Time, date and age tools</span><span class="ad__blurb">Differences, timezones and working days.</span></span><span class="ad__cta" aria-hidden="true">Open</span></a></aside></aside>
+</div>
+<footer class="site-foot">
+  <nav class="foot-links" aria-label="Site information">
+    <a href="/about/">About</a><a href="/contact/">Contact</a>
+    <a href="/privacy/">Privacy</a><a href="/terms/">Terms</a>
+  </nav>
+  <p class="foot-note">© <span data-year>2026</span> Vasanth M · English only, worldwide · every example run before publishing</p>
+</footer>
+<script src="/assets/js/year.046f87a0.js" defer></script>
+<script src="/assets/js/app.a444d18c.js" defer></script>
+<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"Person","@id":"https://programming-learning-hub.pages.dev/#publisher","name":"Vasanth M","url":"https://programming-learning-hub.pages.dev/","description":"Vasanth M writes and reviews every page on Learn Hub."},{"@type":"WebSite","@id":"https://programming-learning-hub.pages.dev/#website","name":"Learn Hub","url":"https://programming-learning-hub.pages.dev/","description":"Programming, SQL, system design, DevOps and interview practice. Every page explains why it works, runs in your browser, and shows when it was last checked.","publisher":{"@id":"https://programming-learning-hub.pages.dev/#publisher"},"inLanguage":"en"},{"@type":"ImageObject","@id":"https://programming-learning-hub.pages.dev/lld/atm/#primaryimage","url":"https://programming-learning-hub.pages.dev/assets/og-image.png","contentUrl":"https://programming-learning-hub.pages.dev/assets/og-image.png","width":1200,"height":630,"caption":"Design an ATM"},{"@type":"WebPage","@id":"https://programming-learning-hub.pages.dev/lld/atm/#webpage","url":"https://programming-learning-hub.pages.dev/lld/atm/","name":"Design an ATM","description":"Two problems in one: a state machine where illegal actions cost no if statements, and note dispensing where the obvious greedy algorithm quietly fails.","isPartOf":{"@id":"https://programming-learning-hub.pages.dev/#website"},"primaryImageOfPage":{"@id":"https://programming-learning-hub.pages.dev/lld/atm/#primaryimage"},"image":{"@id":"https://programming-learning-hub.pages.dev/lld/atm/#primaryimage"},"inLanguage":"en","dateModified":"2026-12-20","breadcrumb":{"@id":"https://programming-learning-hub.pages.dev/lld/atm/#breadcrumb"}},{"@type":"BreadcrumbList","@id":"https://programming-learning-hub.pages.dev/lld/atm/#breadcrumb","itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":"https://programming-learning-hub.pages.dev/"},{"@type":"ListItem","position":2,"name":"Low-level design, in order","item":"https://programming-learning-hub.pages.dev/lld/"},{"@type":"ListItem","position":3,"name":"Design an ATM","item":"https://programming-learning-hub.pages.dev/lld/atm/"}]},{"@type":"FAQPage","@id":"https://programming-learning-hub.pages.dev/lld/atm/#faq","mainEntityOfPage":{"@id":"https://programming-learning-hub.pages.dev/lld/atm/#webpage"},"inLanguage":"en","mainEntity":[{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/lld/atm/#faq-1","name":"Why keep transitions in a table rather than in if statements?","acceptedAnswer":{"@type":"Answer","text":"Because the table is the specification. An action that is not in it is rejected with no code written for that case, and the whole machine can be printed, tested and reviewed as data instead of traced through branches."}},{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/lld/atm/#faq-2","name":"Why does greedy note dispensing fail?","acceptedAnswer":{"@type":"Answer","text":"Greedy assumes an unlimited supply of each note. With one 500 and three 200s, a request for 600 takes the 500 first and then cannot make the remaining 100, even though three 200s match exactly."}},{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/lld/atm/#faq-3","name":"Should the ATM check the balance or should the bank?","acceptedAnswer":{"@type":"Answer","text":"The bank. The ATM holds no authority over an account, and two ATMs can be used at once, so the balance check and the debit have to be one atomic operation on the bank side."}},{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/lld/atm/#faq-4","name":"What is the usual extension question?","acceptedAnswer":{"@type":"Answer","text":"What happens when the cash is dispensed but the network call confirming the debit times out. It is the hardest part of the problem and it has nothing to do with the class diagram."}}]}]}</script>
+</body>
+</html>

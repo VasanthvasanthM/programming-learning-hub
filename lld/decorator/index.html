@@ -1,0 +1,399 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Decorator: adding behaviour by wrapping · Learn Hub</title>
+    <meta name="description" content="Same interface in, same interface out, so wrappers stack. Why the order of the stack changes what the code means, proved with a cache and a log." />
+    <link rel="canonical" href="https://programming-learning-hub.pages.dev/lld/decorator/" />
+    <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1" />
+    <meta property="og:type" content="article" />
+    <meta property="og:title" content="Decorator: adding behaviour by wrapping" />
+    <meta property="og:description" content="Same interface in, same interface out, so wrappers stack. Why the order of the stack changes what the code means, proved with a cache and a log." />
+    <meta property="og:url" content="https://programming-learning-hub.pages.dev/lld/decorator/" />
+    <meta property="og:site_name" content="Learn Hub" />
+    <meta property="og:image" content="https://programming-learning-hub.pages.dev/assets/og-image.png" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:image" content="https://programming-learning-hub.pages.dev/assets/og-image.png" />
+    <link rel="icon" href="/assets/favicon.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="/assets/icon/apple-touch-icon.png" />
+    <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#0f1216" media="(prefers-color-scheme: dark)" />
+    <link rel="stylesheet" href="/assets/css/app.ece6fca0.css" />
+    <script src="/assets/js/theme.7c9479cf.js"></script>
+</head>
+<body class="page--lesson">
+<a class="skip" href="#main">Skip to content</a>
+<header class="site-head">
+  <a class="brand" href="/"><svg class="brand__mark" viewBox="0 0 64 64" width="26" height="26" aria-hidden="true" focusable="false"><rect width="64" height="64" rx="12" fill="currentColor"/><path d="M16 20 L26 32 L16 44" fill="none" stroke="var(--paper)" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/><rect x="32" y="38" width="18" height="6" rx="3" fill="var(--paper)"/><rect x="12" y="52" width="40" height="4" rx="2" fill="var(--accent)"/></svg><span class="brand__word">learn<span>hub</span></span></a>
+  <nav class="nav" aria-label="Sections"><a class="nav__link" href="/cpp/">C++</a><a class="nav__link" href="/csharp/">C#</a><a class="nav__link" href="/css/">CSS</a><a class="nav__link" href="/devops/">DevOps</a><a class="nav__link" href="/go/">Go</a><a class="nav__link" href="/html/">HTML</a><a class="nav__link" href="/java/">Java</a><a class="nav__link" href="/javascript/">JavaScript</a><a class="nav__link" href="/k6/">K6</a><a class="nav__link is-current" href="/lld/" aria-current="page">LLD</a><a class="nav__link" href="/nextjs/">Next.js</a><a class="nav__link" href="/numpy/">NumPy</a><a class="nav__link" href="/python/">Python</a><a class="nav__link" href="/react/">React</a><a class="nav__link" href="/rust/">Rust</a><a class="nav__link" href="/sql/">SQL</a><a class="nav__link" href="/typescript/">TypeScript</a></nav>
+  <button class="theme-toggle" type="button" data-theme-toggle aria-label="Switch theme">◐</button>
+</header>
+<div class="shell">
+<aside class="side" aria-label="In this track"><a class="side__track" href="/lld/">Low-level design, in order</a><p class="side__count" data-progress-for="lld">43 lessons</p><div class="side__bar"><i data-progress-bar="lld"></i></div><h3 class="side__block">Principles</h3><ul class="side__list"><li><a href="/lld/single-responsibility/" data-lesson="/lld/single-responsibility/">Single responsibility: one reason to change</a></li><li><a href="/lld/open-closed/" data-lesson="/lld/open-closed/">Open for extension, closed for modification</a></li><li><a href="/lld/liskov-substitution/" data-lesson="/lld/liskov-substitution/">Liskov substitution: when a subclass lies</a></li><li><a href="/lld/interface-segregation/" data-lesson="/lld/interface-segregation/">Interface segregation: methods a client cannot use</a></li><li><a href="/lld/dependency-inversion/" data-lesson="/lld/dependency-inversion/">Dependency inversion: who owns the interface</a></li><li><a href="/lld/dry-kiss-yagni/" data-lesson="/lld/dry-kiss-yagni/">DRY, KISS and YAGNI, and when each one is wrong</a></li><li><a href="/lld/composition-over-inheritance/" data-lesson="/lld/composition-over-inheritance/">Composition over inheritance, and when to still inherit</a></li><li><a href="/lld/coupling-and-cohesion/" data-lesson="/lld/coupling-and-cohesion/">Coupling and cohesion, measured not felt</a></li><li><a href="/lld/reading-a-class-diagram/" data-lesson="/lld/reading-a-class-diagram/">Reading a class diagram, and drawing one fast</a></li><li><a href="/lld/sequence-diagrams/" data-lesson="/lld/sequence-diagrams/">Sequence diagrams: proving the objects can talk</a></li></ul><h3 class="side__block">Patterns</h3><ul class="side__list"><li><a href="/lld/strategy/" data-lesson="/lld/strategy/">Strategy: swapping an algorithm at run time</a></li><li><a href="/lld/factory-method/" data-lesson="/lld/factory-method/">Factory method: letting a subclass choose the class</a></li><li><a href="/lld/abstract-factory/" data-lesson="/lld/abstract-factory/">Abstract factory: families that must match</a></li><li><a href="/lld/builder/" data-lesson="/lld/builder/">Builder: assembling something with many parts</a></li><li><a href="/lld/singleton/" data-lesson="/lld/singleton/">Singleton, and why interviewers dislike it</a></li><li><a href="/lld/observer/" data-lesson="/lld/observer/">Observer: telling others without knowing who</a></li><li class="is-current"><a href="/lld/decorator/" data-lesson="/lld/decorator/">Decorator: adding behaviour by wrapping</a></li><li><a href="/lld/adapter/" data-lesson="/lld/adapter/">Adapter: making a foreign interface fit</a></li><li><a href="/lld/facade/" data-lesson="/lld/facade/">Facade: one door into a complicated subsystem</a></li><li><a href="/lld/command/" data-lesson="/lld/command/">Command: a request you can store, queue and undo</a></li><li><a href="/lld/state/" data-lesson="/lld/state/">State: when behaviour depends on the state</a></li><li><a href="/lld/template-method/" data-lesson="/lld/template-method/">Template method: an algorithm with holes in it</a></li><li><a href="/lld/chain-of-responsibility/" data-lesson="/lld/chain-of-responsibility/">Chain of responsibility: pass it on until handled</a></li><li><a href="/lld/proxy/" data-lesson="/lld/proxy/">Proxy: standing in for the real object</a></li><li><a href="/lld/repository/" data-lesson="/lld/repository/">Repository: a collection that hides a database</a></li><li><a href="/lld/dependency-injection/" data-lesson="/lld/dependency-injection/">Dependency injection: three ways to pass a collaborator</a></li><li><a href="/lld/null-object/" data-lesson="/lld/null-object/">Null object: a do-nothing that removes the checks</a></li><li><a href="/lld/iterator/" data-lesson="/lld/iterator/">Iterator: walking a collection without exposing it</a></li></ul><h3 class="side__block">Design problems</h3><ul class="side__list"><li><a href="/lld/parking-lot/" data-lesson="/lld/parking-lot/">Design a parking lot</a></li><li><a href="/lld/elevator-bank/" data-lesson="/lld/elevator-bank/">Design an elevator bank</a></li><li><a href="/lld/atm/" data-lesson="/lld/atm/">Design an ATM</a></li><li><a href="/lld/vending-machine/" data-lesson="/lld/vending-machine/">Design a vending machine</a></li><li><a href="/lld/library/" data-lesson="/lld/library/">Design a library system</a></li><li><a href="/lld/movie-ticket-booking/" data-lesson="/lld/movie-ticket-booking/">Design movie ticket booking</a></li><li><a href="/lld/expense-splitting/" data-lesson="/lld/expense-splitting/">Design an expense splitting app</a></li><li><a href="/lld/tic-tac-toe/" data-lesson="/lld/tic-tac-toe/">Design tic-tac-toe</a></li><li><a href="/lld/chess/" data-lesson="/lld/chess/">Design chess</a></li><li><a href="/lld/snakes-and-ladders/" data-lesson="/lld/snakes-and-ladders/">Design snakes and ladders</a></li><li><a href="/lld/food-ordering/" data-lesson="/lld/food-ordering/">Design a food ordering system</a></li><li><a href="/lld/car-rental/" data-lesson="/lld/car-rental/">Design a car rental system</a></li><li><a href="/lld/hotel-booking/" data-lesson="/lld/hotel-booking/">Design a hotel booking system</a></li><li><a href="/lld/lru-cache/" data-lesson="/lld/lru-cache/">Design an LRU cache</a></li><li><a href="/lld/key-value-store/" data-lesson="/lld/key-value-store/">Design an in-memory key-value store</a></li></ul></aside>
+<main class="main" id="main"><nav class="crumb" aria-label="Breadcrumb"><a href="/">Home</a><span class="crumb__sep" aria-hidden="true">›</span><a href="/lld/">Low-level design, in order</a><span class="crumb__sep" aria-hidden="true">›</span><span aria-current="page">Decorator: adding behaviour by wrapping</span></nav><h1>Decorator: adding behaviour by wrapping</h1>
+<p class="meta"><span class="badge badge--ok">✓ code tested</span><span class="badge badge--ver">Python 3.13</span><span class="meta__date">Last reviewed <time datetime="2026-12-20">20 December 2026</time></span></p>
+<div class="answer"><h2 class="answer__label" id="short-answer">Short answer</h2><p>A decorator implements the same interface as the thing it wraps and adds behaviour around it, so any number of decorators can be stacked in any order. The order is a real design decision — a log outside a cache records what callers asked for, and inside it records what was actually fetched.</p></div>
+<div class="prose"><p>A decorator implements the same interface as the thing it wraps and adds
+behaviour around it — so any number of them stack, in any order.</p>
+<p>On this page you will learn:</p>
+<ul>
+<li>why &quot;same interface in, same interface out&quot; is what makes wrappers compose</li>
+<li>how the stack order changes what the code means, proved with a cache and a log</li>
+<li>the one constraint that keeps a decorator honest</li>
+<li>how to tell decorator from adapter, facade and proxy on sight</li>
+</ul>
+<div class="callout callout--syntax">
+<p class="callout__label">Syntax</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">Python</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-python"><span class="hljs-keyword">class</span> <span class="hljs-title class_">Caching</span>:
+    <span class="hljs-keyword">def</span> <span class="hljs-title function_">__init__</span>(<span class="hljs-params">self, inner: Fetcher</span>) -&gt; <span class="hljs-literal">None</span>:    <span class="hljs-comment"># takes a Fetcher</span>
+        <span class="hljs-variable language_">self</span>.<span class="hljs-property">_inner</span> = inner
+
+    <span class="hljs-keyword">def</span> <span class="hljs-title function_">get</span>(<span class="hljs-params">self, key: <span class="hljs-built_in">str</span></span>) -&gt; <span class="hljs-built_in">str</span>:                <span class="hljs-comment"># and IS a Fetcher</span>
+        ...</code></pre></figure>
+<p>That single requirement — consume the interface, publish the interface — is the
+whole pattern.</p>
+</div>
+<div class="table-wrap"><table><thead>
+<tr>
+<th>Participant</th>
+<th>Here</th>
+<th>Its job</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Component interface</td>
+<td><code>Fetcher</code></td>
+<td>What every box in the stack is</td>
+</tr>
+<tr>
+<td>Concrete component</td>
+<td><code>Origin</code></td>
+<td>The real work, at the bottom of the stack</td>
+</tr>
+<tr>
+<td>Decorators</td>
+<td><code>Caching</code>, <code>Logging</code></td>
+<td>Hold a <code>Fetcher</code>, are a <code>Fetcher</code>, add behaviour around the call</td>
+</tr>
+<tr>
+<td>Composition root</td>
+<td>The call site</td>
+<td>Chooses the stack <strong>and its order</strong></td>
+</tr>
+</tbody>
+</table></div><div class="table-wrap"><table><thead>
+<tr>
+<th>Problem it solves</th>
+<th>When to use it</th>
+<th>When not to</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Behaviour orthogonal to the thing it applies to — caching, logging, retrying, auditing — which as subclasses needs a class per combination</td>
+<td>The added behaviour is independent of the implementation, and callers must not be able to tell</td>
+<td>The extra behaviour needs new methods on the interface, or the thing wrapped is a concrete class with no interface</td>
+</tr>
+</tbody>
+</table></div><h2 id="two-wrappers-two-orders-two-meanings">Two wrappers, two orders, two meanings</h2>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">Python</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-python"><span class="hljs-keyword">from</span> typing <span class="hljs-keyword">import</span> Protocol
+
+
+<span class="hljs-keyword">class</span> <span class="hljs-title class_">Fetcher</span>(<span class="hljs-title class_ inherited__">Protocol</span>):
+    <span class="hljs-keyword">def</span> <span class="hljs-title function_">get</span>(<span class="hljs-params">self, key: <span class="hljs-built_in">str</span></span>) -&gt; <span class="hljs-built_in">str</span>: ...
+
+
+<span class="hljs-keyword">class</span> <span class="hljs-title class_">Origin</span>:
+    <span class="hljs-string">&quot;&quot;&quot;The wrapped object. It counts how often it is really reached.&quot;&quot;&quot;</span>
+
+    <span class="hljs-keyword">def</span> <span class="hljs-title function_">__init__</span>(<span class="hljs-params">self</span>) -&gt; <span class="hljs-literal">None</span>:
+        <span class="hljs-variable language_">self</span>.<span class="hljs-property">calls</span> = <span class="hljs-number">0</span>
+
+    <span class="hljs-keyword">def</span> <span class="hljs-title function_">get</span>(<span class="hljs-params">self, key: <span class="hljs-built_in">str</span></span>) -&gt; <span class="hljs-built_in">str</span>:
+        <span class="hljs-variable language_">self</span>.<span class="hljs-property">calls</span> += <span class="hljs-number">1</span>
+        <span class="hljs-keyword">return</span> <span class="hljs-string">f&quot;value-for-<span class="hljs-subst">{key}</span>&quot;</span>
+
+
+<span class="hljs-keyword">class</span> <span class="hljs-title class_">Caching</span>:
+    <span class="hljs-keyword">def</span> <span class="hljs-title function_">__init__</span>(<span class="hljs-params">self, inner: Fetcher</span>) -&gt; <span class="hljs-literal">None</span>:
+        <span class="hljs-variable language_">self</span>.<span class="hljs-property">_inner</span> = inner
+        <span class="hljs-variable language_">self</span>.<span class="hljs-property">_cache</span>: <span class="hljs-built_in">dict</span>[<span class="hljs-built_in">str</span>, <span class="hljs-built_in">str</span>] = {}
+
+    <span class="hljs-keyword">def</span> <span class="hljs-title function_">get</span>(<span class="hljs-params">self, key: <span class="hljs-built_in">str</span></span>) -&gt; <span class="hljs-built_in">str</span>:
+        <span class="hljs-keyword">if</span> key <span class="hljs-keyword">not</span> <span class="hljs-keyword">in</span> <span class="hljs-variable language_">self</span>.<span class="hljs-property">_cache</span>:
+            <span class="hljs-variable language_">self</span>.<span class="hljs-property">_cach</span>e[key] = <span class="hljs-variable language_">self</span>.<span class="hljs-property">_inner</span>.<span class="hljs-title function_ invoke__">get</span>(key)
+        <span class="hljs-keyword">return</span> <span class="hljs-variable language_">self</span>.<span class="hljs-property">_cach</span>e[key]
+
+
+<span class="hljs-keyword">class</span> <span class="hljs-title class_">Logging</span>:
+    <span class="hljs-keyword">def</span> <span class="hljs-title function_">__init__</span>(<span class="hljs-params">self, inner: Fetcher, log: <span class="hljs-built_in">list</span>[<span class="hljs-built_in">str</span>]</span>) -&gt; <span class="hljs-literal">None</span>:
+        <span class="hljs-variable language_">self</span>.<span class="hljs-property">_inner</span> = inner
+        <span class="hljs-variable language_">self</span>.<span class="hljs-property">_log</span> = log
+
+    <span class="hljs-keyword">def</span> <span class="hljs-title function_">get</span>(<span class="hljs-params">self, key: <span class="hljs-built_in">str</span></span>) -&gt; <span class="hljs-built_in">str</span>:
+        <span class="hljs-variable language_">self</span>.<span class="hljs-property">_log</span>.<span class="hljs-title function_ invoke__">append</span>(key)
+        <span class="hljs-keyword">return</span> <span class="hljs-variable language_">self</span>.<span class="hljs-property">_inner</span>.<span class="hljs-title function_ invoke__">get</span>(key)
+
+
+<span class="hljs-comment"># Logging OUTSIDE the cache: records what callers asked for.</span>
+origin_a = Origin()
+log_a: <span class="hljs-built_in">list</span>[<span class="hljs-built_in">str</span>] = []
+outside = Logging(Caching(origin_a), log_a)
+<span class="hljs-built_in">print</span>([outside.<span class="hljs-title function_ invoke__">get</span>(key) <span class="hljs-keyword">for</span> key <span class="hljs-keyword">in</span> (<span class="hljs-string">&quot;a&quot;</span>, <span class="hljs-string">&quot;b&quot;</span>, <span class="hljs-string">&quot;a&quot;</span>)])
+<span class="hljs-built_in">print</span>(<span class="hljs-string">&quot;origin calls:&quot;</span>, origin_a.<span class="hljs-property">calls</span>, <span class="hljs-string">&quot;| logged:&quot;</span>, log_a)
+
+<span class="hljs-comment"># Logging INSIDE the cache: records what was actually fetched.</span>
+origin_b = Origin()
+log_b: <span class="hljs-built_in">list</span>[<span class="hljs-built_in">str</span>] = []
+inside = Caching(Logging(origin_b, log_b))
+<span class="hljs-built_in">print</span>([inside.<span class="hljs-title function_ invoke__">get</span>(key) <span class="hljs-keyword">for</span> key <span class="hljs-keyword">in</span> (<span class="hljs-string">&quot;a&quot;</span>, <span class="hljs-string">&quot;b&quot;</span>, <span class="hljs-string">&quot;a&quot;</span>)])
+<span class="hljs-built_in">print</span>(<span class="hljs-string">&quot;origin calls:&quot;</span>, origin_b.<span class="hljs-property">calls</span>, <span class="hljs-string">&quot;| logged:&quot;</span>, log_b)</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>[&#39;value-for-a&#39;, &#39;value-for-b&#39;, &#39;value-for-a&#39;]
+origin calls: 2 | logged: [&#39;a&#39;, &#39;b&#39;, &#39;a&#39;]
+[&#39;value-for-a&#39;, &#39;value-for-b&#39;, &#39;value-for-a&#39;]
+origin calls: 2 | logged: [&#39;a&#39;, &#39;b&#39;]</pre></div>
+<aside class="ad ad--mid ad--house" data-ad-placement="mid"><span class="ad__mark">From our tools</span><a class="ad__house" href="https://media.thetoolcove.com/" rel="noopener"><span class="ad__tile" aria-hidden="true">AV</span><span class="ad__text"><span class="ad__title">Audio and video studio</span><span class="ad__blurb">Trim, convert and compress without an upload.</span></span><span class="ad__cta" aria-hidden="true">Open</span></a></aside>
+
+<p>Same classes, same calls, same answers, two different logs. Neither is wrong —
+they answer different questions, and the stack order is how you choose which
+question gets answered. &quot;Our request log does not match our upstream bill&quot; is
+this, in production.</p>
+<h2 id="why-it-works-the-interface-is-the-contract-that-lets-things-stack">Why it works — the interface is the contract that lets things stack</h2>
+<p>A decorator must implement the same interface it consumes. That single
+requirement produces the pattern's whole value:</p>
+<p><strong>Any decorator works with any implementation.</strong> <code>Caching</code> has never heard of
+<code>Origin</code>. Point it at a database reader, an HTTP client or a test double and it
+behaves identically, because all it knows is <code>get</code>.</p>
+<p><strong>Decorators compose without knowing about each other.</strong> <code>Logging</code> wraps
+<code>Caching</code> with no code anywhere saying those two can be combined. The number of
+reachable behaviours is every ordering of every subset — from a number of classes
+that grows by one each time.</p>
+<p><strong>Callers cannot tell.</strong> The type is still <code>Fetcher</code>. Nothing downstream changes
+when a cache is added, which is what makes it safe to add one late.</p>
+<p>And the constraint that keeps it honest: <strong>a decorator may add behaviour around
+the call but must not weaken what the interface promised.</strong> <code>Caching</code> is already
+on the edge of this. If <code>Fetcher.get</code> is documented as &quot;returns the current
+value&quot;, a cache makes that false, and every caller that reads after a write is
+now wrong — the exact violation the Liskov page ends on. The fix is to say so in
+the contract: <code>get</code> returns &quot;the value as of some recent point&quot;, and then the
+cache keeps the promise rather than breaking it.</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">text</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-text">   caller --&gt; Fetcher ---+
+                         |  every box below IS a Fetcher
+     +-------------------+-------------------+
+     |                   |                   |
+  +--------+      +-------------+      +-------------+
+  | Origin |      |  Caching    |      |  Logging    |
+  +--------+      +-------------+      +-------------+
+                  | inner:Fetcher|     | inner:Fetcher|
+                  +-------------+      +-------------+
+                         |                   |
+                         +---- wraps --------+----&gt; any Fetcher,
+                                                     including each other</code></pre></figure>
+<div class="callout callout--warning">
+<p class="callout__label">Watch out</p>
+<p>A decorator may add behaviour <strong>around</strong> a call but must not weaken what the
+interface promised. If <code>get</code> is documented as &quot;returns the current value&quot;, a
+cache makes that false, and every caller that reads after a write is now wrong.
+Fix the contract — &quot;the value as of some recent point&quot; — rather than the callers.</p>
+</div>
+<h2 id="the-same-pattern-in-java">The same pattern in Java</h2>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">Java</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-java"><span class="hljs-keyword">import</span> java.util.ArrayList;
+<span class="hljs-keyword">import</span> java.util.HashMap;
+<span class="hljs-keyword">import</span> java.util.List;
+<span class="hljs-keyword">import</span> java.util.Map;
+
+<span class="hljs-keyword">public</span> <span class="hljs-keyword">class</span> <span class="hljs-title class_">DecoratorDemo</span> {
+
+    <span class="hljs-keyword">interface</span> <span class="hljs-title class_">Fetcher</span> {
+        <span class="hljs-type">String</span> <span class="hljs-title function_">get</span><span class="hljs-params">(String key)</span>;
+    }
+
+    <span class="hljs-keyword">static</span> <span class="hljs-keyword">final</span> <span class="hljs-keyword">class</span> <span class="hljs-title class_">Origin</span> <span class="hljs-keyword">implements</span> <span class="hljs-title class_">Fetcher</span> {
+        <span class="hljs-type">int</span> <span class="hljs-variable">calls</span> <span class="hljs-operator">=</span> <span class="hljs-number">0</span>;
+        <span class="hljs-keyword">public</span> <span class="hljs-type">String</span> <span class="hljs-title function_">get</span><span class="hljs-params">(String key)</span> {
+            calls++;
+            <span class="hljs-keyword">return</span> <span class="hljs-string">&quot;value-for-&quot;</span> + key;
+        }
+    }
+
+    <span class="hljs-keyword">record</span> <span class="hljs-title class_">Caching</span><span class="hljs-params">(Fetcher inner, Map&lt;String, String&gt; cache)</span> <span class="hljs-keyword">implements</span> <span class="hljs-title class_">Fetcher</span> {
+        Caching(Fetcher inner) { <span class="hljs-built_in">this</span>(inner, <span class="hljs-keyword">new</span> <span class="hljs-title class_">HashMap</span>&lt;&gt;()); }
+        <span class="hljs-keyword">public</span> <span class="hljs-type">String</span> <span class="hljs-title function_">get</span><span class="hljs-params">(String key)</span> {
+            <span class="hljs-keyword">return</span> cache.computeIfAbsent(key, inner::get);
+        }
+    }
+
+    <span class="hljs-keyword">record</span> <span class="hljs-title class_">Logging</span><span class="hljs-params">(Fetcher inner, List&lt;String&gt; log)</span> <span class="hljs-keyword">implements</span> <span class="hljs-title class_">Fetcher</span> {
+        <span class="hljs-keyword">public</span> <span class="hljs-type">String</span> <span class="hljs-title function_">get</span><span class="hljs-params">(String key)</span> {
+            log.add(key);
+            <span class="hljs-keyword">return</span> inner.get(key);
+        }
+    }
+
+    <span class="hljs-keyword">static</span> <span class="hljs-type">List</span>&lt;String&gt; <span class="hljs-title function_">fetchAll</span><span class="hljs-params">(Fetcher fetcher, String... keys)</span> {
+        <span class="hljs-type">List</span>&lt;String&gt; <span class="hljs-variable">out</span> <span class="hljs-operator">=</span> <span class="hljs-keyword">new</span> <span class="hljs-title class_">ArrayList</span>&lt;&gt;();
+        <span class="hljs-keyword">for</span> (String key : keys) { out.add(fetcher.get(key)); }
+        <span class="hljs-keyword">return</span> out;
+    }
+
+    <span class="hljs-keyword">public</span> <span class="hljs-keyword">static</span> <span class="hljs-type">void</span> <span class="hljs-title function_">main</span><span class="hljs-params">(String[] args)</span> {
+        <span class="hljs-type">Origin</span> <span class="hljs-variable">originA</span> <span class="hljs-operator">=</span> <span class="hljs-keyword">new</span> <span class="hljs-title class_">Origin</span>();
+        <span class="hljs-type">List</span>&lt;String&gt; <span class="hljs-variable">logA</span> <span class="hljs-operator">=</span> <span class="hljs-keyword">new</span> <span class="hljs-title class_">ArrayList</span>&lt;&gt;();
+        <span class="hljs-type">Fetcher</span> <span class="hljs-variable">outside</span> <span class="hljs-operator">=</span> <span class="hljs-keyword">new</span> <span class="hljs-title class_">Logging</span>(<span class="hljs-keyword">new</span> <span class="hljs-title class_">Caching</span>(originA), logA);
+        System.out.println(fetchAll(outside, <span class="hljs-string">&quot;a&quot;</span>, <span class="hljs-string">&quot;b&quot;</span>, <span class="hljs-string">&quot;a&quot;</span>));
+        System.out.println(<span class="hljs-string">&quot;origin calls: &quot;</span> + originA.calls + <span class="hljs-string">&quot; | logged: &quot;</span> + logA);
+
+        <span class="hljs-type">Origin</span> <span class="hljs-variable">originB</span> <span class="hljs-operator">=</span> <span class="hljs-keyword">new</span> <span class="hljs-title class_">Origin</span>();
+        <span class="hljs-type">List</span>&lt;String&gt; <span class="hljs-variable">logB</span> <span class="hljs-operator">=</span> <span class="hljs-keyword">new</span> <span class="hljs-title class_">ArrayList</span>&lt;&gt;();
+        <span class="hljs-type">Fetcher</span> <span class="hljs-variable">inside</span> <span class="hljs-operator">=</span> <span class="hljs-keyword">new</span> <span class="hljs-title class_">Caching</span>(<span class="hljs-keyword">new</span> <span class="hljs-title class_">Logging</span>(originB, logB));
+        System.out.println(fetchAll(inside, <span class="hljs-string">&quot;a&quot;</span>, <span class="hljs-string">&quot;b&quot;</span>, <span class="hljs-string">&quot;a&quot;</span>));
+        System.out.println(<span class="hljs-string">&quot;origin calls: &quot;</span> + originB.calls + <span class="hljs-string">&quot; | logged: &quot;</span> + logB);
+    }
+}</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>[value-for-a, value-for-b, value-for-a]
+origin calls: 2 | logged: [a, b, a]
+[value-for-a, value-for-b, value-for-a]
+origin calls: 2 | logged: [a, b]</pre></div>
+<p>Java's own standard library is the best-known decorator stack there is:</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">text</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-text">  new BufferedReader(new InputStreamReader(new FileInputStream(path), UTF_8))
+       |                    |                      |
+       adds buffering       adds decoding          reads bytes</code></pre></figure>
+<p>Three objects, each a <code>Reader</code> or an <code>InputStream</code>, each wrapping the next. It is
+also a good illustration of the cost: the stack is verbose, and getting the order
+wrong — buffering outside decoding rather than inside — changes performance
+without changing behaviour, so nothing tells you.</p>
+<p><code>computeIfAbsent</code> with a method reference is worth copying: it is the whole
+caching decorator in one line, and it does the check and the store atomically for
+a concurrent map.</p>
+<h2 id="decorator-or-one-of-its-three-relatives">Decorator, or one of its three relatives?</h2>
+<p>All four wrap another object, and interviewers ask the difference.</p>
+<div class="table-wrap"><table><thead>
+<tr>
+<th>Pattern</th>
+<th>Interface of the wrapper</th>
+<th>Purpose</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Decorator</td>
+<td>Same as the wrapped object</td>
+<td>Add behaviour, stay substitutable</td>
+</tr>
+<tr>
+<td>Adapter</td>
+<td>Different from the wrapped object</td>
+<td>Make a foreign interface fit</td>
+</tr>
+<tr>
+<td>Facade</td>
+<td>New and simpler</td>
+<td>Hide a multi-step subsystem</td>
+</tr>
+<tr>
+<td>Proxy</td>
+<td>Same as the wrapped object</td>
+<td>Control access to it</td>
+</tr>
+</tbody>
+</table></div><p>Decorator and proxy are the pair that confuse people, because both keep the
+interface. The difference is intent: a decorator adds something to the result, a
+proxy decides whether and when the call happens at all.</p>
+<p>The two stacks from the first example, and what each one is actually for:</p>
+<div class="table-wrap"><table><thead>
+<tr>
+<th>Stack</th>
+<th>What the log records</th>
+<th>What that answers</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>Logging(Caching(origin))</code></td>
+<td>Every key a caller asked for</td>
+<td>What our callers did</td>
+</tr>
+<tr>
+<td><code>Caching(Logging(origin))</code></td>
+<td>Only the keys actually fetched</td>
+<td>What our upstream bill should say</td>
+</tr>
+</tbody>
+</table></div><h2 id="common-mistakes">Common mistakes</h2>
+<div class="table-wrap"><table><thead>
+<tr>
+<th>Mistake</th>
+<th>What happens</th>
+<th>The fix</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Changing the interface</td>
+<td>A <code>Caching</code> that adds <code>invalidate()</code> and expects callers to use it is no longer substitutable — it is an adapter with extra steps</td>
+<td>Keep extra operations off the shared interface, or put them on a separate one</td>
+</tr>
+<tr>
+<td>Exposing the wrapped object</td>
+<td>A public <code>inner</code> lets callers bypass the decorator, so the cache is sometimes used and sometimes not</td>
+<td>Forward what you support, and hand out nothing</td>
+</tr>
+<tr>
+<td>Stacking in the wrong order and not noticing</td>
+<td>Both orders usually work, which is exactly the problem</td>
+<td>Decide deliberately in the composition root, and write the reason down beside it</td>
+</tr>
+<tr>
+<td>Deep stacks</td>
+<td>Six wrappers mean six frames per call and no single place that describes the behaviour</td>
+<td>Past three, ask whether some of them belong in one object</td>
+</tr>
+<tr>
+<td>Decorating a class instead of an interface</td>
+<td>Every new method on the concrete class silently bypasses the wrapper</td>
+<td>Decorate an interface, or introduce one</td>
+</tr>
+</tbody>
+</table></div><h2 id="practice">Practice</h2>
+<p>You need retrying and rate limiting on an API client. Which goes outside, and
+why?</p>
+<h3 id="answer">Answer</h3>
+<p>Rate limiting outside, retrying inside — usually. With retrying outside, a retry
+is not rate limited, so a failing upstream produces a burst of retries that
+breaks the very limit you were respecting, which is how a brief outage becomes a
+ban. With rate limiting outside, every attempt including every retry passes
+through the limiter, which is what the limiter was for. The useful general rule
+is that the wrapper enforcing a <em>global</em> constraint goes outside the wrapper
+generating <em>extra</em> calls — and being able to derive that at the whiteboard is
+worth more than remembering it.</p>
+<div class="callout callout--keypoints">
+<p class="callout__label">Key points</p>
+<ul>
+<li>A decorator takes the component interface and <em>is</em> the component interface, which is what lets any number stack in any order.</li>
+<li>Any decorator works with any implementation, and decorators compose without knowing about each other.</li>
+<li>The stack order is a real design decision: a log outside a cache records what was asked for; inside, what was fetched.</li>
+<li>A decorator may add behaviour around the call but must not weaken what the interface promised.</li>
+<li>Never expose the wrapped object — a public <code>inner</code> produces a bug nobody can reproduce.</li>
+<li>Decorator and proxy both keep the interface: a decorator adds to the result, a proxy decides whether the call happens at all.</li>
+</ul>
+</div></div>
+<section class="faq"><h2 id="questions-people-ask">Questions people ask</h2><details class="faq__item"><summary>How is a decorator different from a subclass?</summary><p>A decorator is chosen when the object is built and can be applied to any implementation; a subclass is fixed when the class is written and applies to one parent. Two decorators compose, two subclasses do not.</p></details><details class="faq__item"><summary>Is this the same as a Python @decorator?</summary><p>The same idea applied to functions rather than objects. Python&#39;s syntax wraps a function in another function; this pattern wraps an object in another object. Both preserve the thing&#39;s interface so callers cannot tell.</p></details><details class="faq__item"><summary>Does the order of decorators really matter?</summary><p>Almost always. Caching inside retrying retries the cache lookup; retrying inside caching caches the result of a successful retry. Both are reasonable and they are not the same, so the stack order belongs in the composition root where it can be read.</p></details><details class="faq__item"><summary>What stops a decorator from being a bad idea?</summary><p>Keeping the contract. A decorator that changes what the interface promises — returning stale data where the method said current — is a Liskov violation that callers cannot see. Add behaviour around the call, do not weaken what it guarantees.</p></details></section>
+<aside class="ad ad--end ad--house" data-ad-placement="end"><span class="ad__mark">From our tools</span><a class="ad__house" href="https://qr.thetoolcove.com/" rel="noopener"><span class="ad__tile" aria-hidden="true">QR</span><span class="ad__text"><span class="ad__title">QR and barcode generator</span><span class="ad__blurb">Links, Wi-Fi and contact cards. PNG or SVG out.</span></span><span class="ad__cta" aria-hidden="true">Open</span></a></aside>
+<div class="trust"><p class="trust__who">Written by <strong>Vasanth M</strong> · checked against Python 3.13</p><p class="trust__date">Last reviewed <time datetime="2026-12-20">20 December 2026</time></p><a class="trust__report" href="mailto:vasanthm996@gmail.com?subject=Correction%3A%20Decorator%3A%20adding%20behaviour%20by%20wrapping">Report an error on this page</a></div>
+<nav class="pn-row" aria-label="Lesson navigation"><a class="pn pn--prev" href="/lld/observer/"><span>← Previous</span><strong>Observer: telling others without knowing who</strong></a><a class="pn pn--next" href="/lld/adapter/"><span>Next lesson →</span><strong>Adapter: making a foreign interface fit</strong></a></nav></main>
+<aside class="rail"><div class="railbox"><h2 class="railbox__title">On this page</h2><nav class="toc"><a class="toc__link" href="#two-wrappers-two-orders-two-meanings">Two wrappers, two orders, two meanings</a><a class="toc__link" href="#why-it-works-the-interface-is-the-contract-that-lets-things-stack">Why it works — the interface is the contract that lets things stack</a><a class="toc__link" href="#the-same-pattern-in-java">The same pattern in Java</a><a class="toc__link" href="#decorator-or-one-of-its-three-relatives">Decorator, or one of its three relatives?</a><a class="toc__link" href="#common-mistakes">Common mistakes</a><a class="toc__link" href="#practice">Practice</a></nav></div><aside class="ad ad--rail ad--house" data-ad-placement="rail"><span class="ad__mark">From our tools</span><a class="ad__house" href="https://emi.thetoolcove.com/" rel="noopener"><span class="ad__tile" aria-hidden="true">EMI</span><span class="ad__text"><span class="ad__title">Loan and EMI planner</span><span class="ad__blurb">See what an extra payment actually saves.</span></span><span class="ad__cta" aria-hidden="true">Open</span></a></aside></aside>
+</div>
+<footer class="site-foot">
+  <nav class="foot-links" aria-label="Site information">
+    <a href="/about/">About</a><a href="/contact/">Contact</a>
+    <a href="/privacy/">Privacy</a><a href="/terms/">Terms</a>
+  </nav>
+  <p class="foot-note">© <span data-year>2026</span> Vasanth M · English only, worldwide · every example run before publishing</p>
+</footer>
+<script src="/assets/js/year.046f87a0.js" defer></script>
+<script src="/assets/js/app.a444d18c.js" defer></script>
+<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"Person","@id":"https://programming-learning-hub.pages.dev/#publisher","name":"Vasanth M","url":"https://programming-learning-hub.pages.dev/","description":"Vasanth M writes and reviews every page on Learn Hub."},{"@type":"WebSite","@id":"https://programming-learning-hub.pages.dev/#website","name":"Learn Hub","url":"https://programming-learning-hub.pages.dev/","description":"Programming, SQL, system design, DevOps and interview practice. Every page explains why it works, runs in your browser, and shows when it was last checked.","publisher":{"@id":"https://programming-learning-hub.pages.dev/#publisher"},"inLanguage":"en"},{"@type":"ImageObject","@id":"https://programming-learning-hub.pages.dev/lld/decorator/#primaryimage","url":"https://programming-learning-hub.pages.dev/assets/og-image.png","contentUrl":"https://programming-learning-hub.pages.dev/assets/og-image.png","width":1200,"height":630,"caption":"Decorator: adding behaviour by wrapping"},{"@type":"WebPage","@id":"https://programming-learning-hub.pages.dev/lld/decorator/#webpage","url":"https://programming-learning-hub.pages.dev/lld/decorator/","name":"Decorator: adding behaviour by wrapping","description":"Same interface in, same interface out, so wrappers stack. Why the order of the stack changes what the code means, proved with a cache and a log.","isPartOf":{"@id":"https://programming-learning-hub.pages.dev/#website"},"primaryImageOfPage":{"@id":"https://programming-learning-hub.pages.dev/lld/decorator/#primaryimage"},"image":{"@id":"https://programming-learning-hub.pages.dev/lld/decorator/#primaryimage"},"inLanguage":"en","dateModified":"2026-12-20","breadcrumb":{"@id":"https://programming-learning-hub.pages.dev/lld/decorator/#breadcrumb"}},{"@type":"BreadcrumbList","@id":"https://programming-learning-hub.pages.dev/lld/decorator/#breadcrumb","itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":"https://programming-learning-hub.pages.dev/"},{"@type":"ListItem","position":2,"name":"Low-level design, in order","item":"https://programming-learning-hub.pages.dev/lld/"},{"@type":"ListItem","position":3,"name":"Decorator: adding behaviour by wrapping","item":"https://programming-learning-hub.pages.dev/lld/decorator/"}]},{"@type":"FAQPage","@id":"https://programming-learning-hub.pages.dev/lld/decorator/#faq","mainEntityOfPage":{"@id":"https://programming-learning-hub.pages.dev/lld/decorator/#webpage"},"inLanguage":"en","mainEntity":[{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/lld/decorator/#faq-1","name":"How is a decorator different from a subclass?","acceptedAnswer":{"@type":"Answer","text":"A decorator is chosen when the object is built and can be applied to any implementation; a subclass is fixed when the class is written and applies to one parent. Two decorators compose, two subclasses do not."}},{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/lld/decorator/#faq-2","name":"Is this the same as a Python @decorator?","acceptedAnswer":{"@type":"Answer","text":"The same idea applied to functions rather than objects. Python's syntax wraps a function in another function; this pattern wraps an object in another object. Both preserve the thing's interface so callers cannot tell."}},{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/lld/decorator/#faq-3","name":"Does the order of decorators really matter?","acceptedAnswer":{"@type":"Answer","text":"Almost always. Caching inside retrying retries the cache lookup; retrying inside caching caches the result of a successful retry. Both are reasonable and they are not the same, so the stack order belongs in the composition root where it can be read."}},{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/lld/decorator/#faq-4","name":"What stops a decorator from being a bad idea?","acceptedAnswer":{"@type":"Answer","text":"Keeping the contract. A decorator that changes what the interface promises — returning stale data where the method said current — is a Liskov violation that callers cannot see. Add behaviour around the call, do not weaken what it guarantees."}}]}]}</script>
+</body>
+</html>

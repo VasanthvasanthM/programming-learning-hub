@@ -1,0 +1,308 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>ORDER BY — putting rows in order · Learn Hub</title>
+    <meta name="description" content="Sorting by one column or several, ascending and descending, where nulls land, and why a sort without a tie-breaker is not repeatable." />
+    <link rel="canonical" href="https://programming-learning-hub.pages.dev/sql/order-by/" />
+    <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1" />
+    <meta property="og:type" content="article" />
+    <meta property="og:title" content="ORDER BY — putting rows in order" />
+    <meta property="og:description" content="Sorting by one column or several, ascending and descending, where nulls land, and why a sort without a tie-breaker is not repeatable." />
+    <meta property="og:url" content="https://programming-learning-hub.pages.dev/sql/order-by/" />
+    <meta property="og:site_name" content="Learn Hub" />
+    <meta property="og:image" content="https://programming-learning-hub.pages.dev/assets/og-image.png" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:image" content="https://programming-learning-hub.pages.dev/assets/og-image.png" />
+    <link rel="icon" href="/assets/favicon.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="/assets/icon/apple-touch-icon.png" />
+    <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#0f1216" media="(prefers-color-scheme: dark)" />
+    <link rel="stylesheet" href="/assets/css/app.ece6fca0.css" />
+    <script src="/assets/js/theme.7c9479cf.js"></script>
+</head>
+<body class="page--lesson">
+<a class="skip" href="#main">Skip to content</a>
+<header class="site-head">
+  <a class="brand" href="/"><svg class="brand__mark" viewBox="0 0 64 64" width="26" height="26" aria-hidden="true" focusable="false"><rect width="64" height="64" rx="12" fill="currentColor"/><path d="M16 20 L26 32 L16 44" fill="none" stroke="var(--paper)" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/><rect x="32" y="38" width="18" height="6" rx="3" fill="var(--paper)"/><rect x="12" y="52" width="40" height="4" rx="2" fill="var(--accent)"/></svg><span class="brand__word">learn<span>hub</span></span></a>
+  <nav class="nav" aria-label="Sections"><a class="nav__link" href="/cpp/">C++</a><a class="nav__link" href="/csharp/">C#</a><a class="nav__link" href="/css/">CSS</a><a class="nav__link" href="/devops/">DevOps</a><a class="nav__link" href="/go/">Go</a><a class="nav__link" href="/html/">HTML</a><a class="nav__link" href="/java/">Java</a><a class="nav__link" href="/javascript/">JavaScript</a><a class="nav__link" href="/k6/">K6</a><a class="nav__link" href="/lld/">LLD</a><a class="nav__link" href="/nextjs/">Next.js</a><a class="nav__link" href="/numpy/">NumPy</a><a class="nav__link" href="/python/">Python</a><a class="nav__link" href="/react/">React</a><a class="nav__link" href="/rust/">Rust</a><a class="nav__link is-current" href="/sql/" aria-current="page">SQL</a><a class="nav__link" href="/typescript/">TypeScript</a></nav>
+  <button class="theme-toggle" type="button" data-theme-toggle aria-label="Switch theme">◐</button>
+</header>
+<div class="shell">
+<aside class="side" aria-label="In this track"><a class="side__track" href="/sql/">Learn SQL, in order</a><p class="side__count" data-progress-for="sql">82 lessons</p><div class="side__bar"><i data-progress-bar="sql"></i></div><h3 class="side__block">A · Getting started</h3><ul class="side__list"><li><a href="/sql/what-a-table-is/" data-lesson="/sql/what-a-table-is/">What a table really is</a></li><li><a href="/sql/select/" data-lesson="/sql/select/">SELECT — choosing columns</a></li><li><a href="/sql/where/" data-lesson="/sql/where/">WHERE — choosing rows</a></li><li class="is-current"><a href="/sql/order-by/" data-lesson="/sql/order-by/">ORDER BY — putting rows in order</a></li><li><a href="/sql/limit/" data-lesson="/sql/limit/">LIMIT and OFFSET — taking a few rows</a></li><li><a href="/sql/distinct/" data-lesson="/sql/distinct/">DISTINCT — removing duplicate rows</a></li><li><a href="/sql/aliases/" data-lesson="/sql/aliases/">Aliases — naming columns and tables</a></li></ul><h3 class="side__block">B · Filtering</h3><ul class="side__list"><li><a href="/sql/comparison-operators/" data-lesson="/sql/comparison-operators/">Comparison operators</a></li><li><a href="/sql/in-operator/" data-lesson="/sql/in-operator/">IN and NOT IN</a></li><li><a href="/sql/between/" data-lesson="/sql/between/">BETWEEN — matching a range</a></li><li><a href="/sql/like-and-wildcards/" data-lesson="/sql/like-and-wildcards/">LIKE and wildcards</a></li><li><a href="/sql/null-and-is-null/" data-lesson="/sql/null-and-is-null/">NULL and IS NULL</a></li><li><a href="/sql/case-when/" data-lesson="/sql/case-when/">CASE WHEN — conditions inside a query</a></li></ul><h3 class="side__block">C · Aggregation</h3><ul class="side__list"><li><a href="/sql/aggregate-functions/" data-lesson="/sql/aggregate-functions/">COUNT, SUM, AVG, MIN and MAX</a></li><li><a href="/sql/group-by/" data-lesson="/sql/group-by/">GROUP BY — one row per group</a></li><li><a href="/sql/having/" data-lesson="/sql/having/">HAVING — filtering groups</a></li><li><a href="/sql/where-vs-having/" data-lesson="/sql/where-vs-having/">WHERE vs HAVING</a></li><li><a href="/sql/conditional-counts/" data-lesson="/sql/conditional-counts/">Counting with a condition</a></li></ul><h3 class="side__block">D · Joins</h3><ul class="side__list"><li><a href="/sql/what-a-join-is/" data-lesson="/sql/what-a-join-is/">What a join really is</a></li><li><a href="/sql/inner-join/" data-lesson="/sql/inner-join/">INNER JOIN</a></li><li><a href="/sql/left-join/" data-lesson="/sql/left-join/">LEFT JOIN</a></li><li><a href="/sql/right-and-full-outer-join/" data-lesson="/sql/right-and-full-outer-join/">RIGHT JOIN and FULL OUTER JOIN</a></li><li><a href="/sql/cross-join/" data-lesson="/sql/cross-join/">CROSS JOIN</a></li><li><a href="/sql/self-join/" data-lesson="/sql/self-join/">Self join — joining a table to itself</a></li><li><a href="/sql/joining-three-tables/" data-lesson="/sql/joining-three-tables/">Joining three or more tables</a></li><li><a href="/sql/join-vs-subquery/" data-lesson="/sql/join-vs-subquery/">Join vs subquery</a></li></ul><h3 class="side__block">E · Subqueries and CTEs</h3><ul class="side__list"><li><a href="/sql/scalar-subquery/" data-lesson="/sql/scalar-subquery/">Scalar subqueries</a></li><li><a href="/sql/subquery-in-where/" data-lesson="/sql/subquery-in-where/">Subqueries in WHERE</a></li><li><a href="/sql/correlated-subquery/" data-lesson="/sql/correlated-subquery/">Correlated subqueries</a></li><li><a href="/sql/exists-vs-in/" data-lesson="/sql/exists-vs-in/">EXISTS vs IN</a></li><li><a href="/sql/common-table-expressions/" data-lesson="/sql/common-table-expressions/">Common table expressions (WITH)</a></li><li><a href="/sql/recursive-cte/" data-lesson="/sql/recursive-cte/">Recursive CTEs</a></li></ul><h3 class="side__block">F · Window functions</h3><ul class="side__list"><li><a href="/sql/what-a-window-is/" data-lesson="/sql/what-a-window-is/">What a window function is</a></li><li><a href="/sql/row-number/" data-lesson="/sql/row-number/">ROW_NUMBER</a></li><li><a href="/sql/rank-vs-dense-rank/" data-lesson="/sql/rank-vs-dense-rank/">RANK vs DENSE_RANK</a></li><li><a href="/sql/partition-by/" data-lesson="/sql/partition-by/">PARTITION BY</a></li><li><a href="/sql/lag-and-lead/" data-lesson="/sql/lag-and-lead/">LAG and LEAD</a></li><li><a href="/sql/running-total/" data-lesson="/sql/running-total/">Running totals and the frame clause</a></li><li><a href="/sql/window-vs-group-by/" data-lesson="/sql/window-vs-group-by/">Window functions vs GROUP BY</a></li></ul><h3 class="side__block">G · Changing data</h3><ul class="side__list"><li><a href="/sql/insert/" data-lesson="/sql/insert/">INSERT — adding rows</a></li><li><a href="/sql/update/" data-lesson="/sql/update/">UPDATE — changing rows</a></li><li><a href="/sql/delete/" data-lesson="/sql/delete/">DELETE — removing rows</a></li><li><a href="/sql/upsert/" data-lesson="/sql/upsert/">UPSERT — insert or update</a></li><li><a href="/sql/transactions/" data-lesson="/sql/transactions/">Transactions — BEGIN, COMMIT, ROLLBACK</a></li><li><a href="/sql/acid/" data-lesson="/sql/acid/">ACID — what the guarantees actually mean</a></li></ul><h3 class="side__block">H · Schema and keys</h3><ul class="side__list"><li><a href="/sql/create-table/" data-lesson="/sql/create-table/">CREATE TABLE</a></li><li><a href="/sql/data-types/" data-lesson="/sql/data-types/">Data types — picking the right column</a></li><li><a href="/sql/primary-key/" data-lesson="/sql/primary-key/">Primary keys</a></li><li><a href="/sql/foreign-key/" data-lesson="/sql/foreign-key/">Foreign keys</a></li><li><a href="/sql/unique-and-not-null/" data-lesson="/sql/unique-and-not-null/">UNIQUE and NOT NULL</a></li><li><a href="/sql/indexes/" data-lesson="/sql/indexes/">Indexes</a></li><li><a href="/sql/normalisation/" data-lesson="/sql/normalisation/">Normalisation</a></li><li><a href="/sql/denormalisation/" data-lesson="/sql/denormalisation/">Denormalisation</a></li></ul><h3 class="side__block">I · Performance</h3><ul class="side__list"><li><a href="/sql/reading-explain/" data-lesson="/sql/reading-explain/">Reading EXPLAIN</a></li><li><a href="/sql/when-an-index-is-ignored/" data-lesson="/sql/when-an-index-is-ignored/">When an index is ignored</a></li><li><a href="/sql/n-plus-one/" data-lesson="/sql/n-plus-one/">The N+1 query problem</a></li><li><a href="/sql/select-star/" data-lesson="/sql/select-star/">Why SELECT * is a problem</a></li></ul><h3 class="side__block">J · Interview queries</h3><ul class="side__list"><li><a href="/sql/second-highest-salary/" data-lesson="/sql/second-highest-salary/">Second-highest salary</a></li><li><a href="/sql/nth-highest-salary/" data-lesson="/sql/nth-highest-salary/">Nth-highest salary</a></li><li><a href="/sql/find-duplicates/" data-lesson="/sql/find-duplicates/">Find duplicates</a></li><li><a href="/sql/delete-duplicates/" data-lesson="/sql/delete-duplicates/">Deleting duplicates</a></li><li><a href="/sql/employees-earning-more-than-manager/" data-lesson="/sql/employees-earning-more-than-manager/">Employees earning more than their manager</a></li><li><a href="/sql/department-top-earner/" data-lesson="/sql/department-top-earner/">Department top earner</a></li><li><a href="/sql/running-total-per-group/" data-lesson="/sql/running-total-per-group/">Running total per group</a></li><li><a href="/sql/month-over-month-growth/" data-lesson="/sql/month-over-month-growth/">Month-over-month growth</a></li><li><a href="/sql/gaps-and-islands/" data-lesson="/sql/gaps-and-islands/">Gaps and islands</a></li><li><a href="/sql/consecutive-login-days/" data-lesson="/sql/consecutive-login-days/">Consecutive-day streaks</a></li><li><a href="/sql/pivot-rows-to-columns/" data-lesson="/sql/pivot-rows-to-columns/">Pivoting rows into columns</a></li><li><a href="/sql/median-without-median/" data-lesson="/sql/median-without-median/">Median without a median function</a></li><li><a href="/sql/first-and-last-event/" data-lesson="/sql/first-and-last-event/">First and last event per group</a></li><li><a href="/sql/customers-with-no-orders/" data-lesson="/sql/customers-with-no-orders/">Customers with no orders</a></li><li><a href="/sql/self-join-pairs/" data-lesson="/sql/self-join-pairs/">Pairing rows with a self join</a></li><li><a href="/sql/percentage-of-total/" data-lesson="/sql/percentage-of-total/">Percentage of total</a></li><li><a href="/sql/rank-with-ties/" data-lesson="/sql/rank-with-ties/">Ranking with ties</a></li><li><a href="/sql/date-range-overlap/" data-lesson="/sql/date-range-overlap/">Finding overlapping date ranges</a></li><li><a href="/sql/cumulative-distinct-count/" data-lesson="/sql/cumulative-distinct-count/">Cumulative distinct count</a></li><li><a href="/sql/top-n-per-category/" data-lesson="/sql/top-n-per-category/">Top N per category</a></li><li><a href="/sql/dedupe-by-latest-timestamp/" data-lesson="/sql/dedupe-by-latest-timestamp/">The latest row per key</a></li><li><a href="/sql/funnel-conversion/" data-lesson="/sql/funnel-conversion/">Funnel conversion rates</a></li><li><a href="/sql/hierarchical-manager-chain/" data-lesson="/sql/hierarchical-manager-chain/">Walking a manager chain</a></li><li><a href="/sql/retention-cohort/" data-lesson="/sql/retention-cohort/">Retention cohorts</a></li><li><a href="/sql/sessionising-events-by-gap/" data-lesson="/sql/sessionising-events-by-gap/">Grouping events into sessions</a></li></ul></aside>
+<main class="main" id="main"><nav class="crumb" aria-label="Breadcrumb"><a href="/">Home</a><span class="crumb__sep" aria-hidden="true">›</span><a href="/sql/">Learn SQL, in order</a><span class="crumb__sep" aria-hidden="true">›</span><span aria-current="page">ORDER BY — putting rows in order</span></nav><h1>ORDER BY — putting rows in order</h1>
+<p class="meta"><span class="badge badge--ok">✓ code tested</span><span class="badge badge--ver">SQLite 3</span><span class="meta__date">Last reviewed <time datetime="2026-12-20">20 December 2026</time></span></p>
+<div class="answer"><h2 class="answer__label" id="short-answer">Short answer</h2><p>ORDER BY is the only thing that gives rows an order. Without it a result has none, and with it the order is still undefined between rows that tie — so add a tie-breaker whenever the order must be repeatable.</p></div>
+<div class="prose"><figure class="code"><figcaption class="code__bar"><span class="code__name">SQL</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-sql"><span class="hljs-keyword">SELECT</span> name, price <span class="hljs-keyword">FROM</span> products <span class="hljs-keyword">ORDER</span> <span class="hljs-keyword">BY</span> price;</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>name            | price
+----------------+------
+Mouse           | 28.0
+Desk lamp       | 45.5
+Monitor arm     | 75.25
+Mechanical keys | 110.0
+Monitor 27in    | 240.0
+Standing desk   | 320.0
+(6 rows)</pre></div>
+<aside class="ad ad--mid ad--house" data-ad-placement="mid"><span class="ad__mark">From our tools</span><a class="ad__house" href="https://rental.thetoolcove.com/" rel="noopener"><span class="ad__tile" aria-hidden="true">ROI</span><span class="ad__text"><span class="ad__title">Rental yield calculator</span><span class="ad__blurb">Gross and net yield, and the break-even rent.</span></span><span class="ad__cta" aria-hidden="true">Open</span></a></aside>
+
+<p>Cheapest first. <code>ORDER BY</code> runs near the end of the query, after the rows have
+been chosen, so it sorts the result rather than the table.</p>
+<div class="callout callout--syntax">
+<p class="callout__label">Syntax</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">SQL</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-sql"><span class="hljs-keyword">SELECT</span> columns <span class="hljs-keyword">FROM</span> <span class="hljs-keyword">table</span>
+<span class="hljs-keyword">ORDER</span> <span class="hljs-keyword">BY</span> column1 <span class="hljs-keyword">ASC</span>, column2 <span class="hljs-keyword">DESC</span>;</code></pre></figure>
+<p>Direction is <strong>per column</strong>. The default is <code>ASC</code>.</p>
+</div>
+<div class="table-wrap"><table><thead>
+<tr>
+<th>Fact</th>
+<th>Consequence</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Ties are not ordered</td>
+<td>The &quot;top 3&quot; can change between runs</td>
+</tr>
+<tr>
+<td>Null placement varies by database</td>
+<td>Be explicit — <code>NULLS LAST</code> where supported</td>
+</tr>
+<tr>
+<td>Text sorts by collation</td>
+<td><code>'10' &lt; '9'</code> is true for text</td>
+</tr>
+<tr>
+<td><code>ORDER BY</code> runs after <code>SELECT</code></td>
+<td>So a <code>SELECT</code> alias <strong>can</strong> be used here</td>
+</tr>
+</tbody>
+</table></div><h2 id="direction-per-column">Direction, per column</h2>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">SQL</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-sql"><span class="hljs-keyword">SELECT</span> name, salary <span class="hljs-keyword">FROM</span> employees <span class="hljs-keyword">ORDER</span> <span class="hljs-keyword">BY</span> salary <span class="hljs-keyword">DESC</span> LIMIT <span class="hljs-number">4</span>;</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>name           | salary
+---------------+-------
+Dana Reed      | 185000
+Mei Chen       | 140000
+Sara Lindqvist | 128000
+Paul Mensah    | 120000
+(4 rows)</pre></div>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">SQL</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-sql"><span class="hljs-keyword">SELECT</span> name, department, salary
+<span class="hljs-keyword">FROM</span> employees
+<span class="hljs-keyword">ORDER</span> <span class="hljs-keyword">BY</span> department <span class="hljs-keyword">ASC</span>, salary <span class="hljs-keyword">DESC</span>;</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>name           | department  | salary
+---------------+-------------+-------
+Mei Chen       | Engineering | 140000
+Sara Lindqvist | Engineering | 128000
+Arjun Nair     | Engineering | 115000
+Tariq Aziz     | Engineering | 98000
+Dana Reed      | Executive   | 185000
+Paul Mensah    | Sales       | 120000
+Ines Costa     | Sales       | 92000
+Jon Alvarez    | Sales       | 92000
+Nia Mwangi     | Support     | 67000
+Leo Fischer    | Support     | 67000
+(10 rows)</pre></div>
+<p>Each column carries its own direction. That query reads <em>group by department
+alphabetically, and inside each department put the highest earner first</em> —
+except it is not a group at all, just a sort with two keys.</p>
+<h2 id="ties-are-not-ordered">Ties are not ordered</h2>
+<p>This is the part that bites.</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">SQL</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-sql"><span class="hljs-keyword">SELECT</span> name, salary <span class="hljs-keyword">FROM</span> employees <span class="hljs-keyword">WHERE</span> salary <span class="hljs-operator">=</span> <span class="hljs-number">92000</span> <span class="hljs-keyword">ORDER</span> <span class="hljs-keyword">BY</span> salary;</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>name        | salary
+------------+-------
+Ines Costa  | 92000
+Jon Alvarez | 92000
+(2 rows)</pre></div>
+<p>Two employees earn exactly 92000. <code>ORDER BY salary</code> says nothing about which
+comes first, and the database may return them either way — today, or after an
+index is added, or on a different server.</p>
+<p>Add a tie-breaker and the result becomes repeatable:</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">SQL</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-sql"><span class="hljs-keyword">SELECT</span> name, salary
+<span class="hljs-keyword">FROM</span> employees
+<span class="hljs-keyword">WHERE</span> salary <span class="hljs-keyword">IN</span> (<span class="hljs-number">92000</span>, <span class="hljs-number">67000</span>)
+<span class="hljs-keyword">ORDER</span> <span class="hljs-keyword">BY</span> salary <span class="hljs-keyword">DESC</span>, name <span class="hljs-keyword">ASC</span>;</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>name        | salary
+------------+-------
+Ines Costa  | 92000
+Jon Alvarez | 92000
+Leo Fischer | 67000
+Nia Mwangi  | 67000
+(4 rows)</pre></div>
+<p><strong>Any query with <code>LIMIT</code> needs a total order.</strong> Without one, &quot;the top 3&quot; is
+not a well-defined set of rows, and page 2 of a paginated list can repeat a
+row from page 1.</p>
+<h2 id="sorting-text">Sorting text</h2>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">SQL</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-sql"><span class="hljs-keyword">SELECT</span> name <span class="hljs-keyword">FROM</span> customers <span class="hljs-keyword">ORDER</span> <span class="hljs-keyword">BY</span> name LIMIT <span class="hljs-number">4</span>;</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>name
+-------------
+Ana Silva
+Lin Wei
+Mia Johansson
+Omar Haddad
+(4 rows)</pre></div>
+<p>Text sorts by character code, which puts every uppercase letter before every
+lowercase one in ASCII:</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">SQL</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-sql"><span class="hljs-keyword">SELECT</span> <span class="hljs-keyword">value</span> <span class="hljs-keyword">FROM</span> (<span class="hljs-keyword">SELECT</span> <span class="hljs-string">&#x27;banana&#x27;</span> <span class="hljs-keyword">AS</span> <span class="hljs-keyword">value</span> <span class="hljs-keyword">UNION</span> <span class="hljs-keyword">ALL</span> <span class="hljs-keyword">SELECT</span> <span class="hljs-string">&#x27;Cherry&#x27;</span> <span class="hljs-keyword">UNION</span> <span class="hljs-keyword">ALL</span> <span class="hljs-keyword">SELECT</span> <span class="hljs-string">&#x27;apple&#x27;</span>)
+<span class="hljs-keyword">ORDER</span> <span class="hljs-keyword">BY</span> <span class="hljs-keyword">value</span>;</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>value
+------
+Cherry
+apple
+banana
+(3 rows)</pre></div>
+<p><code>Cherry</code> first is correct by code point — capital <code>C</code> is 67, lowercase <code>a</code> is
+97 — and wrong by every human expectation for a list of fruit. Sort
+case-insensitively when the list is for a person to read:</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">SQL</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-sql"><span class="hljs-keyword">SELECT</span> <span class="hljs-keyword">value</span> <span class="hljs-keyword">FROM</span> (<span class="hljs-keyword">SELECT</span> <span class="hljs-string">&#x27;banana&#x27;</span> <span class="hljs-keyword">AS</span> <span class="hljs-keyword">value</span> <span class="hljs-keyword">UNION</span> <span class="hljs-keyword">ALL</span> <span class="hljs-keyword">SELECT</span> <span class="hljs-string">&#x27;Cherry&#x27;</span> <span class="hljs-keyword">UNION</span> <span class="hljs-keyword">ALL</span> <span class="hljs-keyword">SELECT</span> <span class="hljs-string">&#x27;apple&#x27;</span>)
+<span class="hljs-keyword">ORDER</span> <span class="hljs-keyword">BY</span> <span class="hljs-built_in">LOWER</span>(<span class="hljs-keyword">value</span>);</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>value
+------
+apple
+banana
+Cherry
+(3 rows)</pre></div>
+<p>PostgreSQL and MySQL offer collations that handle this properly, including
+accented characters, which <code>LOWER</code> does not.</p>
+<h2 id="where-nulls-go">Where nulls go</h2>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">SQL</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-sql"><span class="hljs-keyword">SELECT</span> name, country <span class="hljs-keyword">FROM</span> customers <span class="hljs-keyword">ORDER</span> <span class="hljs-keyword">BY</span> country LIMIT <span class="hljs-number">4</span>;</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>name        | country
+------------+--------
+Tom Becker  | NULL
+Omar Haddad | Egypt
+Ravi Kumar  | India
+Yuki Tanaka | Japan
+(4 rows)</pre></div>
+<p>SQLite sorts nulls <strong>first</strong> ascending. PostgreSQL and Oracle sort them
+<strong>last</strong>. MySQL sorts them first. That is a real portability problem, and the
+fix is to say what you mean:</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">SQL</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-sql"><span class="hljs-keyword">SELECT</span> name, country
+<span class="hljs-keyword">FROM</span> customers
+<span class="hljs-keyword">ORDER</span> <span class="hljs-keyword">BY</span> (country <span class="hljs-keyword">IS</span> <span class="hljs-keyword">NULL</span>), country
+LIMIT <span class="hljs-number">4</span>;</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>name        | country
+------------+--------
+Omar Haddad | Egypt
+Ravi Kumar  | India
+Yuki Tanaka | Japan
+Sam Okafor  | Nigeria
+(4 rows)</pre></div>
+<p><code>country IS NULL</code> is 0 for a real value and 1 for a null, so sorting by it
+ascending puts the nulls last on any database. PostgreSQL also accepts
+<code>ORDER BY country NULLS LAST</code>, which is clearer where it is available.</p>
+<h2 id="sorting-by-something-computed">Sorting by something computed</h2>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">SQL</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-sql"><span class="hljs-keyword">SELECT</span> name, price, ROUND(price <span class="hljs-operator">*</span> <span class="hljs-number">1.2</span>, <span class="hljs-number">2</span>) <span class="hljs-keyword">AS</span> with_tax
+<span class="hljs-keyword">FROM</span> products
+<span class="hljs-keyword">ORDER</span> <span class="hljs-keyword">BY</span> with_tax <span class="hljs-keyword">DESC</span>
+LIMIT <span class="hljs-number">3</span>;</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>name            | price | with_tax
+----------------+-------+---------
+Standing desk   | 320.0 | 384.0
+Monitor 27in    | 240.0 | 288.0
+Mechanical keys | 110.0 | 132.0
+(3 rows)</pre></div>
+<p><code>ORDER BY</code> runs after <code>SELECT</code>, so it can use an alias — one of the few
+places that works. You can also sort by an expression that is not selected at
+all:</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">SQL</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-sql"><span class="hljs-keyword">SELECT</span> name <span class="hljs-keyword">FROM</span> products <span class="hljs-keyword">ORDER</span> <span class="hljs-keyword">BY</span> LENGTH(name) <span class="hljs-keyword">DESC</span>, name LIMIT <span class="hljs-number">3</span>;</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>name
+---------------
+Mechanical keys
+Standing desk
+Monitor 27in
+(3 rows)</pre></div>
+<h2 id="why-it-works">Why it works</h2>
+<p>A table is a set, and a set has no order. <code>ORDER BY</code> is the operation that
+turns a set into a sequence, which is why it is the second-to-last thing a
+query does — after <code>FROM</code>, <code>WHERE</code>, <code>GROUP BY</code>, <code>HAVING</code> and <code>SELECT</code> have
+all finished deciding <em>which</em> rows exist, and just before <code>LIMIT</code> decides how
+many to keep.</p>
+<p>That position explains two things people find surprising. <code>ORDER BY</code> can use
+a <code>SELECT</code> alias because <code>SELECT</code> has already run. And <code>LIMIT</code> without
+<code>ORDER BY</code> is meaningless, because there is no order for &quot;the first ten&quot; to
+refer to.</p>
+<p>The tie behaviour follows from the same place. Sorting is defined on the keys
+you give, and rows with equal keys are interchangeable as far as the
+definition goes — so the database uses whatever order falls out of the
+algorithm it chose. A sort that happens to be stable today is an accident of
+that algorithm, not a promise.</p>
+<h2 id="common-mistakes">Common mistakes</h2>
+<div class="table-wrap"><table><thead>
+<tr>
+<th>Mistake</th>
+<th>What happens</th>
+<th>The fix</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>LIMIT</code> without a total order</td>
+<td>The &quot;top 3&quot; changes between runs when rows tie</td>
+<td>Add a unique column as the last sort key</td>
+</tr>
+<tr>
+<td>Assuming null placement</td>
+<td>It differs by database</td>
+<td>Make it explicit</td>
+</tr>
+<tr>
+<td>Sorting numbers stored as text</td>
+<td><code>'10' &lt; '9'</code> is true</td>
+<td>Store numbers as numbers, or cast</td>
+</tr>
+<tr>
+<td>Sorting a huge result to show ten rows</td>
+<td>The database sorts everything</td>
+<td>An index on the sort column lets it stop early</td>
+</tr>
+</tbody>
+</table></div><h2 id="practice">Practice</h2>
+<details><summary>List every employee by department, highest paid first, with ties broken by who was hired earlier.</summary>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">SQL</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-sql"><span class="hljs-keyword">SELECT</span> department, name, salary, hired_on
+<span class="hljs-keyword">FROM</span> employees
+<span class="hljs-keyword">ORDER</span> <span class="hljs-keyword">BY</span> department, salary <span class="hljs-keyword">DESC</span>, hired_on, id;</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>department  | name           | salary | hired_on
+------------+----------------+--------+-----------
+Engineering | Mei Chen       | 140000 | 2020-08-24
+Engineering | Sara Lindqvist | 128000 | 2022-04-25
+Engineering | Arjun Nair     | 115000 | 2021-11-08
+Engineering | Tariq Aziz     | 98000  | 2023-09-18
+Executive   | Dana Reed      | 185000 | 2019-01-07
+Sales       | Paul Mensah    | 120000 | 2020-03-16
+Sales       | Ines Costa     | 92000  | 2021-06-01
+Sales       | Jon Alvarez    | 92000  | 2022-02-14
+Support     | Nia Mwangi     | 67000  | 2023-01-30
+Support     | Leo Fischer    | 67000  | 2024-05-13
+(10 rows)</pre></div>
+<p>Four sort keys, and the last one is the primary key. That final key is what
+makes the order <strong>total</strong> — with it, there is exactly one correct answer and
+the query returns the same rows in the same order every time.</p>
+</details>
+<div class="callout callout--keypoints">
+<p class="callout__label">Key points</p>
+<ul>
+<li>Without <code>ORDER BY</code> there is no order, however stable the output looks today.</li>
+<li>Direction is per column: <code>ORDER BY a, b DESC</code> sorts <code>a</code> ascending.</li>
+<li>Ties are unordered, so <code>LIMIT</code> needs a unique final sort key to be reproducible.</li>
+<li>Null placement is database-specific — say where you want them.</li>
+<li><code>ORDER BY</code> can use a <code>SELECT</code> alias, because it runs after <code>SELECT</code>.</li>
+</ul>
+</div></div>
+<section class="faq"><h2 id="questions-people-ask">Questions people ask</h2><details class="faq__item"><summary>Is ascending the default?</summary><p>Yes. ASC is implied; DESC reverses it. Each column in the list gets its own direction.</p></details><details class="faq__item"><summary>Where do nulls sort?</summary><p>It differs. SQLite and MySQL put them first ascending; PostgreSQL and Oracle put them last. Use NULLS FIRST or NULLS LAST where supported, or sort on an expression.</p></details><details class="faq__item"><summary>Can I sort by a column I did not select?</summary><p>Yes, in a plain query. Not reliably once SELECT DISTINCT or a UNION is involved, because the value may no longer exist in the result.</p></details><details class="faq__item"><summary>Why do the same rows come back in a different order each run?</summary><p>Because they tie on everything you sorted by. The database is free to break ties however is cheapest, and that can change.</p></details></section>
+<aside class="ad ad--end ad--house" data-ad-placement="end"><span class="ad__mark">From our tools</span><a class="ad__house" href="https://runner.thetoolcove.com/" rel="noopener"><span class="ad__tile" aria-hidden="true">RUN</span><span class="ad__text"><span class="ad__title">Endless runner</span><span class="ad__blurb">One button. Ten seconds. Back to work.</span></span><span class="ad__cta" aria-hidden="true">Open</span></a></aside>
+<div class="trust"><p class="trust__who">Written by <strong>Vasanth M</strong> · checked against SQLite 3</p><p class="trust__date">Last reviewed <time datetime="2026-12-20">20 December 2026</time></p><a class="trust__report" href="mailto:vasanthm996@gmail.com?subject=Correction%3A%20ORDER%20BY%20%E2%80%94%20putting%20rows%20in%20order">Report an error on this page</a></div>
+<nav class="pn-row" aria-label="Lesson navigation"><a class="pn pn--prev" href="/sql/where/"><span>← Previous</span><strong>WHERE — choosing rows</strong></a><a class="pn pn--next" href="/sql/limit/"><span>Next lesson →</span><strong>LIMIT and OFFSET — taking a few rows</strong></a></nav></main>
+<aside class="rail"><div class="railbox"><h2 class="railbox__title">On this page</h2><nav class="toc"><a class="toc__link" href="#direction-per-column">Direction, per column</a><a class="toc__link" href="#ties-are-not-ordered">Ties are not ordered</a><a class="toc__link" href="#sorting-text">Sorting text</a><a class="toc__link" href="#where-nulls-go">Where nulls go</a><a class="toc__link" href="#sorting-by-something-computed">Sorting by something computed</a><a class="toc__link" href="#why-it-works">Why it works</a><a class="toc__link" href="#common-mistakes">Common mistakes</a><a class="toc__link" href="#practice">Practice</a></nav></div><aside class="ad ad--rail ad--house" data-ad-placement="rail"><span class="ad__mark">From our tools</span><a class="ad__house" href="https://time.thetoolcove.com/" rel="noopener"><span class="ad__tile" aria-hidden="true">TIME</span><span class="ad__text"><span class="ad__title">Time, date and age tools</span><span class="ad__blurb">Differences, timezones and working days.</span></span><span class="ad__cta" aria-hidden="true">Open</span></a></aside></aside>
+</div>
+<footer class="site-foot">
+  <nav class="foot-links" aria-label="Site information">
+    <a href="/about/">About</a><a href="/contact/">Contact</a>
+    <a href="/privacy/">Privacy</a><a href="/terms/">Terms</a>
+  </nav>
+  <p class="foot-note">© <span data-year>2026</span> Vasanth M · English only, worldwide · every example run before publishing</p>
+</footer>
+<script src="/assets/js/year.046f87a0.js" defer></script>
+<script src="/assets/js/app.a444d18c.js" defer></script>
+<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"Person","@id":"https://programming-learning-hub.pages.dev/#publisher","name":"Vasanth M","url":"https://programming-learning-hub.pages.dev/","description":"Vasanth M writes and reviews every page on Learn Hub."},{"@type":"WebSite","@id":"https://programming-learning-hub.pages.dev/#website","name":"Learn Hub","url":"https://programming-learning-hub.pages.dev/","description":"Programming, SQL, system design, DevOps and interview practice. Every page explains why it works, runs in your browser, and shows when it was last checked.","publisher":{"@id":"https://programming-learning-hub.pages.dev/#publisher"},"inLanguage":"en"},{"@type":"ImageObject","@id":"https://programming-learning-hub.pages.dev/sql/order-by/#primaryimage","url":"https://programming-learning-hub.pages.dev/assets/og-image.png","contentUrl":"https://programming-learning-hub.pages.dev/assets/og-image.png","width":1200,"height":630,"caption":"ORDER BY — putting rows in order"},{"@type":"WebPage","@id":"https://programming-learning-hub.pages.dev/sql/order-by/#webpage","url":"https://programming-learning-hub.pages.dev/sql/order-by/","name":"ORDER BY — putting rows in order","description":"Sorting by one column or several, ascending and descending, where nulls land, and why a sort without a tie-breaker is not repeatable.","isPartOf":{"@id":"https://programming-learning-hub.pages.dev/#website"},"primaryImageOfPage":{"@id":"https://programming-learning-hub.pages.dev/sql/order-by/#primaryimage"},"image":{"@id":"https://programming-learning-hub.pages.dev/sql/order-by/#primaryimage"},"inLanguage":"en","dateModified":"2026-12-20","breadcrumb":{"@id":"https://programming-learning-hub.pages.dev/sql/order-by/#breadcrumb"}},{"@type":"BreadcrumbList","@id":"https://programming-learning-hub.pages.dev/sql/order-by/#breadcrumb","itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":"https://programming-learning-hub.pages.dev/"},{"@type":"ListItem","position":2,"name":"Learn SQL, in order","item":"https://programming-learning-hub.pages.dev/sql/"},{"@type":"ListItem","position":3,"name":"ORDER BY — putting rows in order","item":"https://programming-learning-hub.pages.dev/sql/order-by/"}]},{"@type":"FAQPage","@id":"https://programming-learning-hub.pages.dev/sql/order-by/#faq","mainEntityOfPage":{"@id":"https://programming-learning-hub.pages.dev/sql/order-by/#webpage"},"inLanguage":"en","mainEntity":[{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/sql/order-by/#faq-1","name":"Is ascending the default?","acceptedAnswer":{"@type":"Answer","text":"Yes. ASC is implied; DESC reverses it. Each column in the list gets its own direction."}},{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/sql/order-by/#faq-2","name":"Where do nulls sort?","acceptedAnswer":{"@type":"Answer","text":"It differs. SQLite and MySQL put them first ascending; PostgreSQL and Oracle put them last. Use NULLS FIRST or NULLS LAST where supported, or sort on an expression."}},{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/sql/order-by/#faq-3","name":"Can I sort by a column I did not select?","acceptedAnswer":{"@type":"Answer","text":"Yes, in a plain query. Not reliably once SELECT DISTINCT or a UNION is involved, because the value may no longer exist in the result."}},{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/sql/order-by/#faq-4","name":"Why do the same rows come back in a different order each run?","acceptedAnswer":{"@type":"Answer","text":"Because they tie on everything you sorted by. The database is free to break ties however is cheapest, and that can change."}}]}]}</script>
+</body>
+</html>

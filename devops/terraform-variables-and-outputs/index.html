@@ -1,0 +1,798 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Terraform variables, outputs and expressions · Learn Hub</title>
+    <meta name="description" content="Variables, locals, outputs and the function language, with the real override order measured — including the surprise that TF_VAR_ loses to a tfvars file." />
+    <link rel="canonical" href="https://programming-learning-hub.pages.dev/devops/terraform-variables-and-outputs/" />
+    <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1" />
+    <meta property="og:type" content="article" />
+    <meta property="og:title" content="Terraform variables, outputs and expressions" />
+    <meta property="og:description" content="Variables, locals, outputs and the function language, with the real override order measured — including the surprise that TF_VAR_ loses to a tfvars file." />
+    <meta property="og:url" content="https://programming-learning-hub.pages.dev/devops/terraform-variables-and-outputs/" />
+    <meta property="og:site_name" content="Learn Hub" />
+    <meta property="og:image" content="https://programming-learning-hub.pages.dev/assets/og-image.png" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:image" content="https://programming-learning-hub.pages.dev/assets/og-image.png" />
+    <link rel="icon" href="/assets/favicon.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="/assets/icon/apple-touch-icon.png" />
+    <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#0f1216" media="(prefers-color-scheme: dark)" />
+    <link rel="stylesheet" href="/assets/css/app.ece6fca0.css" />
+    <script src="/assets/js/theme.7c9479cf.js"></script>
+</head>
+<body class="page--lesson">
+<a class="skip" href="#main">Skip to content</a>
+<header class="site-head">
+  <a class="brand" href="/"><svg class="brand__mark" viewBox="0 0 64 64" width="26" height="26" aria-hidden="true" focusable="false"><rect width="64" height="64" rx="12" fill="currentColor"/><path d="M16 20 L26 32 L16 44" fill="none" stroke="var(--paper)" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/><rect x="32" y="38" width="18" height="6" rx="3" fill="var(--paper)"/><rect x="12" y="52" width="40" height="4" rx="2" fill="var(--accent)"/></svg><span class="brand__word">learn<span>hub</span></span></a>
+  <nav class="nav" aria-label="Sections"><a class="nav__link" href="/cpp/">C++</a><a class="nav__link" href="/csharp/">C#</a><a class="nav__link" href="/css/">CSS</a><a class="nav__link is-current" href="/devops/" aria-current="page">DevOps</a><a class="nav__link" href="/go/">Go</a><a class="nav__link" href="/html/">HTML</a><a class="nav__link" href="/java/">Java</a><a class="nav__link" href="/javascript/">JavaScript</a><a class="nav__link" href="/k6/">K6</a><a class="nav__link" href="/lld/">LLD</a><a class="nav__link" href="/nextjs/">Next.js</a><a class="nav__link" href="/numpy/">NumPy</a><a class="nav__link" href="/python/">Python</a><a class="nav__link" href="/react/">React</a><a class="nav__link" href="/rust/">Rust</a><a class="nav__link" href="/sql/">SQL</a><a class="nav__link" href="/typescript/">TypeScript</a></nav>
+  <button class="theme-toggle" type="button" data-theme-toggle aria-label="Switch theme">◐</button>
+</header>
+<div class="shell">
+<aside class="side" aria-label="In this track"><a class="side__track" href="/devops/">Learn DevOps, in order</a><p class="side__count" data-progress-for="devops">74 lessons</p><div class="side__bar"><i data-progress-bar="devops"></i></div><h3 class="side__block">A · Linux and networking</h3><ul class="side__list"><li><a href="/devops/files-and-permissions/" data-lesson="/devops/files-and-permissions/">Linux files and permissions — commands with examples</a></li><li><a href="/devops/processes-and-signals/" data-lesson="/devops/processes-and-signals/">Linux processes and signals — commands with examples</a></li><li><a href="/devops/ssh-and-keys/" data-lesson="/devops/ssh-and-keys/">SSH and keys — commands with examples</a></li><li><a href="/devops/bash-scripting-basics/" data-lesson="/devops/bash-scripting-basics/">Bash scripting basics — commands with examples</a></li><li><a href="/devops/cron-and-systemd/" data-lesson="/devops/cron-and-systemd/">Cron and systemd — commands with examples</a></li><li><a href="/devops/reading-logs/" data-lesson="/devops/reading-logs/">Reading logs on Linux — commands with examples</a></li><li><a href="/devops/ports-dns-and-curl/" data-lesson="/devops/ports-dns-and-curl/">Ports, DNS and curl — commands with examples</a></li><li><a href="/devops/environment-variables-and-secrets/" data-lesson="/devops/environment-variables-and-secrets/">Environment variables and secrets — commands with examples</a></li></ul><h3 class="side__block">B · Git</h3><ul class="side__list"><li><a href="/devops/commits-and-branches/" data-lesson="/devops/commits-and-branches/">Git commits and branches — commands with examples</a></li><li><a href="/devops/merge-vs-rebase/" data-lesson="/devops/merge-vs-rebase/">Git merge vs rebase — commands with examples</a></li><li><a href="/devops/resolving-conflicts/" data-lesson="/devops/resolving-conflicts/">Resolving Git merge conflicts — commands with examples</a></li><li><a href="/devops/reset-revert-restore/" data-lesson="/devops/reset-revert-restore/">Git reset vs revert vs restore — undo with examples</a></li><li><a href="/devops/pull-request-flow/" data-lesson="/devops/pull-request-flow/">The pull request flow — Git commands with examples</a></li><li><a href="/devops/tags-and-releases/" data-lesson="/devops/tags-and-releases/">Git tags and releases — commands with examples</a></li></ul><h3 class="side__block">C · Docker</h3><ul class="side__list"><li><a href="/devops/image-vs-container/" data-lesson="/devops/image-vs-container/">Docker image vs container — commands with examples</a></li><li><a href="/devops/writing-a-dockerfile/" data-lesson="/devops/writing-a-dockerfile/">Writing a Dockerfile — instructions with examples</a></li><li><a href="/devops/layers-and-build-cache/" data-lesson="/devops/layers-and-build-cache/">Docker layers and the build cache — with examples</a></li><li><a href="/devops/volumes-and-persistence/" data-lesson="/devops/volumes-and-persistence/">Docker volumes and persistence — commands with examples</a></li><li><a href="/devops/networks-and-port-mapping/" data-lesson="/devops/networks-and-port-mapping/">Docker networks and port mapping — commands with examples</a></li><li><a href="/devops/docker-compose/" data-lesson="/devops/docker-compose/">Docker Compose — commands and file reference with examples</a></li><li><a href="/devops/multi-stage-builds/" data-lesson="/devops/multi-stage-builds/">Docker multi-stage builds — with examples</a></li><li><a href="/devops/shrinking-an-image/" data-lesson="/devops/shrinking-an-image/">Shrinking a Docker image — techniques with examples</a></li><li><a href="/devops/containers-vs-virtual-machines/" data-lesson="/devops/containers-vs-virtual-machines/">Containers vs virtual machines — the real difference</a></li></ul><h3 class="side__block">D · CI/CD</h3><ul class="side__list"><li><a href="/devops/what-ci-actually-is/" data-lesson="/devops/what-ci-actually-is/">What continuous integration actually is</a></li><li><a href="/devops/first-github-actions-workflow/" data-lesson="/devops/first-github-actions-workflow/">A first GitHub Actions workflow — with examples</a></li><li><a href="/devops/build-test-deploy/" data-lesson="/devops/build-test-deploy/">Build, test and deploy — chaining jobs with examples</a></li><li><a href="/devops/secrets-in-ci/" data-lesson="/devops/secrets-in-ci/">Secrets in CI — commands and examples</a></li><li><a href="/devops/caching-dependencies-in-ci/" data-lesson="/devops/caching-dependencies-in-ci/">Caching dependencies in CI — with examples</a></li><li><a href="/devops/matrix-builds/" data-lesson="/devops/matrix-builds/">Matrix builds in GitHub Actions — with examples</a></li><li><a href="/devops/green-pipeline-nothing-ran/" data-lesson="/devops/green-pipeline-nothing-ran/">Why a green pipeline can mean nothing ran</a></li></ul><h3 class="side__block">E · Kubernetes</h3><ul class="side__list"><li><a href="/devops/why-kubernetes-and-when-not-to/" data-lesson="/devops/why-kubernetes-and-when-not-to/">Why Kubernetes, and when not to use it</a></li><li><a href="/devops/pods/" data-lesson="/devops/pods/">Kubernetes pods — manifest and commands with examples</a></li><li><a href="/devops/deployments-and-replicas/" data-lesson="/devops/deployments-and-replicas/">Kubernetes deployments and replicas — with examples</a></li><li><a href="/devops/services/" data-lesson="/devops/services/">Kubernetes services — manifest and commands with examples</a></li><li><a href="/devops/ingress/" data-lesson="/devops/ingress/">Kubernetes ingress — manifest and commands with examples</a></li><li><a href="/devops/configmaps-and-secrets/" data-lesson="/devops/configmaps-and-secrets/">Kubernetes ConfigMaps and Secrets — with examples</a></li><li><a href="/devops/liveness-and-readiness-probes/" data-lesson="/devops/liveness-and-readiness-probes/">Kubernetes liveness and readiness probes — with examples</a></li><li><a href="/devops/autoscaling/" data-lesson="/devops/autoscaling/">Kubernetes autoscaling — HPA manifest and commands</a></li><li><a href="/devops/init-containers-and-sidecars/" data-lesson="/devops/init-containers-and-sidecars/">Kubernetes init containers and sidecars — with examples</a></li><li><a href="/devops/taints-tolerations-and-node-selection/" data-lesson="/devops/taints-tolerations-and-node-selection/">Kubernetes taints, tolerations and node selection</a></li><li><a href="/devops/persistent-volumes-and-claims/" data-lesson="/devops/persistent-volumes-and-claims/">Kubernetes persistent volumes and claims — with examples</a></li><li><a href="/devops/jobs-and-cronjobs/" data-lesson="/devops/jobs-and-cronjobs/">Kubernetes Jobs and CronJobs — manifest and commands</a></li><li><a href="/devops/statefulsets-and-daemonsets/" data-lesson="/devops/statefulsets-and-daemonsets/">Kubernetes StatefulSets and DaemonSets — with examples</a></li><li><a href="/devops/namespaces-quotas-and-rbac/" data-lesson="/devops/namespaces-quotas-and-rbac/">Kubernetes namespaces, quotas and RBAC — with examples</a></li></ul><h3 class="side__block">F · Helm</h3><ul class="side__list"><li><a href="/devops/what-helm-is/" data-lesson="/devops/what-helm-is/">What Helm is — charts, releases and commands</a></li><li><a href="/devops/chart-structure-and-values/" data-lesson="/devops/chart-structure-and-values/">Helm chart structure and values — with examples</a></li><li><a href="/devops/writing-helm-templates/" data-lesson="/devops/writing-helm-templates/">Writing Helm templates — functions and examples</a></li><li><a href="/devops/helm-named-templates/" data-lesson="/devops/helm-named-templates/">Helm named templates and helpers — with examples</a></li><li><a href="/devops/helm-control-flow/" data-lesson="/devops/helm-control-flow/">Helm control flow — if, range and with, with examples</a></li><li><a href="/devops/helm-upgrades-and-rollbacks/" data-lesson="/devops/helm-upgrades-and-rollbacks/">Helm upgrades and rollbacks — commands with examples</a></li><li><a href="/devops/helm-dependencies-and-subcharts/" data-lesson="/devops/helm-dependencies-and-subcharts/">Helm dependencies and subcharts — with examples</a></li><li><a href="/devops/helm-hooks-and-debugging/" data-lesson="/devops/helm-hooks-and-debugging/">Helm hooks and debugging — commands with examples</a></li></ul><h3 class="side__block">G · Terraform</h3><ul class="side__list"><li><a href="/devops/why-infrastructure-as-code/" data-lesson="/devops/why-infrastructure-as-code/">Why infrastructure as code</a></li><li><a href="/devops/terraform-basics/" data-lesson="/devops/terraform-basics/">Terraform basics — commands with examples</a></li><li class="is-current"><a href="/devops/terraform-variables-and-outputs/" data-lesson="/devops/terraform-variables-and-outputs/">Terraform variables, outputs and expressions</a></li><li><a href="/devops/terraform-count-for-each-lifecycle/" data-lesson="/devops/terraform-count-for-each-lifecycle/">Terraform count, for_each and lifecycle</a></li><li><a href="/devops/terraform-state-and-locking/" data-lesson="/devops/terraform-state-and-locking/">Terraform state files and locking</a></li><li><a href="/devops/terraform-modules-and-reuse/" data-lesson="/devops/terraform-modules-and-reuse/">Terraform modules and reuse — with examples</a></li></ul><h3 class="side__block">H · Jenkins</h3><ul class="side__list"><li><a href="/devops/what-jenkins-is/" data-lesson="/devops/what-jenkins-is/">What Jenkins is — controller, agents and executors</a></li><li><a href="/devops/your-first-jenkinsfile/" data-lesson="/devops/your-first-jenkinsfile/">Your first Jenkinsfile — declarative pipeline basics</a></li><li><a href="/devops/jenkins-agents-and-labels/" data-lesson="/devops/jenkins-agents-and-labels/">Jenkins agents, labels and workspaces — with examples</a></li><li><a href="/devops/jenkins-stages-parallel-and-when/" data-lesson="/devops/jenkins-stages-parallel-and-when/">Jenkins parallel stages and when conditions</a></li><li><a href="/devops/jenkins-credentials/" data-lesson="/devops/jenkins-credentials/">Credentials in Jenkins — withCredentials and masking</a></li><li><a href="/devops/jenkins-post-and-build-result/" data-lesson="/devops/jenkins-post-and-build-result/">Jenkins post, retry, timeout and build result</a></li><li><a href="/devops/jenkins-triggers-and-cron/" data-lesson="/devops/jenkins-triggers-and-cron/">Jenkins triggers — webhooks, polling and the H in cron</a></li><li><a href="/devops/jenkins-shared-libraries/" data-lesson="/devops/jenkins-shared-libraries/">Jenkins shared libraries — reusing pipeline code</a></li></ul><h3 class="side__block">I · Ansible</h3><ul class="side__list"><li><a href="/devops/what-ansible-is/" data-lesson="/devops/what-ansible-is/">What Ansible is, and how the inventory picks hosts</a></li><li><a href="/devops/your-first-ansible-playbook/" data-lesson="/devops/your-first-ansible-playbook/">Your first Ansible playbook, and what idempotence means</a></li><li><a href="/devops/ansible-modules-you-actually-use/" data-lesson="/devops/ansible-modules-you-actually-use/">The Ansible modules you actually use</a></li><li><a href="/devops/ansible-variables-and-precedence/" data-lesson="/devops/ansible-variables-and-precedence/">Ansible variables and the precedence ladder</a></li><li><a href="/devops/ansible-facts-and-templates/" data-lesson="/devops/ansible-facts-and-templates/">Ansible facts and templates — with examples</a></li><li><a href="/devops/ansible-loops-conditions-handlers/" data-lesson="/devops/ansible-loops-conditions-handlers/">Ansible loops, conditions and handlers</a></li><li><a href="/devops/ansible-roles-and-reuse/" data-lesson="/devops/ansible-roles-and-reuse/">Ansible roles and reuse — structure and variables</a></li><li><a href="/devops/ansible-rolling-updates/" data-lesson="/devops/ansible-rolling-updates/">Ansible rolling updates — serial, forks and failure</a></li></ul></aside>
+<main class="main" id="main"><nav class="crumb" aria-label="Breadcrumb"><a href="/">Home</a><span class="crumb__sep" aria-hidden="true">›</span><a href="/devops/">Learn DevOps, in order</a><span class="crumb__sep" aria-hidden="true">›</span><span aria-current="page">Terraform variables, outputs and expressions</span></nav><h1>Terraform variables, outputs and expressions</h1>
+<p class="meta"><span class="badge badge--ok">✓ code tested</span><span class="badge badge--ver">Terraform 1.15</span><span class="meta__date">Last reviewed <time datetime="2026-12-27">27 December 2026</time></span></p>
+<div class="answer"><h2 class="answer__label" id="short-answer">Short answer</h2><p>A variable is an input with a type and an optional default, a local is a computed value, and an output is a result. Values are layered from defaults upward, and the command line wins over everything — but TF_VAR_ environment variables rank near the bottom, below any tfvars file.</p></div>
+<div class="prose"><p>Three blocks carry data through a configuration: <code>variable</code> in, <code>local</code> around,
+<code>output</code> out. The part worth measuring rather than assuming is <strong>which value
+wins</strong> when the same variable is set in several places.</p>
+<p>On this page you will learn how to:</p>
+<ul>
+<li>declare a typed input, with a default, a description and a <code>validation</code> block</li>
+<li>name a repeated expression with a <code>local</code>, and know when not to</li>
+<li>read the real precedence order — and why <code>TF_VAR_</code> loses to a tfvars file</li>
+<li>use the handful of functions and <code>for</code> expressions you will actually reach for</li>
+<li>mark a value <code>sensitive</code>, and understand what that does not protect</li>
+</ul>
+<div class="callout callout--syntax">
+<p class="callout__label">Syntax</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">hcl</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-hcl">variable &quot;&lt;name&gt;&quot; {
+  type    = string
+  default = &quot;&lt;value&gt;&quot;
+}</code></pre></figure>
+<p>A <code>default</code> makes the variable optional. Without one it is required, and
+Terraform will prompt for it.</p>
+</div>
+<h2 id="the-blocks-at-a-glance">The blocks at a glance</h2>
+<div class="table-wrap"><table><thead>
+<tr>
+<th>Block</th>
+<th>What it is</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>variable</code></td>
+<td>An input. Settable from outside.</td>
+</tr>
+<tr>
+<td><code>local</code></td>
+<td>A computed value. <strong>Not</strong> settable from outside.</td>
+</tr>
+<tr>
+<td><code>output</code></td>
+<td>A result, printed and readable by other configurations</td>
+</tr>
+<tr>
+<td><code>data</code></td>
+<td>Something read from a provider rather than created</td>
+</tr>
+</tbody>
+</table></div><div class="table-wrap"><table><thead>
+<tr>
+<th>Argument on <code>variable</code></th>
+<th>What it does</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>type</code></td>
+<td><code>string</code> <code>number</code> <code>bool</code> <code>list(...)</code> <code>map(...)</code> <code>object({...})</code></td>
+</tr>
+<tr>
+<td><code>default</code></td>
+<td>Makes the variable optional</td>
+</tr>
+<tr>
+<td><code>description</code></td>
+<td>Documentation, shown in errors and docs</td>
+</tr>
+<tr>
+<td><code>sensitive</code></td>
+<td>Redact it from plan and output</td>
+</tr>
+<tr>
+<td><code>validation</code></td>
+<td>Reject bad values with your own message</td>
+</tr>
+<tr>
+<td><code>nullable = false</code></td>
+<td>Refuse an explicit null</td>
+</tr>
+</tbody>
+</table></div><div class="callout callout--warning">
+<p class="callout__label">Watch out</p>
+<p>A variable with no <code>default</code> is required, and Terraform prompts for it
+interactively — which hangs a pipeline. Always pass required variables explicitly
+in automation, and add <code>-input=false</code> so a missing one fails fast.</p>
+</div>
+<h2 id="why-it-works-the-override-order-measured">Why it works — the override order, measured</h2>
+<p>Terraform layers values from lowest priority to highest. One entry in that order
+is consistently got wrong, so here it is measured. One source is added at a time,
+with an apply after each:</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">terraform</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-terraform">cat &gt; main.tf &lt;&lt;&#39;HCL&#39;
+variable &quot;environment&quot; {
+  type    = string
+  default = &quot;from-default&quot;
+}
+
+output &quot;environment&quot; {
+  value = var.environment
+}
+HCL
+terraform init
+terraform apply -auto-approve
+printf &#39;environment = &quot;from-terraform.tfvars&quot;\n&#39; &gt; terraform.tfvars
+terraform apply -auto-approve
+printf &#39;environment = &quot;from-auto.tfvars&quot;\n&#39; &gt; extra.auto.tfvars
+terraform apply -auto-approve
+TF_VAR_environment=from-TF_VAR_ terraform apply -auto-approve
+printf &#39;environment = &quot;from--var-file&quot;\n&#39; &gt; custom.tfvars
+terraform apply -auto-approve -var-file=custom.tfvars
+terraform apply -auto-approve -var environment=from--var
+rm terraform.tfvars extra.auto.tfvars
+TF_VAR_environment=from-TF_VAR_ terraform apply -auto-approve</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>$ cat &gt; main.tf &lt;&lt;&#39;HCL&#39;
+variable &quot;environment&quot; {
+  type    = string
+  default = &quot;from-default&quot;
+}
+
+output &quot;environment&quot; {
+  value = var.environment
+}
+HCL
+$ terraform init
+Initializing provider plugins found in the configuration...
+
+Initializing the backend...
+
+
+
+Terraform has been successfully initialized!
+
+You may now begin working with Terraform. Try running &quot;terraform plan&quot; to see
+any changes that are required for your infrastructure. All Terraform commands
+should now work.
+
+If you ever set or change modules or backend configuration for Terraform,
+rerun this command to reinitialize your working directory. If you forget, other
+commands will detect it and remind you to do so if necessary.
+$ terraform apply -auto-approve
+
+Changes to Outputs:
+  + environment = &quot;from-default&quot;
+
+You can apply this plan to save these new output values to the Terraform
+state, without changing any real infrastructure.
+
+Apply complete! Resources: 0 added, 0 changed, 0 destroyed.
+
+Outputs:
+
+environment = &quot;from-default&quot;
+$ printf &#39;environment = &quot;from-terraform.tfvars&quot;\n&#39; &gt; terraform.tfvars
+$ terraform apply -auto-approve
+
+Changes to Outputs:
+  ~ environment = &quot;from-default&quot; -&gt; &quot;from-terraform.tfvars&quot;
+
+You can apply this plan to save these new output values to the Terraform
+state, without changing any real infrastructure.
+
+Apply complete! Resources: 0 added, 0 changed, 0 destroyed.
+
+Outputs:
+
+environment = &quot;from-terraform.tfvars&quot;
+$ printf &#39;environment = &quot;from-auto.tfvars&quot;\n&#39; &gt; extra.auto.tfvars
+$ terraform apply -auto-approve
+
+Changes to Outputs:
+  ~ environment = &quot;from-terraform.tfvars&quot; -&gt; &quot;from-auto.tfvars&quot;
+
+You can apply this plan to save these new output values to the Terraform
+state, without changing any real infrastructure.
+
+Apply complete! Resources: 0 added, 0 changed, 0 destroyed.
+
+Outputs:
+
+environment = &quot;from-auto.tfvars&quot;
+$ TF_VAR_environment=from-TF_VAR_ terraform apply -auto-approve
+
+No changes. Your infrastructure matches the configuration.
+
+Terraform has compared your real infrastructure against your configuration
+and found no differences, so no changes are needed.
+
+Apply complete! Resources: 0 added, 0 changed, 0 destroyed.
+
+Outputs:
+
+environment = &quot;from-auto.tfvars&quot;
+$ printf &#39;environment = &quot;from--var-file&quot;\n&#39; &gt; custom.tfvars
+$ terraform apply -auto-approve -var-file=custom.tfvars
+
+Changes to Outputs:
+  ~ environment = &quot;from-auto.tfvars&quot; -&gt; &quot;from--var-file&quot;
+
+You can apply this plan to save these new output values to the Terraform
+state, without changing any real infrastructure.
+
+Apply complete! Resources: 0 added, 0 changed, 0 destroyed.
+
+Outputs:
+
+environment = &quot;from--var-file&quot;
+$ terraform apply -auto-approve -var environment=from--var
+
+Changes to Outputs:
+  ~ environment = &quot;from--var-file&quot; -&gt; &quot;from--var&quot;
+
+You can apply this plan to save these new output values to the Terraform
+state, without changing any real infrastructure.
+
+Apply complete! Resources: 0 added, 0 changed, 0 destroyed.
+
+Outputs:
+
+environment = &quot;from--var&quot;
+$ rm terraform.tfvars extra.auto.tfvars
+$ TF_VAR_environment=from-TF_VAR_ terraform apply -auto-approve
+
+Changes to Outputs:
+  ~ environment = &quot;from--var&quot; -&gt; &quot;from-TF_VAR_&quot;
+
+You can apply this plan to save these new output values to the Terraform
+state, without changing any real infrastructure.
+
+Apply complete! Resources: 0 added, 0 changed, 0 destroyed.
+
+Outputs:
+
+environment = &quot;from-TF_VAR_&quot;</pre></div>
+<aside class="ad ad--mid ad--house" data-ad-placement="mid"><span class="ad__mark">From our tools</span><a class="ad__house" href="https://bgremover.thetoolcove.com/" rel="noopener"><span class="ad__tile" aria-hidden="true">CUT</span><span class="ad__text"><span class="ad__title">Remove a background</span><span class="ad__blurb">Runs on your machine, so the photo never leaves.</span></span><span class="ad__cta" aria-hidden="true">Open</span></a></aside>
+
+<p>Follow the <code>environment = </code> line after each apply:</p>
+<div class="table-wrap"><table><thead>
+<tr>
+<th>Sources present</th>
+<th>Value that won</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>default</code> only</td>
+<td><code>from-default</code></td>
+</tr>
+<tr>
+<td><code>+ terraform.tfvars</code></td>
+<td><code>from-terraform.tfvars</code></td>
+</tr>
+<tr>
+<td><code>+ extra.auto.tfvars</code></td>
+<td><code>from-auto.tfvars</code></td>
+</tr>
+<tr>
+<td><code>+ TF_VAR_environment</code></td>
+<td><code>from-auto.tfvars</code> — <strong>unchanged</strong></td>
+</tr>
+<tr>
+<td><code>+ -var-file=custom.tfvars</code></td>
+<td><code>from--var-file</code></td>
+</tr>
+<tr>
+<td><code>+ -var environment=...</code></td>
+<td><code>from--var</code></td>
+</tr>
+<tr>
+<td>tfvars files removed, <code>TF_VAR_</code> still set</td>
+<td><code>from-TF_VAR_</code></td>
+</tr>
+</tbody>
+</table></div><p>So the real order, lowest priority first:</p>
+<div class="table-wrap"><table><thead>
+<tr>
+<th>Priority</th>
+<th>Source</th>
+<th>Notes</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1 — lowest</td>
+<td><code>default</code> in the <code>variable</code> block</td>
+<td>Used only when nothing else sets the value</td>
+</tr>
+<tr>
+<td>2</td>
+<td><code>TF_VAR_&lt;name&gt;</code> environment variable</td>
+<td><strong>Loses to every tfvars file.</strong> This is the one people get wrong</td>
+</tr>
+<tr>
+<td>3</td>
+<td><code>terraform.tfvars</code></td>
+<td>Loaded automatically, along with <code>terraform.tfvars.json</code></td>
+</tr>
+<tr>
+<td>4</td>
+<td><code>*.auto.tfvars</code></td>
+<td>Loaded automatically, <strong>alphabetically</strong> — so <code>z.auto.tfvars</code> beats <code>a.auto.tfvars</code></td>
+</tr>
+<tr>
+<td>5 — highest</td>
+<td><code>-var-file</code> and <code>-var</code></td>
+<td>Command line. The last one named wins</td>
+</tr>
+</tbody>
+</table></div><div class="callout callout--warning">
+<p class="callout__label">Watch out</p>
+<p>Read the fourth row. With <code>terraform.tfvars</code> and <code>extra.auto.tfvars</code> present,
+setting <code>TF_VAR_environment</code> changed nothing — the apply printed no change at
+all. The last row proves the variable was being read, because once the files are
+removed it takes effect. Using <code>TF_VAR_</code> to override a committed <code>terraform.tfvars</code>
+quietly fails.</p>
+</div>
+<div class="callout callout--note">
+<p class="callout__label">Note</p>
+<p>A filename deciding your configuration is a fragile arrangement. If you have more
+than one <code>.auto.tfvars</code> file, prefer one explicit <code>-var-file</code> per environment.</p>
+</div>
+<h2 id="validation-and-sensitive">validation and sensitive</h2>
+<p><strong>What they do.</strong> <code>validation</code> rejects a bad value with your own message, at plan
+time. <code>sensitive</code> redacts a value from the terminal.</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">terraform</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-terraform">cat &gt; main.tf &lt;&lt;&#39;HCL&#39;
+variable &quot;environment&quot; {
+  description = &quot;Which environment this is&quot;
+  type        = string
+  default     = &quot;staging&quot;
+
+  validation {
+    condition     = contains([&quot;staging&quot;, &quot;production&quot;], var.environment)
+    error_message = &quot;environment must be staging or production.&quot;
+  }
+}
+
+variable &quot;db_password&quot; {
+  type      = string
+  sensitive = true
+  default   = &quot;hunter2&quot;
+}
+
+output &quot;environment&quot; {
+  value = var.environment
+}
+
+output &quot;password&quot; {
+  value     = var.db_password
+  sensitive = true
+}
+HCL
+terraform init
+terraform apply -auto-approve -var environment=prod
+terraform apply -auto-approve
+terraform output
+terraform output -raw password</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>$ cat &gt; main.tf &lt;&lt;&#39;HCL&#39;
+variable &quot;environment&quot; {
+  description = &quot;Which environment this is&quot;
+  type        = string
+  default     = &quot;staging&quot;
+
+  validation {
+    condition     = contains([&quot;staging&quot;, &quot;production&quot;], var.environment)
+    error_message = &quot;environment must be staging or production.&quot;
+  }
+}
+
+variable &quot;db_password&quot; {
+  type      = string
+  sensitive = true
+  default   = &quot;hunter2&quot;
+}
+
+output &quot;environment&quot; {
+  value = var.environment
+}
+
+output &quot;password&quot; {
+  value     = var.db_password
+  sensitive = true
+}
+HCL
+$ terraform init
+Initializing provider plugins found in the configuration...
+
+Initializing the backend...
+
+
+
+Terraform has been successfully initialized!
+
+You may now begin working with Terraform. Try running &quot;terraform plan&quot; to see
+any changes that are required for your infrastructure. All Terraform commands
+should now work.
+
+If you ever set or change modules or backend configuration for Terraform,
+rerun this command to reinitialize your working directory. If you forget, other
+commands will detect it and remind you to do so if necessary.
+$ terraform apply -auto-approve -var environment=prod
+
+Changes to Outputs:
+  + password = (sensitive value)
+
+You can apply this plan to save these new output values to the Terraform
+state, without changing any real infrastructure.
+╷
+│ Error: Invalid value for variable
+│
+│   on main.tf line 1:
+│    1: variable &quot;environment&quot; {
+│     ├────────────────
+│     │ var.environment is &quot;prod&quot;
+│
+│ environment must be staging or production.
+│
+│ This was checked by the validation rule at main.tf:6,3-13.
+╵
+$ terraform apply -auto-approve
+
+Changes to Outputs:
+  + environment = &quot;staging&quot;
+  + password    = (sensitive value)
+
+You can apply this plan to save these new output values to the Terraform
+state, without changing any real infrastructure.
+
+Apply complete! Resources: 0 added, 0 changed, 0 destroyed.
+
+Outputs:
+
+environment = &quot;staging&quot;
+password = &lt;sensitive&gt;
+$ terraform output
+environment = &quot;staging&quot;
+password = &lt;sensitive&gt;
+$ terraform output -raw password
+hunter2</pre></div>
+<p>Three things that output settles.</p>
+<p><strong><code>validation</code> fired before anything else happened.</strong> The message is the one
+written in the variable block. Terraform also named the rule's own location,
+<code>main.tf:6,3-13</code>, and the offending value.</p>
+<div class="callout callout--tip">
+<p class="callout__label">Tip</p>
+<p><code>validation</code> is underused and worth the three lines. It turns &quot;the apply failed
+somewhere deep in a provider&quot; into &quot;environment must be staging or production&quot;,
+at plan time.</p>
+</div>
+<p><strong><code>sensitive</code> redacted the value everywhere it would be displayed</strong> — as
+<code>(sensitive value)</code> in the plan and <code>&lt;sensitive&gt;</code> in the outputs.</p>
+<p><strong><code>terraform output -raw password</code> printed <code>hunter2</code> in plain text.</strong> That is the
+whole limit of <code>sensitive</code> in one line.</p>
+<div class="callout callout--warning">
+<p class="callout__label">Watch out</p>
+<p><code>sensitive</code> hides the value from the terminal. It does not hide it from <code>-raw</code>,
+from <code>-json</code>, or from the state file, where it sits in plain text.</p>
+<p>It prevents shoulder-surfing and accidental pasting into a chat. It is not
+encryption.</p>
+</div>
+<h2 id="locals-naming-an-expression">locals — naming an expression</h2>
+<p><strong>What they do.</strong> Compute a value once and reuse it. Not settable from outside.</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">hcl</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-hcl">locals {
+  name_prefix = &quot;shop-${var.environment}&quot;
+  is_prod     = var.environment == &quot;production&quot;
+
+  instance_type = local.is_prod ? &quot;t3.large&quot; : &quot;t3.small&quot;
+
+  common_tags = {
+    Environment = var.environment
+    ManagedBy   = &quot;terraform&quot;
+    Project     = &quot;riverside-shop&quot;
+  }
+}</code></pre></figure>
+<div class="table-wrap"><table><thead>
+<tr>
+<th></th>
+<th><code>variable</code></th>
+<th><code>local</code></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Settable from outside</td>
+<td>Yes</td>
+<td>No</td>
+</tr>
+<tr>
+<td>Has a type and validation</td>
+<td>Yes</td>
+<td>No — it is whatever the expression returns</td>
+</tr>
+<tr>
+<td>Use it when</td>
+<td>A caller should be able to change it</td>
+<td>An expression appears more than once</td>
+</tr>
+<tr>
+<td>Appears in <code>-var</code> and tfvars</td>
+<td>Yes</td>
+<td>Never</td>
+</tr>
+</tbody>
+</table></div><h2 id="expressions-and-functions">Expressions and functions</h2>
+<p><strong>What they do.</strong> HCL has a small expression language and a large function
+library. Here are the ones worth knowing, each evaluated by Terraform itself. The
+outputs are named <code>a_</code> to <code>l_</code> so the printed order matches the listing:</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">terraform</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-terraform">cat &gt; main.tf &lt;&lt;&#39;HCL&#39;
+locals {
+  instance_types = { dev = &quot;t3.small&quot;, prod = &quot;t3.large&quot; }
+  services       = [&quot;api&quot;, &quot;web&quot;]
+}
+
+output &quot;a_upper&quot;        { value = upper(&quot;shop&quot;) }
+output &quot;b_length&quot;       { value = length([&quot;api&quot;, &quot;web&quot;, &quot;worker&quot;]) }
+output &quot;c_join&quot;         { value = join(&quot;-&quot;, [&quot;shop&quot;, &quot;api&quot;, &quot;prod&quot;]) }
+output &quot;d_lookup_hit&quot;   { value = lookup(local.instance_types, &quot;prod&quot;, &quot;t3.micro&quot;) }
+output &quot;e_lookup_miss&quot;  { value = lookup({ dev = &quot;t3.small&quot; }, &quot;prod&quot;, &quot;t3.micro&quot;) }
+output &quot;f_merge&quot;        { value = merge({ owner = &quot;platform&quot; }, { tier = &quot;backend&quot; }) }
+output &quot;g_cidrsubnet&quot;   { value = cidrsubnet(&quot;10.0.0.0/16&quot;, 8, 3) }
+output &quot;h_for_list&quot;     { value = [for name in local.services : &quot;shop-${name}&quot;] }
+output &quot;i_for_map&quot;      { value = { for n in local.services : n =&gt; upper(n) } }
+output &quot;j_coalesce&quot;     { value = coalesce(&quot;&quot;, null, &quot;fallback&quot;) }
+output &quot;k_can_number&quot;   { value = can(tonumber(&quot;12&quot;)) }
+output &quot;l_can_not&quot;      { value = can(tonumber(&quot;abc&quot;)) }
+HCL
+terraform init
+terraform apply -auto-approve</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>$ cat &gt; main.tf &lt;&lt;&#39;HCL&#39;
+locals {
+  instance_types = { dev = &quot;t3.small&quot;, prod = &quot;t3.large&quot; }
+  services       = [&quot;api&quot;, &quot;web&quot;]
+}
+
+output &quot;a_upper&quot;        { value = upper(&quot;shop&quot;) }
+output &quot;b_length&quot;       { value = length([&quot;api&quot;, &quot;web&quot;, &quot;worker&quot;]) }
+output &quot;c_join&quot;         { value = join(&quot;-&quot;, [&quot;shop&quot;, &quot;api&quot;, &quot;prod&quot;]) }
+output &quot;d_lookup_hit&quot;   { value = lookup(local.instance_types, &quot;prod&quot;, &quot;t3.micro&quot;) }
+output &quot;e_lookup_miss&quot;  { value = lookup({ dev = &quot;t3.small&quot; }, &quot;prod&quot;, &quot;t3.micro&quot;) }
+output &quot;f_merge&quot;        { value = merge({ owner = &quot;platform&quot; }, { tier = &quot;backend&quot; }) }
+output &quot;g_cidrsubnet&quot;   { value = cidrsubnet(&quot;10.0.0.0/16&quot;, 8, 3) }
+output &quot;h_for_list&quot;     { value = [for name in local.services : &quot;shop-${name}&quot;] }
+output &quot;i_for_map&quot;      { value = { for n in local.services : n =&gt; upper(n) } }
+output &quot;j_coalesce&quot;     { value = coalesce(&quot;&quot;, null, &quot;fallback&quot;) }
+output &quot;k_can_number&quot;   { value = can(tonumber(&quot;12&quot;)) }
+output &quot;l_can_not&quot;      { value = can(tonumber(&quot;abc&quot;)) }
+HCL
+$ terraform init
+Initializing provider plugins found in the configuration...
+
+Initializing the backend...
+
+
+
+Terraform has been successfully initialized!
+
+You may now begin working with Terraform. Try running &quot;terraform plan&quot; to see
+any changes that are required for your infrastructure. All Terraform commands
+should now work.
+
+If you ever set or change modules or backend configuration for Terraform,
+rerun this command to reinitialize your working directory. If you forget, other
+commands will detect it and remind you to do so if necessary.
+$ terraform apply -auto-approve
+
+Changes to Outputs:
+  + a_upper       = &quot;SHOP&quot;
+  + b_length      = 3
+  + c_join        = &quot;shop-api-prod&quot;
+  + d_lookup_hit  = &quot;t3.large&quot;
+  + e_lookup_miss = &quot;t3.micro&quot;
+  + f_merge       = {
+      + owner = &quot;platform&quot;
+      + tier  = &quot;backend&quot;
+    }
+  + g_cidrsubnet  = &quot;10.0.3.0/24&quot;
+  + h_for_list    = [
+      + &quot;shop-api&quot;,
+      + &quot;shop-web&quot;,
+    ]
+  + i_for_map     = {
+      + api = &quot;API&quot;
+      + web = &quot;WEB&quot;
+    }
+  + j_coalesce    = &quot;fallback&quot;
+  + k_can_number  = true
+  + l_can_not     = false
+
+You can apply this plan to save these new output values to the Terraform
+state, without changing any real infrastructure.
+
+Apply complete! Resources: 0 added, 0 changed, 0 destroyed.
+
+Outputs:
+
+a_upper = &quot;SHOP&quot;
+b_length = 3
+c_join = &quot;shop-api-prod&quot;
+d_lookup_hit = &quot;t3.large&quot;
+e_lookup_miss = &quot;t3.micro&quot;
+f_merge = {
+  &quot;owner&quot; = &quot;platform&quot;
+  &quot;tier&quot; = &quot;backend&quot;
+}
+g_cidrsubnet = &quot;10.0.3.0/24&quot;
+h_for_list = [
+  &quot;shop-api&quot;,
+  &quot;shop-web&quot;,
+]
+i_for_map = {
+  &quot;api&quot; = &quot;API&quot;
+  &quot;web&quot; = &quot;WEB&quot;
+}
+j_coalesce = &quot;fallback&quot;
+k_can_number = true
+l_can_not = false</pre></div>
+<p>The ones worth remembering from that list:</p>
+<div class="table-wrap"><table><thead>
+<tr>
+<th>Function</th>
+<th>Why</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>lookup(map, key, default)</code></td>
+<td>A map lookup that cannot fail</td>
+</tr>
+<tr>
+<td><code>merge(a, b)</code></td>
+<td>Combining tag maps, which you do constantly</td>
+</tr>
+<tr>
+<td><code>coalesce(...)</code></td>
+<td>The first non-empty value</td>
+</tr>
+<tr>
+<td><code>cidrsubnet(prefix, bits, n)</code></td>
+<td>Subnet arithmetic without doing it by hand</td>
+</tr>
+<tr>
+<td><code>can(expr)</code> / <code>try(expr, fallback)</code></td>
+<td>Handle an expression that might fail</td>
+</tr>
+<tr>
+<td><code>[for x in list : ...]</code></td>
+<td>Transform a list</td>
+</tr>
+<tr>
+<td><code>{ for x in list : k =&gt; v }</code></td>
+<td>Build a map from a list</td>
+</tr>
+</tbody>
+</table></div><div class="callout callout--note">
+<p class="callout__label">Note</p>
+<p><code>for</code> expressions are how you avoid repeating yourself without reaching for
+<code>count</code>. They return a list or a map depending on the brackets: <code>[</code> for a list,
+<code>{</code> for a map. Both appear in the output above.</p>
+</div>
+<h2 id="real-world-scenarios">Real-world scenarios</h2>
+<p><strong>&quot;I set <code>TF_VAR_environment</code> and it had no effect.&quot;</strong></p>
+<p>A <code>terraform.tfvars</code> or <code>.auto.tfvars</code> file is overriding it, as measured above.
+Use <code>-var</code> to override a file, or remove the value from the file.</p>
+<p><strong>&quot;CI hangs waiting for input.&quot;</strong></p>
+<p>A variable with no default and no value supplied, so Terraform is prompting. Pass
+it with <code>-var</code>, a <code>-var-file</code>, or <code>TF_VAR_</code>, and use <code>-input=false</code> in automation.</p>
+<p><strong>&quot;Which values did this apply actually use?&quot;</strong></p>
+<p>Save the plan and read it: <code>terraform plan -out=tf.plan</code> then
+<code>terraform show -json tf.plan</code>. The variables are in there, which is both useful
+and the reason a plan file is sensitive.</p>
+<p><strong>&quot;We have the same tag block in forty resources.&quot;</strong></p>
+<p>A <code>local</code> with <code>common_tags</code>, then <code>tags = merge(local.common_tags, { Name = ... })</code>
+on each resource. Many providers also support <code>default_tags</code> on the provider
+block.</p>
+<p><strong>&quot;A bad value produced an incomprehensible provider error.&quot;</strong></p>
+<p>Add a <code>validation</code> block to the variable, as above. Turning a deep API error into
+a clear message at plan time is three lines.</p>
+<h2 id="common-mistakes">Common mistakes</h2>
+<div class="table-wrap"><table><thead>
+<tr>
+<th>Mistake</th>
+<th>What happens</th>
+<th>The fix</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Expecting <code>TF_VAR_</code> to beat a tfvars file</td>
+<td>The committed file wins and the environment variable is ignored entirely</td>
+<td><code>-var</code> or <code>-var-file</code> on the command line, or remove the value from the file</td>
+</tr>
+<tr>
+<td>Relying on <code>.auto.tfvars</code> load order</td>
+<td>A filename decides your configuration — <code>z.auto.tfvars</code> beats <code>a.auto.tfvars</code></td>
+<td>Use one explicit <code>-var-file</code> per environment</td>
+</tr>
+<tr>
+<td>A required variable in automation with no <code>-input=false</code></td>
+<td>The pipeline hangs on a prompt nobody can answer</td>
+<td>Pass every required variable, and add <code>-input=false</code></td>
+</tr>
+<tr>
+<td>Treating <code>sensitive</code> as encryption</td>
+<td>The value is still in <code>terraform output -raw</code>, in <code>-json</code>, and in state in plain text</td>
+<td>Use it to prevent shoulder-surfing; protect state separately</td>
+</tr>
+<tr>
+<td>Using a <code>variable</code> where a <code>local</code> belongs</td>
+<td>Callers can set something nobody should be able to set</td>
+<td>A <code>local</code> says &quot;computed here, not an input&quot;</td>
+</tr>
+<tr>
+<td>Skipping <code>validation</code></td>
+<td>The error arrives from the provider API, far from the cause</td>
+<td>Three lines of <code>validation</code> with your own <code>error_message</code></td>
+</tr>
+<tr>
+<td>Repeating the same tag block in every resource</td>
+<td>Forty places to edit, and one of them is always missed</td>
+<td>One <code>local</code> of <code>common_tags</code>, then <code>merge(...)</code></td>
+</tr>
+</tbody>
+</table></div><h2 id="practice">Practice</h2>
+<p>Your repository contains <code>terraform.tfvars</code> with <code>environment = &quot;staging&quot;</code>. You
+want to deploy to production from your laptop, so you run:</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">bash</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-bash">$ <span class="hljs-built_in">export</span> TF_VAR_environment=production
+$ terraform plan</code></pre></figure>
+<p>The plan shows staging resources. Why, and what are two correct fixes?</p>
+<p><code>TF_VAR_environment</code> ranks <strong>below</strong> <code>terraform.tfvars</code> in the precedence order,
+so the committed file wins and the environment variable is ignored entirely.</p>
+<p>The measurement above shows exactly this. The variable only took effect once the
+tfvars files were removed.</p>
+<p>Two fixes. The quick one is <code>terraform plan -var environment=production</code>, because
+the command line beats every file. The durable one is a <code>-var-file</code> per
+environment — <code>prod.tfvars</code>, <code>staging.tfvars</code> — passed explicitly, with nothing
+loaded automatically by filename.</p>
+<p>The second is better because it leaves a record. A reviewer can see which file was
+applied; nobody can see an environment variable that was exported in somebody
+else's shell.</p>
+<div class="callout callout--keypoints">
+<p class="callout__label">Key points</p>
+<ul>
+<li>Precedence, lowest first: <code>default</code>, <code>TF_VAR_</code>, <code>terraform.tfvars</code>, <code>*.auto.tfvars</code>, then <code>-var-file</code> and <code>-var</code>.</li>
+<li><code>TF_VAR_</code> <strong>loses</strong> to any tfvars file. Measured above, and it is the one people get wrong.</li>
+<li><code>.auto.tfvars</code> files load alphabetically, so a filename decides the result.</li>
+<li>A variable with no default prompts, which hangs a pipeline. Use <code>-input=false</code>.</li>
+<li><code>validation</code> turns a deep provider error into your own message at plan time.</li>
+<li><code>sensitive</code> hides a value from the terminal, not from <code>-raw</code>, <code>-json</code> or state.</li>
+</ul>
+</div></div>
+<section class="faq"><h2 id="questions-people-ask">Questions people ask</h2><details class="faq__item"><summary>What is the order of precedence for Terraform variables?</summary><p>Defaults are lowest, then TF_VAR_ environment variables, then terraform.tfvars, then any auto tfvars files alphabetically, and finally -var-file and -var on the command line, where the last one named wins.</p></details><details class="faq__item"><summary>Does a TF_VAR_ environment variable override a tfvars file?</summary><p>No, and this surprises nearly everyone. A terraform.tfvars or auto.tfvars file beats the environment variable. Only -var and -var-file on the command line beat a tfvars file.</p></details><details class="faq__item"><summary>What is the difference between a variable and a local?</summary><p>A variable is an input that callers can set. A local is computed inside the configuration and cannot be set from outside, so it is for naming an expression you use more than once.</p></details><details class="faq__item"><summary>How do I stop a secret appearing in output?</summary><p>Mark the variable or output sensitive, and Terraform redacts it in plan and output. It is still stored in plain text in the state file, so sensitive controls display and not storage.</p></details><details class="faq__item"><summary>Which tfvars files are loaded automatically?</summary><p>terraform.tfvars, terraform.tfvars.json, and anything ending in .auto.tfvars or .auto.tfvars.json. Any other filename has to be passed explicitly with -var-file.</p></details></section>
+<aside class="ad ad--end ad--house" data-ad-placement="end"><span class="ad__mark">From our tools</span><a class="ad__house" href="https://waves.thetoolcove.com/" rel="noopener"><span class="ad__tile" aria-hidden="true">SVG</span><span class="ad__text"><span class="ad__title">CSS wave and blob generator</span><span class="ad__blurb">Copy the SVG or the CSS. No account.</span></span><span class="ad__cta" aria-hidden="true">Open</span></a></aside>
+<div class="trust"><p class="trust__who">Written by <strong>Vasanth M</strong> · checked against Terraform 1.15</p><p class="trust__date">Last reviewed <time datetime="2026-12-27">27 December 2026</time></p><a class="trust__report" href="mailto:vasanthm996@gmail.com?subject=Correction%3A%20Terraform%20variables%2C%20outputs%20and%20expressions">Report an error on this page</a></div>
+<nav class="pn-row" aria-label="Lesson navigation"><a class="pn pn--prev" href="/devops/terraform-basics/"><span>← Previous</span><strong>Terraform basics — commands with examples</strong></a><a class="pn pn--next" href="/devops/terraform-count-for-each-lifecycle/"><span>Next lesson →</span><strong>Terraform count, for_each and lifecycle</strong></a></nav></main>
+<aside class="rail"><div class="railbox"><h2 class="railbox__title">On this page</h2><nav class="toc"><a class="toc__link" href="#the-blocks-at-a-glance">The blocks at a glance</a><a class="toc__link" href="#why-it-works-the-override-order-measured">Why it works — the override order, measured</a><a class="toc__link" href="#validation-and-sensitive">validation and sensitive</a><a class="toc__link" href="#locals-naming-an-expression">locals — naming an expression</a><a class="toc__link" href="#expressions-and-functions">Expressions and functions</a><a class="toc__link" href="#real-world-scenarios">Real-world scenarios</a><a class="toc__link" href="#common-mistakes">Common mistakes</a><a class="toc__link" href="#practice">Practice</a></nav></div><aside class="ad ad--rail ad--house" data-ad-placement="rail"><span class="ad__mark">From our tools</span><a class="ad__house" href="https://time.thetoolcove.com/" rel="noopener"><span class="ad__tile" aria-hidden="true">TIME</span><span class="ad__text"><span class="ad__title">Time, date and age tools</span><span class="ad__blurb">Differences, timezones and working days.</span></span><span class="ad__cta" aria-hidden="true">Open</span></a></aside></aside>
+</div>
+<footer class="site-foot">
+  <nav class="foot-links" aria-label="Site information">
+    <a href="/about/">About</a><a href="/contact/">Contact</a>
+    <a href="/privacy/">Privacy</a><a href="/terms/">Terms</a>
+  </nav>
+  <p class="foot-note">© <span data-year>2026</span> Vasanth M · English only, worldwide · every example run before publishing</p>
+</footer>
+<script src="/assets/js/year.046f87a0.js" defer></script>
+<script src="/assets/js/app.a444d18c.js" defer></script>
+<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"Person","@id":"https://programming-learning-hub.pages.dev/#publisher","name":"Vasanth M","url":"https://programming-learning-hub.pages.dev/","description":"Vasanth M writes and reviews every page on Learn Hub."},{"@type":"WebSite","@id":"https://programming-learning-hub.pages.dev/#website","name":"Learn Hub","url":"https://programming-learning-hub.pages.dev/","description":"Programming, SQL, system design, DevOps and interview practice. Every page explains why it works, runs in your browser, and shows when it was last checked.","publisher":{"@id":"https://programming-learning-hub.pages.dev/#publisher"},"inLanguage":"en"},{"@type":"ImageObject","@id":"https://programming-learning-hub.pages.dev/devops/terraform-variables-and-outputs/#primaryimage","url":"https://programming-learning-hub.pages.dev/assets/og-image.png","contentUrl":"https://programming-learning-hub.pages.dev/assets/og-image.png","width":1200,"height":630,"caption":"Terraform variables, outputs and expressions"},{"@type":"WebPage","@id":"https://programming-learning-hub.pages.dev/devops/terraform-variables-and-outputs/#webpage","url":"https://programming-learning-hub.pages.dev/devops/terraform-variables-and-outputs/","name":"Terraform variables, outputs and expressions","description":"Variables, locals, outputs and the function language, with the real override order measured — including the surprise that TF_VAR_ loses to a tfvars file.","isPartOf":{"@id":"https://programming-learning-hub.pages.dev/#website"},"primaryImageOfPage":{"@id":"https://programming-learning-hub.pages.dev/devops/terraform-variables-and-outputs/#primaryimage"},"image":{"@id":"https://programming-learning-hub.pages.dev/devops/terraform-variables-and-outputs/#primaryimage"},"inLanguage":"en","dateModified":"2026-12-27","breadcrumb":{"@id":"https://programming-learning-hub.pages.dev/devops/terraform-variables-and-outputs/#breadcrumb"}},{"@type":"BreadcrumbList","@id":"https://programming-learning-hub.pages.dev/devops/terraform-variables-and-outputs/#breadcrumb","itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":"https://programming-learning-hub.pages.dev/"},{"@type":"ListItem","position":2,"name":"Learn DevOps, in order","item":"https://programming-learning-hub.pages.dev/devops/"},{"@type":"ListItem","position":3,"name":"Terraform variables, outputs and expressions","item":"https://programming-learning-hub.pages.dev/devops/terraform-variables-and-outputs/"}]},{"@type":"FAQPage","@id":"https://programming-learning-hub.pages.dev/devops/terraform-variables-and-outputs/#faq","mainEntityOfPage":{"@id":"https://programming-learning-hub.pages.dev/devops/terraform-variables-and-outputs/#webpage"},"inLanguage":"en","mainEntity":[{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/devops/terraform-variables-and-outputs/#faq-1","name":"What is the order of precedence for Terraform variables?","acceptedAnswer":{"@type":"Answer","text":"Defaults are lowest, then TF_VAR_ environment variables, then terraform.tfvars, then any auto tfvars files alphabetically, and finally -var-file and -var on the command line, where the last one named wins."}},{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/devops/terraform-variables-and-outputs/#faq-2","name":"Does a TF_VAR_ environment variable override a tfvars file?","acceptedAnswer":{"@type":"Answer","text":"No, and this surprises nearly everyone. A terraform.tfvars or auto.tfvars file beats the environment variable. Only -var and -var-file on the command line beat a tfvars file."}},{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/devops/terraform-variables-and-outputs/#faq-3","name":"What is the difference between a variable and a local?","acceptedAnswer":{"@type":"Answer","text":"A variable is an input that callers can set. A local is computed inside the configuration and cannot be set from outside, so it is for naming an expression you use more than once."}},{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/devops/terraform-variables-and-outputs/#faq-4","name":"How do I stop a secret appearing in output?","acceptedAnswer":{"@type":"Answer","text":"Mark the variable or output sensitive, and Terraform redacts it in plan and output. It is still stored in plain text in the state file, so sensitive controls display and not storage."}},{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/devops/terraform-variables-and-outputs/#faq-5","name":"Which tfvars files are loaded automatically?","acceptedAnswer":{"@type":"Answer","text":"terraform.tfvars, terraform.tfvars.json, and anything ending in .auto.tfvars or .auto.tfvars.json. Any other filename has to be passed explicitly with -var-file."}}]}]}</script>
+</body>
+</html>

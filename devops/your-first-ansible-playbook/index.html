@@ -1,0 +1,598 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Your first Ansible playbook, and what idempotence means · Learn Hub</title>
+    <meta name="description" content="Learn the parts of a playbook, how to read the PLAY RECAP line, and why running the same playbook twice should change nothing the second time." />
+    <link rel="canonical" href="https://programming-learning-hub.pages.dev/devops/your-first-ansible-playbook/" />
+    <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1" />
+    <meta property="og:type" content="article" />
+    <meta property="og:title" content="Your first Ansible playbook, and what idempotence means" />
+    <meta property="og:description" content="Learn the parts of a playbook, how to read the PLAY RECAP line, and why running the same playbook twice should change nothing the second time." />
+    <meta property="og:url" content="https://programming-learning-hub.pages.dev/devops/your-first-ansible-playbook/" />
+    <meta property="og:site_name" content="Learn Hub" />
+    <meta property="og:image" content="https://programming-learning-hub.pages.dev/assets/og-image.png" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:image" content="https://programming-learning-hub.pages.dev/assets/og-image.png" />
+    <link rel="icon" href="/assets/favicon.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="/assets/icon/apple-touch-icon.png" />
+    <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#0f1216" media="(prefers-color-scheme: dark)" />
+    <link rel="stylesheet" href="/assets/css/app.ece6fca0.css" />
+    <script src="/assets/js/theme.7c9479cf.js"></script>
+</head>
+<body class="page--lesson">
+<a class="skip" href="#main">Skip to content</a>
+<header class="site-head">
+  <a class="brand" href="/"><svg class="brand__mark" viewBox="0 0 64 64" width="26" height="26" aria-hidden="true" focusable="false"><rect width="64" height="64" rx="12" fill="currentColor"/><path d="M16 20 L26 32 L16 44" fill="none" stroke="var(--paper)" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/><rect x="32" y="38" width="18" height="6" rx="3" fill="var(--paper)"/><rect x="12" y="52" width="40" height="4" rx="2" fill="var(--accent)"/></svg><span class="brand__word">learn<span>hub</span></span></a>
+  <nav class="nav" aria-label="Sections"><a class="nav__link" href="/cpp/">C++</a><a class="nav__link" href="/csharp/">C#</a><a class="nav__link" href="/css/">CSS</a><a class="nav__link is-current" href="/devops/" aria-current="page">DevOps</a><a class="nav__link" href="/go/">Go</a><a class="nav__link" href="/html/">HTML</a><a class="nav__link" href="/java/">Java</a><a class="nav__link" href="/javascript/">JavaScript</a><a class="nav__link" href="/k6/">K6</a><a class="nav__link" href="/lld/">LLD</a><a class="nav__link" href="/nextjs/">Next.js</a><a class="nav__link" href="/numpy/">NumPy</a><a class="nav__link" href="/python/">Python</a><a class="nav__link" href="/react/">React</a><a class="nav__link" href="/rust/">Rust</a><a class="nav__link" href="/sql/">SQL</a><a class="nav__link" href="/typescript/">TypeScript</a></nav>
+  <button class="theme-toggle" type="button" data-theme-toggle aria-label="Switch theme">◐</button>
+</header>
+<div class="shell">
+<aside class="side" aria-label="In this track"><a class="side__track" href="/devops/">Learn DevOps, in order</a><p class="side__count" data-progress-for="devops">74 lessons</p><div class="side__bar"><i data-progress-bar="devops"></i></div><h3 class="side__block">A · Linux and networking</h3><ul class="side__list"><li><a href="/devops/files-and-permissions/" data-lesson="/devops/files-and-permissions/">Linux files and permissions — commands with examples</a></li><li><a href="/devops/processes-and-signals/" data-lesson="/devops/processes-and-signals/">Linux processes and signals — commands with examples</a></li><li><a href="/devops/ssh-and-keys/" data-lesson="/devops/ssh-and-keys/">SSH and keys — commands with examples</a></li><li><a href="/devops/bash-scripting-basics/" data-lesson="/devops/bash-scripting-basics/">Bash scripting basics — commands with examples</a></li><li><a href="/devops/cron-and-systemd/" data-lesson="/devops/cron-and-systemd/">Cron and systemd — commands with examples</a></li><li><a href="/devops/reading-logs/" data-lesson="/devops/reading-logs/">Reading logs on Linux — commands with examples</a></li><li><a href="/devops/ports-dns-and-curl/" data-lesson="/devops/ports-dns-and-curl/">Ports, DNS and curl — commands with examples</a></li><li><a href="/devops/environment-variables-and-secrets/" data-lesson="/devops/environment-variables-and-secrets/">Environment variables and secrets — commands with examples</a></li></ul><h3 class="side__block">B · Git</h3><ul class="side__list"><li><a href="/devops/commits-and-branches/" data-lesson="/devops/commits-and-branches/">Git commits and branches — commands with examples</a></li><li><a href="/devops/merge-vs-rebase/" data-lesson="/devops/merge-vs-rebase/">Git merge vs rebase — commands with examples</a></li><li><a href="/devops/resolving-conflicts/" data-lesson="/devops/resolving-conflicts/">Resolving Git merge conflicts — commands with examples</a></li><li><a href="/devops/reset-revert-restore/" data-lesson="/devops/reset-revert-restore/">Git reset vs revert vs restore — undo with examples</a></li><li><a href="/devops/pull-request-flow/" data-lesson="/devops/pull-request-flow/">The pull request flow — Git commands with examples</a></li><li><a href="/devops/tags-and-releases/" data-lesson="/devops/tags-and-releases/">Git tags and releases — commands with examples</a></li></ul><h3 class="side__block">C · Docker</h3><ul class="side__list"><li><a href="/devops/image-vs-container/" data-lesson="/devops/image-vs-container/">Docker image vs container — commands with examples</a></li><li><a href="/devops/writing-a-dockerfile/" data-lesson="/devops/writing-a-dockerfile/">Writing a Dockerfile — instructions with examples</a></li><li><a href="/devops/layers-and-build-cache/" data-lesson="/devops/layers-and-build-cache/">Docker layers and the build cache — with examples</a></li><li><a href="/devops/volumes-and-persistence/" data-lesson="/devops/volumes-and-persistence/">Docker volumes and persistence — commands with examples</a></li><li><a href="/devops/networks-and-port-mapping/" data-lesson="/devops/networks-and-port-mapping/">Docker networks and port mapping — commands with examples</a></li><li><a href="/devops/docker-compose/" data-lesson="/devops/docker-compose/">Docker Compose — commands and file reference with examples</a></li><li><a href="/devops/multi-stage-builds/" data-lesson="/devops/multi-stage-builds/">Docker multi-stage builds — with examples</a></li><li><a href="/devops/shrinking-an-image/" data-lesson="/devops/shrinking-an-image/">Shrinking a Docker image — techniques with examples</a></li><li><a href="/devops/containers-vs-virtual-machines/" data-lesson="/devops/containers-vs-virtual-machines/">Containers vs virtual machines — the real difference</a></li></ul><h3 class="side__block">D · CI/CD</h3><ul class="side__list"><li><a href="/devops/what-ci-actually-is/" data-lesson="/devops/what-ci-actually-is/">What continuous integration actually is</a></li><li><a href="/devops/first-github-actions-workflow/" data-lesson="/devops/first-github-actions-workflow/">A first GitHub Actions workflow — with examples</a></li><li><a href="/devops/build-test-deploy/" data-lesson="/devops/build-test-deploy/">Build, test and deploy — chaining jobs with examples</a></li><li><a href="/devops/secrets-in-ci/" data-lesson="/devops/secrets-in-ci/">Secrets in CI — commands and examples</a></li><li><a href="/devops/caching-dependencies-in-ci/" data-lesson="/devops/caching-dependencies-in-ci/">Caching dependencies in CI — with examples</a></li><li><a href="/devops/matrix-builds/" data-lesson="/devops/matrix-builds/">Matrix builds in GitHub Actions — with examples</a></li><li><a href="/devops/green-pipeline-nothing-ran/" data-lesson="/devops/green-pipeline-nothing-ran/">Why a green pipeline can mean nothing ran</a></li></ul><h3 class="side__block">E · Kubernetes</h3><ul class="side__list"><li><a href="/devops/why-kubernetes-and-when-not-to/" data-lesson="/devops/why-kubernetes-and-when-not-to/">Why Kubernetes, and when not to use it</a></li><li><a href="/devops/pods/" data-lesson="/devops/pods/">Kubernetes pods — manifest and commands with examples</a></li><li><a href="/devops/deployments-and-replicas/" data-lesson="/devops/deployments-and-replicas/">Kubernetes deployments and replicas — with examples</a></li><li><a href="/devops/services/" data-lesson="/devops/services/">Kubernetes services — manifest and commands with examples</a></li><li><a href="/devops/ingress/" data-lesson="/devops/ingress/">Kubernetes ingress — manifest and commands with examples</a></li><li><a href="/devops/configmaps-and-secrets/" data-lesson="/devops/configmaps-and-secrets/">Kubernetes ConfigMaps and Secrets — with examples</a></li><li><a href="/devops/liveness-and-readiness-probes/" data-lesson="/devops/liveness-and-readiness-probes/">Kubernetes liveness and readiness probes — with examples</a></li><li><a href="/devops/autoscaling/" data-lesson="/devops/autoscaling/">Kubernetes autoscaling — HPA manifest and commands</a></li><li><a href="/devops/init-containers-and-sidecars/" data-lesson="/devops/init-containers-and-sidecars/">Kubernetes init containers and sidecars — with examples</a></li><li><a href="/devops/taints-tolerations-and-node-selection/" data-lesson="/devops/taints-tolerations-and-node-selection/">Kubernetes taints, tolerations and node selection</a></li><li><a href="/devops/persistent-volumes-and-claims/" data-lesson="/devops/persistent-volumes-and-claims/">Kubernetes persistent volumes and claims — with examples</a></li><li><a href="/devops/jobs-and-cronjobs/" data-lesson="/devops/jobs-and-cronjobs/">Kubernetes Jobs and CronJobs — manifest and commands</a></li><li><a href="/devops/statefulsets-and-daemonsets/" data-lesson="/devops/statefulsets-and-daemonsets/">Kubernetes StatefulSets and DaemonSets — with examples</a></li><li><a href="/devops/namespaces-quotas-and-rbac/" data-lesson="/devops/namespaces-quotas-and-rbac/">Kubernetes namespaces, quotas and RBAC — with examples</a></li></ul><h3 class="side__block">F · Helm</h3><ul class="side__list"><li><a href="/devops/what-helm-is/" data-lesson="/devops/what-helm-is/">What Helm is — charts, releases and commands</a></li><li><a href="/devops/chart-structure-and-values/" data-lesson="/devops/chart-structure-and-values/">Helm chart structure and values — with examples</a></li><li><a href="/devops/writing-helm-templates/" data-lesson="/devops/writing-helm-templates/">Writing Helm templates — functions and examples</a></li><li><a href="/devops/helm-named-templates/" data-lesson="/devops/helm-named-templates/">Helm named templates and helpers — with examples</a></li><li><a href="/devops/helm-control-flow/" data-lesson="/devops/helm-control-flow/">Helm control flow — if, range and with, with examples</a></li><li><a href="/devops/helm-upgrades-and-rollbacks/" data-lesson="/devops/helm-upgrades-and-rollbacks/">Helm upgrades and rollbacks — commands with examples</a></li><li><a href="/devops/helm-dependencies-and-subcharts/" data-lesson="/devops/helm-dependencies-and-subcharts/">Helm dependencies and subcharts — with examples</a></li><li><a href="/devops/helm-hooks-and-debugging/" data-lesson="/devops/helm-hooks-and-debugging/">Helm hooks and debugging — commands with examples</a></li></ul><h3 class="side__block">G · Terraform</h3><ul class="side__list"><li><a href="/devops/why-infrastructure-as-code/" data-lesson="/devops/why-infrastructure-as-code/">Why infrastructure as code</a></li><li><a href="/devops/terraform-basics/" data-lesson="/devops/terraform-basics/">Terraform basics — commands with examples</a></li><li><a href="/devops/terraform-variables-and-outputs/" data-lesson="/devops/terraform-variables-and-outputs/">Terraform variables, outputs and expressions</a></li><li><a href="/devops/terraform-count-for-each-lifecycle/" data-lesson="/devops/terraform-count-for-each-lifecycle/">Terraform count, for_each and lifecycle</a></li><li><a href="/devops/terraform-state-and-locking/" data-lesson="/devops/terraform-state-and-locking/">Terraform state files and locking</a></li><li><a href="/devops/terraform-modules-and-reuse/" data-lesson="/devops/terraform-modules-and-reuse/">Terraform modules and reuse — with examples</a></li></ul><h3 class="side__block">H · Jenkins</h3><ul class="side__list"><li><a href="/devops/what-jenkins-is/" data-lesson="/devops/what-jenkins-is/">What Jenkins is — controller, agents and executors</a></li><li><a href="/devops/your-first-jenkinsfile/" data-lesson="/devops/your-first-jenkinsfile/">Your first Jenkinsfile — declarative pipeline basics</a></li><li><a href="/devops/jenkins-agents-and-labels/" data-lesson="/devops/jenkins-agents-and-labels/">Jenkins agents, labels and workspaces — with examples</a></li><li><a href="/devops/jenkins-stages-parallel-and-when/" data-lesson="/devops/jenkins-stages-parallel-and-when/">Jenkins parallel stages and when conditions</a></li><li><a href="/devops/jenkins-credentials/" data-lesson="/devops/jenkins-credentials/">Credentials in Jenkins — withCredentials and masking</a></li><li><a href="/devops/jenkins-post-and-build-result/" data-lesson="/devops/jenkins-post-and-build-result/">Jenkins post, retry, timeout and build result</a></li><li><a href="/devops/jenkins-triggers-and-cron/" data-lesson="/devops/jenkins-triggers-and-cron/">Jenkins triggers — webhooks, polling and the H in cron</a></li><li><a href="/devops/jenkins-shared-libraries/" data-lesson="/devops/jenkins-shared-libraries/">Jenkins shared libraries — reusing pipeline code</a></li></ul><h3 class="side__block">I · Ansible</h3><ul class="side__list"><li><a href="/devops/what-ansible-is/" data-lesson="/devops/what-ansible-is/">What Ansible is, and how the inventory picks hosts</a></li><li class="is-current"><a href="/devops/your-first-ansible-playbook/" data-lesson="/devops/your-first-ansible-playbook/">Your first Ansible playbook, and what idempotence means</a></li><li><a href="/devops/ansible-modules-you-actually-use/" data-lesson="/devops/ansible-modules-you-actually-use/">The Ansible modules you actually use</a></li><li><a href="/devops/ansible-variables-and-precedence/" data-lesson="/devops/ansible-variables-and-precedence/">Ansible variables and the precedence ladder</a></li><li><a href="/devops/ansible-facts-and-templates/" data-lesson="/devops/ansible-facts-and-templates/">Ansible facts and templates — with examples</a></li><li><a href="/devops/ansible-loops-conditions-handlers/" data-lesson="/devops/ansible-loops-conditions-handlers/">Ansible loops, conditions and handlers</a></li><li><a href="/devops/ansible-roles-and-reuse/" data-lesson="/devops/ansible-roles-and-reuse/">Ansible roles and reuse — structure and variables</a></li><li><a href="/devops/ansible-rolling-updates/" data-lesson="/devops/ansible-rolling-updates/">Ansible rolling updates — serial, forks and failure</a></li></ul></aside>
+<main class="main" id="main"><nav class="crumb" aria-label="Breadcrumb"><a href="/">Home</a><span class="crumb__sep" aria-hidden="true">›</span><a href="/devops/">Learn DevOps, in order</a><span class="crumb__sep" aria-hidden="true">›</span><span aria-current="page">Your first Ansible playbook, and what idempotence means</span></nav><h1>Your first Ansible playbook, and what idempotence means</h1>
+<p class="meta"><span class="meta__date">Last reviewed <time datetime="2026-12-27">27 December 2026</time></span></p>
+<div class="answer"><h2 class="answer__label" id="short-answer">Short answer</h2><p>A playbook describes the state a machine should be in, so running it twice should report changes the first time and none the second. Tasks using command or shell break that, because Ansible cannot inspect an arbitrary command and therefore always reports it as changed.</p></div>
+<div class="prose"><p>A playbook is a file that says what you want.</p>
+<p>Not the steps. The result.</p>
+<p>You write &quot;nginx is installed&quot;. You do not write &quot;run the installer&quot;.</p>
+<p>That difference is what makes a playbook safe to run again and again.</p>
+<div class="callout callout--note">
+<p class="callout__label">Note</p>
+<p>Nothing on this page can be run here, so there is no captured output. Ansible is
+not supported as a control node on Windows, and this machine has no Linux host to
+run it from.</p>
+<p>The tables below are worked examples, and the commands are transcripts.</p>
+</div>
+<p>On this page you will learn how to:</p>
+<ul>
+<li>read a playbook part by part — <code>hosts</code>, <code>become</code>, <code>vars</code>, <code>tasks</code></li>
+<li>read the <code>PLAY RECAP</code>, and why <code>changed</code> is counted <em>inside</em> <code>ok</code></li>
+<li>spot the tasks that break idempotence, and the three ways to fix them</li>
+<li>preview a run with <code>--check --diff</code> before it touches anything</li>
+<li>cut a long playbook down with tags, including <code>always</code> and <code>never</code></li>
+</ul>
+<div class="callout callout--syntax">
+<p class="callout__label">Syntax</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">YAML</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-yaml"><span class="hljs-bullet">-</span> <span class="hljs-attr">name:</span> <span class="hljs-string">&lt;what</span> <span class="hljs-string">this</span> <span class="hljs-string">play</span> <span class="hljs-string">is</span> <span class="hljs-string">for&gt;</span>
+  <span class="hljs-attr">hosts:</span> <span class="hljs-string">&lt;host-pattern&gt;</span>
+  <span class="hljs-attr">become:</span> <span class="hljs-literal">true</span>
+  <span class="hljs-attr">tasks:</span>
+    <span class="hljs-bullet">-</span> <span class="hljs-attr">name:</span> <span class="hljs-string">&lt;what</span> <span class="hljs-string">this</span> <span class="hljs-string">task</span> <span class="hljs-string">does&gt;</span>
+      <span class="hljs-string">&lt;module&gt;:</span>
+        <span class="hljs-string">&lt;parameter&gt;:</span> <span class="hljs-string">&lt;value&gt;</span></code></pre></figure>
+<p>A play picks the hosts. Each task names a module and the state it should reach.</p>
+</div>
+<h2 id="a-playbook-part-by-part">A playbook, part by part</h2>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">YAML</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-yaml"><span class="hljs-bullet">-</span> <span class="hljs-attr">name:</span> <span class="hljs-string">Configure</span> <span class="hljs-string">the</span> <span class="hljs-string">web</span> <span class="hljs-string">servers</span>
+  <span class="hljs-attr">hosts:</span> <span class="hljs-string">web</span>
+  <span class="hljs-attr">become:</span> <span class="hljs-literal">true</span>
+
+  <span class="hljs-attr">vars:</span>
+    <span class="hljs-attr">app_port:</span> <span class="hljs-number">8080</span>
+
+  <span class="hljs-attr">tasks:</span>
+    <span class="hljs-bullet">-</span> <span class="hljs-attr">name:</span> <span class="hljs-string">Install</span> <span class="hljs-string">nginx</span>
+      <span class="hljs-attr">ansible.builtin.package:</span>
+        <span class="hljs-attr">name:</span> <span class="hljs-string">nginx</span>
+        <span class="hljs-attr">state:</span> <span class="hljs-string">present</span>
+
+    <span class="hljs-bullet">-</span> <span class="hljs-attr">name:</span> <span class="hljs-string">Create</span> <span class="hljs-string">the</span> <span class="hljs-string">application</span> <span class="hljs-string">directory</span>
+      <span class="hljs-attr">ansible.builtin.file:</span>
+        <span class="hljs-attr">path:</span> <span class="hljs-string">/srv/shop-api</span>
+        <span class="hljs-attr">state:</span> <span class="hljs-string">directory</span>
+        <span class="hljs-attr">mode:</span> <span class="hljs-string">&#x27;0755&#x27;</span>
+
+    <span class="hljs-bullet">-</span> <span class="hljs-attr">name:</span> <span class="hljs-string">Write</span> <span class="hljs-string">the</span> <span class="hljs-string">nginx</span> <span class="hljs-string">site</span> <span class="hljs-string">configuration</span>
+      <span class="hljs-attr">ansible.builtin.template:</span>
+        <span class="hljs-attr">src:</span> <span class="hljs-string">shop-api.conf.j2</span>
+        <span class="hljs-attr">dest:</span> <span class="hljs-string">/etc/nginx/conf.d/shop-api.conf</span>
+        <span class="hljs-attr">mode:</span> <span class="hljs-string">&#x27;0644&#x27;</span>
+
+    <span class="hljs-bullet">-</span> <span class="hljs-attr">name:</span> <span class="hljs-string">Start</span> <span class="hljs-string">and</span> <span class="hljs-string">enable</span> <span class="hljs-string">nginx</span>
+      <span class="hljs-attr">ansible.builtin.service:</span>
+        <span class="hljs-attr">name:</span> <span class="hljs-string">nginx</span>
+        <span class="hljs-attr">state:</span> <span class="hljs-string">started</span>
+        <span class="hljs-attr">enabled:</span> <span class="hljs-literal">true</span></code></pre></figure>
+<aside class="ad ad--mid ad--house" data-ad-placement="mid"><span class="ad__mark">From our tools</span><a class="ad__house" href="https://rental.thetoolcove.com/" rel="noopener"><span class="ad__tile" aria-hidden="true">ROI</span><span class="ad__text"><span class="ad__title">Rental yield calculator</span><span class="ad__blurb">Gross and net yield, and the break-even rent.</span></span><span class="ad__cta" aria-hidden="true">Open</span></a></aside>
+
+<div class="table-wrap"><table><thead>
+<tr>
+<th>Key</th>
+<th>What it does</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>name</code></td>
+<td>A label, shown in the output</td>
+</tr>
+<tr>
+<td><code>hosts</code></td>
+<td>Which servers to run on</td>
+</tr>
+<tr>
+<td><code>become</code></td>
+<td>Run as root, using sudo</td>
+</tr>
+<tr>
+<td><code>vars</code></td>
+<td>Variables for this play</td>
+</tr>
+<tr>
+<td><code>tasks</code></td>
+<td>The list of things to make true</td>
+</tr>
+<tr>
+<td><code>gather_facts</code></td>
+<td>Collect server details first (default <code>true</code>)</td>
+</tr>
+</tbody>
+</table></div><div class="callout callout--warning">
+<p class="callout__label">Watch out</p>
+<p>Always quote file modes. Write <code>mode: '0755'</code>, never <code>mode: 0755</code>. Unquoted,
+YAML reads it as the decimal number 755, the file gets permissions nobody asked
+for, and nothing warns you about it.</p>
+</div>
+<h2 id="running-it">Running it</h2>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">bash</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-bash">$ ansible-playbook <span class="hljs-attr">-i</span> inventory.ini site.yml
+
+PLAY [Configure the web servers] ***********************************************
+
+TASK [Gathering Facts] *********************************************************
+ok: [web-1]
+ok: [web-2]
+
+TASK [Install nginx] ***********************************************************
+changed: [web-1]
+changed: [web-2]
+
+TASK [Create the application directory] ****************************************
+changed: [web-1]
+changed: [web-2]
+
+TASK [Write the nginx site configuration] **************************************
+changed: [web-1]
+changed: [web-2]
+
+TASK [Start and <span class="hljs-built_in">enable</span> nginx] **************************************************
+changed: [web-1]
+changed: [web-2]
+
+PLAY RECAP *********************************************************************
+web-1   : ok=5    changed=4    unreachable=0    failed=0    skipped=0
+web-2   : ok=5    changed=4    unreachable=0    failed=0    skipped=0</code></pre></figure>
+<h2 id="reading-the-recap">Reading the recap</h2>
+<p><code>ok=5 changed=4</code> means <strong>five tasks</strong>, not nine.</p>
+<p><code>changed</code> is part of <code>ok</code>, not separate from it. Four of the five tasks changed
+something. The fifth was fact gathering.</p>
+<div class="table-wrap"><table><thead>
+<tr>
+<th>Column</th>
+<th>Means</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>ok</code></td>
+<td>Tasks that worked — <strong>including</strong> the changed ones</td>
+</tr>
+<tr>
+<td><code>changed</code></td>
+<td>How many of those actually changed something</td>
+</tr>
+<tr>
+<td><code>unreachable</code></td>
+<td>Could not connect</td>
+</tr>
+<tr>
+<td><code>failed</code></td>
+<td>Connected, but the task did not work</td>
+</tr>
+<tr>
+<td><code>skipped</code></td>
+<td>A <code>when</code> condition was false</td>
+</tr>
+</tbody>
+</table></div><div class="callout callout--note">
+<p class="callout__label">Note</p>
+<p>So <code>changed=0</code> is good news, not bad. It means every task looked at the server,
+compared it with the playbook, and found nothing to do.</p>
+</div>
+<h2 id="why-it-works">Why it works</h2>
+<p>A good module does three things:</p>
+<ol>
+<li>Look at the server.</li>
+<li>Compare it with what you asked for.</li>
+<li>Act only if they differ.</li>
+</ol>
+<p>So the second run should report <code>changed=0</code>.</p>
+<p>That second run is also how you find broken tasks. Here is a play with eight
+tasks, run twice:</p>
+<p>The walk-through below is a worked example rather than captured output, for the
+reason given at the top of the page:</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">text</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-text">run 1
+  ok       Gathering Facts
+  changed  Install nginx
+  changed  Create /srv/shop-api
+  changed  Write the site config
+  changed  Write the unit override
+  changed  Start and enable nginx
+  changed  Stamp the deploy time
+  changed  Reload systemd
+  PLAY RECAP   ok=8  changed=7
+
+run 2
+  ok       Gathering Facts
+  ok       Install nginx
+  ok       Create /srv/shop-api
+  ok       Write the site config
+  ok       Write the unit override
+  ok       Start and enable nginx
+  changed  Stamp the deploy time
+  changed  Reload systemd
+  PLAY RECAP   ok=8  changed=2
+
+  the second run should be changed=0. It is 2.
+  the tasks that are not idempotent:
+    - Stamp the deploy time
+    - Reload systemd
+
+both offenders are command tasks. Every other task compared the
+machine with the request and found nothing to do.</code></pre></figure>
+<p>Run 1 changed 7 things. Run 2 changed 2.</p>
+<p>Those 2 will keep changing. Every run. Forever.</p>
+<p>Both of them are <code>command</code> tasks, and that is not a coincidence. Ansible has no
+idea what <code>date &gt; /srv/shop-api/DEPLOYED</code> does. It cannot look inside a command,
+so it assumes something changed.</p>
+<div class="callout callout--warning">
+<p class="callout__label">Watch out</p>
+<p>A <code>changed</code> result notifies handlers. A task that always reports <code>changed</code>
+therefore restarts your service on every single run, even when nothing about it
+changed. That is how a safe playbook turns into one nobody will run during the
+working day.</p>
+</div>
+<h2 id="the-three-fixes">The three fixes</h2>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">YAML</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-yaml">    <span class="hljs-comment"># 1. Use a real module. Best answer when one exists.</span>
+    <span class="hljs-bullet">-</span> <span class="hljs-attr">name:</span> <span class="hljs-string">Reload</span> <span class="hljs-string">systemd</span>
+      <span class="hljs-attr">ansible.builtin.systemd_service:</span>
+        <span class="hljs-attr">daemon_reload:</span> <span class="hljs-literal">true</span>
+
+    <span class="hljs-comment"># 2. Tell Ansible when the command has nothing to do.</span>
+    <span class="hljs-bullet">-</span> <span class="hljs-attr">name:</span> <span class="hljs-string">Stamp</span> <span class="hljs-string">the</span> <span class="hljs-string">deploy</span> <span class="hljs-string">time</span>
+      <span class="hljs-attr">ansible.builtin.command:</span> <span class="hljs-string">date</span> <span class="hljs-string">&gt;</span> <span class="hljs-string">/srv/shop-api/DEPLOYED</span>
+      <span class="hljs-attr">args:</span>
+        <span class="hljs-attr">creates:</span> <span class="hljs-string">/srv/shop-api/DEPLOYED</span>
+
+    <span class="hljs-comment"># 3. Tell Ansible how to judge the result.</span>
+    <span class="hljs-bullet">-</span> <span class="hljs-attr">name:</span> <span class="hljs-string">Check</span> <span class="hljs-string">the</span> <span class="hljs-string">application</span> <span class="hljs-string">version</span>
+      <span class="hljs-attr">ansible.builtin.command:</span> <span class="hljs-string">/srv/shop-api/bin/version</span>
+      <span class="hljs-attr">register:</span> <span class="hljs-string">version_check</span>
+      <span class="hljs-attr">changed_when:</span> <span class="hljs-literal">false</span></code></pre></figure>
+<div class="table-wrap"><table><thead>
+<tr>
+<th>Fix</th>
+<th>Use when</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>A real module</td>
+<td>One exists. Check first.</td>
+</tr>
+<tr>
+<td><code>creates:</code> / <code>removes:</code></td>
+<td>The command makes or deletes a known file</td>
+</tr>
+<tr>
+<td><code>changed_when: false</code></td>
+<td>The command only <strong>reads</strong> something</td>
+</tr>
+<tr>
+<td><code>changed_when: &lt;test&gt;</code></td>
+<td>You can judge from the output</td>
+</tr>
+</tbody>
+</table></div><div class="callout callout--tip">
+<p class="callout__label">Tip</p>
+<p><code>changed_when: false</code> is the right answer for anything read-only — a version
+check, a health probe, a <code>grep</code>. None of them change anything, so none of them
+should ever report <code>changed</code>.</p>
+</div>
+<h3 id="command-or-shell"><code>command</code> or <code>shell</code>?</h3>
+<div class="table-wrap"><table><thead>
+<tr>
+<th></th>
+<th><code>ansible.builtin.command</code></th>
+<th><code>ansible.builtin.shell</code></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Goes through a shell</td>
+<td>No</td>
+<td>Yes</td>
+</tr>
+<tr>
+<td>Redirects, pipes, <code>&amp;&amp;</code>, <code>$VAR</code></td>
+<td>Passed through as literal text</td>
+<td>Interpreted</td>
+</tr>
+<tr>
+<td>Open to shell injection</td>
+<td>No</td>
+<td>Yes</td>
+</tr>
+<tr>
+<td>When to reach for it</td>
+<td>By default</td>
+<td>Only when you need a shell feature</td>
+</tr>
+</tbody>
+</table></div><div class="callout callout--warning">
+<p class="callout__label">Watch out</p>
+<p>Both report <code>changed</code> every run unless you say otherwise, and neither works in
+check mode. Before writing either, search for a module that does the job — there
+usually is one, and it brings idempotence and check mode with it.</p>
+</div>
+<h2 id="check-mode-and-diff">Check mode and diff</h2>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">bash</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-bash">$ ansible-playbook site.yml <span class="hljs-attr">--check</span> <span class="hljs-attr">--diff</span>
+
+TASK [Write the nginx site configuration] **************************************
+<span class="hljs-attr">---</span> before: /etc/nginx/conf.d/shop-api.conf
++++ after: /etc/nginx/conf.d/shop-api.conf
+@@ <span class="hljs-attr">-1</span>,4 +1,4 @@
+ server {
+-    listen 8080;
++    listen 9090;
+     server_name shop.example.com;
+ }
+changed: [web-1]
+
+TASK [Stamp the deploy <span class="hljs-keyword">time</span>] ***************************************************
+skipping: [web-1]
+
+PLAY RECAP *********************************************************************
+web-1   : ok=4    changed=1    unreachable=0    failed=0    skipped=1</code></pre></figure>
+<p>Use these two together:</p>
+<ul>
+<li><code>--check</code> tells you <strong>what</strong> would change.</li>
+<li><code>--diff</code> tells you <strong>exactly how</strong>.</li>
+</ul>
+<div class="callout callout--note">
+<p class="callout__label">Note</p>
+<p>Notice the <code>command</code> task was skipped rather than simulated. Check mode cannot
+predict what an arbitrary command would do, so it does not try — which means a
+<code>--check</code> preview of a playbook full of <code>command</code> tasks tells you very little.</p>
+</div>
+<h2 id="controlling-what-runs">Controlling what runs</h2>
+<p>Playbooks grow. Tags let you run part of one.</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">YAML</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-yaml">    <span class="hljs-bullet">-</span> <span class="hljs-attr">name:</span> <span class="hljs-string">Install</span> <span class="hljs-string">nginx</span>
+      <span class="hljs-attr">ansible.builtin.package:</span>
+        <span class="hljs-attr">name:</span> <span class="hljs-string">nginx</span>
+        <span class="hljs-attr">state:</span> <span class="hljs-string">present</span>
+      <span class="hljs-attr">tags:</span> [<span class="hljs-string">packages</span>]
+
+    <span class="hljs-bullet">-</span> <span class="hljs-attr">name:</span> <span class="hljs-string">Write</span> <span class="hljs-string">the</span> <span class="hljs-string">nginx</span> <span class="hljs-string">site</span> <span class="hljs-string">configuration</span>
+      <span class="hljs-attr">ansible.builtin.template:</span>
+        <span class="hljs-attr">src:</span> <span class="hljs-string">shop-api.conf.j2</span>
+        <span class="hljs-attr">dest:</span> <span class="hljs-string">/etc/nginx/conf.d/shop-api.conf</span>
+      <span class="hljs-attr">tags:</span> [<span class="hljs-string">config</span>, <span class="hljs-string">nginx</span>]
+
+    <span class="hljs-bullet">-</span> <span class="hljs-attr">name:</span> <span class="hljs-string">Deploy</span> <span class="hljs-string">the</span> <span class="hljs-string">application</span>
+      <span class="hljs-attr">ansible.builtin.unarchive:</span>
+        <span class="hljs-attr">src:</span> <span class="hljs-string">&quot;shop-api-<span class="hljs-template-variable">{{ app_version }}</span>.tar.gz&quot;</span>
+        <span class="hljs-attr">dest:</span> <span class="hljs-string">/srv/shop-api</span>
+      <span class="hljs-attr">tags:</span> [<span class="hljs-string">deploy</span>]</code></pre></figure>
+<div class="table-wrap"><table><thead>
+<tr>
+<th>Command</th>
+<th>Does</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>--tags config</code></td>
+<td>Run <strong>only</strong> tasks tagged <code>config</code></td>
+</tr>
+<tr>
+<td><code>--tags config,deploy</code></td>
+<td>Run tasks with either tag</td>
+</tr>
+<tr>
+<td><code>--skip-tags packages</code></td>
+<td>Run everything <strong>except</strong> that tag</td>
+</tr>
+<tr>
+<td><code>--list-tags</code></td>
+<td>Show the tags. Runs nothing.</td>
+</tr>
+<tr>
+<td><code>--list-tasks</code></td>
+<td>Show the task list. Runs nothing.</td>
+</tr>
+<tr>
+<td><code>--syntax-check</code></td>
+<td>Check the file parses, then stop</td>
+</tr>
+<tr>
+<td><code>--start-at-task 'name'</code></td>
+<td>Skip ahead to a task</td>
+</tr>
+<tr>
+<td><code>--step</code></td>
+<td>Ask before each task</td>
+</tr>
+</tbody>
+</table></div><figure class="code"><figcaption class="code__bar"><span class="code__name">bash</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-bash">$ ansible-playbook site.yml <span class="hljs-attr">--list-tags</span>
+playbook: site.yml
+
+  play <span class="hljs-comment">#1 (web): Configure the web servers	TAGS: []</span>
+      TASK TAGS: [config, deploy, nginx, packages]
+
+$ ansible-playbook site.yml <span class="hljs-attr">--list-tasks</span>
+playbook: site.yml
+
+  play <span class="hljs-comment">#1 (web): Configure the web servers	TAGS: []</span>
+    tasks:
+      Install nginx	TAGS: [packages]
+      Write the nginx site configuration	TAGS: [config, nginx]
+      Deploy the application	TAGS: [deploy]
+
+$ ansible-playbook site.yml <span class="hljs-attr">--tags</span> config <span class="hljs-attr">--check</span> <span class="hljs-attr">--diff</span></code></pre></figure>
+<div class="callout callout--tip">
+<p class="callout__label">Tip</p>
+<p><code>--list-tags</code> and <code>--list-tasks</code> run nothing at all, so they are the safe first
+move on a playbook you did not write. And tags are what make a deploy quick: a
+full <code>site.yml</code> might take ten minutes where <code>--tags deploy</code> takes thirty
+seconds.</p>
+</div>
+<h3 id="two-special-tags">Two special tags</h3>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">YAML</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-yaml">    <span class="hljs-bullet">-</span> <span class="hljs-attr">name:</span> <span class="hljs-string">Check</span> <span class="hljs-string">we</span> <span class="hljs-string">are</span> <span class="hljs-string">on</span> <span class="hljs-string">the</span> <span class="hljs-string">right</span> <span class="hljs-string">host</span>
+      <span class="hljs-attr">ansible.builtin.assert:</span>
+        <span class="hljs-attr">that:</span> <span class="hljs-string">ansible_distribution</span> <span class="hljs-string">==</span> <span class="hljs-string">&#x27;Ubuntu&#x27;</span>
+      <span class="hljs-attr">tags:</span> [<span class="hljs-string">always</span>]
+
+    <span class="hljs-bullet">-</span> <span class="hljs-attr">name:</span> <span class="hljs-string">Wipe</span> <span class="hljs-string">and</span> <span class="hljs-string">rebuild</span> <span class="hljs-string">the</span> <span class="hljs-string">database</span>
+      <span class="hljs-attr">ansible.builtin.command:</span> <span class="hljs-string">/srv/shop-api/bin/reset-db</span>
+      <span class="hljs-attr">tags:</span> [<span class="hljs-string">never</span>, <span class="hljs-string">destructive</span>]</code></pre></figure>
+<div class="table-wrap"><table><thead>
+<tr>
+<th>Tag</th>
+<th>Means</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>always</code></td>
+<td>Runs even when you filter with <code>--tags</code></td>
+</tr>
+<tr>
+<td><code>never</code></td>
+<td>Runs <strong>only</strong> if you name it explicitly</td>
+</tr>
+</tbody>
+</table></div><div class="callout callout--tip">
+<p class="callout__label">Tip</p>
+<p><code>never</code> is how you keep a dangerous task in the playbook without risking it. It
+cannot run by accident — only naming <code>--tags destructive</code> reaches it.</p>
+</div>
+<h2 id="real-world-scenarios">Real-world scenarios</h2>
+<p><strong>&quot;The same tasks say <code>changed</code> on every run.&quot;</strong></p>
+<p>They are <code>command</code> or <code>shell</code> tasks. Add <code>creates:</code> or <code>changed_when:</code>.</p>
+<p><strong>&quot;Our service restarts on every run.&quot;</strong></p>
+<p>A task that always says <code>changed</code> is notifying the handler. Fix the task.</p>
+<p><strong>&quot;<code>ok=12 changed=0</code> — did it do anything?&quot;</strong></p>
+<p>Yes. It checked twelve things and they were already correct. That is success.</p>
+<p><strong>&quot;A file got mode 1517 instead of 755.&quot;</strong></p>
+<p><code>mode: 0755</code> was unquoted. Write <code>mode: '0755'</code>.</p>
+<p><strong>&quot;Check mode says it will change something, and it never does.&quot;</strong></p>
+<p>Some modules guess conservatively. Add <code>--diff</code> to see if there is a real
+difference.</p>
+<p><strong>&quot;It works on a new server and fails on an old one.&quot;</strong></p>
+<p>Something differs on the old server. Run <code>--check --diff</code> to see what.</p>
+<h2 id="common-mistakes">Common mistakes</h2>
+<div class="table-wrap"><table><thead>
+<tr>
+<th>Mistake</th>
+<th>What happens</th>
+<th>The fix</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Unquoted file modes</td>
+<td>YAML reads <code>0755</code> as a decimal number and the file ends up with permissions nobody intended</td>
+<td>Always quote: <code>mode: '0755'</code></td>
+</tr>
+<tr>
+<td><code>command</code> where a module exists</td>
+<td>You lose idempotence, check mode and <code>--diff</code> in one stroke</td>
+<td>Look for the module first — <code>package</code>, <code>file</code>, <code>service</code> and <code>template</code> cover most of it</td>
+</tr>
+<tr>
+<td>Reading <code>ok</code> and <code>changed</code> as separate totals</td>
+<td>You believe <code>ok=5 changed=4</code> describes nine tasks</td>
+<td><code>changed</code> is a subset of <code>ok</code>; that recap is five tasks</td>
+</tr>
+<tr>
+<td>Treating <code>changed=0</code> as a failure</td>
+<td>You hunt for a problem that is not there</td>
+<td>On a second run <code>changed=0</code> is the goal — the machines were already correct</td>
+</tr>
+<tr>
+<td><code>become: true</code> on the whole play</td>
+<td>Every task runs as root, including the ones with no business doing so</td>
+<td>Set <code>become</code> on the tasks that genuinely need it</td>
+</tr>
+<tr>
+<td>Shell operators in a <code>command</code> task</td>
+<td><code>&gt;</code>, <code>&amp;&amp;</code> and pipes reach the program as literal arguments instead of being interpreted</td>
+<td>Use <code>shell</code> deliberately, or better, a module that does the job</td>
+</tr>
+<tr>
+<td>Never running the playbook twice</td>
+<td>Non-idempotent tasks stay hidden until they restart something at a bad moment</td>
+<td>Run it again; the second run should report <code>changed=0</code></td>
+</tr>
+<tr>
+<td>Expecting check mode to cover a <code>command</code> task</td>
+<td>The task is skipped, so your preview is quietly incomplete</td>
+<td>Add <code>creates:</code>, or <code>check_mode: false</code>, and read the <code>skipped</code> count in the recap</td>
+</tr>
+</tbody>
+</table></div><h2 id="practice">Practice</h2>
+<p>A playbook has 14 tasks.</p>
+<ul>
+<li>First run: <code>ok=14 changed=9</code></li>
+<li>Second run: <code>ok=14 changed=3</code></li>
+</ul>
+<p>The three are <em>Reload nginx config</em>, <em>Check disk space</em>, and <em>Register with the
+load balancer</em>.</p>
+<p>Which are problems?</p>
+<p><strong>Check disk space</strong> — a defect. It only reads something, so <code>changed</code> is wrong.
+Add <code>changed_when: false</code>.</p>
+<p><strong>Reload nginx config</strong> — a defect, and a bigger one. It reloads on every run,
+even when the config did not change. The fix is not on this task: make the config
+task notify a handler, then delete this one.</p>
+<p><strong>Register with the load balancer</strong> — maybe fine. If the API has no way to ask &quot;am
+I already registered?&quot;, then <code>changed</code> every time is honest. Ask whether running
+it twice causes harm. If not, leave it and add a comment.</p>
+<div class="callout callout--warning">
+<p class="callout__label">Watch out</p>
+<p><code>changed</code> on a second run means one of two things: the task cannot inspect its
+target, or it should have been a handler. Decide which before silencing it —
+<code>changed_when: false</code> on a task that really does change something hides a
+genuine problem.</p>
+</div>
+<div class="callout callout--keypoints">
+<p class="callout__label">Key points</p>
+<ul>
+<li>A playbook describes the state you want, not the steps to get there.</li>
+<li><code>changed</code> is counted inside <code>ok</code>. A recap of <code>ok=5 changed=4</code> is five tasks, four of which did something.</li>
+<li>The second run is the real test: it should report <code>changed=0</code>.</li>
+<li><code>command</code> and <code>shell</code> always report <code>changed</code>, because Ansible cannot inspect an arbitrary command.</li>
+<li>Fix that with a real module, then <code>creates:</code>, then <code>changed_when:</code> — in that order of preference.</li>
+<li>Quote every file mode. Unquoted <code>0755</code> is a YAML number and the permissions come out wrong.</li>
+<li><code>--check</code>, <code>--diff</code>, <code>--list-tasks</code> and <code>--list-tags</code> change nothing, so they are safe on a playbook you did not write.</li>
+</ul>
+</div></div>
+<section class="faq"><h2 id="questions-people-ask">Questions people ask</h2><details class="faq__item"><summary>What does idempotent mean here?</summary><p>Running the playbook again makes no further changes, because every task checks the current state before acting. It is what lets you run a playbook safely at any time rather than only on a fresh machine.</p></details><details class="faq__item"><summary>Why does ok count more tasks than I expected?</summary><p>Because changed is a subset of ok, not a separate category. A recap reading ok eight, changed six means eight tasks succeeded and six of those made a change, not fourteen tasks in total.</p></details><details class="faq__item"><summary>Why is my command task always changed?</summary><p>Ansible cannot know what an arbitrary command did, so it assumes it changed something. Use a real module where one exists, or add creates or changed_when to tell Ansible how to decide.</p></details><details class="faq__item"><summary>What does check mode actually do?</summary><p>It reports what each task would change without changing anything. Modules that support it inspect the machine and report, but a command task cannot be predicted, so it is skipped rather than simulated.</p></details><details class="faq__item"><summary>Do I need become on every task?</summary><p>Only where root is required. Setting it on the play applies to every task, which is simpler but means everything runs as root, so prefer setting it on the tasks that genuinely need it.</p></details></section>
+<aside class="ad ad--end ad--house" data-ad-placement="end"><span class="ad__mark">From our tools</span><a class="ad__house" href="https://pdf.thetoolcove.com/" rel="noopener"><span class="ad__tile" aria-hidden="true">PDF</span><span class="ad__text"><span class="ad__title">Compress and merge PDFs</span><span class="ad__blurb">Runs in your browser. Nothing is uploaded.</span></span><span class="ad__cta" aria-hidden="true">Open</span></a></aside>
+<div class="trust"><p class="trust__who">Written by <strong>Vasanth M</strong></p><p class="trust__date">Last reviewed <time datetime="2026-12-27">27 December 2026</time></p><a class="trust__report" href="mailto:vasanthm996@gmail.com?subject=Correction%3A%20Your%20first%20Ansible%20playbook%2C%20and%20what%20idempotence%20means">Report an error on this page</a></div>
+<nav class="pn-row" aria-label="Lesson navigation"><a class="pn pn--prev" href="/devops/what-ansible-is/"><span>← Previous</span><strong>What Ansible is, and how the inventory picks hosts</strong></a><a class="pn pn--next" href="/devops/ansible-modules-you-actually-use/"><span>Next lesson →</span><strong>The Ansible modules you actually use</strong></a></nav></main>
+<aside class="rail"><div class="railbox"><h2 class="railbox__title">On this page</h2><nav class="toc"><a class="toc__link" href="#a-playbook-part-by-part">A playbook, part by part</a><a class="toc__link" href="#running-it">Running it</a><a class="toc__link" href="#reading-the-recap">Reading the recap</a><a class="toc__link" href="#why-it-works">Why it works</a><a class="toc__link" href="#the-three-fixes">The three fixes</a><a class="toc__link" href="#check-mode-and-diff">Check mode and diff</a><a class="toc__link" href="#controlling-what-runs">Controlling what runs</a><a class="toc__link" href="#real-world-scenarios">Real-world scenarios</a><a class="toc__link" href="#common-mistakes">Common mistakes</a><a class="toc__link" href="#practice">Practice</a></nav></div><aside class="ad ad--rail ad--house" data-ad-placement="rail"><span class="ad__mark">From our tools</span><a class="ad__house" href="https://social.thetoolcove.com/" rel="noopener"><span class="ad__tile" aria-hidden="true">CROP</span><span class="ad__text"><span class="ad__title">Aspect ratio and crop sizes</span><span class="ad__blurb">Every platform, current sizes, one table.</span></span><span class="ad__cta" aria-hidden="true">Open</span></a></aside></aside>
+</div>
+<footer class="site-foot">
+  <nav class="foot-links" aria-label="Site information">
+    <a href="/about/">About</a><a href="/contact/">Contact</a>
+    <a href="/privacy/">Privacy</a><a href="/terms/">Terms</a>
+  </nav>
+  <p class="foot-note">© <span data-year>2026</span> Vasanth M · English only, worldwide · every example run before publishing</p>
+</footer>
+<script src="/assets/js/year.046f87a0.js" defer></script>
+<script src="/assets/js/app.a444d18c.js" defer></script>
+<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"Person","@id":"https://programming-learning-hub.pages.dev/#publisher","name":"Vasanth M","url":"https://programming-learning-hub.pages.dev/","description":"Vasanth M writes and reviews every page on Learn Hub."},{"@type":"WebSite","@id":"https://programming-learning-hub.pages.dev/#website","name":"Learn Hub","url":"https://programming-learning-hub.pages.dev/","description":"Programming, SQL, system design, DevOps and interview practice. Every page explains why it works, runs in your browser, and shows when it was last checked.","publisher":{"@id":"https://programming-learning-hub.pages.dev/#publisher"},"inLanguage":"en"},{"@type":"ImageObject","@id":"https://programming-learning-hub.pages.dev/devops/your-first-ansible-playbook/#primaryimage","url":"https://programming-learning-hub.pages.dev/assets/og-image.png","contentUrl":"https://programming-learning-hub.pages.dev/assets/og-image.png","width":1200,"height":630,"caption":"Your first Ansible playbook, and what idempotence means"},{"@type":"WebPage","@id":"https://programming-learning-hub.pages.dev/devops/your-first-ansible-playbook/#webpage","url":"https://programming-learning-hub.pages.dev/devops/your-first-ansible-playbook/","name":"Your first Ansible playbook, and what idempotence means","description":"Learn the parts of a playbook, how to read the PLAY RECAP line, and why running the same playbook twice should change nothing the second time.","isPartOf":{"@id":"https://programming-learning-hub.pages.dev/#website"},"primaryImageOfPage":{"@id":"https://programming-learning-hub.pages.dev/devops/your-first-ansible-playbook/#primaryimage"},"image":{"@id":"https://programming-learning-hub.pages.dev/devops/your-first-ansible-playbook/#primaryimage"},"inLanguage":"en","dateModified":"2026-12-27","breadcrumb":{"@id":"https://programming-learning-hub.pages.dev/devops/your-first-ansible-playbook/#breadcrumb"}},{"@type":"BreadcrumbList","@id":"https://programming-learning-hub.pages.dev/devops/your-first-ansible-playbook/#breadcrumb","itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":"https://programming-learning-hub.pages.dev/"},{"@type":"ListItem","position":2,"name":"Learn DevOps, in order","item":"https://programming-learning-hub.pages.dev/devops/"},{"@type":"ListItem","position":3,"name":"Your first Ansible playbook, and what idempotence means","item":"https://programming-learning-hub.pages.dev/devops/your-first-ansible-playbook/"}]},{"@type":"FAQPage","@id":"https://programming-learning-hub.pages.dev/devops/your-first-ansible-playbook/#faq","mainEntityOfPage":{"@id":"https://programming-learning-hub.pages.dev/devops/your-first-ansible-playbook/#webpage"},"inLanguage":"en","mainEntity":[{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/devops/your-first-ansible-playbook/#faq-1","name":"What does idempotent mean here?","acceptedAnswer":{"@type":"Answer","text":"Running the playbook again makes no further changes, because every task checks the current state before acting. It is what lets you run a playbook safely at any time rather than only on a fresh machine."}},{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/devops/your-first-ansible-playbook/#faq-2","name":"Why does ok count more tasks than I expected?","acceptedAnswer":{"@type":"Answer","text":"Because changed is a subset of ok, not a separate category. A recap reading ok eight, changed six means eight tasks succeeded and six of those made a change, not fourteen tasks in total."}},{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/devops/your-first-ansible-playbook/#faq-3","name":"Why is my command task always changed?","acceptedAnswer":{"@type":"Answer","text":"Ansible cannot know what an arbitrary command did, so it assumes it changed something. Use a real module where one exists, or add creates or changed_when to tell Ansible how to decide."}},{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/devops/your-first-ansible-playbook/#faq-4","name":"What does check mode actually do?","acceptedAnswer":{"@type":"Answer","text":"It reports what each task would change without changing anything. Modules that support it inspect the machine and report, but a command task cannot be predicted, so it is skipped rather than simulated."}},{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/devops/your-first-ansible-playbook/#faq-5","name":"Do I need become on every task?","acceptedAnswer":{"@type":"Answer","text":"Only where root is required. Setting it on the play applies to every task, which is simpler but means everything runs as root, so prefer setting it on the tasks that genuinely need it."}}]}]}</script>
+</body>
+</html>

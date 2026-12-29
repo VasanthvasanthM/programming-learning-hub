@@ -1,0 +1,423 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Java recursion basics · Learn Hub</title>
+    <meta name="description" content="The two parts every recursive method needs, what the call stack is really doing, and why Java will not optimise a tail call the way some languages do." />
+    <link rel="canonical" href="https://programming-learning-hub.pages.dev/java/recursion/" />
+    <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1" />
+    <meta property="og:type" content="article" />
+    <meta property="og:title" content="Java recursion basics" />
+    <meta property="og:description" content="The two parts every recursive method needs, what the call stack is really doing, and why Java will not optimise a tail call the way some languages do." />
+    <meta property="og:url" content="https://programming-learning-hub.pages.dev/java/recursion/" />
+    <meta property="og:site_name" content="Learn Hub" />
+    <meta property="og:image" content="https://programming-learning-hub.pages.dev/assets/og-image.png" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:image" content="https://programming-learning-hub.pages.dev/assets/og-image.png" />
+    <link rel="icon" href="/assets/favicon.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="/assets/icon/apple-touch-icon.png" />
+    <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#0f1216" media="(prefers-color-scheme: dark)" />
+    <link rel="stylesheet" href="/assets/css/app.ece6fca0.css" />
+    <script src="/assets/js/theme.7c9479cf.js"></script>
+</head>
+<body class="page--lesson">
+<a class="skip" href="#main">Skip to content</a>
+<header class="site-head">
+  <a class="brand" href="/"><svg class="brand__mark" viewBox="0 0 64 64" width="26" height="26" aria-hidden="true" focusable="false"><rect width="64" height="64" rx="12" fill="currentColor"/><path d="M16 20 L26 32 L16 44" fill="none" stroke="var(--paper)" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/><rect x="32" y="38" width="18" height="6" rx="3" fill="var(--paper)"/><rect x="12" y="52" width="40" height="4" rx="2" fill="var(--accent)"/></svg><span class="brand__word">learn<span>hub</span></span></a>
+  <nav class="nav" aria-label="Sections"><a class="nav__link" href="/cpp/">C++</a><a class="nav__link" href="/csharp/">C#</a><a class="nav__link" href="/css/">CSS</a><a class="nav__link" href="/devops/">DevOps</a><a class="nav__link" href="/go/">Go</a><a class="nav__link" href="/html/">HTML</a><a class="nav__link is-current" href="/java/" aria-current="page">Java</a><a class="nav__link" href="/javascript/">JavaScript</a><a class="nav__link" href="/k6/">K6</a><a class="nav__link" href="/lld/">LLD</a><a class="nav__link" href="/nextjs/">Next.js</a><a class="nav__link" href="/numpy/">NumPy</a><a class="nav__link" href="/python/">Python</a><a class="nav__link" href="/react/">React</a><a class="nav__link" href="/rust/">Rust</a><a class="nav__link" href="/sql/">SQL</a><a class="nav__link" href="/typescript/">TypeScript</a></nav>
+  <button class="theme-toggle" type="button" data-theme-toggle aria-label="Switch theme">◐</button>
+</header>
+<div class="shell">
+<aside class="side" aria-label="In this track"><a class="side__track" href="/java/">Learn Java, in order</a><p class="side__count" data-progress-for="java">45 lessons</p><div class="side__bar"><i data-progress-bar="java"></i></div><h3 class="side__block">A · Getting started</h3><ul class="side__list"><li><a href="/java/what-java-is/" data-lesson="/java/what-java-is/">What Java is, and where it runs</a></li><li><a href="/java/install-and-first-program/" data-lesson="/java/install-and-first-program/">Install Java and run your first program</a></li><li><a href="/java/variables/" data-lesson="/java/variables/">Java variables</a></li><li><a href="/java/primitives-and-references/" data-lesson="/java/primitives-and-references/">Primitive types and reference types</a></li><li><a href="/java/printing-and-input/" data-lesson="/java/printing-and-input/">Printing and reading input</a></li><li><a href="/java/operators/" data-lesson="/java/operators/">Java operators</a></li><li><a href="/java/comments-and-style/" data-lesson="/java/comments-and-style/">Comments and style</a></li><li><a href="/java/type-conversion/" data-lesson="/java/type-conversion/">Type conversion and casting</a></li></ul><h3 class="side__block">B · Control flow</h3><ul class="side__list"><li><a href="/java/if-else/" data-lesson="/java/if-else/">Java if, else if and else</a></li><li><a href="/java/while-loops/" data-lesson="/java/while-loops/">Java while and do-while loops</a></li><li><a href="/java/for-loops/" data-lesson="/java/for-loops/">Java for loops and the enhanced for</a></li><li><a href="/java/break-and-continue/" data-lesson="/java/break-and-continue/">Java break and continue</a></li><li><a href="/java/nested-loops/" data-lesson="/java/nested-loops/">Java nested loops</a></li><li><a href="/java/switch/" data-lesson="/java/switch/">Java switch statements and switch expressions</a></li></ul><h3 class="side__block">C · Data structures</h3><ul class="side__list"><li><a href="/java/strings/" data-lesson="/java/strings/">Java strings and their methods</a></li><li><a href="/java/arrays/" data-lesson="/java/arrays/">Java arrays</a></li><li><a href="/java/lists/" data-lesson="/java/lists/">Java List and ArrayList</a></li><li><a href="/java/immutable-collections/" data-lesson="/java/immutable-collections/">Java immutable collections</a></li><li><a href="/java/maps/" data-lesson="/java/maps/">Java Map and HashMap</a></li><li><a href="/java/sets/" data-lesson="/java/sets/">Java Set and HashSet</a></li><li><a href="/java/indexing-and-slicing/" data-lesson="/java/indexing-and-slicing/">Java indexing, substrings and subList</a></li><li><a href="/java/copy-vs-reference/" data-lesson="/java/copy-vs-reference/">Java copy vs reference</a></li></ul><h3 class="side__block">D · Functions</h3><ul class="side__list"><li><a href="/java/defining-a-method/" data-lesson="/java/defining-a-method/">Java methods — defining and calling</a></li><li><a href="/java/parameters-and-overloading/" data-lesson="/java/parameters-and-overloading/">Java parameters and overloading</a></li><li><a href="/java/return-values/" data-lesson="/java/return-values/">Java return values</a></li><li><a href="/java/scope/" data-lesson="/java/scope/">Java scope and shadowing</a></li><li><a href="/java/varargs/" data-lesson="/java/varargs/">Java varargs</a></li><li><a href="/java/lambdas/" data-lesson="/java/lambdas/">Java lambdas and functional interfaces</a></li><li class="is-current"><a href="/java/recursion/" data-lesson="/java/recursion/">Java recursion basics</a></li></ul><h3 class="side__block">E · Errors, files, debugging</h3><ul class="side__list"><li><a href="/java/try-catch/" data-lesson="/java/try-catch/">Java try, catch and finally</a></li><li><a href="/java/throwing-exceptions/" data-lesson="/java/throwing-exceptions/">Java throwing your own exceptions</a></li><li><a href="/java/reading-and-writing-files/" data-lesson="/java/reading-and-writing-files/">Java reading and writing files</a></li><li><a href="/java/closing-resources/" data-lesson="/java/closing-resources/">Java try-with-resources</a></li><li><a href="/java/how-to-debug/" data-lesson="/java/how-to-debug/">How to debug Java — reading a stack trace</a></li></ul><h3 class="side__block">F · Objects</h3><ul class="side__list"><li><a href="/java/class-and-object/" data-lesson="/java/class-and-object/">Java class and object</a></li><li><a href="/java/fields-vs-methods/" data-lesson="/java/fields-vs-methods/">Java fields and methods — static vs instance</a></li><li><a href="/java/constructors/" data-lesson="/java/constructors/">Java constructors</a></li><li><a href="/java/inheritance/" data-lesson="/java/inheritance/">Java inheritance and overriding</a></li><li><a href="/java/encapsulation/" data-lesson="/java/encapsulation/">Java encapsulation and access modifiers</a></li><li><a href="/java/equality-and-printing/" data-lesson="/java/equality-and-printing/">Java equals, hashCode and toString</a></li></ul><h3 class="side__block">G · Real code</h3><ul class="side__list"><li><a href="/java/packages-and-imports/" data-lesson="/java/packages-and-imports/">Java packages and imports</a></li><li><a href="/java/the-classpath/" data-lesson="/java/the-classpath/">Java classpath, JAR files and build tools</a></li><li><a href="/java/generics/" data-lesson="/java/generics/">Java generics in everyday code</a></li><li><a href="/java/threads/" data-lesson="/java/threads/">Java threads and concurrency basics</a></li><li><a href="/java/build-a-project/" data-lesson="/java/build-a-project/">Build a small Java project end to end</a></li></ul></aside>
+<main class="main" id="main"><nav class="crumb" aria-label="Breadcrumb"><a href="/">Home</a><span class="crumb__sep" aria-hidden="true">›</span><a href="/java/">Learn Java, in order</a><span class="crumb__sep" aria-hidden="true">›</span><span aria-current="page">Java recursion basics</span></nav><h1>Java recursion basics</h1>
+<p class="meta"><span class="badge badge--ok">✓ code tested</span><span class="badge badge--ver">OpenJDK 21</span><span class="meta__date">Last reviewed <time datetime="2026-12-24">24 December 2026</time></span></p>
+<div class="answer"><h2 class="answer__label" id="short-answer">Short answer</h2><p>A recursive method calls itself on a smaller version of the problem and stops at a base case. Every call takes a frame on the call stack, so recursion in Java is bounded by the stack size — around ten thousand frames by default, not millions.</p></div>
+<div class="prose"><p>A recursive method calls itself on a smaller version of the same problem, and
+stops at a <strong>base case</strong>.</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">Factorial.java</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-java"><span class="hljs-keyword">public</span> <span class="hljs-keyword">class</span> <span class="hljs-title class_">Factorial</span> {
+    <span class="hljs-keyword">static</span> <span class="hljs-type">long</span> <span class="hljs-title function_">factorial</span><span class="hljs-params">(<span class="hljs-type">int</span> n)</span> {
+        <span class="hljs-keyword">if</span> (n &lt;= <span class="hljs-number">1</span>) {
+            <span class="hljs-keyword">return</span> <span class="hljs-number">1</span>;
+        }
+        <span class="hljs-keyword">return</span> n * factorial(n - <span class="hljs-number">1</span>);
+    }
+
+    <span class="hljs-keyword">public</span> <span class="hljs-keyword">static</span> <span class="hljs-type">void</span> <span class="hljs-title function_">main</span><span class="hljs-params">(String[] args)</span> {
+        System.out.println(factorial(<span class="hljs-number">5</span>));
+        System.out.println(factorial(<span class="hljs-number">1</span>));
+        System.out.println(factorial(<span class="hljs-number">20</span>));
+    }
+}</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>120
+1
+2432902008176640000</pre></div>
+<aside class="ad ad--mid ad--house" data-ad-placement="mid"><span class="ad__mark">From our tools</span><a class="ad__house" href="https://gst.thetoolcove.com/" rel="noopener"><span class="ad__tile" aria-hidden="true">GST</span><span class="ad__text"><span class="ad__title">GST and sales-tax calculator</span><span class="ad__blurb">Add it, strip it, or work back to the margin.</span></span><span class="ad__cta" aria-hidden="true">Open</span></a></aside>
+
+<p>Two parts, both required. <code>if (n &lt;= 1) return 1;</code> is the base case — the
+condition under which the method returns without calling itself. And
+<code>factorial(n - 1)</code> makes progress towards that case, because the argument gets
+smaller every time.</p>
+<p>Leave out either one and the method never stops.</p>
+<div class="table-wrap"><table><thead>
+<tr>
+<th>Part</th>
+<th>Job</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Base case</td>
+<td>An input answerable without recursing</td>
+</tr>
+<tr>
+<td>Recursive case</td>
+<td>Calls itself on something <strong>closer</strong> to the base case</td>
+</tr>
+</tbody>
+</table></div><div class="table-wrap"><table><thead>
+<tr>
+<th></th>
+<th></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>One call costs</td>
+<td>One stack frame</td>
+</tr>
+<tr>
+<td>Too deep</td>
+<td><code>StackOverflowError</code> — thousands, not millions</td>
+</tr>
+<tr>
+<td>Tail calls</td>
+<td><strong>Not</strong> optimised away in Java</td>
+</tr>
+<tr>
+<td>Right for</td>
+<td>Trees, nested data, divide and conquer</td>
+</tr>
+<tr>
+<td>Wrong for</td>
+<td>Depth that grows with the input size</td>
+</tr>
+</tbody>
+</table></div><h2 id="why-it-works-one-frame-per-call">Why it works — one frame per call</h2>
+<p>Tracing the calls makes the shape obvious:</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">Tracing.java</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-java"><span class="hljs-keyword">public</span> <span class="hljs-keyword">class</span> <span class="hljs-title class_">Tracing</span> {
+    <span class="hljs-keyword">static</span> <span class="hljs-type">int</span> <span class="hljs-title function_">sum</span><span class="hljs-params">(<span class="hljs-type">int</span> n)</span> {
+        System.out.println(<span class="hljs-string">&quot;entering sum(&quot;</span> + n + <span class="hljs-string">&quot;)&quot;</span>);
+        <span class="hljs-keyword">if</span> (n == <span class="hljs-number">0</span>) {
+            System.out.println(<span class="hljs-string">&quot;base case reached&quot;</span>);
+            <span class="hljs-keyword">return</span> <span class="hljs-number">0</span>;
+        }
+        <span class="hljs-type">int</span> <span class="hljs-variable">result</span> <span class="hljs-operator">=</span> n + sum(n - <span class="hljs-number">1</span>);
+        System.out.println(<span class="hljs-string">&quot;leaving sum(&quot;</span> + n + <span class="hljs-string">&quot;) with &quot;</span> + result);
+        <span class="hljs-keyword">return</span> result;
+    }
+
+    <span class="hljs-keyword">public</span> <span class="hljs-keyword">static</span> <span class="hljs-type">void</span> <span class="hljs-title function_">main</span><span class="hljs-params">(String[] args)</span> {
+        System.out.println(<span class="hljs-string">&quot;answer &quot;</span> + sum(<span class="hljs-number">3</span>));
+    }
+}</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>entering sum(3)
+entering sum(2)
+entering sum(1)
+entering sum(0)
+base case reached
+leaving sum(1) with 1
+leaving sum(2) with 3
+leaving sum(3) with 6
+answer 6</pre></div>
+<p>Every call enters before any call leaves, and they leave in the reverse order.
+That is the call stack from lesson 23 made visible: four frames were pushed, and
+not one of them could finish until the one above it returned.</p>
+<p>The additions happen on the way <strong>out</strong>. <code>n + sum(n - 1)</code> cannot compute until
+the inner call has produced a value, so the work waits in the frame while the
+recursion goes deeper — which is exactly why this uses memory proportional to
+the depth.</p>
+<h2 id="the-stack-is-finite">The stack is finite</h2>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">Deep.java</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-java"><span class="hljs-keyword">public</span> <span class="hljs-keyword">class</span> <span class="hljs-title class_">Deep</span> {
+    <span class="hljs-keyword">static</span> <span class="hljs-type">int</span> <span class="hljs-title function_">depth</span><span class="hljs-params">(<span class="hljs-type">int</span> n)</span> {
+        <span class="hljs-keyword">return</span> depth(n + <span class="hljs-number">1</span>);
+    }
+
+    <span class="hljs-keyword">public</span> <span class="hljs-keyword">static</span> <span class="hljs-type">void</span> <span class="hljs-title function_">main</span><span class="hljs-params">(String[] args)</span> {
+        <span class="hljs-keyword">try</span> {
+            depth(<span class="hljs-number">1</span>);
+        } <span class="hljs-keyword">catch</span> (StackOverflowError error) {
+            System.out.println(<span class="hljs-string">&quot;caught &quot;</span> + error.getClass().getName());
+        }
+    }
+}</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>caught java.lang.StackOverflowError</pre></div>
+<p>There is no base case here at all, so the recursion stops only when the stack
+runs out. Note what it throws: a <code>StackOverflowError</code>, not an exception.</p>
+<p><code>Error</code> and <code>Exception</code> are siblings, and the distinction is one of intent — an
+<code>Error</code> means something has gone wrong with the environment the program runs in,
+rather than with the program's own logic, and is not meant to be caught. This
+page catches it to show the name, and that is the only good reason to: by the
+time it is thrown, an unknown number of frames have been abandoned part-way
+through, and continuing is a guess.</p>
+<p>The practical depth is a few thousand frames and depends on the stack size and
+how much each frame holds, so it is not a number to design against. <strong>If the
+depth of the recursion grows with the size of the input, use a loop.</strong></p>
+<h2 id="why-java-will-not-save-you-here">Why Java will not save you here</h2>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">Tail.java</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-java"><span class="hljs-keyword">public</span> <span class="hljs-keyword">class</span> <span class="hljs-title class_">Tail</span> {
+    <span class="hljs-keyword">static</span> <span class="hljs-type">long</span> <span class="hljs-title function_">sumTo</span><span class="hljs-params">(<span class="hljs-type">int</span> n, <span class="hljs-type">long</span> accumulator)</span> {
+        <span class="hljs-keyword">if</span> (n == <span class="hljs-number">0</span>) {
+            <span class="hljs-keyword">return</span> accumulator;
+        }
+        <span class="hljs-keyword">return</span> sumTo(n - <span class="hljs-number">1</span>, accumulator + n);
+    }
+
+    <span class="hljs-keyword">public</span> <span class="hljs-keyword">static</span> <span class="hljs-type">void</span> <span class="hljs-title function_">main</span><span class="hljs-params">(String[] args)</span> {
+        System.out.println(sumTo(<span class="hljs-number">1000</span>, <span class="hljs-number">0</span>));
+
+        <span class="hljs-keyword">try</span> {
+            System.out.println(sumTo(<span class="hljs-number">1_000_000</span>, <span class="hljs-number">0</span>));
+        } <span class="hljs-keyword">catch</span> (StackOverflowError error) {
+            System.out.println(<span class="hljs-string">&quot;overflowed at a million&quot;</span>);
+        }
+    }
+}</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>500500
+overflowed at a million</pre></div>
+<p>That method is <strong>tail recursive</strong>: the recursive call is the last thing it does,
+and nothing waits in the frame for the result. In a language that guarantees
+tail-call elimination the compiler would reuse the frame and this would run to a
+billion without growing the stack.</p>
+<p>Java makes no such guarantee and the JVM does not do it. A tail-recursive method
+in Java costs exactly as many frames as a non-tail-recursive one, so writing an
+accumulator version buys you nothing in depth — which is a genuine difference
+between Java and Scala, Kotlin with <code>tailrec</code>, or most functional languages, and
+worth knowing before you restructure a method hoping it will help.</p>
+<p>The loop version has no depth at all:</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">Tail.java</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-java"><span class="hljs-keyword">public</span> <span class="hljs-keyword">class</span> <span class="hljs-title class_">Tail</span> {
+    <span class="hljs-keyword">static</span> <span class="hljs-type">long</span> <span class="hljs-title function_">sumTo</span><span class="hljs-params">(<span class="hljs-type">int</span> n)</span> {
+        <span class="hljs-type">long</span> <span class="hljs-variable">total</span> <span class="hljs-operator">=</span> <span class="hljs-number">0</span>;
+        <span class="hljs-keyword">for</span> (<span class="hljs-type">int</span> <span class="hljs-variable">i</span> <span class="hljs-operator">=</span> <span class="hljs-number">1</span>; i &lt;= n; i++) {
+            total += i;
+        }
+        <span class="hljs-keyword">return</span> total;
+    }
+
+    <span class="hljs-keyword">public</span> <span class="hljs-keyword">static</span> <span class="hljs-type">void</span> <span class="hljs-title function_">main</span><span class="hljs-params">(String[] args)</span> {
+        System.out.println(sumTo(<span class="hljs-number">1000</span>));
+        System.out.println(sumTo(<span class="hljs-number">1_000_000</span>));
+    }
+}</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>500500
+500000500000</pre></div>
+<h2 id="where-recursion-is-the-right-answer">Where recursion is the right answer</h2>
+<p>Not on a list of numbers. On data that is itself recursive:</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">Tree.java</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-java"><span class="hljs-keyword">import</span> java.util.List;
+
+<span class="hljs-keyword">public</span> <span class="hljs-keyword">class</span> <span class="hljs-title class_">Tree</span> {
+    <span class="hljs-keyword">record</span> <span class="hljs-title class_">Node</span><span class="hljs-params">(String name, List&lt;Node&gt; children)</span> {}
+
+    <span class="hljs-keyword">static</span> <span class="hljs-type">int</span> <span class="hljs-title function_">countAll</span><span class="hljs-params">(Node node)</span> {
+        <span class="hljs-type">int</span> <span class="hljs-variable">count</span> <span class="hljs-operator">=</span> <span class="hljs-number">1</span>;
+        <span class="hljs-keyword">for</span> (Node child : node.children()) {
+            count += countAll(child);
+        }
+        <span class="hljs-keyword">return</span> count;
+    }
+
+    <span class="hljs-keyword">static</span> <span class="hljs-type">void</span> <span class="hljs-title function_">print</span><span class="hljs-params">(Node node, String indent)</span> {
+        System.out.println(indent + node.name());
+        <span class="hljs-keyword">for</span> (Node child : node.children()) {
+            print(child, indent + <span class="hljs-string">&quot;  &quot;</span>);
+        }
+    }
+
+    <span class="hljs-keyword">public</span> <span class="hljs-keyword">static</span> <span class="hljs-type">void</span> <span class="hljs-title function_">main</span><span class="hljs-params">(String[] args)</span> {
+        <span class="hljs-type">Node</span> <span class="hljs-variable">tree</span> <span class="hljs-operator">=</span> <span class="hljs-keyword">new</span> <span class="hljs-title class_">Node</span>(<span class="hljs-string">&quot;root&quot;</span>, List.of(
+            <span class="hljs-keyword">new</span> <span class="hljs-title class_">Node</span>(<span class="hljs-string">&quot;docs&quot;</span>, List.of(
+                <span class="hljs-keyword">new</span> <span class="hljs-title class_">Node</span>(<span class="hljs-string">&quot;readme.md&quot;</span>, List.of()))),
+            <span class="hljs-keyword">new</span> <span class="hljs-title class_">Node</span>(<span class="hljs-string">&quot;src&quot;</span>, List.of(
+                <span class="hljs-keyword">new</span> <span class="hljs-title class_">Node</span>(<span class="hljs-string">&quot;app.java&quot;</span>, List.of()),
+                <span class="hljs-keyword">new</span> <span class="hljs-title class_">Node</span>(<span class="hljs-string">&quot;util.java&quot;</span>, List.of())))));
+
+        print(tree, <span class="hljs-string">&quot;&quot;</span>);
+        System.out.println(countAll(tree) + <span class="hljs-string">&quot; nodes&quot;</span>);
+    }
+}</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>root
+  docs
+    readme.md
+  src
+    app.java
+    util.java
+6 nodes</pre></div>
+<p>A folder contains folders; a node contains nodes. The recursion follows the
+shape of the data, and the base case needs no <code>if</code> at all — a node with no
+children simply runs the loop zero times.</p>
+<p>Writing this as a loop means keeping your own stack of nodes still to visit,
+which is the same algorithm with the bookkeeping moved from the JVM into your
+code. That is worth doing when the depth could be large, and not before.</p>
+<h2 id="recomputing-the-same-thing">Recomputing the same thing</h2>
+<p>The classic warning, and it is about arithmetic rather than about the stack:</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">Fibonacci.java</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-java"><span class="hljs-keyword">public</span> <span class="hljs-keyword">class</span> <span class="hljs-title class_">Fibonacci</span> {
+    <span class="hljs-keyword">static</span> <span class="hljs-type">int</span> <span class="hljs-variable">calls</span> <span class="hljs-operator">=</span> <span class="hljs-number">0</span>;
+
+    <span class="hljs-keyword">static</span> <span class="hljs-type">long</span> <span class="hljs-title function_">fibonacci</span><span class="hljs-params">(<span class="hljs-type">int</span> n)</span> {
+        calls++;
+        <span class="hljs-keyword">if</span> (n &lt;= <span class="hljs-number">1</span>) {
+            <span class="hljs-keyword">return</span> n;
+        }
+        <span class="hljs-keyword">return</span> fibonacci(n - <span class="hljs-number">1</span>) + fibonacci(n - <span class="hljs-number">2</span>);
+    }
+
+    <span class="hljs-keyword">public</span> <span class="hljs-keyword">static</span> <span class="hljs-type">void</span> <span class="hljs-title function_">main</span><span class="hljs-params">(String[] args)</span> {
+        System.out.println(fibonacci(<span class="hljs-number">10</span>) + <span class="hljs-string">&quot; in &quot;</span> + calls + <span class="hljs-string">&quot; calls&quot;</span>);
+
+        calls = <span class="hljs-number">0</span>;
+        System.out.println(fibonacci(<span class="hljs-number">20</span>) + <span class="hljs-string">&quot; in &quot;</span> + calls + <span class="hljs-string">&quot; calls&quot;</span>);
+
+        calls = <span class="hljs-number">0</span>;
+        System.out.println(fibonacci(<span class="hljs-number">30</span>) + <span class="hljs-string">&quot; in &quot;</span> + calls + <span class="hljs-string">&quot; calls&quot;</span>);
+    }
+}</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>55 in 177 calls
+6765 in 21891 calls
+832040 in 2692537 calls</pre></div>
+<p>Each step of ten in <code>n</code> multiplies the work by roughly fifteen. The method is
+correct and recomputes <code>fibonacci(5)</code> thousands of times, because the two
+branches of the recursion overlap and nothing remembers the earlier answer.</p>
+<p>The depth here is only 30 — the stack is fine. The problem is the <em>breadth</em>, and
+the fix is to remember results (memoisation) or to work upwards with a loop.
+Recursion is not slow; recomputation is.</p>
+<h2 id="common-mistakes">Common mistakes</h2>
+<div class="table-wrap"><table><thead>
+<tr>
+<th>Mistake</th>
+<th>What you see</th>
+<th>The fix</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>No base case</td>
+<td><code>StackOverflowError</code></td>
+<td>Add one</td>
+</tr>
+<tr>
+<td>A base case never reached</td>
+<td>Subtracting 2 from an odd number never hits zero</td>
+<td>Test with <code>&lt;=</code>, not <code>==</code></td>
+</tr>
+<tr>
+<td>Recursing on the same value</td>
+<td>No progress; the error looks identical</td>
+<td>Check the argument changes</td>
+</tr>
+<tr>
+<td>Expecting tail recursion to be free</td>
+<td>Java does not eliminate tail calls</td>
+<td>Write the loop</td>
+</tr>
+<tr>
+<td>Catching <code>StackOverflowError</code> to carry on</td>
+<td>The state is unclear</td>
+<td>Recurse less deeply</td>
+</tr>
+<tr>
+<td>Depth that grows with the input</td>
+<td>The stack is not big enough to ignore</td>
+<td>A loop, or an explicit stack</td>
+</tr>
+<tr>
+<td>Naive recursion over overlapping subproblems</td>
+<td>Correct and exponential</td>
+<td>Memoise</td>
+</tr>
+</tbody>
+</table></div><h2 id="practice">Practice</h2>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">Practice.java</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-java"><span class="hljs-keyword">public</span> <span class="hljs-keyword">class</span> <span class="hljs-title class_">Practice</span> {
+    <span class="hljs-keyword">static</span> <span class="hljs-type">int</span> <span class="hljs-title function_">countDown</span><span class="hljs-params">(<span class="hljs-type">int</span> n)</span> {
+        System.out.print(n + <span class="hljs-string">&quot; &quot;</span>);
+        <span class="hljs-keyword">if</span> (n &lt;= <span class="hljs-number">0</span>) {
+            <span class="hljs-keyword">return</span> <span class="hljs-number">0</span>;
+        }
+        <span class="hljs-keyword">return</span> countDown(n - <span class="hljs-number">2</span>);
+    }
+
+    <span class="hljs-keyword">public</span> <span class="hljs-keyword">static</span> <span class="hljs-type">void</span> <span class="hljs-title function_">main</span><span class="hljs-params">(String[] args)</span> {
+        countDown(<span class="hljs-number">5</span>);
+        System.out.println();
+    }
+}</code></pre></figure>
+<details><summary>The step is minus 2 from an odd start. Where does it stop, and what would happen if the base case were n == 0?</summary>
+<div class="code-output"><span class="code-output__label">Output</span><pre>5 3 1 -1 </pre></div>
+<p>It stops at −1, having never once been zero: 5, 3, 1, then 1 − 2 = −1, which
+satisfies <code>n &lt;= 0</code>.</p>
+<p>Change that base case to <code>if (n == 0)</code> and the method never stops. <code>n</code> steps
+straight past zero and keeps going negative until the stack runs out and throws
+<code>StackOverflowError</code>.</p>
+<p>There is no output block for that version on this page, and the reason is the
+same determinism rule the collections lessons ran into: the program prints
+several thousand numbers and the exact count depends on the stack size and how
+much each frame holds, so it differs between machines and between runs. An
+example whose output cannot be reproduced cannot be published here as a checked
+claim.</p>
+<p>The habit that avoids the whole problem: write a base case as <code>&lt;=</code> or <code>&gt;=</code>
+rather than <code>==</code> whenever the step could skip the exact value. It costs one
+character and turns an infinite recursion into a terminating one.</p>
+</details>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">Practice.java</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-java"><span class="hljs-keyword">public</span> <span class="hljs-keyword">class</span> <span class="hljs-title class_">Practice</span> {
+    <span class="hljs-keyword">static</span> <span class="hljs-type">String</span> <span class="hljs-title function_">reverse</span><span class="hljs-params">(String text)</span> {
+        <span class="hljs-keyword">if</span> (text.isEmpty()) {
+            <span class="hljs-keyword">return</span> text;
+        }
+        <span class="hljs-keyword">return</span> reverse(text.substring(<span class="hljs-number">1</span>)) + text.charAt(<span class="hljs-number">0</span>);
+    }
+
+    <span class="hljs-keyword">public</span> <span class="hljs-keyword">static</span> <span class="hljs-type">void</span> <span class="hljs-title function_">main</span><span class="hljs-params">(String[] args)</span> {
+        System.out.println(reverse(<span class="hljs-string">&quot;recursion&quot;</span>));
+        System.out.println(reverse(<span class="hljs-string">&quot;&quot;</span>));
+    }
+}</code></pre></figure>
+<details><summary>How does the reversal actually happen?</summary>
+<div class="code-output"><span class="code-output__label">Output</span><pre>noisrucer
+</pre></div>
+<p>The second line is empty, which is the base case returning the empty string it
+was given.</p>
+<p>Follow the first call: <code>reverse(&quot;recursion&quot;)</code> waits for <code>reverse(&quot;ecursion&quot;)</code>
+and then appends <code>'r'</code> to whatever comes back. Each frame holds one character
+and appends it <em>after</em> the result of the frames below, so the characters are
+re-attached in reverse order on the way out.</p>
+<p>It is a neat demonstration and a poor implementation: each <code>substring</code> copies
+the rest of the string, so a long input does quadratic work and nine frames deep
+for nine characters. <code>new StringBuilder(text).reverse()</code> is the real answer.</p>
+</details>
+<div class="callout callout--keypoints">
+<p class="callout__label">Key points</p>
+<ul>
+<li>Each call is a stack frame, and the stack holds thousands — not millions.</li>
+<li>A base case plus arguments that move towards it are both required.</li>
+<li>Java has no tail-call optimisation, so deep recursion must become a loop.</li>
+<li>Recursion suits trees and nested data, where the structure is itself recursive.</li>
+<li>Overlapping subproblems need memoisation, or the cost is exponential.</li>
+</ul>
+</div></div>
+<section class="faq"><h2 id="questions-people-ask">Questions people ask</h2><details class="faq__item"><summary>What makes recursion stop?</summary><p>A base case — a condition that returns without recursing. Every recursive method needs at least one, and every recursive call must make progress towards it, or the stack runs out instead.</p></details><details class="faq__item"><summary>Does Java optimise tail recursion?</summary><p>No. A method whose last action is a recursive call still takes a new frame, so it will overflow at the same depth as any other. Languages that guarantee tail-call elimination let you recurse indefinitely; Java does not, and a loop is the answer.</p></details><details class="faq__item"><summary>How deep can recursion go?</summary><p>Usually a few thousand to a few tens of thousands of frames, depending on the stack size and how much each frame holds. It is not a fixed number you should design against; if the depth grows with the input, use iteration.</p></details><details class="faq__item"><summary>Can I catch a StackOverflowError?</summary><p>Technically yes — it is an Error rather than an Exception, but catch will take it. You should not: by the time it is thrown the state of your program is unclear, and the only real fix is to not recurse that deeply.</p></details><details class="faq__item"><summary>Is recursion slower than a loop?</summary><p>Usually a little, because each call pushes and pops a frame. The real argument for it is clarity on naturally recursive data — trees, nested directories, parsers — where the loop version needs an explicit stack of its own.</p></details></section>
+<aside class="ad ad--end ad--house" data-ad-placement="end"><span class="ad__mark">From our tools</span><a class="ad__house" href="https://fba.thetoolcove.com/" rel="noopener"><span class="ad__tile" aria-hidden="true">FBA</span><span class="ad__text"><span class="ad__title">Marketplace margin calculator</span><span class="ad__blurb">Fees, shipping and the number you keep.</span></span><span class="ad__cta" aria-hidden="true">Open</span></a></aside>
+<div class="trust"><p class="trust__who">Written by <strong>Vasanth M</strong> · checked against OpenJDK 21</p><p class="trust__date">Last reviewed <time datetime="2026-12-24">24 December 2026</time></p><a class="trust__report" href="mailto:vasanthm996@gmail.com?subject=Correction%3A%20Java%20recursion%20basics">Report an error on this page</a></div>
+<nav class="pn-row" aria-label="Lesson navigation"><a class="pn pn--prev" href="/java/lambdas/"><span>← Previous</span><strong>Java lambdas and functional interfaces</strong></a><a class="pn pn--next" href="/java/try-catch/"><span>Next lesson →</span><strong>Java try, catch and finally</strong></a></nav></main>
+<aside class="rail"><div class="railbox"><h2 class="railbox__title">On this page</h2><nav class="toc"><a class="toc__link" href="#why-it-works-one-frame-per-call">Why it works — one frame per call</a><a class="toc__link" href="#the-stack-is-finite">The stack is finite</a><a class="toc__link" href="#why-java-will-not-save-you-here">Why Java will not save you here</a><a class="toc__link" href="#where-recursion-is-the-right-answer">Where recursion is the right answer</a><a class="toc__link" href="#recomputing-the-same-thing">Recomputing the same thing</a><a class="toc__link" href="#common-mistakes">Common mistakes</a><a class="toc__link" href="#practice">Practice</a></nav></div><aside class="ad ad--rail ad--house" data-ad-placement="rail"><span class="ad__mark">From our tools</span><a class="ad__house" href="https://social.thetoolcove.com/" rel="noopener"><span class="ad__tile" aria-hidden="true">CROP</span><span class="ad__text"><span class="ad__title">Aspect ratio and crop sizes</span><span class="ad__blurb">Every platform, current sizes, one table.</span></span><span class="ad__cta" aria-hidden="true">Open</span></a></aside></aside>
+</div>
+<footer class="site-foot">
+  <nav class="foot-links" aria-label="Site information">
+    <a href="/about/">About</a><a href="/contact/">Contact</a>
+    <a href="/privacy/">Privacy</a><a href="/terms/">Terms</a>
+  </nav>
+  <p class="foot-note">© <span data-year>2026</span> Vasanth M · English only, worldwide · every example run before publishing</p>
+</footer>
+<script src="/assets/js/year.046f87a0.js" defer></script>
+<script src="/assets/js/app.a444d18c.js" defer></script>
+<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"Person","@id":"https://programming-learning-hub.pages.dev/#publisher","name":"Vasanth M","url":"https://programming-learning-hub.pages.dev/","description":"Vasanth M writes and reviews every page on Learn Hub."},{"@type":"WebSite","@id":"https://programming-learning-hub.pages.dev/#website","name":"Learn Hub","url":"https://programming-learning-hub.pages.dev/","description":"Programming, SQL, system design, DevOps and interview practice. Every page explains why it works, runs in your browser, and shows when it was last checked.","publisher":{"@id":"https://programming-learning-hub.pages.dev/#publisher"},"inLanguage":"en"},{"@type":"ImageObject","@id":"https://programming-learning-hub.pages.dev/java/recursion/#primaryimage","url":"https://programming-learning-hub.pages.dev/assets/og-image.png","contentUrl":"https://programming-learning-hub.pages.dev/assets/og-image.png","width":1200,"height":630,"caption":"Java recursion basics"},{"@type":"WebPage","@id":"https://programming-learning-hub.pages.dev/java/recursion/#webpage","url":"https://programming-learning-hub.pages.dev/java/recursion/","name":"Java recursion basics","description":"The two parts every recursive method needs, what the call stack is really doing, and why Java will not optimise a tail call the way some languages do.","isPartOf":{"@id":"https://programming-learning-hub.pages.dev/#website"},"primaryImageOfPage":{"@id":"https://programming-learning-hub.pages.dev/java/recursion/#primaryimage"},"image":{"@id":"https://programming-learning-hub.pages.dev/java/recursion/#primaryimage"},"inLanguage":"en","dateModified":"2026-12-24","breadcrumb":{"@id":"https://programming-learning-hub.pages.dev/java/recursion/#breadcrumb"}},{"@type":"BreadcrumbList","@id":"https://programming-learning-hub.pages.dev/java/recursion/#breadcrumb","itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":"https://programming-learning-hub.pages.dev/"},{"@type":"ListItem","position":2,"name":"Learn Java, in order","item":"https://programming-learning-hub.pages.dev/java/"},{"@type":"ListItem","position":3,"name":"Java recursion basics","item":"https://programming-learning-hub.pages.dev/java/recursion/"}]},{"@type":"FAQPage","@id":"https://programming-learning-hub.pages.dev/java/recursion/#faq","mainEntityOfPage":{"@id":"https://programming-learning-hub.pages.dev/java/recursion/#webpage"},"inLanguage":"en","mainEntity":[{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/java/recursion/#faq-1","name":"What makes recursion stop?","acceptedAnswer":{"@type":"Answer","text":"A base case — a condition that returns without recursing. Every recursive method needs at least one, and every recursive call must make progress towards it, or the stack runs out instead."}},{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/java/recursion/#faq-2","name":"Does Java optimise tail recursion?","acceptedAnswer":{"@type":"Answer","text":"No. A method whose last action is a recursive call still takes a new frame, so it will overflow at the same depth as any other. Languages that guarantee tail-call elimination let you recurse indefinitely; Java does not, and a loop is the answer."}},{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/java/recursion/#faq-3","name":"How deep can recursion go?","acceptedAnswer":{"@type":"Answer","text":"Usually a few thousand to a few tens of thousands of frames, depending on the stack size and how much each frame holds. It is not a fixed number you should design against; if the depth grows with the input, use iteration."}},{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/java/recursion/#faq-4","name":"Can I catch a StackOverflowError?","acceptedAnswer":{"@type":"Answer","text":"Technically yes — it is an Error rather than an Exception, but catch will take it. You should not: by the time it is thrown the state of your program is unclear, and the only real fix is to not recurse that deeply."}},{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/java/recursion/#faq-5","name":"Is recursion slower than a loop?","acceptedAnswer":{"@type":"Answer","text":"Usually a little, because each call pushes and pops a frame. The real argument for it is clarity on naturally recursive data — trees, nested directories, parsers — where the loop version needs an explicit stack of its own."}}]}]}</script>
+</body>
+</html>

@@ -1,0 +1,321 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Looping over collections in Go · Learn Hub</title>
+    <meta name="description" content="One range keyword walks slices, maps, strings and channels — with different pairs of values for each, and one shared trap about copies." />
+    <link rel="canonical" href="https://programming-learning-hub.pages.dev/go/looping-over-collections/" />
+    <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1" />
+    <meta property="og:type" content="article" />
+    <meta property="og:title" content="Looping over collections in Go" />
+    <meta property="og:description" content="One range keyword walks slices, maps, strings and channels — with different pairs of values for each, and one shared trap about copies." />
+    <meta property="og:url" content="https://programming-learning-hub.pages.dev/go/looping-over-collections/" />
+    <meta property="og:site_name" content="Learn Hub" />
+    <meta property="og:image" content="https://programming-learning-hub.pages.dev/assets/og-image.png" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:image" content="https://programming-learning-hub.pages.dev/assets/og-image.png" />
+    <link rel="icon" href="/assets/favicon.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="/assets/icon/apple-touch-icon.png" />
+    <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#0f1216" media="(prefers-color-scheme: dark)" />
+    <link rel="stylesheet" href="/assets/css/app.ece6fca0.css" />
+    <script src="/assets/js/theme.7c9479cf.js"></script>
+</head>
+<body class="page--lesson">
+<a class="skip" href="#main">Skip to content</a>
+<header class="site-head">
+  <a class="brand" href="/"><svg class="brand__mark" viewBox="0 0 64 64" width="26" height="26" aria-hidden="true" focusable="false"><rect width="64" height="64" rx="12" fill="currentColor"/><path d="M16 20 L26 32 L16 44" fill="none" stroke="var(--paper)" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/><rect x="32" y="38" width="18" height="6" rx="3" fill="var(--paper)"/><rect x="12" y="52" width="40" height="4" rx="2" fill="var(--accent)"/></svg><span class="brand__word">learn<span>hub</span></span></a>
+  <nav class="nav" aria-label="Sections"><a class="nav__link" href="/cpp/">C++</a><a class="nav__link" href="/csharp/">C#</a><a class="nav__link" href="/css/">CSS</a><a class="nav__link" href="/devops/">DevOps</a><a class="nav__link is-current" href="/go/" aria-current="page">Go</a><a class="nav__link" href="/html/">HTML</a><a class="nav__link" href="/java/">Java</a><a class="nav__link" href="/javascript/">JavaScript</a><a class="nav__link" href="/k6/">K6</a><a class="nav__link" href="/lld/">LLD</a><a class="nav__link" href="/nextjs/">Next.js</a><a class="nav__link" href="/numpy/">NumPy</a><a class="nav__link" href="/python/">Python</a><a class="nav__link" href="/react/">React</a><a class="nav__link" href="/rust/">Rust</a><a class="nav__link" href="/sql/">SQL</a><a class="nav__link" href="/typescript/">TypeScript</a></nav>
+  <button class="theme-toggle" type="button" data-theme-toggle aria-label="Switch theme">◐</button>
+</header>
+<div class="shell">
+<aside class="side" aria-label="In this track"><a class="side__track" href="/go/">Learn Go, in order</a><p class="side__count" data-progress-for="go">45 lessons</p><div class="side__bar"><i data-progress-bar="go"></i></div><h3 class="side__block">A · Getting started</h3><ul class="side__list"><li><a href="/go/what-go-is/" data-lesson="/go/what-go-is/">What Go is, and where it runs</a></li><li><a href="/go/install-and-first-program/" data-lesson="/go/install-and-first-program/">Install Go and run your first program</a></li><li><a href="/go/variables/" data-lesson="/go/variables/">Variables in Go</a></li><li><a href="/go/data-types/" data-lesson="/go/data-types/">Go data types</a></li><li><a href="/go/printing-and-input/" data-lesson="/go/printing-and-input/">Printing and reading input in Go</a></li><li><a href="/go/operators/" data-lesson="/go/operators/">Go operators</a></li><li><a href="/go/comments-and-style/" data-lesson="/go/comments-and-style/">Comments and style in Go</a></li><li><a href="/go/type-conversion/" data-lesson="/go/type-conversion/">Type conversion in Go</a></li></ul><h3 class="side__block">B · Control flow</h3><ul class="side__list"><li><a href="/go/if-else/" data-lesson="/go/if-else/">if, else if and else in Go</a></li><li><a href="/go/for-loops/" data-lesson="/go/for-loops/">for loops in Go</a></li><li><a href="/go/while-loops/" data-lesson="/go/while-loops/">Looping while a condition holds</a></li><li><a href="/go/break-and-continue/" data-lesson="/go/break-and-continue/">break and continue in Go</a></li><li><a href="/go/nested-loops/" data-lesson="/go/nested-loops/">Nested loops and labels in Go</a></li><li><a href="/go/switch/" data-lesson="/go/switch/">switch in Go</a></li></ul><h3 class="side__block">C · Data structures</h3><ul class="side__list"><li><a href="/go/strings/" data-lesson="/go/strings/">Strings in Go</a></li><li><a href="/go/slices/" data-lesson="/go/slices/">Slices in Go</a></li><li><a href="/go/arrays/" data-lesson="/go/arrays/">Arrays in Go, and how they differ from slices</a></li><li><a href="/go/maps/" data-lesson="/go/maps/">Maps in Go</a></li><li><a href="/go/sets/" data-lesson="/go/sets/">Sets in Go, built from a map</a></li><li><a href="/go/indexing-and-slicing/" data-lesson="/go/indexing-and-slicing/">Indexing and slicing in Go</a></li><li class="is-current"><a href="/go/looping-over-collections/" data-lesson="/go/looping-over-collections/">Looping over collections in Go</a></li><li><a href="/go/copy-vs-reference/" data-lesson="/go/copy-vs-reference/">Copy vs reference in Go</a></li></ul><h3 class="side__block">D · Functions</h3><ul class="side__list"><li><a href="/go/defining-functions/" data-lesson="/go/defining-functions/">Defining and calling functions in Go</a></li><li><a href="/go/parameters-and-defaults/" data-lesson="/go/parameters-and-defaults/">Parameters in Go, and why there are no defaults</a></li><li><a href="/go/return-values/" data-lesson="/go/return-values/">Return values in Go</a></li><li><a href="/go/scope/" data-lesson="/go/scope/">Scope and shadowing in Go</a></li><li><a href="/go/variable-arguments/" data-lesson="/go/variable-arguments/">Variadic functions in Go</a></li><li><a href="/go/closures/" data-lesson="/go/closures/">Anonymous functions and closures in Go</a></li><li><a href="/go/recursion/" data-lesson="/go/recursion/">Recursion in Go</a></li></ul><h3 class="side__block">E · Errors and files</h3><ul class="side__list"><li><a href="/go/errors-are-values/" data-lesson="/go/errors-are-values/">Errors are values in Go, not exceptions</a></li><li><a href="/go/creating-errors/" data-lesson="/go/creating-errors/">Creating and wrapping errors in Go</a></li><li><a href="/go/reading-and-writing-files/" data-lesson="/go/reading-and-writing-files/">Reading and writing files in Go</a></li><li><a href="/go/closing-resources/" data-lesson="/go/closing-resources/">defer, and closing resources properly in Go</a></li><li><a href="/go/how-to-debug/" data-lesson="/go/how-to-debug/">How to debug Go, and how to read a panic</a></li></ul><h3 class="side__block">F · Structs and interfaces</h3><ul class="side__list"><li><a href="/go/structs-and-methods/" data-lesson="/go/structs-and-methods/">Structs and methods in Go</a></li><li><a href="/go/fields-vs-methods/" data-lesson="/go/fields-vs-methods/">Pointer receivers vs value receivers in Go</a></li><li><a href="/go/constructor/" data-lesson="/go/constructor/">Constructors in Go, and the New function</a></li><li><a href="/go/inheritance/" data-lesson="/go/inheritance/">Embedding is not inheritance in Go</a></li><li><a href="/go/encapsulation/" data-lesson="/go/encapsulation/">Encapsulation in Go, by capital letter</a></li><li><a href="/go/equality-and-printing/" data-lesson="/go/equality-and-printing/">Comparing and printing structs in Go</a></li></ul><h3 class="side__block">G · Real code</h3><ul class="side__list"><li><a href="/go/packages-and-imports/" data-lesson="/go/packages-and-imports/">Packages and imports in Go</a></li><li><a href="/go/modules-and-packages/" data-lesson="/go/modules-and-packages/">Go modules, and installing packages</a></li><li><a href="/go/goroutines/" data-lesson="/go/goroutines/">Goroutines in Go</a></li><li><a href="/go/channels/" data-lesson="/go/channels/">Channels in Go</a></li><li><a href="/go/build-a-project/" data-lesson="/go/build-a-project/">Build a small Go project end to end</a></li></ul></aside>
+<main class="main" id="main"><nav class="crumb" aria-label="Breadcrumb"><a href="/">Home</a><span class="crumb__sep" aria-hidden="true">›</span><a href="/go/">Learn Go, in order</a><span class="crumb__sep" aria-hidden="true">›</span><span aria-current="page">Looping over collections in Go</span></nav><h1>Looping over collections in Go</h1>
+<p class="meta"><span class="badge badge--ok">✓ code tested</span><span class="badge badge--ver">Go 1.27</span><span class="meta__date">Last reviewed <time datetime="2026-12-24">24 December 2026</time></span></p>
+<div class="answer"><h2 class="answer__label" id="short-answer">Short answer</h2><p>range walks every collection Go has. It gives index and value for a slice, key and value for a map, byte offset and character for a string, and just the value for a channel. The second value is always a copy, so assigning to it changes nothing.</p></div>
+<div class="prose"><p>One keyword, <code>range</code>, walks every collection in Go. What changes is the pair of
+values it hands you.</p>
+<div class="callout callout--syntax">
+<p class="callout__label">Syntax</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">main.go</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-go"><span class="hljs-keyword">for</span> i, v := <span class="hljs-keyword">range</span> slice    <span class="hljs-comment">// index, element</span>
+<span class="hljs-keyword">for</span> k, v := <span class="hljs-keyword">range</span> myMap    <span class="hljs-comment">// key, value</span>
+<span class="hljs-keyword">for</span> i, r := <span class="hljs-keyword">range</span> text     <span class="hljs-comment">// byte offset, character</span>
+<span class="hljs-keyword">for</span> v := <span class="hljs-keyword">range</span> channel     <span class="hljs-comment">// value only</span>
+<span class="hljs-keyword">for</span> i := <span class="hljs-keyword">range</span> <span class="hljs-number">5</span>           <span class="hljs-comment">// counter only, Go 1.22+</span></code></pre></figure>
+</div>
+<div class="table-wrap"><table><thead>
+<tr>
+<th>Over</th>
+<th>First value</th>
+<th>Second value</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>slice, array</td>
+<td>index</td>
+<td>element (a copy)</td>
+</tr>
+<tr>
+<td>map</td>
+<td>key</td>
+<td>value (a copy)</td>
+</tr>
+<tr>
+<td>string</td>
+<td>byte offset</td>
+<td><code>rune</code></td>
+</tr>
+<tr>
+<td>channel</td>
+<td>value</td>
+<td>—</td>
+</tr>
+<tr>
+<td>integer</td>
+<td>counter</td>
+<td>—</td>
+</tr>
+</tbody>
+</table></div><h2 id="slices">Slices</h2>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">main.go</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-go"><span class="hljs-keyword">package</span> main
+
+<span class="hljs-keyword">import</span> <span class="hljs-string">&quot;fmt&quot;</span>
+
+<span class="hljs-function"><span class="hljs-keyword">func</span> <span class="hljs-title">main</span><span class="hljs-params">()</span></span> {
+	items := []<span class="hljs-type">string</span>{<span class="hljs-string">&quot;pens&quot;</span>, <span class="hljs-string">&quot;pads&quot;</span>}
+
+	<span class="hljs-keyword">for</span> i, v := <span class="hljs-keyword">range</span> items {
+		fmt.Println(i, v)
+	}
+
+	<span class="hljs-keyword">for</span> _, v := <span class="hljs-keyword">range</span> items {
+		fmt.Println(v)
+	}
+
+	<span class="hljs-keyword">for</span> i := <span class="hljs-keyword">range</span> items {
+		fmt.Println(i)
+	}
+}</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>0 pens
+1 pads
+pens
+pads
+0
+1</pre></div>
+<aside class="ad ad--mid ad--house" data-ad-placement="mid"><span class="ad__mark">From our tools</span><a class="ad__house" href="https://higherlower.thetoolcove.com/" rel="noopener"><span class="ad__tile" aria-hidden="true">HI/LO</span><span class="ad__text"><span class="ad__title">Higher or Lower</span><span class="ad__blurb">Two numbers. Pick the bigger one. Lose anyway.</span></span><span class="ad__cta" aria-hidden="true">Open</span></a></aside>
+
+<p>Three shapes: both values, value only with <code>_</code>, or index only by naming one
+variable. There is no trailing <code>_</code> needed for the last.</p>
+<h2 id="maps">Maps</h2>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">main.go</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-go"><span class="hljs-keyword">package</span> main
+
+<span class="hljs-keyword">import</span> (
+	<span class="hljs-string">&quot;fmt&quot;</span>
+	<span class="hljs-string">&quot;sort&quot;</span>
+)
+
+<span class="hljs-function"><span class="hljs-keyword">func</span> <span class="hljs-title">main</span><span class="hljs-params">()</span></span> {
+	stock := <span class="hljs-keyword">map</span>[<span class="hljs-type">string</span>]<span class="hljs-type">int</span>{<span class="hljs-string">&quot;pens&quot;</span>: <span class="hljs-number">12</span>, <span class="hljs-string">&quot;pads&quot;</span>: <span class="hljs-number">3</span>}
+
+	keys := <span class="hljs-built_in">make</span>([]<span class="hljs-type">string</span>, <span class="hljs-number">0</span>, <span class="hljs-built_in">len</span>(stock))
+	<span class="hljs-keyword">for</span> k := <span class="hljs-keyword">range</span> stock {
+		keys = <span class="hljs-built_in">append</span>(keys, k)
+	}
+	sort.Strings(keys)
+
+	<span class="hljs-keyword">for</span> _, k := <span class="hljs-keyword">range</span> keys {
+		fmt.Println(k, stock[k])
+	}
+}</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>pads 3
+pens 12</pre></div>
+<p>The keys are collected and sorted first, because ranging a map directly gives a
+different order each run. Lesson 18 covers why.</p>
+<h2 id="strings">Strings</h2>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">main.go</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-go"><span class="hljs-keyword">package</span> main
+
+<span class="hljs-keyword">import</span> <span class="hljs-string">&quot;fmt&quot;</span>
+
+<span class="hljs-function"><span class="hljs-keyword">func</span> <span class="hljs-title">main</span><span class="hljs-params">()</span></span> {
+	<span class="hljs-keyword">for</span> i, r := <span class="hljs-keyword">range</span> <span class="hljs-string">&quot;héllo&quot;</span> {
+		fmt.Println(i, <span class="hljs-type">string</span>(r), r)
+	}
+}</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>0 h 104
+1 é 233
+3 l 108
+4 l 108
+5 o 111</pre></div>
+<p>The offsets go 0, 1, then <strong>3</strong> — <code>é</code> took two bytes. The second value is a <code>rune</code>,
+which is why printing it without <code>string(...)</code> gives a number.</p>
+<div class="callout callout--warning">
+<p class="callout__label">Watch out</p>
+<p><code>for i := range text</code> gives <strong>byte offsets</strong>, not character positions, and they are
+not consecutive for non-English text. <code>text[i]</code> at those offsets is a single byte.</p>
+</div>
+<h2 id="the-shared-trap-the-value-is-a-copy">The shared trap: the value is a copy</h2>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">main.go</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-go"><span class="hljs-keyword">package</span> main
+
+<span class="hljs-keyword">import</span> <span class="hljs-string">&quot;fmt&quot;</span>
+
+<span class="hljs-function"><span class="hljs-keyword">func</span> <span class="hljs-title">main</span><span class="hljs-params">()</span></span> {
+	nums := []<span class="hljs-type">int</span>{<span class="hljs-number">1</span>, <span class="hljs-number">2</span>, <span class="hljs-number">3</span>}
+
+	<span class="hljs-keyword">for</span> _, v := <span class="hljs-keyword">range</span> nums {
+		v *= <span class="hljs-number">10</span>
+	}
+	fmt.Println(<span class="hljs-string">&quot;after assigning to v:&quot;</span>, nums)
+
+	<span class="hljs-keyword">for</span> i := <span class="hljs-keyword">range</span> nums {
+		nums[i] *= <span class="hljs-number">10</span>
+	}
+	fmt.Println(<span class="hljs-string">&quot;after assigning through i:&quot;</span>, nums)
+}</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>after assigning to v: [1 2 3]
+after assigning through i: [10 20 30]</pre></div>
+<p>The first loop multiplied a copy and threw it away. The second wrote through the
+index. Nothing warns you about the first.</p>
+<p>The same applies to structs, and there it bites harder:</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">main.go</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-go"><span class="hljs-keyword">package</span> main
+
+<span class="hljs-keyword">import</span> <span class="hljs-string">&quot;fmt&quot;</span>
+
+<span class="hljs-keyword">type</span> item <span class="hljs-keyword">struct</span> {
+	Name  <span class="hljs-type">string</span>
+	Count <span class="hljs-type">int</span>
+}
+
+<span class="hljs-function"><span class="hljs-keyword">func</span> <span class="hljs-title">main</span><span class="hljs-params">()</span></span> {
+	items := []item{{<span class="hljs-string">&quot;pens&quot;</span>, <span class="hljs-number">1</span>}, {<span class="hljs-string">&quot;pads&quot;</span>, <span class="hljs-number">2</span>}}
+
+	<span class="hljs-keyword">for</span> _, it := <span class="hljs-keyword">range</span> items {
+		it.Count = <span class="hljs-number">99</span>
+	}
+	fmt.Println(items)
+
+	<span class="hljs-keyword">for</span> i := <span class="hljs-keyword">range</span> items {
+		items[i].Count = <span class="hljs-number">99</span>
+	}
+	fmt.Println(items)
+}</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>[{pens 1} {pads 2}]
+[{pens 99} {pads 99}]</pre></div>
+<h2 id="why-it-works">Why it works</h2>
+<p><code>range</code> evaluates the collection once, then on each pass <strong>assigns</strong> the current
+entry into your loop variables. Assignment in Go copies, so <code>v</code> is a copy of the
+element rather than a reference to it.</p>
+<p>That single rule explains everything above. It also explains why <code>for i := range</code>
+then writing <code>items[i]</code> works: the index is enough to reach the real element, where
+the copy is not.</p>
+<p>Two more consequences worth knowing:</p>
+<ul>
+<li><strong>Copying a large struct per pass costs something.</strong> For a slice of big structs,
+<code>for i := range items</code> and then <code>items[i].Field</code> avoids the copy as well as
+allowing writes.</li>
+<li><strong>The loop variable is fresh on every pass</strong> since Go 1.22, so capturing it in a
+closure or taking its address behaves as you would expect. Older articles tell you
+to write <code>v := v</code> at the top of the body; that is no longer needed.</li>
+</ul>
+<p>A map is the one collection where mutation during a range is partly defined:
+<strong>deleting is safe</strong>, and an entry you remove before reaching it will not appear.
+Adding is not — the new key may or may not be visited in the same loop.</p>
+<div class="callout callout--keypoints">
+<p class="callout__label">Key points</p>
+<ul>
+<li><code>range</code> gives index and value for slices, key and value for maps.</li>
+<li>The second value is always a <strong>copy</strong> — assign through the index to change
+anything.</li>
+<li>String offsets are bytes and may skip; the character is a <code>rune</code>.</li>
+<li>Map order is randomised; sort the keys when order matters.</li>
+<li>The loop variable is per-pass since Go 1.22, so <code>v := v</code> is obsolete.</li>
+</ul>
+</div>
+<h2 id="common-mistakes">Common mistakes</h2>
+<div class="table-wrap"><table><thead>
+<tr>
+<th>Mistake</th>
+<th>What happens</th>
+<th>The fix</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Assigning to the <code>range</code> value</td>
+<td>Changes a copy, silently</td>
+<td><code>items[i] = x</code></td>
+</tr>
+<tr>
+<td>Taking both values and using one</td>
+<td><code>declared and not used</code></td>
+<td><code>for _, v</code> or <code>for i</code></td>
+</tr>
+<tr>
+<td>Trusting map range order</td>
+<td>Differs every run</td>
+<td>Collect and sort the keys</td>
+</tr>
+<tr>
+<td>Reading string offsets as character positions</td>
+<td>They skip for non-ASCII</td>
+<td><code>[]rune(s)</code>, or use the rune</td>
+</tr>
+<tr>
+<td>Adding to a map while ranging it</td>
+<td>The new key may or may not appear</td>
+<td>Collect first, then add</td>
+</tr>
+</tbody>
+</table></div><h2 id="practice">Practice</h2>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">main.go</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-go"><span class="hljs-keyword">package</span> main
+
+<span class="hljs-keyword">import</span> <span class="hljs-string">&quot;fmt&quot;</span>
+
+<span class="hljs-function"><span class="hljs-keyword">func</span> <span class="hljs-title">main</span><span class="hljs-params">()</span></span> {
+	names := []<span class="hljs-type">string</span>{<span class="hljs-string">&quot;ana&quot;</span>, <span class="hljs-string">&quot;ravi&quot;</span>}
+	<span class="hljs-keyword">for</span> _, n := <span class="hljs-keyword">range</span> names {
+		n = <span class="hljs-string">&quot;changed&quot;</span>
+	}
+	fmt.Println(names)
+}</code></pre></figure>
+<details><summary>What is printed?</summary>
+<p><code>[ana ravi]</code>. <code>n</code> is a copy of each element, so assigning to it changes nothing and
+the slice is untouched. It also compiles cleanly, because <code>n</code> <em>is</em> used — by the
+assignment — which is what makes this bug so quiet.</p>
+<p>To change the slice, write <code>names[i] = &quot;changed&quot;</code> using <code>for i := range names</code>.</p>
+</details>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">main.go</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-go"><span class="hljs-keyword">package</span> main
+
+<span class="hljs-keyword">import</span> <span class="hljs-string">&quot;fmt&quot;</span>
+
+<span class="hljs-function"><span class="hljs-keyword">func</span> <span class="hljs-title">main</span><span class="hljs-params">()</span></span> {
+	total := <span class="hljs-number">0</span>
+	<span class="hljs-keyword">for</span> i := <span class="hljs-keyword">range</span> <span class="hljs-number">4</span> {
+		total += i
+	}
+	fmt.Println(total)
+}</code></pre></figure>
+<details><summary>What is printed?</summary>
+<p><code>6</code>. Ranging an integer counts from <code>0</code> up to <strong>one less</strong> than the number, so <code>i</code>
+takes 0, 1, 2 and 3, and those add to 6. It is not 1 to 4, which is the usual first
+guess.</p>
+</details></div>
+<section class="faq"><h2 id="questions-people-ask">Questions people ask</h2><details class="faq__item"><summary>What exactly does range give me for each type?</summary><p>A slice or array gives index and element, a map gives key and value, a string gives byte offset and rune, and a channel gives only the value. An integer gives just the counter, from Go 1.22 onwards.</p></details><details class="faq__item"><summary>Why does changing the loop value not change the collection?</summary><p>Because range copies each element into the loop variable. Writing to that copy is discarded at the end of the pass. Assign through the index instead, as in items[i] = x.</p></details><details class="faq__item"><summary>Can I skip the value and take only the key?</summary><p>Yes. for k := range m takes the first value alone, and you never need a trailing underscore. Use for _, v := range to take only the second.</p></details><details class="faq__item"><summary>Is it safe to delete from a map while ranging it?</summary><p>Yes, deleting is explicitly allowed and an entry removed before it is reached will not appear. Adding during a range is not safe, since the new key may or may not show up.</p></details></section>
+<aside class="ad ad--end ad--house" data-ad-placement="end"><span class="ad__mark">From our tools</span><a class="ad__house" href="https://guess.thetoolcove.com/" rel="noopener"><span class="ad__tile" aria-hidden="true">PRICE</span><span class="ad__text"><span class="ad__title">Price Guessr</span><span class="ad__blurb">Guess the price. Harder than it sounds.</span></span><span class="ad__cta" aria-hidden="true">Open</span></a></aside>
+<div class="trust"><p class="trust__who">Written by <strong>Vasanth M</strong> · checked against Go 1.27</p><p class="trust__date">Last reviewed <time datetime="2026-12-24">24 December 2026</time></p><a class="trust__report" href="mailto:vasanthm996@gmail.com?subject=Correction%3A%20Looping%20over%20collections%20in%20Go">Report an error on this page</a></div>
+<nav class="pn-row" aria-label="Lesson navigation"><a class="pn pn--prev" href="/go/indexing-and-slicing/"><span>← Previous</span><strong>Indexing and slicing in Go</strong></a><a class="pn pn--next" href="/go/copy-vs-reference/"><span>Next lesson →</span><strong>Copy vs reference in Go</strong></a></nav></main>
+<aside class="rail"><div class="railbox"><h2 class="railbox__title">On this page</h2><nav class="toc"><a class="toc__link" href="#slices">Slices</a><a class="toc__link" href="#maps">Maps</a><a class="toc__link" href="#strings">Strings</a><a class="toc__link" href="#the-shared-trap-the-value-is-a-copy">The shared trap: the value is a copy</a><a class="toc__link" href="#why-it-works">Why it works</a><a class="toc__link" href="#common-mistakes">Common mistakes</a><a class="toc__link" href="#practice">Practice</a></nav></div><aside class="ad ad--rail ad--house" data-ad-placement="rail"><span class="ad__mark">From our tools</span><a class="ad__house" href="https://media.thetoolcove.com/" rel="noopener"><span class="ad__tile" aria-hidden="true">AV</span><span class="ad__text"><span class="ad__title">Audio and video studio</span><span class="ad__blurb">Trim, convert and compress without an upload.</span></span><span class="ad__cta" aria-hidden="true">Open</span></a></aside></aside>
+</div>
+<footer class="site-foot">
+  <nav class="foot-links" aria-label="Site information">
+    <a href="/about/">About</a><a href="/contact/">Contact</a>
+    <a href="/privacy/">Privacy</a><a href="/terms/">Terms</a>
+  </nav>
+  <p class="foot-note">© <span data-year>2026</span> Vasanth M · English only, worldwide · every example run before publishing</p>
+</footer>
+<script src="/assets/js/year.046f87a0.js" defer></script>
+<script src="/assets/js/app.a444d18c.js" defer></script>
+<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"Person","@id":"https://programming-learning-hub.pages.dev/#publisher","name":"Vasanth M","url":"https://programming-learning-hub.pages.dev/","description":"Vasanth M writes and reviews every page on Learn Hub."},{"@type":"WebSite","@id":"https://programming-learning-hub.pages.dev/#website","name":"Learn Hub","url":"https://programming-learning-hub.pages.dev/","description":"Programming, SQL, system design, DevOps and interview practice. Every page explains why it works, runs in your browser, and shows when it was last checked.","publisher":{"@id":"https://programming-learning-hub.pages.dev/#publisher"},"inLanguage":"en"},{"@type":"ImageObject","@id":"https://programming-learning-hub.pages.dev/go/looping-over-collections/#primaryimage","url":"https://programming-learning-hub.pages.dev/assets/og-image.png","contentUrl":"https://programming-learning-hub.pages.dev/assets/og-image.png","width":1200,"height":630,"caption":"Looping over collections in Go"},{"@type":"WebPage","@id":"https://programming-learning-hub.pages.dev/go/looping-over-collections/#webpage","url":"https://programming-learning-hub.pages.dev/go/looping-over-collections/","name":"Looping over collections in Go","description":"One range keyword walks slices, maps, strings and channels — with different pairs of values for each, and one shared trap about copies.","isPartOf":{"@id":"https://programming-learning-hub.pages.dev/#website"},"primaryImageOfPage":{"@id":"https://programming-learning-hub.pages.dev/go/looping-over-collections/#primaryimage"},"image":{"@id":"https://programming-learning-hub.pages.dev/go/looping-over-collections/#primaryimage"},"inLanguage":"en","dateModified":"2026-12-24","breadcrumb":{"@id":"https://programming-learning-hub.pages.dev/go/looping-over-collections/#breadcrumb"}},{"@type":"BreadcrumbList","@id":"https://programming-learning-hub.pages.dev/go/looping-over-collections/#breadcrumb","itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":"https://programming-learning-hub.pages.dev/"},{"@type":"ListItem","position":2,"name":"Learn Go, in order","item":"https://programming-learning-hub.pages.dev/go/"},{"@type":"ListItem","position":3,"name":"Looping over collections in Go","item":"https://programming-learning-hub.pages.dev/go/looping-over-collections/"}]},{"@type":"FAQPage","@id":"https://programming-learning-hub.pages.dev/go/looping-over-collections/#faq","mainEntityOfPage":{"@id":"https://programming-learning-hub.pages.dev/go/looping-over-collections/#webpage"},"inLanguage":"en","mainEntity":[{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/go/looping-over-collections/#faq-1","name":"What exactly does range give me for each type?","acceptedAnswer":{"@type":"Answer","text":"A slice or array gives index and element, a map gives key and value, a string gives byte offset and rune, and a channel gives only the value. An integer gives just the counter, from Go 1.22 onwards."}},{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/go/looping-over-collections/#faq-2","name":"Why does changing the loop value not change the collection?","acceptedAnswer":{"@type":"Answer","text":"Because range copies each element into the loop variable. Writing to that copy is discarded at the end of the pass. Assign through the index instead, as in items[i] = x."}},{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/go/looping-over-collections/#faq-3","name":"Can I skip the value and take only the key?","acceptedAnswer":{"@type":"Answer","text":"Yes. for k := range m takes the first value alone, and you never need a trailing underscore. Use for _, v := range to take only the second."}},{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/go/looping-over-collections/#faq-4","name":"Is it safe to delete from a map while ranging it?","acceptedAnswer":{"@type":"Answer","text":"Yes, deleting is explicitly allowed and an entry removed before it is reached will not appear. Adding during a range is not safe, since the new key may or may not show up."}}]}]}</script>
+</body>
+</html>

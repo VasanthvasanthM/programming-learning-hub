@@ -1,0 +1,447 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Liskov substitution: when a subclass lies · Learn Hub</title>
+    <meta name="description" content="A subclass must keep every promise its base class made to callers. The four contract rules, why the English is-a test is wrong, and how to repair a violation." />
+    <link rel="canonical" href="https://programming-learning-hub.pages.dev/lld/liskov-substitution/" />
+    <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1" />
+    <meta property="og:type" content="article" />
+    <meta property="og:title" content="Liskov substitution: when a subclass lies" />
+    <meta property="og:description" content="A subclass must keep every promise its base class made to callers. The four contract rules, why the English is-a test is wrong, and how to repair a violation." />
+    <meta property="og:url" content="https://programming-learning-hub.pages.dev/lld/liskov-substitution/" />
+    <meta property="og:site_name" content="Learn Hub" />
+    <meta property="og:image" content="https://programming-learning-hub.pages.dev/assets/og-image.png" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:image" content="https://programming-learning-hub.pages.dev/assets/og-image.png" />
+    <link rel="icon" href="/assets/favicon.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="/assets/icon/apple-touch-icon.png" />
+    <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#0f1216" media="(prefers-color-scheme: dark)" />
+    <link rel="stylesheet" href="/assets/css/app.ece6fca0.css" />
+    <script src="/assets/js/theme.7c9479cf.js"></script>
+</head>
+<body class="page--lesson">
+<a class="skip" href="#main">Skip to content</a>
+<header class="site-head">
+  <a class="brand" href="/"><svg class="brand__mark" viewBox="0 0 64 64" width="26" height="26" aria-hidden="true" focusable="false"><rect width="64" height="64" rx="12" fill="currentColor"/><path d="M16 20 L26 32 L16 44" fill="none" stroke="var(--paper)" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/><rect x="32" y="38" width="18" height="6" rx="3" fill="var(--paper)"/><rect x="12" y="52" width="40" height="4" rx="2" fill="var(--accent)"/></svg><span class="brand__word">learn<span>hub</span></span></a>
+  <nav class="nav" aria-label="Sections"><a class="nav__link" href="/cpp/">C++</a><a class="nav__link" href="/csharp/">C#</a><a class="nav__link" href="/css/">CSS</a><a class="nav__link" href="/devops/">DevOps</a><a class="nav__link" href="/go/">Go</a><a class="nav__link" href="/html/">HTML</a><a class="nav__link" href="/java/">Java</a><a class="nav__link" href="/javascript/">JavaScript</a><a class="nav__link" href="/k6/">K6</a><a class="nav__link is-current" href="/lld/" aria-current="page">LLD</a><a class="nav__link" href="/nextjs/">Next.js</a><a class="nav__link" href="/numpy/">NumPy</a><a class="nav__link" href="/python/">Python</a><a class="nav__link" href="/react/">React</a><a class="nav__link" href="/rust/">Rust</a><a class="nav__link" href="/sql/">SQL</a><a class="nav__link" href="/typescript/">TypeScript</a></nav>
+  <button class="theme-toggle" type="button" data-theme-toggle aria-label="Switch theme">◐</button>
+</header>
+<div class="shell">
+<aside class="side" aria-label="In this track"><a class="side__track" href="/lld/">Low-level design, in order</a><p class="side__count" data-progress-for="lld">43 lessons</p><div class="side__bar"><i data-progress-bar="lld"></i></div><h3 class="side__block">Principles</h3><ul class="side__list"><li><a href="/lld/single-responsibility/" data-lesson="/lld/single-responsibility/">Single responsibility: one reason to change</a></li><li><a href="/lld/open-closed/" data-lesson="/lld/open-closed/">Open for extension, closed for modification</a></li><li class="is-current"><a href="/lld/liskov-substitution/" data-lesson="/lld/liskov-substitution/">Liskov substitution: when a subclass lies</a></li><li><a href="/lld/interface-segregation/" data-lesson="/lld/interface-segregation/">Interface segregation: methods a client cannot use</a></li><li><a href="/lld/dependency-inversion/" data-lesson="/lld/dependency-inversion/">Dependency inversion: who owns the interface</a></li><li><a href="/lld/dry-kiss-yagni/" data-lesson="/lld/dry-kiss-yagni/">DRY, KISS and YAGNI, and when each one is wrong</a></li><li><a href="/lld/composition-over-inheritance/" data-lesson="/lld/composition-over-inheritance/">Composition over inheritance, and when to still inherit</a></li><li><a href="/lld/coupling-and-cohesion/" data-lesson="/lld/coupling-and-cohesion/">Coupling and cohesion, measured not felt</a></li><li><a href="/lld/reading-a-class-diagram/" data-lesson="/lld/reading-a-class-diagram/">Reading a class diagram, and drawing one fast</a></li><li><a href="/lld/sequence-diagrams/" data-lesson="/lld/sequence-diagrams/">Sequence diagrams: proving the objects can talk</a></li></ul><h3 class="side__block">Patterns</h3><ul class="side__list"><li><a href="/lld/strategy/" data-lesson="/lld/strategy/">Strategy: swapping an algorithm at run time</a></li><li><a href="/lld/factory-method/" data-lesson="/lld/factory-method/">Factory method: letting a subclass choose the class</a></li><li><a href="/lld/abstract-factory/" data-lesson="/lld/abstract-factory/">Abstract factory: families that must match</a></li><li><a href="/lld/builder/" data-lesson="/lld/builder/">Builder: assembling something with many parts</a></li><li><a href="/lld/singleton/" data-lesson="/lld/singleton/">Singleton, and why interviewers dislike it</a></li><li><a href="/lld/observer/" data-lesson="/lld/observer/">Observer: telling others without knowing who</a></li><li><a href="/lld/decorator/" data-lesson="/lld/decorator/">Decorator: adding behaviour by wrapping</a></li><li><a href="/lld/adapter/" data-lesson="/lld/adapter/">Adapter: making a foreign interface fit</a></li><li><a href="/lld/facade/" data-lesson="/lld/facade/">Facade: one door into a complicated subsystem</a></li><li><a href="/lld/command/" data-lesson="/lld/command/">Command: a request you can store, queue and undo</a></li><li><a href="/lld/state/" data-lesson="/lld/state/">State: when behaviour depends on the state</a></li><li><a href="/lld/template-method/" data-lesson="/lld/template-method/">Template method: an algorithm with holes in it</a></li><li><a href="/lld/chain-of-responsibility/" data-lesson="/lld/chain-of-responsibility/">Chain of responsibility: pass it on until handled</a></li><li><a href="/lld/proxy/" data-lesson="/lld/proxy/">Proxy: standing in for the real object</a></li><li><a href="/lld/repository/" data-lesson="/lld/repository/">Repository: a collection that hides a database</a></li><li><a href="/lld/dependency-injection/" data-lesson="/lld/dependency-injection/">Dependency injection: three ways to pass a collaborator</a></li><li><a href="/lld/null-object/" data-lesson="/lld/null-object/">Null object: a do-nothing that removes the checks</a></li><li><a href="/lld/iterator/" data-lesson="/lld/iterator/">Iterator: walking a collection without exposing it</a></li></ul><h3 class="side__block">Design problems</h3><ul class="side__list"><li><a href="/lld/parking-lot/" data-lesson="/lld/parking-lot/">Design a parking lot</a></li><li><a href="/lld/elevator-bank/" data-lesson="/lld/elevator-bank/">Design an elevator bank</a></li><li><a href="/lld/atm/" data-lesson="/lld/atm/">Design an ATM</a></li><li><a href="/lld/vending-machine/" data-lesson="/lld/vending-machine/">Design a vending machine</a></li><li><a href="/lld/library/" data-lesson="/lld/library/">Design a library system</a></li><li><a href="/lld/movie-ticket-booking/" data-lesson="/lld/movie-ticket-booking/">Design movie ticket booking</a></li><li><a href="/lld/expense-splitting/" data-lesson="/lld/expense-splitting/">Design an expense splitting app</a></li><li><a href="/lld/tic-tac-toe/" data-lesson="/lld/tic-tac-toe/">Design tic-tac-toe</a></li><li><a href="/lld/chess/" data-lesson="/lld/chess/">Design chess</a></li><li><a href="/lld/snakes-and-ladders/" data-lesson="/lld/snakes-and-ladders/">Design snakes and ladders</a></li><li><a href="/lld/food-ordering/" data-lesson="/lld/food-ordering/">Design a food ordering system</a></li><li><a href="/lld/car-rental/" data-lesson="/lld/car-rental/">Design a car rental system</a></li><li><a href="/lld/hotel-booking/" data-lesson="/lld/hotel-booking/">Design a hotel booking system</a></li><li><a href="/lld/lru-cache/" data-lesson="/lld/lru-cache/">Design an LRU cache</a></li><li><a href="/lld/key-value-store/" data-lesson="/lld/key-value-store/">Design an in-memory key-value store</a></li></ul></aside>
+<main class="main" id="main"><nav class="crumb" aria-label="Breadcrumb"><a href="/">Home</a><span class="crumb__sep" aria-hidden="true">›</span><a href="/lld/">Low-level design, in order</a><span class="crumb__sep" aria-hidden="true">›</span><span aria-current="page">Liskov substitution: when a subclass lies</span></nav><h1>Liskov substitution: when a subclass lies</h1>
+<p class="meta"><span class="badge badge--ok">✓ code tested</span><span class="badge badge--ver">Python 3.13</span><span class="meta__date">Last reviewed <time datetime="2026-12-20">20 December 2026</time></span></p>
+<div class="answer"><h2 class="answer__label" id="short-answer">Short answer</h2><p>Liskov substitution says any caller written against a base class must keep working when handed a subclass, without being re-read. Inheritance is a promise to the caller, not to the subclass — so a subclass may not demand more, deliver less, or break an invariant the base class advertised.</p></div>
+<div class="prose"><p>A subclass must keep every promise the base class made <strong>to callers</strong>. Not to
+you, and not to itself.</p>
+<p>On this page you will learn:</p>
+<ul>
+<li>the caller test that replaces the English &quot;is a&quot; test</li>
+<li>the four contract rules, each one something a caller was allowed to assume</li>
+<li>why neither a type checker nor <code>@Override</code> can see a violation</li>
+<li>how to repair one by weakening the promise in the open</li>
+</ul>
+<div class="callout callout--syntax">
+<p class="callout__label">Syntax</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">Python</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-python"><span class="hljs-keyword">def</span> <span class="hljs-title function_">widen_to</span>(<span class="hljs-params">shape: Rectangle, width: <span class="hljs-built_in">int</span></span>) -&gt; <span class="hljs-built_in">int</span>:
+    before = shape.<span class="hljs-property">area</span>
+    shape.<span class="hljs-title function_ invoke__">set_width</span>(width)        <span class="hljs-comment"># relies on: the height does not move</span>
+    <span class="hljs-keyword">return</span> shape.<span class="hljs-property">area</span> - before</code></pre></figure>
+<p>The contract is not the signature. It is what the caller was allowed to assume,
+and that line of reliance is nowhere in the type.</p>
+</div>
+<p>The test, which has nothing to do with taxonomy:</p>
+<blockquote>
+<p>Could I hand this subclass to every existing caller of the base class, today,
+without reading any of them?</p>
+</blockquote>
+<div class="table-wrap"><table><thead>
+<tr>
+<th>Rule</th>
+<th>The subclass may not</th>
+<th>How it gets broken</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Preconditions may not be strengthened</td>
+<td>Demand more of the caller than the base did</td>
+<td><code>BoundedBuffer.append</code> needs room; <code>Buffer.append</code> never did</td>
+</tr>
+<tr>
+<td>Postconditions may not be weakened</td>
+<td>Deliver less than the base promised</td>
+<td>A cached <code>get</code> returns a user up to a minute old</td>
+</tr>
+<tr>
+<td>Invariants must be preserved</td>
+<td>Break something the base guaranteed stays true</td>
+<td><code>Square</code> keeps width and height equal; <code>Rectangle</code> said they move independently</td>
+</tr>
+<tr>
+<td>History must be preserved</td>
+<td>Allow a state change the base forbade</td>
+<td>A mutable subclass of an immutable base class</td>
+</tr>
+</tbody>
+</table></div><h2 id="a-subclass-with-identical-signatures-and-different-behaviour">A subclass with identical signatures and different behaviour</h2>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">Python</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-python"><span class="hljs-keyword">class</span> <span class="hljs-title class_">Rectangle</span>:
+    <span class="hljs-keyword">def</span> <span class="hljs-title function_">__init__</span>(<span class="hljs-params">self, width: <span class="hljs-built_in">int</span>, height: <span class="hljs-built_in">int</span></span>) -&gt; <span class="hljs-literal">None</span>:
+        <span class="hljs-variable language_">self</span>.<span class="hljs-property">_width</span> = width
+        <span class="hljs-variable language_">self</span>.<span class="hljs-property">_height</span> = height
+
+    <span class="hljs-keyword">def</span> <span class="hljs-title function_">set_width</span>(<span class="hljs-params">self, width: <span class="hljs-built_in">int</span></span>) -&gt; <span class="hljs-literal">None</span>:
+        <span class="hljs-variable language_">self</span>.<span class="hljs-property">_width</span> = width
+
+    <span class="hljs-keyword">def</span> <span class="hljs-title function_">set_height</span>(<span class="hljs-params">self, height: <span class="hljs-built_in">int</span></span>) -&gt; <span class="hljs-literal">None</span>:
+        <span class="hljs-variable language_">self</span>.<span class="hljs-property">_height</span> = height
+
+<span class="hljs-meta">    @property</span>
+    <span class="hljs-keyword">def</span> <span class="hljs-title function_">area</span>(<span class="hljs-params">self</span>) -&gt; <span class="hljs-built_in">int</span>:
+        <span class="hljs-keyword">return</span> <span class="hljs-variable language_">self</span>.<span class="hljs-property">_width</span> * <span class="hljs-variable language_">self</span>.<span class="hljs-property">_height</span>
+
+
+<span class="hljs-keyword">class</span> <span class="hljs-title class_">Square</span>(<span class="hljs-title class_ inherited__">Rectangle</span>):
+    <span class="hljs-string">&quot;&quot;&quot;A square is a rectangle in geometry. It is not one in code.&quot;&quot;&quot;</span>
+
+    <span class="hljs-keyword">def</span> <span class="hljs-title function_">set_width</span>(<span class="hljs-params">self, width: <span class="hljs-built_in">int</span></span>) -&gt; <span class="hljs-literal">None</span>:
+        <span class="hljs-variable language_">self</span>.<span class="hljs-property">_width</span> = width
+        <span class="hljs-variable language_">self</span>.<span class="hljs-property">_height</span> = width
+
+    <span class="hljs-keyword">def</span> <span class="hljs-title function_">set_height</span>(<span class="hljs-params">self, height: <span class="hljs-built_in">int</span></span>) -&gt; <span class="hljs-literal">None</span>:
+        <span class="hljs-variable language_">self</span>.<span class="hljs-property">_width</span> = height
+        <span class="hljs-variable language_">self</span>.<span class="hljs-property">_height</span> = height
+
+
+<span class="hljs-keyword">def</span> <span class="hljs-title function_">widen_to</span>(<span class="hljs-params">shape: Rectangle, width: <span class="hljs-built_in">int</span></span>) -&gt; <span class="hljs-built_in">int</span>:
+    <span class="hljs-string">&quot;&quot;&quot;Written against Rectangle, where changing width leaves height alone.&quot;&quot;&quot;</span>
+    before = shape.<span class="hljs-property">area</span>
+    shape.<span class="hljs-title function_ invoke__">set_width</span>(width)
+    <span class="hljs-keyword">return</span> shape.<span class="hljs-property">area</span> - before
+
+
+<span class="hljs-built_in">print</span>(<span class="hljs-string">&quot;rectangle 2x3, widen to 10:&quot;</span>, widen_to(Rectangle(<span class="hljs-number">2</span>, <span class="hljs-number">3</span>), <span class="hljs-number">10</span>))
+<span class="hljs-built_in">print</span>(<span class="hljs-string">&quot;square    3x3, widen to 10:&quot;</span>, widen_to(Square(<span class="hljs-number">3</span>, <span class="hljs-number">3</span>), <span class="hljs-number">10</span>))</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>rectangle 2x3, widen to 10: 24
+square    3x3, widen to 10: 91</pre></div>
+<aside class="ad ad--mid ad--house" data-ad-placement="mid"><span class="ad__mark">From our tools</span><a class="ad__house" href="https://social.thetoolcove.com/" rel="noopener"><span class="ad__tile" aria-hidden="true">CROP</span><span class="ad__text"><span class="ad__title">Aspect ratio and crop sizes</span><span class="ad__blurb">Every platform, current sizes, one table.</span></span><span class="ad__cta" aria-hidden="true">Open</span></a></aside>
+
+<p>Every signature matches. A type checker is happy. <code>widen_to</code> is still correct
+code. It is simply wrong now, for one of its inputs, and nobody edited it.</p>
+<h2 id="why-it-works-inheritance-is-a-promise-to-the-caller">Why it works — inheritance is a promise to the caller</h2>
+<p>The reason this is a principle and not a preference is the direction the promise
+points.</p>
+<p>When you write <code>def widen_to(shape: Rectangle, ...)</code>, you are reading the
+<code>Rectangle</code> contract and relying on it. You rely on more than the signatures:
+you rely on &quot;setting the width changes the width&quot;, which is behaviour, not type.
+<code>Square</code> keeps the signatures and breaks the behaviour, so <code>widen_to</code> breaks —
+and <code>widen_to</code> is the one piece of code nobody will think to look at, because it
+was not changed.</p>
+<p>That gives the practical test, which is nothing like the English &quot;is a&quot; test:</p>
+<blockquote>
+<p>Could I hand this subclass to every existing caller of the base class, today,
+without reading any of them?</p>
+</blockquote>
+<p>A square is a rectangle in geometry because geometry has no setters. Once you add
+<code>set_width</code>, the type is no longer &quot;a four-sided shape&quot; — it is &quot;a thing whose
+width and height move independently&quot;, and a square is not one of those.</p>
+<p>Formally there are four rules, and each one is a thing a caller was allowed to
+assume:</p>
+<p><strong>Preconditions may not be strengthened.</strong> The subclass may not demand more of
+its caller than the base class did.</p>
+<p><strong>Postconditions may not be weakened.</strong> It may not deliver less than the base
+class promised.</p>
+<p><strong>Invariants must be preserved.</strong> Anything the base class guaranteed stays true
+of the object must still be true.</p>
+<p><strong>History must be preserved.</strong> The subclass may not allow a state change the base
+class forbade. An immutable base class with a mutable subclass breaks this even
+though every signature matches.</p>
+<div class="callout callout--warning">
+<p class="callout__label">Watch out</p>
+<p>Every signature in <code>Square</code> matches <code>Rectangle</code>, so a type checker passes it and
+so does the Java compiler with <code>@Override</code> on both methods. What a subclass
+breaks is <strong>behaviour</strong>, and neither types nor annotations describe behaviour.</p>
+</div>
+<h2 id="a-violation-you-will-actually-meet-a-narrower-precondition">A violation you will actually meet: a narrower precondition</h2>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">Python</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-python"><span class="hljs-keyword">class</span> <span class="hljs-title class_">Buffer</span>:
+    <span class="hljs-string">&quot;&quot;&quot;Contract: append always succeeds.&quot;&quot;&quot;</span>
+
+    <span class="hljs-keyword">def</span> <span class="hljs-title function_">__init__</span>(<span class="hljs-params">self</span>) -&gt; <span class="hljs-literal">None</span>:
+        <span class="hljs-variable language_">self</span>.<span class="hljs-property">_items</span>: <span class="hljs-built_in">list</span>[<span class="hljs-built_in">str</span>] = []
+
+    <span class="hljs-keyword">def</span> <span class="hljs-title function_">append</span>(<span class="hljs-params">self, item: <span class="hljs-built_in">str</span></span>) -&gt; <span class="hljs-literal">None</span>:
+        <span class="hljs-variable language_">self</span>.<span class="hljs-property">_items</span>.<span class="hljs-title function_ invoke__">append</span>(item)
+
+    <span class="hljs-keyword">def</span> <span class="hljs-title function_">__len__</span>(<span class="hljs-params">self</span>) -&gt; <span class="hljs-built_in">int</span>:
+        <span class="hljs-keyword">return</span> <span class="hljs-built_in">len</span>(<span class="hljs-variable language_">self</span>.<span class="hljs-property">_items</span>)
+
+
+<span class="hljs-keyword">class</span> <span class="hljs-title class_">BoundedBuffer</span>(<span class="hljs-title class_ inherited__">Buffer</span>):
+    <span class="hljs-keyword">def</span> <span class="hljs-title function_">__init__</span>(<span class="hljs-params">self, capacity: <span class="hljs-built_in">int</span></span>) -&gt; <span class="hljs-literal">None</span>:
+        <span class="hljs-built_in">super</span>().<span class="hljs-title function_ invoke__">__init__</span>()
+        <span class="hljs-variable language_">self</span>.<span class="hljs-property">capacity</span> = capacity
+
+    <span class="hljs-keyword">def</span> <span class="hljs-title function_">append</span>(<span class="hljs-params">self, item: <span class="hljs-built_in">str</span></span>) -&gt; <span class="hljs-literal">None</span>:
+        <span class="hljs-keyword">if</span> <span class="hljs-built_in">len</span>(<span class="hljs-variable language_">self</span>) &gt;= <span class="hljs-variable language_">self</span>.<span class="hljs-property">capacity</span>:
+            <span class="hljs-keyword">raise</span> OverflowError(<span class="hljs-string">f&quot;buffer is full at <span class="hljs-subst">{self.capacity}</span>&quot;</span>)
+        <span class="hljs-built_in">super</span>().<span class="hljs-title function_ invoke__">append</span>(item)
+
+
+<span class="hljs-keyword">def</span> <span class="hljs-title function_">fill</span>(<span class="hljs-params">buffer: Buffer, count: <span class="hljs-built_in">int</span></span>) -&gt; <span class="hljs-built_in">int</span>:
+    <span class="hljs-keyword">for</span> index <span class="hljs-keyword">in</span> <span class="hljs-built_in">range</span>(count):
+        buffer.<span class="hljs-title function_ invoke__">append</span>(<span class="hljs-string">f&quot;item-<span class="hljs-subst">{index}</span>&quot;</span>)
+    <span class="hljs-keyword">return</span> <span class="hljs-built_in">len</span>(buffer)
+
+
+<span class="hljs-built_in">print</span>(<span class="hljs-string">&quot;plain:&quot;</span>, fill(Buffer(), <span class="hljs-number">5</span>))
+<span class="hljs-keyword">try</span>:
+    <span class="hljs-built_in">print</span>(<span class="hljs-string">&quot;bounded:&quot;</span>, fill(BoundedBuffer(<span class="hljs-number">3</span>), <span class="hljs-number">5</span>))
+<span class="hljs-keyword">except</span> OverflowError <span class="hljs-keyword">as</span> error:
+    <span class="hljs-built_in">print</span>(<span class="hljs-string">&quot;bounded exploded:&quot;</span>, error)</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>plain: 5
+bounded exploded: buffer is full at 3</pre></div>
+<p><code>BoundedBuffer</code> demands something <code>Buffer</code> never demanded — that there be room.
+That is a strengthened precondition, and <code>fill</code> pays for it.</p>
+<p>Notice what is <em>not</em> the problem. A bounded buffer is a perfectly reasonable
+thing to want. The mistake is claiming it is a <code>Buffer</code>, because <code>Buffer</code> told
+its callers that appending always works.</p>
+<h2 id="the-fix-is-almost-always-to-stop-inheriting">The fix is almost always to stop inheriting</h2>
+<p>Make the two classes siblings under an interface whose contract admits failure,
+so the caller is forced to handle the case at compile time rather than discover
+it at run time:</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">Python</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-python"><span class="hljs-keyword">from</span> typing <span class="hljs-keyword">import</span> Protocol
+
+
+<span class="hljs-keyword">class</span> <span class="hljs-title class_">Sink</span>(<span class="hljs-title class_ inherited__">Protocol</span>):
+    <span class="hljs-string">&quot;&quot;&quot;Contract: try_append may refuse, and says so by returning False.&quot;&quot;&quot;</span>
+
+    <span class="hljs-keyword">def</span> <span class="hljs-title function_">try_append</span>(<span class="hljs-params">self, item: <span class="hljs-built_in">str</span></span>) -&gt; <span class="hljs-built_in">bool</span>: ...
+
+
+<span class="hljs-keyword">class</span> <span class="hljs-title class_">GrowingSink</span>:
+    <span class="hljs-keyword">def</span> <span class="hljs-title function_">__init__</span>(<span class="hljs-params">self</span>) -&gt; <span class="hljs-literal">None</span>:
+        <span class="hljs-variable language_">self</span>.<span class="hljs-property">_items</span>: <span class="hljs-built_in">list</span>[<span class="hljs-built_in">str</span>] = []
+
+    <span class="hljs-keyword">def</span> <span class="hljs-title function_">try_append</span>(<span class="hljs-params">self, item: <span class="hljs-built_in">str</span></span>) -&gt; <span class="hljs-built_in">bool</span>:
+        <span class="hljs-variable language_">self</span>.<span class="hljs-property">_items</span>.<span class="hljs-title function_ invoke__">append</span>(item)
+        <span class="hljs-keyword">return</span> <span class="hljs-literal">True</span>
+
+
+<span class="hljs-keyword">class</span> <span class="hljs-title class_">BoundedSink</span>:
+    <span class="hljs-keyword">def</span> <span class="hljs-title function_">__init__</span>(<span class="hljs-params">self, capacity: <span class="hljs-built_in">int</span></span>) -&gt; <span class="hljs-literal">None</span>:
+        <span class="hljs-variable language_">self</span>.<span class="hljs-property">_items</span>: <span class="hljs-built_in">list</span>[<span class="hljs-built_in">str</span>] = []
+        <span class="hljs-variable language_">self</span>.<span class="hljs-property">capacity</span> = capacity
+
+    <span class="hljs-keyword">def</span> <span class="hljs-title function_">try_append</span>(<span class="hljs-params">self, item: <span class="hljs-built_in">str</span></span>) -&gt; <span class="hljs-built_in">bool</span>:
+        <span class="hljs-keyword">if</span> <span class="hljs-built_in">len</span>(<span class="hljs-variable language_">self</span>.<span class="hljs-property">_items</span>) &gt;= <span class="hljs-variable language_">self</span>.<span class="hljs-property">capacity</span>:
+            <span class="hljs-keyword">return</span> <span class="hljs-literal">False</span>
+        <span class="hljs-variable language_">self</span>.<span class="hljs-property">_items</span>.<span class="hljs-title function_ invoke__">append</span>(item)
+        <span class="hljs-keyword">return</span> <span class="hljs-literal">True</span>
+
+
+<span class="hljs-keyword">def</span> <span class="hljs-title function_">fill</span>(<span class="hljs-params">sink: Sink, count: <span class="hljs-built_in">int</span></span>) -&gt; <span class="hljs-built_in">int</span>:
+    accepted = <span class="hljs-number">0</span>
+    <span class="hljs-keyword">for</span> index <span class="hljs-keyword">in</span> <span class="hljs-built_in">range</span>(count):
+        <span class="hljs-keyword">if</span> sink.<span class="hljs-title function_ invoke__">try_append</span>(<span class="hljs-string">f&quot;item-<span class="hljs-subst">{index}</span>&quot;</span>):
+            accepted += <span class="hljs-number">1</span>
+    <span class="hljs-keyword">return</span> accepted
+
+
+<span class="hljs-built_in">print</span>(<span class="hljs-string">&quot;growing accepted:&quot;</span>, fill(GrowingSink(), <span class="hljs-number">5</span>))
+<span class="hljs-built_in">print</span>(<span class="hljs-string">&quot;bounded accepted:&quot;</span>, fill(BoundedSink(<span class="hljs-number">3</span>), <span class="hljs-number">5</span>))</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>growing accepted: 5
+bounded accepted: 3</pre></div>
+<p>Nothing is hidden now. The weaker promise — &quot;may refuse&quot; — is in the interface
+where every caller can see it, so both implementations keep it. Moving a promise
+up to the weakest level that all implementations can honour is the general repair
+for a Liskov violation.</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">text</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-text">  BROKEN                              FIXED
+
+  +-------------+                     +------------------+
+  |   Buffer    |                     |  &lt;&lt;Protocol&gt;&gt;    |
+  | append()    |  &quot;always works&quot;     |      Sink        |
+  +-------------+                     | try_append():bool|  &quot;may refuse&quot;
+         ^                            +------------------+
+         | extends, then refuses          ^            ^
+  +---------------+                       |            |
+  | BoundedBuffer |              +----------------+  +--------------+
+  | append() may  |              |  GrowingSink   |  | BoundedSink  |
+  |   raise       |              +----------------+  +--------------+
+  +---------------+</code></pre></figure>
+<h2 id="the-same-violation-in-java-plus-one-the-jdk-ships">The same violation in Java, plus one the JDK ships</h2>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">Java</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-java"><span class="hljs-keyword">import</span> java.util.ArrayList;
+<span class="hljs-keyword">import</span> java.util.List;
+
+<span class="hljs-keyword">public</span> <span class="hljs-keyword">class</span> <span class="hljs-title class_">LiskovShapes</span> {
+
+    <span class="hljs-keyword">static</span> <span class="hljs-keyword">class</span> <span class="hljs-title class_">Rectangle</span> {
+        <span class="hljs-keyword">protected</span> <span class="hljs-type">int</span> width;
+        <span class="hljs-keyword">protected</span> <span class="hljs-type">int</span> height;
+
+        Rectangle(<span class="hljs-type">int</span> width, <span class="hljs-type">int</span> height) {
+            <span class="hljs-built_in">this</span>.width = width;
+            <span class="hljs-built_in">this</span>.height = height;
+        }
+
+        <span class="hljs-type">void</span> <span class="hljs-title function_">setWidth</span><span class="hljs-params">(<span class="hljs-type">int</span> width)</span> { <span class="hljs-built_in">this</span>.width = width; }
+        <span class="hljs-type">void</span> <span class="hljs-title function_">setHeight</span><span class="hljs-params">(<span class="hljs-type">int</span> height)</span> { <span class="hljs-built_in">this</span>.height = height; }
+        <span class="hljs-type">int</span> <span class="hljs-title function_">area</span><span class="hljs-params">()</span> { <span class="hljs-keyword">return</span> width * height; }
+    }
+
+    <span class="hljs-keyword">static</span> <span class="hljs-keyword">class</span> <span class="hljs-title class_">Square</span> <span class="hljs-keyword">extends</span> <span class="hljs-title class_">Rectangle</span> {
+        Square(<span class="hljs-type">int</span> side) { <span class="hljs-built_in">super</span>(side, side); }
+
+        <span class="hljs-meta">@Override</span>
+        <span class="hljs-type">void</span> <span class="hljs-title function_">setWidth</span><span class="hljs-params">(<span class="hljs-type">int</span> width)</span> { <span class="hljs-built_in">this</span>.width = width; <span class="hljs-built_in">this</span>.height = width; }
+
+        <span class="hljs-meta">@Override</span>
+        <span class="hljs-type">void</span> <span class="hljs-title function_">setHeight</span><span class="hljs-params">(<span class="hljs-type">int</span> height)</span> { <span class="hljs-built_in">this</span>.width = height; <span class="hljs-built_in">this</span>.height = height; }
+    }
+
+    <span class="hljs-comment">/** Written against Rectangle, where changing width leaves height alone. */</span>
+    <span class="hljs-keyword">static</span> <span class="hljs-type">int</span> <span class="hljs-title function_">widenTo</span><span class="hljs-params">(Rectangle shape, <span class="hljs-type">int</span> width)</span> {
+        <span class="hljs-type">int</span> <span class="hljs-variable">before</span> <span class="hljs-operator">=</span> shape.area();
+        shape.setWidth(width);
+        <span class="hljs-keyword">return</span> shape.area() - before;
+    }
+
+    <span class="hljs-keyword">public</span> <span class="hljs-keyword">static</span> <span class="hljs-type">void</span> <span class="hljs-title function_">main</span><span class="hljs-params">(String[] args)</span> {
+        System.out.println(<span class="hljs-string">&quot;rectangle 2x3, widen to 10: &quot;</span> + widenTo(<span class="hljs-keyword">new</span> <span class="hljs-title class_">Rectangle</span>(<span class="hljs-number">2</span>, <span class="hljs-number">3</span>), <span class="hljs-number">10</span>));
+        System.out.println(<span class="hljs-string">&quot;square    3x3, widen to 10: &quot;</span> + widenTo(<span class="hljs-keyword">new</span> <span class="hljs-title class_">Square</span>(<span class="hljs-number">3</span>), <span class="hljs-number">10</span>));
+
+        <span class="hljs-comment">// The standard library ships a violation of its own.</span>
+        <span class="hljs-keyword">for</span> (List&lt;String&gt; list : List.&lt;List&lt;String&gt;&gt;of(<span class="hljs-keyword">new</span> <span class="hljs-title class_">ArrayList</span>&lt;&gt;(), List.of(<span class="hljs-string">&quot;fixed&quot;</span>))) {
+            <span class="hljs-type">String</span> <span class="hljs-variable">kind</span> <span class="hljs-operator">=</span> list.getClass().getSimpleName();
+            <span class="hljs-keyword">try</span> {
+                list.add(<span class="hljs-string">&quot;another&quot;</span>);
+                System.out.println(kind + <span class="hljs-string">&quot;: add worked&quot;</span>);
+            } <span class="hljs-keyword">catch</span> (UnsupportedOperationException e) {
+                System.out.println(kind + <span class="hljs-string">&quot;: add threw &quot;</span> + e.getClass().getSimpleName());
+            }
+        }
+    }
+}</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>rectangle 2x3, widen to 10: 24
+square    3x3, widen to 10: 91
+ArrayList: add worked
+List12: add threw UnsupportedOperationException</pre></div>
+<p>The <code>@Override</code> annotations compile without complaint. Java's type system is
+stronger than Python's and it still cannot see this, because what <code>Square</code>
+broke is behaviour and annotations describe shape.</p>
+<p>The last two lines are the more useful half. <code>List.of(...)</code> returns something
+that <strong>is</strong> a <code>java.util.List</code> and throws on <code>add</code>, so any method written
+against <code>List</code> can be handed a value that refuses half of its interface. That
+is the <code>BoundedBuffer</code> mistake, in the standard library of the language this is
+usually taught in — which is worth remembering when an interviewer asks you to
+defend the principle. The accepted answer is that <code>List</code> should have been split
+into a read-only interface and a mutable one, which is interface segregation
+arriving to clean up after Liskov.</p>
+<p>The repair depends on which rule was broken:</p>
+<div class="table-wrap"><table><thead>
+<tr>
+<th>The violation</th>
+<th>The repair</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>The subclass refuses a method the base published</td>
+<td>Move that method onto a narrower interface — this is interface segregation arriving to clean up</td>
+</tr>
+<tr>
+<td>The subclass needs a weaker promise than the base made</td>
+<td>Weaken it in the contract where every caller can see it, as <code>try_append</code> returning <code>False</code> does</td>
+</tr>
+<tr>
+<td>The subclass restricts a built-in container</td>
+<td>Wrap the container instead of inheriting from it: <code>copy()</code> and <code>update()</code> bypass your override</td>
+</tr>
+<tr>
+<td>The subclass is honestly a different thing</td>
+<td>Make the two siblings under one interface, with no inheritance between them</td>
+</tr>
+</tbody>
+</table></div><div class="callout callout--tip">
+<p class="callout__label">Tip</p>
+<p>In an interview, name the caller that breaks. &quot;A square violates Liskov&quot; is a
+label; &quot;any function that sets the width and then reads the height is now wrong,
+and nobody will re-read it&quot; is the answer that shows you understand why.</p>
+</div>
+<h2 id="common-mistakes">Common mistakes</h2>
+<div class="table-wrap"><table><thead>
+<tr>
+<th>Mistake</th>
+<th>What happens</th>
+<th>The fix</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Using the English &quot;is a&quot; test</td>
+<td>A penguin is a bird, and <code>Penguin.fly()</code> still has nowhere to go</td>
+<td>Ask whether every existing caller still works unread</td>
+</tr>
+<tr>
+<td>Overriding a method so it raises <code>NotImplementedError</code></td>
+<td>The base published a method the subclass says may not be called</td>
+<td>Put that method on a separate, narrower interface</td>
+</tr>
+<tr>
+<td>Returning <code>None</code> where the base returns a value</td>
+<td>Callers chain on the result and fail three frames away with <code>AttributeError</code> on <code>NoneType</code></td>
+<td>Keep the return type, or widen the base contract honestly</td>
+</tr>
+<tr>
+<td>Inheriting from a built-in container to restrict it</td>
+<td><code>dict(other)</code>, <code>copy()</code> and <code>update()</code> all bypass your override</td>
+<td>Wrap a <code>dict</code> rather than subclass one</td>
+</tr>
+<tr>
+<td>Assuming tests catch it</td>
+<td>Both classes pass their own test files; nothing fails until production hands the two to each other</td>
+<td>Run one contract suite against every implementation</td>
+</tr>
+</tbody>
+</table></div><h2 id="practice">Practice</h2>
+<p><code>class CachedUserRepo(UserRepo)</code> overrides <code>get(user_id)</code> to return a cached copy
+of the user, and the cache may be up to sixty seconds old. <code>UserRepo.get</code> is
+documented as &quot;returns the current user&quot;. Is this a Liskov violation?</p>
+<h3 id="answer">Answer</h3>
+<p>Yes — a weakened postcondition. The base promised current, the subclass delivers
+&quot;recent&quot;, and any caller that reads a user straight after writing one now sees
+the old value. The repair is the same as above: either the base contract is
+honestly weakened to &quot;returns the user as of some recent point&quot;, so that every
+caller is written to tolerate it, or the cache becomes a separate decorator the
+caller chooses on purpose. What you must not do is weaken the promise silently
+and keep the same name.</p>
+<div class="callout callout--keypoints">
+<p class="callout__label">Key points</p>
+<ul>
+<li>Inheritance is a promise to the caller, so the caller decides whether a subclass is valid.</li>
+<li>The test: could every existing caller be handed this subclass today, without being re-read?</li>
+<li>Four rules — no stronger preconditions, no weaker postconditions, invariants held, history held.</li>
+<li>Types and <code>@Override</code> cannot see a violation, because what broke is behaviour.</li>
+<li>The repair is to weaken the promise where every caller can see it, or to stop inheriting.</li>
+<li><code>List.of(...)</code> throwing on <code>add</code> is the same bug, shipped inside the standard library.</li>
+</ul>
+</div></div>
+<section class="faq"><h2 id="questions-people-ask">Questions people ask</h2><details class="faq__item"><summary>Is the square and rectangle example not artificial?</summary><p>The shapes are, the shape of the bug is not. Every real violation has the same form: a caller relies on something the base class allowed, and a subclass quietly stops allowing it. Shapes make that visible in ten lines.</p></details><details class="faq__item"><summary>Will a type checker catch a Liskov violation?</summary><p>Almost never. The square below has exactly the same method signatures as the rectangle, so it type-checks perfectly. What changed is behaviour, and types do not describe behaviour.</p></details><details class="faq__item"><summary>Is raising NotImplementedError in an override acceptable?</summary><p>It is a violation in the clearest possible form: the base class said the method could be called and the subclass says it cannot. If one subclass genuinely has no sensible implementation, the method belongs on a narrower interface instead.</p></details><details class="faq__item"><summary>What do I say about this in an interview?</summary><p>Say which caller breaks. &quot;A square violates Liskov&quot; is a label; &quot;any function that sets width and then reads height is wrong for a square, and that function will never be re-read&quot; is the answer that shows you understand it.</p></details></section>
+<aside class="ad ad--end ad--house" data-ad-placement="end"><span class="ad__mark">From our tools</span><a class="ad__house" href="https://higherlower.thetoolcove.com/" rel="noopener"><span class="ad__tile" aria-hidden="true">HI/LO</span><span class="ad__text"><span class="ad__title">Higher or Lower</span><span class="ad__blurb">Two numbers. Pick the bigger one. Lose anyway.</span></span><span class="ad__cta" aria-hidden="true">Open</span></a></aside>
+<div class="trust"><p class="trust__who">Written by <strong>Vasanth M</strong> · checked against Python 3.13</p><p class="trust__date">Last reviewed <time datetime="2026-12-20">20 December 2026</time></p><a class="trust__report" href="mailto:vasanthm996@gmail.com?subject=Correction%3A%20Liskov%20substitution%3A%20when%20a%20subclass%20lies">Report an error on this page</a></div>
+<nav class="pn-row" aria-label="Lesson navigation"><a class="pn pn--prev" href="/lld/open-closed/"><span>← Previous</span><strong>Open for extension, closed for modification</strong></a><a class="pn pn--next" href="/lld/interface-segregation/"><span>Next lesson →</span><strong>Interface segregation: methods a client cannot use</strong></a></nav></main>
+<aside class="rail"><div class="railbox"><h2 class="railbox__title">On this page</h2><nav class="toc"><a class="toc__link" href="#a-subclass-with-identical-signatures-and-different-behaviour">A subclass with identical signatures and different behaviour</a><a class="toc__link" href="#why-it-works-inheritance-is-a-promise-to-the-caller">Why it works — inheritance is a promise to the caller</a><a class="toc__link" href="#a-violation-you-will-actually-meet-a-narrower-precondition">A violation you will actually meet: a narrower precondition</a><a class="toc__link" href="#the-fix-is-almost-always-to-stop-inheriting">The fix is almost always to stop inheriting</a><a class="toc__link" href="#the-same-violation-in-java-plus-one-the-jdk-ships">The same violation in Java, plus one the JDK ships</a><a class="toc__link" href="#common-mistakes">Common mistakes</a><a class="toc__link" href="#practice">Practice</a></nav></div><aside class="ad ad--rail ad--house" data-ad-placement="rail"><span class="ad__mark">From our tools</span><a class="ad__house" href="https://bgremover.thetoolcove.com/" rel="noopener"><span class="ad__tile" aria-hidden="true">CUT</span><span class="ad__text"><span class="ad__title">Remove a background</span><span class="ad__blurb">Runs on your machine, so the photo never leaves.</span></span><span class="ad__cta" aria-hidden="true">Open</span></a></aside></aside>
+</div>
+<footer class="site-foot">
+  <nav class="foot-links" aria-label="Site information">
+    <a href="/about/">About</a><a href="/contact/">Contact</a>
+    <a href="/privacy/">Privacy</a><a href="/terms/">Terms</a>
+  </nav>
+  <p class="foot-note">© <span data-year>2026</span> Vasanth M · English only, worldwide · every example run before publishing</p>
+</footer>
+<script src="/assets/js/year.046f87a0.js" defer></script>
+<script src="/assets/js/app.a444d18c.js" defer></script>
+<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"Person","@id":"https://programming-learning-hub.pages.dev/#publisher","name":"Vasanth M","url":"https://programming-learning-hub.pages.dev/","description":"Vasanth M writes and reviews every page on Learn Hub."},{"@type":"WebSite","@id":"https://programming-learning-hub.pages.dev/#website","name":"Learn Hub","url":"https://programming-learning-hub.pages.dev/","description":"Programming, SQL, system design, DevOps and interview practice. Every page explains why it works, runs in your browser, and shows when it was last checked.","publisher":{"@id":"https://programming-learning-hub.pages.dev/#publisher"},"inLanguage":"en"},{"@type":"ImageObject","@id":"https://programming-learning-hub.pages.dev/lld/liskov-substitution/#primaryimage","url":"https://programming-learning-hub.pages.dev/assets/og-image.png","contentUrl":"https://programming-learning-hub.pages.dev/assets/og-image.png","width":1200,"height":630,"caption":"Liskov substitution: when a subclass lies"},{"@type":"WebPage","@id":"https://programming-learning-hub.pages.dev/lld/liskov-substitution/#webpage","url":"https://programming-learning-hub.pages.dev/lld/liskov-substitution/","name":"Liskov substitution: when a subclass lies","description":"A subclass must keep every promise its base class made to callers. The four contract rules, why the English is-a test is wrong, and how to repair a violation.","isPartOf":{"@id":"https://programming-learning-hub.pages.dev/#website"},"primaryImageOfPage":{"@id":"https://programming-learning-hub.pages.dev/lld/liskov-substitution/#primaryimage"},"image":{"@id":"https://programming-learning-hub.pages.dev/lld/liskov-substitution/#primaryimage"},"inLanguage":"en","dateModified":"2026-12-20","breadcrumb":{"@id":"https://programming-learning-hub.pages.dev/lld/liskov-substitution/#breadcrumb"}},{"@type":"BreadcrumbList","@id":"https://programming-learning-hub.pages.dev/lld/liskov-substitution/#breadcrumb","itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":"https://programming-learning-hub.pages.dev/"},{"@type":"ListItem","position":2,"name":"Low-level design, in order","item":"https://programming-learning-hub.pages.dev/lld/"},{"@type":"ListItem","position":3,"name":"Liskov substitution: when a subclass lies","item":"https://programming-learning-hub.pages.dev/lld/liskov-substitution/"}]},{"@type":"FAQPage","@id":"https://programming-learning-hub.pages.dev/lld/liskov-substitution/#faq","mainEntityOfPage":{"@id":"https://programming-learning-hub.pages.dev/lld/liskov-substitution/#webpage"},"inLanguage":"en","mainEntity":[{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/lld/liskov-substitution/#faq-1","name":"Is the square and rectangle example not artificial?","acceptedAnswer":{"@type":"Answer","text":"The shapes are, the shape of the bug is not. Every real violation has the same form: a caller relies on something the base class allowed, and a subclass quietly stops allowing it. Shapes make that visible in ten lines."}},{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/lld/liskov-substitution/#faq-2","name":"Will a type checker catch a Liskov violation?","acceptedAnswer":{"@type":"Answer","text":"Almost never. The square below has exactly the same method signatures as the rectangle, so it type-checks perfectly. What changed is behaviour, and types do not describe behaviour."}},{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/lld/liskov-substitution/#faq-3","name":"Is raising NotImplementedError in an override acceptable?","acceptedAnswer":{"@type":"Answer","text":"It is a violation in the clearest possible form: the base class said the method could be called and the subclass says it cannot. If one subclass genuinely has no sensible implementation, the method belongs on a narrower interface instead."}},{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/lld/liskov-substitution/#faq-4","name":"What do I say about this in an interview?","acceptedAnswer":{"@type":"Answer","text":"Say which caller breaks. \"A square violates Liskov\" is a label; \"any function that sets width and then reads height is wrong for a square, and that function will never be re-read\" is the answer that shows you understand it."}}]}]}</script>
+</body>
+</html>

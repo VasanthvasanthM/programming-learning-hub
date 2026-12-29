@@ -1,0 +1,294 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Recursion in C# · Learn Hub</title>
+    <meta name="description" content="A method that calls itself, the base case that stops it, and why a StackOverflowException is the one exception you cannot catch." />
+    <link rel="canonical" href="https://programming-learning-hub.pages.dev/csharp/recursion/" />
+    <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1" />
+    <meta property="og:type" content="article" />
+    <meta property="og:title" content="Recursion in C#" />
+    <meta property="og:description" content="A method that calls itself, the base case that stops it, and why a StackOverflowException is the one exception you cannot catch." />
+    <meta property="og:url" content="https://programming-learning-hub.pages.dev/csharp/recursion/" />
+    <meta property="og:site_name" content="Learn Hub" />
+    <meta property="og:image" content="https://programming-learning-hub.pages.dev/assets/og-image.png" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:image" content="https://programming-learning-hub.pages.dev/assets/og-image.png" />
+    <link rel="icon" href="/assets/favicon.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="/assets/icon/apple-touch-icon.png" />
+    <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#0f1216" media="(prefers-color-scheme: dark)" />
+    <link rel="stylesheet" href="/assets/css/app.ece6fca0.css" />
+    <script src="/assets/js/theme.7c9479cf.js"></script>
+</head>
+<body class="page--lesson">
+<a class="skip" href="#main">Skip to content</a>
+<header class="site-head">
+  <a class="brand" href="/"><svg class="brand__mark" viewBox="0 0 64 64" width="26" height="26" aria-hidden="true" focusable="false"><rect width="64" height="64" rx="12" fill="currentColor"/><path d="M16 20 L26 32 L16 44" fill="none" stroke="var(--paper)" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/><rect x="32" y="38" width="18" height="6" rx="3" fill="var(--paper)"/><rect x="12" y="52" width="40" height="4" rx="2" fill="var(--accent)"/></svg><span class="brand__word">learn<span>hub</span></span></a>
+  <nav class="nav" aria-label="Sections"><a class="nav__link" href="/cpp/">C++</a><a class="nav__link is-current" href="/csharp/" aria-current="page">C#</a><a class="nav__link" href="/css/">CSS</a><a class="nav__link" href="/devops/">DevOps</a><a class="nav__link" href="/go/">Go</a><a class="nav__link" href="/html/">HTML</a><a class="nav__link" href="/java/">Java</a><a class="nav__link" href="/javascript/">JavaScript</a><a class="nav__link" href="/k6/">K6</a><a class="nav__link" href="/lld/">LLD</a><a class="nav__link" href="/nextjs/">Next.js</a><a class="nav__link" href="/numpy/">NumPy</a><a class="nav__link" href="/python/">Python</a><a class="nav__link" href="/react/">React</a><a class="nav__link" href="/rust/">Rust</a><a class="nav__link" href="/sql/">SQL</a><a class="nav__link" href="/typescript/">TypeScript</a></nav>
+  <button class="theme-toggle" type="button" data-theme-toggle aria-label="Switch theme">◐</button>
+</header>
+<div class="shell">
+<aside class="side" aria-label="In this track"><a class="side__track" href="/csharp/">Learn C#, in order</a><p class="side__count" data-progress-for="csharp">45 lessons</p><div class="side__bar"><i data-progress-bar="csharp"></i></div><h3 class="side__block">A · Getting started</h3><ul class="side__list"><li><a href="/csharp/what-csharp-is/" data-lesson="/csharp/what-csharp-is/">What C# is, and where it runs</a></li><li><a href="/csharp/install-and-first-program/" data-lesson="/csharp/install-and-first-program/">Install .NET and run your first program</a></li><li><a href="/csharp/variables/" data-lesson="/csharp/variables/">Variables in C#</a></li><li><a href="/csharp/data-types/" data-lesson="/csharp/data-types/">C# data types</a></li><li><a href="/csharp/printing-and-input/" data-lesson="/csharp/printing-and-input/">Printing and reading input in C#</a></li><li><a href="/csharp/operators/" data-lesson="/csharp/operators/">C# operators</a></li><li><a href="/csharp/comments-and-style/" data-lesson="/csharp/comments-and-style/">Comments and style in C#</a></li><li><a href="/csharp/type-conversion/" data-lesson="/csharp/type-conversion/">Type conversion in C#</a></li></ul><h3 class="side__block">B · Control flow</h3><ul class="side__list"><li><a href="/csharp/if-else/" data-lesson="/csharp/if-else/">if, else if and else in C#</a></li><li><a href="/csharp/while-loops/" data-lesson="/csharp/while-loops/">while and do-while loops in C#</a></li><li><a href="/csharp/for-loops/" data-lesson="/csharp/for-loops/">for and foreach loops in C#</a></li><li><a href="/csharp/break-and-continue/" data-lesson="/csharp/break-and-continue/">break and continue in C#</a></li><li><a href="/csharp/nested-loops/" data-lesson="/csharp/nested-loops/">Nested loops in C#</a></li><li><a href="/csharp/switch/" data-lesson="/csharp/switch/">switch statements and switch expressions in C#</a></li></ul><h3 class="side__block">C · Data structures</h3><ul class="side__list"><li><a href="/csharp/strings/" data-lesson="/csharp/strings/">Strings in C#</a></li><li><a href="/csharp/arrays-and-lists/" data-lesson="/csharp/arrays-and-lists/">Arrays and List in C#</a></li><li><a href="/csharp/tuples-and-records/" data-lesson="/csharp/tuples-and-records/">Tuples and records in C#</a></li><li><a href="/csharp/dictionaries/" data-lesson="/csharp/dictionaries/">Dictionary in C#</a></li><li><a href="/csharp/sets/" data-lesson="/csharp/sets/">HashSet in C#</a></li><li><a href="/csharp/indexing-and-ranges/" data-lesson="/csharp/indexing-and-ranges/">Indexing and ranges in C#</a></li><li><a href="/csharp/looping-over-collections/" data-lesson="/csharp/looping-over-collections/">Looping over collections in C#</a></li><li><a href="/csharp/copy-vs-reference/" data-lesson="/csharp/copy-vs-reference/">Value types vs reference types in C#</a></li></ul><h3 class="side__block">D · Methods</h3><ul class="side__list"><li><a href="/csharp/defining-methods/" data-lesson="/csharp/defining-methods/">Defining and calling methods in C#</a></li><li><a href="/csharp/parameters-and-defaults/" data-lesson="/csharp/parameters-and-defaults/">Parameters, defaults and named arguments in C#</a></li><li><a href="/csharp/return-values/" data-lesson="/csharp/return-values/">Return values, out and tuples in C#</a></li><li><a href="/csharp/scope/" data-lesson="/csharp/scope/">Scope in C#</a></li><li><a href="/csharp/variable-arguments/" data-lesson="/csharp/variable-arguments/">params and variable arguments in C#</a></li><li><a href="/csharp/lambdas/" data-lesson="/csharp/lambdas/">Lambdas and delegates in C#</a></li><li class="is-current"><a href="/csharp/recursion/" data-lesson="/csharp/recursion/">Recursion in C#</a></li></ul><h3 class="side__block">E · Errors and files</h3><ul class="side__list"><li><a href="/csharp/try-catch/" data-lesson="/csharp/try-catch/">try, catch and finally in C#</a></li><li><a href="/csharp/throwing-exceptions/" data-lesson="/csharp/throwing-exceptions/">Throwing exceptions in C#</a></li><li><a href="/csharp/reading-and-writing-files/" data-lesson="/csharp/reading-and-writing-files/">Reading and writing files in C#</a></li><li><a href="/csharp/using-and-disposal/" data-lesson="/csharp/using-and-disposal/">using and IDisposable in C#</a></li><li><a href="/csharp/how-to-debug/" data-lesson="/csharp/how-to-debug/">How to debug C#, and how to read a stack trace</a></li></ul><h3 class="side__block">F · Classes and objects</h3><ul class="side__list"><li><a href="/csharp/classes-and-objects/" data-lesson="/csharp/classes-and-objects/">Classes and objects in C#</a></li><li><a href="/csharp/fields-and-properties/" data-lesson="/csharp/fields-and-properties/">Fields, properties and access in C#</a></li><li><a href="/csharp/constructors/" data-lesson="/csharp/constructors/">Constructors and object initialisers in C#</a></li><li><a href="/csharp/inheritance/" data-lesson="/csharp/inheritance/">Inheritance and virtual methods in C#</a></li><li><a href="/csharp/interfaces/" data-lesson="/csharp/interfaces/">Interfaces in C#</a></li><li><a href="/csharp/equality-and-printing/" data-lesson="/csharp/equality-and-printing/">Equality, GetHashCode and ToString in C#</a></li></ul><h3 class="side__block">G · Real code</h3><ul class="side__list"><li><a href="/csharp/namespaces-and-using/" data-lesson="/csharp/namespaces-and-using/">Namespaces and using in C#</a></li><li><a href="/csharp/projects-and-nuget/" data-lesson="/csharp/projects-and-nuget/">Projects, the SDK and NuGet in C#</a></li><li><a href="/csharp/async-and-await/" data-lesson="/csharp/async-and-await/">async and await in C#</a></li><li><a href="/csharp/cancellation-and-streams/" data-lesson="/csharp/cancellation-and-streams/">Cancellation and async streams in C#</a></li><li><a href="/csharp/build-a-project/" data-lesson="/csharp/build-a-project/">Build a small C# project end to end</a></li></ul></aside>
+<main class="main" id="main"><nav class="crumb" aria-label="Breadcrumb"><a href="/">Home</a><span class="crumb__sep" aria-hidden="true">›</span><a href="/csharp/">Learn C#, in order</a><span class="crumb__sep" aria-hidden="true">›</span><span aria-current="page">Recursion in C#</span></nav><h1>Recursion in C#</h1>
+<p class="meta"><span class="badge badge--ok">✓ code tested</span><span class="badge badge--ver">.NET 9</span><span class="meta__date">Last reviewed <time datetime="2026-12-26">26 December 2026</time></span></p>
+<div class="answer"><h2 class="answer__label" id="short-answer">Short answer</h2><p>A recursive method calls itself on a smaller problem and stops at a base case. C# has a fixed 1 MB stack per thread, so runaway recursion gives a StackOverflowException that cannot be caught and kills the process.</p></div>
+<div class="prose"><p>A recursive method calls itself on a smaller piece of the problem and stops at a <strong>base
+case</strong>.</p>
+<h2 id="the-shape">The shape</h2>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">Program.cs</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-csharp">Console.WriteLine(Factorial(<span class="hljs-number">5</span>));
+Console.WriteLine(Factorial(<span class="hljs-number">1</span>));
+
+<span class="hljs-function"><span class="hljs-built_in">long</span> <span class="hljs-title">Factorial</span>(<span class="hljs-params"><span class="hljs-built_in">int</span> n</span>)</span>
+{
+    <span class="hljs-keyword">if</span> (n &lt;= <span class="hljs-number">1</span>)
+    {
+        <span class="hljs-keyword">return</span> <span class="hljs-number">1</span>;
+    }
+
+    <span class="hljs-keyword">return</span> n * Factorial(n - <span class="hljs-number">1</span>);
+}</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>120
+1</pre></div>
+<aside class="ad ad--mid ad--house" data-ad-placement="mid"><span class="ad__mark">From our tools</span><a class="ad__house" href="https://higherlower.thetoolcove.com/" rel="noopener"><span class="ad__tile" aria-hidden="true">HI/LO</span><span class="ad__text"><span class="ad__title">Higher or Lower</span><span class="ad__blurb">Two numbers. Pick the bigger one. Lose anyway.</span></span><span class="ad__cta" aria-hidden="true">Open</span></a></aside>
+
+<p>Two parts, both required:</p>
+<ul>
+<li><strong>A base case.</strong> <code>n &lt;= 1</code> returns without calling again.</li>
+<li><strong>A step towards it.</strong> <code>Factorial(n - 1)</code> is strictly closer to the base case.</li>
+</ul>
+<p>Leave out either and you get runaway recursion.</p>
+<h2 id="where-recursion-earns-its-place">Where recursion earns its place</h2>
+<p>A countdown is better as a loop. A <strong>tree</strong> is where recursion matches the data:</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">Program.cs</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-csharp"><span class="hljs-keyword">var</span> tree = <span class="hljs-keyword">new</span> Node(<span class="hljs-number">1</span>, <span class="hljs-keyword">new</span>[]
+{
+    <span class="hljs-keyword">new</span> Node(<span class="hljs-number">2</span>, <span class="hljs-keyword">new</span>[] { <span class="hljs-keyword">new</span> Node(<span class="hljs-number">4</span>, Array.Empty&lt;Node&gt;()) }),
+    <span class="hljs-keyword">new</span> Node(<span class="hljs-number">3</span>, Array.Empty&lt;Node&gt;()),
+});
+
+Console.WriteLine(Total(tree));
+Console.WriteLine(Depth(tree));
+
+<span class="hljs-function"><span class="hljs-built_in">int</span> <span class="hljs-title">Total</span>(<span class="hljs-params">Node? node</span>)</span>
+{
+    <span class="hljs-keyword">if</span> (node <span class="hljs-keyword">is</span> <span class="hljs-literal">null</span>)
+    {
+        <span class="hljs-keyword">return</span> <span class="hljs-number">0</span>;
+    }
+
+    <span class="hljs-keyword">return</span> node.Value + node.Children.Sum(Total);
+}
+
+<span class="hljs-function"><span class="hljs-built_in">int</span> <span class="hljs-title">Depth</span>(<span class="hljs-params">Node? node</span>)</span>
+{
+    <span class="hljs-keyword">if</span> (node <span class="hljs-keyword">is</span> <span class="hljs-literal">null</span>)
+    {
+        <span class="hljs-keyword">return</span> <span class="hljs-number">0</span>;
+    }
+
+    <span class="hljs-keyword">return</span> <span class="hljs-number">1</span> + (node.Children.Length == <span class="hljs-number">0</span> ? <span class="hljs-number">0</span> : node.Children.Max(Depth));
+}
+
+<span class="hljs-keyword">record</span> <span class="hljs-title">Node</span>(<span class="hljs-title">int</span> <span class="hljs-title">Value</span>, <span class="hljs-title">Node</span>[] <span class="hljs-title">Children</span>);</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>10
+3</pre></div>
+<p>Writing that with a loop means managing your own stack of pending nodes — which is
+exactly what the recursion does for you.</p>
+<p>The base case is <code>node is null</code>, which also makes the method safe on a missing child.</p>
+<h2 id="when-it-runs-away">When it runs away</h2>
+<p>A method with no base case recurses until the stack is gone:</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">csharp</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-csharp"><span class="hljs-function"><span class="hljs-built_in">int</span> <span class="hljs-title">Forever</span>(<span class="hljs-params"><span class="hljs-built_in">int</span> n</span>)</span> =&gt; Forever(n + <span class="hljs-number">1</span>);</code></pre></figure>
+<p>That example carries <strong>no captured output</strong>, and the reason is the lesson itself. It
+produces a <code>StackOverflowException</code>, and in .NET that exception:</p>
+<ul>
+<li><strong>cannot be caught</strong> — a <code>try</code>/<code>catch</code> around it does nothing,</li>
+<li><strong>runs no <code>finally</code> block</strong> and no <code>using</code> disposal,</li>
+<li><strong>terminates the process immediately</strong>, printing a stack trace of thousands of
+repeated frames.</li>
+</ul>
+<div class="callout callout--warning">
+<p class="callout__label">Watch out</p>
+<p><code>StackOverflowException</code> is the one exception in .NET you cannot handle. Since .NET 2.0
+the runtime kills the process rather than letting you recover, because the stack is
+already exhausted and running more code is not possible.</p>
+</div>
+<p>Go differs here: it reports <code>fatal error: stack overflow</code> and is also unrecoverable, but
+its stacks <strong>grow on demand</strong> to a 1 GB limit, so Go tolerates recursion thousands of
+levels deeper than C# does.</p>
+<h2 id="the-depth-you-actually-get">The depth you actually get</h2>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">Program.cs</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-csharp">Console.WriteLine(Depth(<span class="hljs-number">0</span>, <span class="hljs-number">5000</span>));
+
+<span class="hljs-function"><span class="hljs-built_in">int</span> <span class="hljs-title">Depth</span>(<span class="hljs-params"><span class="hljs-built_in">int</span> current, <span class="hljs-built_in">int</span> limit</span>)</span>
+{
+    <span class="hljs-keyword">if</span> (current &gt;= limit)
+    {
+        <span class="hljs-keyword">return</span> current;
+    }
+
+    <span class="hljs-keyword">return</span> Depth(current + <span class="hljs-number">1</span>, limit);
+}</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>5000</pre></div>
+<p>Five thousand frames is fine. The default stack is <strong>1 MB per thread</strong>, and a simple
+frame is a few dozen bytes, so roughly ten thousand levels is the order of magnitude.</p>
+<p>This page does not claim the exact ceiling, because it depends on how much each frame
+holds and on the build — a figure here would be a fact about this machine rather than
+about C#.</p>
+<p>For genuinely deep work, convert to a loop with an explicit stack:</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">Program.cs</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-csharp"><span class="hljs-keyword">var</span> tree = <span class="hljs-keyword">new</span> Node(<span class="hljs-number">1</span>, <span class="hljs-keyword">new</span>[]
+{
+    <span class="hljs-keyword">new</span> Node(<span class="hljs-number">2</span>, <span class="hljs-keyword">new</span>[] { <span class="hljs-keyword">new</span> Node(<span class="hljs-number">4</span>, Array.Empty&lt;Node&gt;()) }),
+    <span class="hljs-keyword">new</span> Node(<span class="hljs-number">3</span>, Array.Empty&lt;Node&gt;()),
+});
+
+Console.WriteLine(TotalIterative(tree));
+
+<span class="hljs-function"><span class="hljs-built_in">int</span> <span class="hljs-title">TotalIterative</span>(<span class="hljs-params">Node root</span>)</span>
+{
+    <span class="hljs-keyword">var</span> pending = <span class="hljs-keyword">new</span> Stack&lt;Node&gt;();
+    pending.Push(root);
+
+    <span class="hljs-built_in">int</span> total = <span class="hljs-number">0</span>;
+
+    <span class="hljs-keyword">while</span> (pending.Count &gt; <span class="hljs-number">0</span>)
+    {
+        <span class="hljs-keyword">var</span> node = pending.Pop();
+        total += node.Value;
+
+        <span class="hljs-keyword">foreach</span> (<span class="hljs-keyword">var</span> child <span class="hljs-keyword">in</span> node.Children)
+        {
+            pending.Push(child);
+        }
+    }
+
+    <span class="hljs-keyword">return</span> total;
+}
+
+<span class="hljs-keyword">record</span> <span class="hljs-title">Node</span>(<span class="hljs-title">int</span> <span class="hljs-title">Value</span>, <span class="hljs-title">Node</span>[] <span class="hljs-title">Children</span>);</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>10</pre></div>
+<p>Same answer, and the <code>Stack&lt;Node&gt;</code> lives on the <strong>heap</strong> — so depth is limited by memory
+rather than by the 1 MB stack. That is the standard fix for a tree that might be
+thousands of levels deep.</p>
+<h2 id="why-it-works">Why it works</h2>
+<p>Each call gets a <strong>stack frame</strong> holding its parameters, locals and return address.
+<code>Factorial(5)</code> builds five frames, and they unwind as each returns.</p>
+<p>C# allocates a <strong>fixed</strong> stack per thread — 1 MB by default on Windows — reserved when
+the thread starts. When a call will not fit, there is nowhere to grow, and the runtime
+has no option but to terminate.</p>
+<p>That is the whole difference from Go, which starts a goroutine at about 2 KB and grows
+by allocating a bigger stack and copying the frames across. Go pays a little on every
+call for the check; C# pays nothing and has a hard ceiling.</p>
+<p><strong>Tail-call optimisation is not something to rely on.</strong> The C# compiler does not emit the
+IL <code>tail.</code> prefix for ordinary recursion, and while the JIT sometimes applies the
+optimisation itself, it is not guaranteed by anything. A method written &quot;tail
+recursively&quot; still consumes a frame per call.</p>
+<p>So the practical guidance:</p>
+<div class="table-wrap"><table><thead>
+<tr>
+<th>Shape of the data</th>
+<th>Write it as</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>A count, a sum, a scan</td>
+<td>A loop</td>
+</tr>
+<tr>
+<td>A tree of known shallow depth</td>
+<td>Recursion</td>
+</tr>
+<tr>
+<td>A tree of unknown depth</td>
+<td>A loop with an explicit <code>Stack&lt;T&gt;</code></td>
+</tr>
+<tr>
+<td>A graph that may have cycles</td>
+<td>Recursion plus a visited <code>HashSet</code></td>
+</tr>
+</tbody>
+</table></div><p>That last row matters: recursion on a graph with a cycle never reaches a base case, and
+a <code>HashSet</code> of visited nodes is what stops it.</p>
+<h2 id="common-mistakes">Common mistakes</h2>
+<div class="table-wrap"><table><thead>
+<tr>
+<th>Mistake</th>
+<th>What happens</th>
+<th>The fix</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>No base case</td>
+<td><code>StackOverflowException</code>, process killed</td>
+<td>Return on the smallest input</td>
+</tr>
+<tr>
+<td>A step that does not shrink</td>
+<td>The same overflow</td>
+<td>Move towards the base case</td>
+</tr>
+<tr>
+<td>Catching <code>StackOverflowException</code></td>
+<td>Impossible — the catch never runs</td>
+<td>Fix the recursion</td>
+</tr>
+<tr>
+<td>Relying on tail-call optimisation</td>
+<td>C# does not guarantee it</td>
+<td>Use a loop</td>
+</tr>
+<tr>
+<td>Recursing over a graph with cycles</td>
+<td>Never terminates</td>
+<td>Track visited nodes</td>
+</tr>
+</tbody>
+</table></div><h2 id="practice">Practice</h2>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">Program.cs</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-csharp">Console.WriteLine(Sum(<span class="hljs-number">4</span>));
+
+<span class="hljs-function"><span class="hljs-built_in">int</span> <span class="hljs-title">Sum</span>(<span class="hljs-params"><span class="hljs-built_in">int</span> n</span>)</span> =&gt; n == <span class="hljs-number">0</span> ? <span class="hljs-number">0</span> : n + Sum(n - <span class="hljs-number">1</span>);</code></pre></figure>
+<details><summary>What is printed, and how many calls happen?</summary>
+<p><code>10</code>. Five calls in total — <code>Sum(4)</code> through <code>Sum(0)</code>.</p>
+<p>The last hits the base case and returns 0, then the additions unwind: <code>0</code>, <code>1</code>, <code>3</code>,
+<code>6</code>, <code>10</code>.</p>
+</details>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">Program.cs</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-csharp">Console.WriteLine(Count(<span class="hljs-keyword">new</span>[] { <span class="hljs-number">1</span>, <span class="hljs-number">2</span>, <span class="hljs-number">3</span> }, <span class="hljs-number">0</span>));
+
+<span class="hljs-function"><span class="hljs-built_in">int</span> <span class="hljs-title">Count</span>(<span class="hljs-params"><span class="hljs-built_in">int</span>[] items, <span class="hljs-built_in">int</span> index</span>)</span>
+    =&gt; index &gt;= items.Length ? <span class="hljs-number">0</span> : <span class="hljs-number">1</span> + Count(items, index + <span class="hljs-number">1</span>);</code></pre></figure>
+<details><summary>Why is a loop better here?</summary>
+<p>It prints <code>3</code>, correctly — and <code>items.Length</code> would have done the same with no calls at
+all.</p>
+<p>This is recursion applied to flat data, which costs a stack frame per element and gains
+nothing. On a ten-thousand-element array it would be close to overflowing.</p>
+<p>Recursion earns its place when the data <strong>branches</strong>. A flat sequence is a loop.</p>
+</details>
+<div class="callout callout--keypoints">
+<p class="callout__label">Key points</p>
+<ul>
+<li>A recursive method needs a base case and a step towards it.</li>
+<li>C# has a <strong>fixed</strong> 1 MB stack per thread — roughly ten thousand simple frames.</li>
+<li><code>StackOverflowException</code> <strong>cannot be caught</strong> and kills the process.</li>
+<li>Tail-call optimisation is not guaranteed; do not rely on it.</li>
+<li>For deep trees, use a loop with an explicit <code>Stack&lt;T&gt;</code> on the heap.</li>
+</ul>
+</div></div>
+<section class="faq"><h2 id="questions-people-ask">Questions people ask</h2><details class="faq__item"><summary>How deep can C# recurse?</summary><p>Roughly ten thousand simple frames on the default 1 MB stack. That is far shallower than Go, whose stacks grow on demand, so deep recursion needs more care in C#.</p></details><details class="faq__item"><summary>Can I catch a StackOverflowException?</summary><p>No. Since .NET 2.0 it cannot be caught, no finally block runs, and the process is terminated immediately. It is the one exception that is not recoverable.</p></details><details class="faq__item"><summary>Does C# optimise tail calls?</summary><p>The C# compiler does not emit the tail-call instruction, and the JIT only sometimes applies it. Never rely on it — a tail-recursive method in C# still consumes stack.</p></details><details class="faq__item"><summary>When should I use recursion?</summary><p>When the data is a tree — a directory, nested JSON, a parse tree. For counting and summing, a loop is clearer and cannot overflow.</p></details></section>
+<aside class="ad ad--end ad--house" data-ad-placement="end"><span class="ad__mark">From our tools</span><a class="ad__house" href="https://social.thetoolcove.com/" rel="noopener"><span class="ad__tile" aria-hidden="true">CROP</span><span class="ad__text"><span class="ad__title">Aspect ratio and crop sizes</span><span class="ad__blurb">Every platform, current sizes, one table.</span></span><span class="ad__cta" aria-hidden="true">Open</span></a></aside>
+<div class="trust"><p class="trust__who">Written by <strong>Vasanth M</strong> · checked against .NET 9</p><p class="trust__date">Last reviewed <time datetime="2026-12-26">26 December 2026</time></p><a class="trust__report" href="mailto:vasanthm996@gmail.com?subject=Correction%3A%20Recursion%20in%20C%23">Report an error on this page</a></div>
+<nav class="pn-row" aria-label="Lesson navigation"><a class="pn pn--prev" href="/csharp/lambdas/"><span>← Previous</span><strong>Lambdas and delegates in C#</strong></a><a class="pn pn--next" href="/csharp/try-catch/"><span>Next lesson →</span><strong>try, catch and finally in C#</strong></a></nav></main>
+<aside class="rail"><div class="railbox"><h2 class="railbox__title">On this page</h2><nav class="toc"><a class="toc__link" href="#the-shape">The shape</a><a class="toc__link" href="#where-recursion-earns-its-place">Where recursion earns its place</a><a class="toc__link" href="#when-it-runs-away">When it runs away</a><a class="toc__link" href="#the-depth-you-actually-get">The depth you actually get</a><a class="toc__link" href="#why-it-works">Why it works</a><a class="toc__link" href="#common-mistakes">Common mistakes</a><a class="toc__link" href="#practice">Practice</a></nav></div><aside class="ad ad--rail ad--house" data-ad-placement="rail"><span class="ad__mark">From our tools</span><a class="ad__house" href="https://waves.thetoolcove.com/" rel="noopener"><span class="ad__tile" aria-hidden="true">SVG</span><span class="ad__text"><span class="ad__title">CSS wave and blob generator</span><span class="ad__blurb">Copy the SVG or the CSS. No account.</span></span><span class="ad__cta" aria-hidden="true">Open</span></a></aside></aside>
+</div>
+<footer class="site-foot">
+  <nav class="foot-links" aria-label="Site information">
+    <a href="/about/">About</a><a href="/contact/">Contact</a>
+    <a href="/privacy/">Privacy</a><a href="/terms/">Terms</a>
+  </nav>
+  <p class="foot-note">© <span data-year>2026</span> Vasanth M · English only, worldwide · every example run before publishing</p>
+</footer>
+<script src="/assets/js/year.046f87a0.js" defer></script>
+<script src="/assets/js/app.a444d18c.js" defer></script>
+<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"Person","@id":"https://programming-learning-hub.pages.dev/#publisher","name":"Vasanth M","url":"https://programming-learning-hub.pages.dev/","description":"Vasanth M writes and reviews every page on Learn Hub."},{"@type":"WebSite","@id":"https://programming-learning-hub.pages.dev/#website","name":"Learn Hub","url":"https://programming-learning-hub.pages.dev/","description":"Programming, SQL, system design, DevOps and interview practice. Every page explains why it works, runs in your browser, and shows when it was last checked.","publisher":{"@id":"https://programming-learning-hub.pages.dev/#publisher"},"inLanguage":"en"},{"@type":"ImageObject","@id":"https://programming-learning-hub.pages.dev/csharp/recursion/#primaryimage","url":"https://programming-learning-hub.pages.dev/assets/og-image.png","contentUrl":"https://programming-learning-hub.pages.dev/assets/og-image.png","width":1200,"height":630,"caption":"Recursion in C#"},{"@type":"WebPage","@id":"https://programming-learning-hub.pages.dev/csharp/recursion/#webpage","url":"https://programming-learning-hub.pages.dev/csharp/recursion/","name":"Recursion in C#","description":"A method that calls itself, the base case that stops it, and why a StackOverflowException is the one exception you cannot catch.","isPartOf":{"@id":"https://programming-learning-hub.pages.dev/#website"},"primaryImageOfPage":{"@id":"https://programming-learning-hub.pages.dev/csharp/recursion/#primaryimage"},"image":{"@id":"https://programming-learning-hub.pages.dev/csharp/recursion/#primaryimage"},"inLanguage":"en","dateModified":"2026-12-26","breadcrumb":{"@id":"https://programming-learning-hub.pages.dev/csharp/recursion/#breadcrumb"}},{"@type":"BreadcrumbList","@id":"https://programming-learning-hub.pages.dev/csharp/recursion/#breadcrumb","itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":"https://programming-learning-hub.pages.dev/"},{"@type":"ListItem","position":2,"name":"Learn C#, in order","item":"https://programming-learning-hub.pages.dev/csharp/"},{"@type":"ListItem","position":3,"name":"Recursion in C#","item":"https://programming-learning-hub.pages.dev/csharp/recursion/"}]},{"@type":"FAQPage","@id":"https://programming-learning-hub.pages.dev/csharp/recursion/#faq","mainEntityOfPage":{"@id":"https://programming-learning-hub.pages.dev/csharp/recursion/#webpage"},"inLanguage":"en","mainEntity":[{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/csharp/recursion/#faq-1","name":"How deep can C# recurse?","acceptedAnswer":{"@type":"Answer","text":"Roughly ten thousand simple frames on the default 1 MB stack. That is far shallower than Go, whose stacks grow on demand, so deep recursion needs more care in C#."}},{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/csharp/recursion/#faq-2","name":"Can I catch a StackOverflowException?","acceptedAnswer":{"@type":"Answer","text":"No. Since .NET 2.0 it cannot be caught, no finally block runs, and the process is terminated immediately. It is the one exception that is not recoverable."}},{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/csharp/recursion/#faq-3","name":"Does C# optimise tail calls?","acceptedAnswer":{"@type":"Answer","text":"The C# compiler does not emit the tail-call instruction, and the JIT only sometimes applies it. Never rely on it — a tail-recursive method in C# still consumes stack."}},{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/csharp/recursion/#faq-4","name":"When should I use recursion?","acceptedAnswer":{"@type":"Answer","text":"When the data is a tree — a directory, nested JSON, a parse tree. For counting and summing, a loop is clearer and cannot overflow."}}]}]}</script>
+</body>
+</html>

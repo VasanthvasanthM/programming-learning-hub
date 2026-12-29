@@ -1,0 +1,290 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Reading and writing files in Go · Learn Hub</title>
+    <meta name="description" content="os.ReadFile and os.WriteFile for whole files, bufio.Scanner for line by line, and why you check for a missing file with errors.Is rather than its message." />
+    <link rel="canonical" href="https://programming-learning-hub.pages.dev/go/reading-and-writing-files/" />
+    <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1" />
+    <meta property="og:type" content="article" />
+    <meta property="og:title" content="Reading and writing files in Go" />
+    <meta property="og:description" content="os.ReadFile and os.WriteFile for whole files, bufio.Scanner for line by line, and why you check for a missing file with errors.Is rather than its message." />
+    <meta property="og:url" content="https://programming-learning-hub.pages.dev/go/reading-and-writing-files/" />
+    <meta property="og:site_name" content="Learn Hub" />
+    <meta property="og:image" content="https://programming-learning-hub.pages.dev/assets/og-image.png" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:image" content="https://programming-learning-hub.pages.dev/assets/og-image.png" />
+    <link rel="icon" href="/assets/favicon.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="/assets/icon/apple-touch-icon.png" />
+    <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#0f1216" media="(prefers-color-scheme: dark)" />
+    <link rel="stylesheet" href="/assets/css/app.ece6fca0.css" />
+    <script src="/assets/js/theme.7c9479cf.js"></script>
+</head>
+<body class="page--lesson">
+<a class="skip" href="#main">Skip to content</a>
+<header class="site-head">
+  <a class="brand" href="/"><svg class="brand__mark" viewBox="0 0 64 64" width="26" height="26" aria-hidden="true" focusable="false"><rect width="64" height="64" rx="12" fill="currentColor"/><path d="M16 20 L26 32 L16 44" fill="none" stroke="var(--paper)" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/><rect x="32" y="38" width="18" height="6" rx="3" fill="var(--paper)"/><rect x="12" y="52" width="40" height="4" rx="2" fill="var(--accent)"/></svg><span class="brand__word">learn<span>hub</span></span></a>
+  <nav class="nav" aria-label="Sections"><a class="nav__link" href="/cpp/">C++</a><a class="nav__link" href="/csharp/">C#</a><a class="nav__link" href="/css/">CSS</a><a class="nav__link" href="/devops/">DevOps</a><a class="nav__link is-current" href="/go/" aria-current="page">Go</a><a class="nav__link" href="/html/">HTML</a><a class="nav__link" href="/java/">Java</a><a class="nav__link" href="/javascript/">JavaScript</a><a class="nav__link" href="/k6/">K6</a><a class="nav__link" href="/lld/">LLD</a><a class="nav__link" href="/nextjs/">Next.js</a><a class="nav__link" href="/numpy/">NumPy</a><a class="nav__link" href="/python/">Python</a><a class="nav__link" href="/react/">React</a><a class="nav__link" href="/rust/">Rust</a><a class="nav__link" href="/sql/">SQL</a><a class="nav__link" href="/typescript/">TypeScript</a></nav>
+  <button class="theme-toggle" type="button" data-theme-toggle aria-label="Switch theme">◐</button>
+</header>
+<div class="shell">
+<aside class="side" aria-label="In this track"><a class="side__track" href="/go/">Learn Go, in order</a><p class="side__count" data-progress-for="go">45 lessons</p><div class="side__bar"><i data-progress-bar="go"></i></div><h3 class="side__block">A · Getting started</h3><ul class="side__list"><li><a href="/go/what-go-is/" data-lesson="/go/what-go-is/">What Go is, and where it runs</a></li><li><a href="/go/install-and-first-program/" data-lesson="/go/install-and-first-program/">Install Go and run your first program</a></li><li><a href="/go/variables/" data-lesson="/go/variables/">Variables in Go</a></li><li><a href="/go/data-types/" data-lesson="/go/data-types/">Go data types</a></li><li><a href="/go/printing-and-input/" data-lesson="/go/printing-and-input/">Printing and reading input in Go</a></li><li><a href="/go/operators/" data-lesson="/go/operators/">Go operators</a></li><li><a href="/go/comments-and-style/" data-lesson="/go/comments-and-style/">Comments and style in Go</a></li><li><a href="/go/type-conversion/" data-lesson="/go/type-conversion/">Type conversion in Go</a></li></ul><h3 class="side__block">B · Control flow</h3><ul class="side__list"><li><a href="/go/if-else/" data-lesson="/go/if-else/">if, else if and else in Go</a></li><li><a href="/go/for-loops/" data-lesson="/go/for-loops/">for loops in Go</a></li><li><a href="/go/while-loops/" data-lesson="/go/while-loops/">Looping while a condition holds</a></li><li><a href="/go/break-and-continue/" data-lesson="/go/break-and-continue/">break and continue in Go</a></li><li><a href="/go/nested-loops/" data-lesson="/go/nested-loops/">Nested loops and labels in Go</a></li><li><a href="/go/switch/" data-lesson="/go/switch/">switch in Go</a></li></ul><h3 class="side__block">C · Data structures</h3><ul class="side__list"><li><a href="/go/strings/" data-lesson="/go/strings/">Strings in Go</a></li><li><a href="/go/slices/" data-lesson="/go/slices/">Slices in Go</a></li><li><a href="/go/arrays/" data-lesson="/go/arrays/">Arrays in Go, and how they differ from slices</a></li><li><a href="/go/maps/" data-lesson="/go/maps/">Maps in Go</a></li><li><a href="/go/sets/" data-lesson="/go/sets/">Sets in Go, built from a map</a></li><li><a href="/go/indexing-and-slicing/" data-lesson="/go/indexing-and-slicing/">Indexing and slicing in Go</a></li><li><a href="/go/looping-over-collections/" data-lesson="/go/looping-over-collections/">Looping over collections in Go</a></li><li><a href="/go/copy-vs-reference/" data-lesson="/go/copy-vs-reference/">Copy vs reference in Go</a></li></ul><h3 class="side__block">D · Functions</h3><ul class="side__list"><li><a href="/go/defining-functions/" data-lesson="/go/defining-functions/">Defining and calling functions in Go</a></li><li><a href="/go/parameters-and-defaults/" data-lesson="/go/parameters-and-defaults/">Parameters in Go, and why there are no defaults</a></li><li><a href="/go/return-values/" data-lesson="/go/return-values/">Return values in Go</a></li><li><a href="/go/scope/" data-lesson="/go/scope/">Scope and shadowing in Go</a></li><li><a href="/go/variable-arguments/" data-lesson="/go/variable-arguments/">Variadic functions in Go</a></li><li><a href="/go/closures/" data-lesson="/go/closures/">Anonymous functions and closures in Go</a></li><li><a href="/go/recursion/" data-lesson="/go/recursion/">Recursion in Go</a></li></ul><h3 class="side__block">E · Errors and files</h3><ul class="side__list"><li><a href="/go/errors-are-values/" data-lesson="/go/errors-are-values/">Errors are values in Go, not exceptions</a></li><li><a href="/go/creating-errors/" data-lesson="/go/creating-errors/">Creating and wrapping errors in Go</a></li><li class="is-current"><a href="/go/reading-and-writing-files/" data-lesson="/go/reading-and-writing-files/">Reading and writing files in Go</a></li><li><a href="/go/closing-resources/" data-lesson="/go/closing-resources/">defer, and closing resources properly in Go</a></li><li><a href="/go/how-to-debug/" data-lesson="/go/how-to-debug/">How to debug Go, and how to read a panic</a></li></ul><h3 class="side__block">F · Structs and interfaces</h3><ul class="side__list"><li><a href="/go/structs-and-methods/" data-lesson="/go/structs-and-methods/">Structs and methods in Go</a></li><li><a href="/go/fields-vs-methods/" data-lesson="/go/fields-vs-methods/">Pointer receivers vs value receivers in Go</a></li><li><a href="/go/constructor/" data-lesson="/go/constructor/">Constructors in Go, and the New function</a></li><li><a href="/go/inheritance/" data-lesson="/go/inheritance/">Embedding is not inheritance in Go</a></li><li><a href="/go/encapsulation/" data-lesson="/go/encapsulation/">Encapsulation in Go, by capital letter</a></li><li><a href="/go/equality-and-printing/" data-lesson="/go/equality-and-printing/">Comparing and printing structs in Go</a></li></ul><h3 class="side__block">G · Real code</h3><ul class="side__list"><li><a href="/go/packages-and-imports/" data-lesson="/go/packages-and-imports/">Packages and imports in Go</a></li><li><a href="/go/modules-and-packages/" data-lesson="/go/modules-and-packages/">Go modules, and installing packages</a></li><li><a href="/go/goroutines/" data-lesson="/go/goroutines/">Goroutines in Go</a></li><li><a href="/go/channels/" data-lesson="/go/channels/">Channels in Go</a></li><li><a href="/go/build-a-project/" data-lesson="/go/build-a-project/">Build a small Go project end to end</a></li></ul></aside>
+<main class="main" id="main"><nav class="crumb" aria-label="Breadcrumb"><a href="/">Home</a><span class="crumb__sep" aria-hidden="true">›</span><a href="/go/">Learn Go, in order</a><span class="crumb__sep" aria-hidden="true">›</span><span aria-current="page">Reading and writing files in Go</span></nav><h1>Reading and writing files in Go</h1>
+<p class="meta"><span class="badge badge--ok">✓ code tested</span><span class="badge badge--ver">Go 1.27</span><span class="meta__date">Last reviewed <time datetime="2026-12-24">24 December 2026</time></span></p>
+<div class="answer"><h2 class="answer__label" id="short-answer">Short answer</h2><p>Use os.ReadFile and os.WriteFile for a whole file in one call, and os.Open with a bufio.Scanner when the file is large or you want it line by line. Test for a missing file with errors.Is and os.ErrNotExist, never by reading the message.</p></div>
+<div class="prose"><p>For most files, two functions are all you need.</p>
+<div class="callout callout--syntax">
+<p class="callout__label">Syntax</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">go</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-go">data, err := os.ReadFile(<span class="hljs-string">&quot;in.txt&quot;</span>)             <span class="hljs-comment">// whole file into []byte</span>
+err := os.WriteFile(<span class="hljs-string">&quot;out.txt&quot;</span>, data, <span class="hljs-number">0o644</span>)    <span class="hljs-comment">// whole file from []byte</span>
+f, err := os.Open(<span class="hljs-string">&quot;in.txt&quot;</span>)                    <span class="hljs-comment">// a handle, for large files</span>
+<span class="hljs-keyword">defer</span> f.Close()</code></pre></figure>
+</div>
+<h2 id="whole-file-in-whole-file-out">Whole file in, whole file out</h2>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">main.go</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-go"><span class="hljs-keyword">package</span> main
+
+<span class="hljs-keyword">import</span> (
+	<span class="hljs-string">&quot;fmt&quot;</span>
+	<span class="hljs-string">&quot;os&quot;</span>
+)
+
+<span class="hljs-function"><span class="hljs-keyword">func</span> <span class="hljs-title">main</span><span class="hljs-params">()</span></span> {
+	err := os.WriteFile(<span class="hljs-string">&quot;notes.txt&quot;</span>, []<span class="hljs-type">byte</span>(<span class="hljs-string">&quot;first line\nsecond line\n&quot;</span>), <span class="hljs-number">0o644</span>)
+	<span class="hljs-keyword">if</span> err != <span class="hljs-literal">nil</span> {
+		fmt.Println(<span class="hljs-string">&quot;write failed:&quot;</span>, err)
+		<span class="hljs-keyword">return</span>
+	}
+
+	data, err := os.ReadFile(<span class="hljs-string">&quot;notes.txt&quot;</span>)
+	<span class="hljs-keyword">if</span> err != <span class="hljs-literal">nil</span> {
+		fmt.Println(<span class="hljs-string">&quot;read failed:&quot;</span>, err)
+		<span class="hljs-keyword">return</span>
+	}
+
+	fmt.Println(<span class="hljs-built_in">len</span>(data), <span class="hljs-string">&quot;bytes&quot;</span>)
+	fmt.Print(<span class="hljs-type">string</span>(data))
+}</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>23 bytes
+first line
+second line</pre></div>
+<aside class="ad ad--mid ad--house" data-ad-placement="mid"><span class="ad__mark">From our tools</span><a class="ad__house" href="https://waves.thetoolcove.com/" rel="noopener"><span class="ad__tile" aria-hidden="true">SVG</span><span class="ad__text"><span class="ad__title">CSS wave and blob generator</span><span class="ad__blurb">Copy the SVG or the CSS. No account.</span></span><span class="ad__cta" aria-hidden="true">Open</span></a></aside>
+
+<p><code>os.ReadFile</code> gives a <code>[]byte</code>, which <code>string(...)</code> turns into text.
+<code>os.WriteFile</code> <strong>replaces</strong> the file if it exists and creates it if not.</p>
+<p>The <code>0o644</code> is Unix permissions, used only when the file is created. Windows largely
+ignores it.</p>
+<h2 id="line-by-line">Line by line</h2>
+<p>For a large file, or when you want to work line by line:</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">main.go</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-go"><span class="hljs-keyword">package</span> main
+
+<span class="hljs-keyword">import</span> (
+	<span class="hljs-string">&quot;bufio&quot;</span>
+	<span class="hljs-string">&quot;fmt&quot;</span>
+	<span class="hljs-string">&quot;os&quot;</span>
+)
+
+<span class="hljs-function"><span class="hljs-keyword">func</span> <span class="hljs-title">main</span><span class="hljs-params">()</span></span> {
+	os.WriteFile(<span class="hljs-string">&quot;lines.txt&quot;</span>, []<span class="hljs-type">byte</span>(<span class="hljs-string">&quot;alpha\nbeta\ngamma\n&quot;</span>), <span class="hljs-number">0o644</span>)
+
+	file, err := os.Open(<span class="hljs-string">&quot;lines.txt&quot;</span>)
+	<span class="hljs-keyword">if</span> err != <span class="hljs-literal">nil</span> {
+		fmt.Println(<span class="hljs-string">&quot;open failed:&quot;</span>, err)
+		<span class="hljs-keyword">return</span>
+	}
+	<span class="hljs-keyword">defer</span> file.Close()
+
+	scanner := bufio.NewScanner(file)
+	<span class="hljs-keyword">for</span> scanner.Scan() {
+		fmt.Println(<span class="hljs-string">&quot;got:&quot;</span>, scanner.Text())
+	}
+
+	<span class="hljs-keyword">if</span> err := scanner.Err(); err != <span class="hljs-literal">nil</span> {
+		fmt.Println(<span class="hljs-string">&quot;scan failed:&quot;</span>, err)
+	}
+}</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>got: alpha
+got: beta
+got: gamma</pre></div>
+<p>Three things here matter:</p>
+<ul>
+<li><strong><code>defer file.Close()</code></strong> right after the error check. Lesson 33 is about why.</li>
+<li><strong><code>scanner.Text()</code></strong> has the newline stripped.</li>
+<li><strong><code>scanner.Err()</code></strong> after the loop. <code>Scan</code> returning false means end of file <em>or</em> a
+read error, and this is how you tell them apart.</li>
+</ul>
+<h2 id="appending">Appending</h2>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">main.go</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-go"><span class="hljs-keyword">package</span> main
+
+<span class="hljs-keyword">import</span> (
+	<span class="hljs-string">&quot;fmt&quot;</span>
+	<span class="hljs-string">&quot;os&quot;</span>
+)
+
+<span class="hljs-function"><span class="hljs-keyword">func</span> <span class="hljs-title">main</span><span class="hljs-params">()</span></span> {
+	os.WriteFile(<span class="hljs-string">&quot;log.txt&quot;</span>, []<span class="hljs-type">byte</span>(<span class="hljs-string">&quot;one\n&quot;</span>), <span class="hljs-number">0o644</span>)
+
+	file, err := os.OpenFile(<span class="hljs-string">&quot;log.txt&quot;</span>, os.O_APPEND|os.O_CREATE|os.O_WRONLY, <span class="hljs-number">0o644</span>)
+	<span class="hljs-keyword">if</span> err != <span class="hljs-literal">nil</span> {
+		fmt.Println(<span class="hljs-string">&quot;open failed:&quot;</span>, err)
+		<span class="hljs-keyword">return</span>
+	}
+	<span class="hljs-keyword">defer</span> file.Close()
+
+	<span class="hljs-keyword">if</span> _, err := file.WriteString(<span class="hljs-string">&quot;two\n&quot;</span>); err != <span class="hljs-literal">nil</span> {
+		fmt.Println(<span class="hljs-string">&quot;write failed:&quot;</span>, err)
+		<span class="hljs-keyword">return</span>
+	}
+
+	data, _ := os.ReadFile(<span class="hljs-string">&quot;log.txt&quot;</span>)
+	fmt.Print(<span class="hljs-type">string</span>(data))
+}</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>one
+two</pre></div>
+<p><code>os.OpenFile</code> takes flags combined with <code>|</code>. <code>O_APPEND</code> writes at the end,
+<code>O_CREATE</code> makes the file if absent, <code>O_WRONLY</code> opens it for writing only.</p>
+<h2 id="checking-for-a-missing-file">Checking for a missing file</h2>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">main.go</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-go"><span class="hljs-keyword">package</span> main
+
+<span class="hljs-keyword">import</span> (
+	<span class="hljs-string">&quot;errors&quot;</span>
+	<span class="hljs-string">&quot;fmt&quot;</span>
+	<span class="hljs-string">&quot;os&quot;</span>
+)
+
+<span class="hljs-function"><span class="hljs-keyword">func</span> <span class="hljs-title">main</span><span class="hljs-params">()</span></span> {
+	_, err := os.ReadFile(<span class="hljs-string">&quot;does-not-exist.txt&quot;</span>)
+
+	fmt.Println(<span class="hljs-string">&quot;got an error:&quot;</span>, err != <span class="hljs-literal">nil</span>)
+	fmt.Println(<span class="hljs-string">&quot;is it a missing file:&quot;</span>, errors.Is(err, os.ErrNotExist))
+}</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>got an error: true
+is it a missing file: true</pre></div>
+<p>Notice what this page does <strong>not</strong> print: the error's message.</p>
+<p>That is deliberate. On Linux and macOS it reads <code>no such file or directory</code>; on
+Windows it reads <code>The system cannot find the file specified.</code> Any code — or any
+page — that matches on those words is wrong on one of the two.</p>
+<p><code>errors.Is(err, os.ErrNotExist)</code> is portable, and it is the reason the sentinel
+exists.</p>
+<div class="callout callout--warning">
+<p class="callout__label">Watch out</p>
+<p>Never test for a missing file by comparing the error text. The wording is
+operating-system specific. Use <code>errors.Is(err, os.ErrNotExist)</code>.</p>
+</div>
+<h2 id="why-it-works">Why it works</h2>
+<p><code>os.ReadFile</code> is a convenience wrapper: open, read until the end, close, return the
+bytes. It is the right default because most files are small and the code is one line.</p>
+<p>What it cannot do is start work before the file ends, and it needs memory for the
+whole thing. A one-gigabyte log read this way needs a gigabyte of memory, which is
+why the line-by-line form exists.</p>
+<p><code>bufio.Scanner</code> wraps any <code>io.Reader</code> — the same interface from lesson 5, which is why
+swapping <code>os.Stdin</code> for a file changed nothing but the first line. It reads a block at
+a time and hands you one line per <code>Scan</code>, so memory use stays flat whatever the file
+size.</p>
+<p>Its one sharp edge: a default maximum of <strong>64 KB per line</strong>. A longer line stops the
+scan with an error rather than truncating, which is why <code>scanner.Err()</code> matters.
+<code>scanner.Buffer</code> raises it.</p>
+<p>On error values: the <code>os</code> package returns <code>*PathError</code>, which wraps the underlying
+system error and adds the operation and the filename — that is where <code>open does-not-exist.txt:</code> in the message comes from. Because it wraps, <code>errors.Is</code> sees
+through to the portable sentinel underneath, and <code>errors.As</code> can recover the path.</p>
+<div class="callout callout--keypoints">
+<p class="callout__label">Key points</p>
+<ul>
+<li><code>os.ReadFile</code> and <code>os.WriteFile</code> handle a whole file in one call.</li>
+<li><code>os.Open</code> plus <code>bufio.Scanner</code> for large files or line-by-line work.</li>
+<li>Always <code>defer file.Close()</code> straight after checking the open error.</li>
+<li>Check <code>scanner.Err()</code> after the loop — false does not only mean end of file.</li>
+<li>Detect a missing file with <code>errors.Is(err, os.ErrNotExist)</code>, never the message.</li>
+</ul>
+</div>
+<h2 id="common-mistakes">Common mistakes</h2>
+<div class="table-wrap"><table><thead>
+<tr>
+<th>Mistake</th>
+<th>What happens</th>
+<th>The fix</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Forgetting <code>Close</code></td>
+<td>The handle leaks; on Windows the file stays locked</td>
+<td><code>defer file.Close()</code></td>
+</tr>
+<tr>
+<td><code>os.ReadFile</code> on a huge file</td>
+<td>Loads all of it into memory</td>
+<td>Open and scan</td>
+</tr>
+<tr>
+<td>Comparing the error text</td>
+<td>Breaks on another operating system</td>
+<td><code>errors.Is(err, os.ErrNotExist)</code></td>
+</tr>
+<tr>
+<td>Ignoring <code>scanner.Err()</code></td>
+<td>A read failure looks like end of file</td>
+<td>Check it after the loop</td>
+</tr>
+<tr>
+<td>Expecting <code>WriteFile</code> to append</td>
+<td>It replaces the file</td>
+<td><code>os.OpenFile</code> with <code>O_APPEND</code></td>
+</tr>
+</tbody>
+</table></div><h2 id="practice">Practice</h2>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">main.go</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-go"><span class="hljs-keyword">package</span> main
+
+<span class="hljs-keyword">import</span> (
+	<span class="hljs-string">&quot;fmt&quot;</span>
+	<span class="hljs-string">&quot;os&quot;</span>
+)
+
+<span class="hljs-function"><span class="hljs-keyword">func</span> <span class="hljs-title">main</span><span class="hljs-params">()</span></span> {
+	os.WriteFile(<span class="hljs-string">&quot;a.txt&quot;</span>, []<span class="hljs-type">byte</span>(<span class="hljs-string">&quot;one\n&quot;</span>), <span class="hljs-number">0o644</span>)
+	os.WriteFile(<span class="hljs-string">&quot;a.txt&quot;</span>, []<span class="hljs-type">byte</span>(<span class="hljs-string">&quot;two\n&quot;</span>), <span class="hljs-number">0o644</span>)
+
+	data, _ := os.ReadFile(<span class="hljs-string">&quot;a.txt&quot;</span>)
+	fmt.Print(<span class="hljs-type">string</span>(data))
+}</code></pre></figure>
+<details><summary>What does the file contain?</summary>
+<p>Just <code>two</code>. <code>os.WriteFile</code> replaces the whole file, so the second call discarded the
+first write entirely — it does not append.</p>
+<p>To add to a file, open it with <code>os.O_APPEND</code> as the appending example does.</p>
+</details>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">main.go</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-go"><span class="hljs-keyword">package</span> main
+
+<span class="hljs-keyword">import</span> (
+	<span class="hljs-string">&quot;fmt&quot;</span>
+	<span class="hljs-string">&quot;os&quot;</span>
+)
+
+<span class="hljs-function"><span class="hljs-keyword">func</span> <span class="hljs-title">main</span><span class="hljs-params">()</span></span> {
+	data, err := os.ReadFile(<span class="hljs-string">&quot;nowhere.txt&quot;</span>)
+	fmt.Println(<span class="hljs-built_in">len</span>(data), err != <span class="hljs-literal">nil</span>)
+}</code></pre></figure>
+<details><summary>What is in data when the read fails?</summary>
+<p><code>0 true</code> — <code>data</code> is a nil slice.</p>
+<p>This is the general rule from lesson 25 applied to files: when the error is non-nil,
+the other return value is the zero value. <code>len</code> of a nil slice is 0 and ranging it
+does nothing, so the mistake here is quiet rather than loud.</p>
+</details></div>
+<section class="faq"><h2 id="questions-people-ask">Questions people ask</h2><details class="faq__item"><summary>When should I not use os.ReadFile?</summary><p>When the file might be large, because it loads the whole thing into memory at once. Open it and read in chunks or by line instead, which also lets you start work before the end arrives.</p></details><details class="faq__item"><summary>What is the 0o644 in WriteFile?</summary><p>Unix file permissions — owner reads and writes, everyone else reads. Windows mostly ignores it. It is only used when the file is created, not when an existing one is overwritten.</p></details><details class="faq__item"><summary>Why not compare the error message to check for a missing file?</summary><p>Because the wording is operating-system specific. Linux says &quot;no such file or directory&quot; and Windows says &quot;The system cannot find the file specified&quot;, so any code matching the text is broken on one of them.</p></details><details class="faq__item"><summary>Does bufio.Scanner have a line length limit?</summary><p>Yes, 64 KB per line by default, and it stops with an error rather than truncating. Raise it with scanner.Buffer, or use bufio.Reader for lines that may be arbitrarily long.</p></details></section>
+<aside class="ad ad--end ad--house" data-ad-placement="end"><span class="ad__mark">From our tools</span><a class="ad__house" href="https://social.thetoolcove.com/" rel="noopener"><span class="ad__tile" aria-hidden="true">CROP</span><span class="ad__text"><span class="ad__title">Aspect ratio and crop sizes</span><span class="ad__blurb">Every platform, current sizes, one table.</span></span><span class="ad__cta" aria-hidden="true">Open</span></a></aside>
+<div class="trust"><p class="trust__who">Written by <strong>Vasanth M</strong> · checked against Go 1.27</p><p class="trust__date">Last reviewed <time datetime="2026-12-24">24 December 2026</time></p><a class="trust__report" href="mailto:vasanthm996@gmail.com?subject=Correction%3A%20Reading%20and%20writing%20files%20in%20Go">Report an error on this page</a></div>
+<nav class="pn-row" aria-label="Lesson navigation"><a class="pn pn--prev" href="/go/creating-errors/"><span>← Previous</span><strong>Creating and wrapping errors in Go</strong></a><a class="pn pn--next" href="/go/closing-resources/"><span>Next lesson →</span><strong>defer, and closing resources properly in Go</strong></a></nav></main>
+<aside class="rail"><div class="railbox"><h2 class="railbox__title">On this page</h2><nav class="toc"><a class="toc__link" href="#whole-file-in-whole-file-out">Whole file in, whole file out</a><a class="toc__link" href="#line-by-line">Line by line</a><a class="toc__link" href="#appending">Appending</a><a class="toc__link" href="#checking-for-a-missing-file">Checking for a missing file</a><a class="toc__link" href="#why-it-works">Why it works</a><a class="toc__link" href="#common-mistakes">Common mistakes</a><a class="toc__link" href="#practice">Practice</a></nav></div><aside class="ad ad--rail ad--house" data-ad-placement="rail"><span class="ad__mark">From our tools</span><a class="ad__house" href="https://runner.thetoolcove.com/" rel="noopener"><span class="ad__tile" aria-hidden="true">RUN</span><span class="ad__text"><span class="ad__title">Endless runner</span><span class="ad__blurb">One button. Ten seconds. Back to work.</span></span><span class="ad__cta" aria-hidden="true">Open</span></a></aside></aside>
+</div>
+<footer class="site-foot">
+  <nav class="foot-links" aria-label="Site information">
+    <a href="/about/">About</a><a href="/contact/">Contact</a>
+    <a href="/privacy/">Privacy</a><a href="/terms/">Terms</a>
+  </nav>
+  <p class="foot-note">© <span data-year>2026</span> Vasanth M · English only, worldwide · every example run before publishing</p>
+</footer>
+<script src="/assets/js/year.046f87a0.js" defer></script>
+<script src="/assets/js/app.a444d18c.js" defer></script>
+<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"Person","@id":"https://programming-learning-hub.pages.dev/#publisher","name":"Vasanth M","url":"https://programming-learning-hub.pages.dev/","description":"Vasanth M writes and reviews every page on Learn Hub."},{"@type":"WebSite","@id":"https://programming-learning-hub.pages.dev/#website","name":"Learn Hub","url":"https://programming-learning-hub.pages.dev/","description":"Programming, SQL, system design, DevOps and interview practice. Every page explains why it works, runs in your browser, and shows when it was last checked.","publisher":{"@id":"https://programming-learning-hub.pages.dev/#publisher"},"inLanguage":"en"},{"@type":"ImageObject","@id":"https://programming-learning-hub.pages.dev/go/reading-and-writing-files/#primaryimage","url":"https://programming-learning-hub.pages.dev/assets/og-image.png","contentUrl":"https://programming-learning-hub.pages.dev/assets/og-image.png","width":1200,"height":630,"caption":"Reading and writing files in Go"},{"@type":"WebPage","@id":"https://programming-learning-hub.pages.dev/go/reading-and-writing-files/#webpage","url":"https://programming-learning-hub.pages.dev/go/reading-and-writing-files/","name":"Reading and writing files in Go","description":"os.ReadFile and os.WriteFile for whole files, bufio.Scanner for line by line, and why you check for a missing file with errors.Is rather than its message.","isPartOf":{"@id":"https://programming-learning-hub.pages.dev/#website"},"primaryImageOfPage":{"@id":"https://programming-learning-hub.pages.dev/go/reading-and-writing-files/#primaryimage"},"image":{"@id":"https://programming-learning-hub.pages.dev/go/reading-and-writing-files/#primaryimage"},"inLanguage":"en","dateModified":"2026-12-24","breadcrumb":{"@id":"https://programming-learning-hub.pages.dev/go/reading-and-writing-files/#breadcrumb"}},{"@type":"BreadcrumbList","@id":"https://programming-learning-hub.pages.dev/go/reading-and-writing-files/#breadcrumb","itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":"https://programming-learning-hub.pages.dev/"},{"@type":"ListItem","position":2,"name":"Learn Go, in order","item":"https://programming-learning-hub.pages.dev/go/"},{"@type":"ListItem","position":3,"name":"Reading and writing files in Go","item":"https://programming-learning-hub.pages.dev/go/reading-and-writing-files/"}]},{"@type":"FAQPage","@id":"https://programming-learning-hub.pages.dev/go/reading-and-writing-files/#faq","mainEntityOfPage":{"@id":"https://programming-learning-hub.pages.dev/go/reading-and-writing-files/#webpage"},"inLanguage":"en","mainEntity":[{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/go/reading-and-writing-files/#faq-1","name":"When should I not use os.ReadFile?","acceptedAnswer":{"@type":"Answer","text":"When the file might be large, because it loads the whole thing into memory at once. Open it and read in chunks or by line instead, which also lets you start work before the end arrives."}},{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/go/reading-and-writing-files/#faq-2","name":"What is the 0o644 in WriteFile?","acceptedAnswer":{"@type":"Answer","text":"Unix file permissions — owner reads and writes, everyone else reads. Windows mostly ignores it. It is only used when the file is created, not when an existing one is overwritten."}},{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/go/reading-and-writing-files/#faq-3","name":"Why not compare the error message to check for a missing file?","acceptedAnswer":{"@type":"Answer","text":"Because the wording is operating-system specific. Linux says \"no such file or directory\" and Windows says \"The system cannot find the file specified\", so any code matching the text is broken on one of them."}},{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/go/reading-and-writing-files/#faq-4","name":"Does bufio.Scanner have a line length limit?","acceptedAnswer":{"@type":"Answer","text":"Yes, 64 KB per line by default, and it stops with an error rather than truncating. Raise it with scanner.Buffer, or use bufio.Reader for lines that may be arbitrarily long."}}]}]}</script>
+</body>
+</html>

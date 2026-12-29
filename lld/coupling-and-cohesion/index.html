@@ -1,0 +1,420 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Coupling and cohesion, measured not felt · Learn Hub</title>
+    <meta name="description" content="Both words have real definitions you can compute. Two short programs that measure them on actual code, and what the numbers tell you to do next." />
+    <link rel="canonical" href="https://programming-learning-hub.pages.dev/lld/coupling-and-cohesion/" />
+    <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1" />
+    <meta property="og:type" content="article" />
+    <meta property="og:title" content="Coupling and cohesion, measured not felt" />
+    <meta property="og:description" content="Both words have real definitions you can compute. Two short programs that measure them on actual code, and what the numbers tell you to do next." />
+    <meta property="og:url" content="https://programming-learning-hub.pages.dev/lld/coupling-and-cohesion/" />
+    <meta property="og:site_name" content="Learn Hub" />
+    <meta property="og:image" content="https://programming-learning-hub.pages.dev/assets/og-image.png" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:image" content="https://programming-learning-hub.pages.dev/assets/og-image.png" />
+    <link rel="icon" href="/assets/favicon.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="/assets/icon/apple-touch-icon.png" />
+    <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#0f1216" media="(prefers-color-scheme: dark)" />
+    <link rel="stylesheet" href="/assets/css/app.ece6fca0.css" />
+    <script src="/assets/js/theme.7c9479cf.js"></script>
+</head>
+<body class="page--lesson">
+<a class="skip" href="#main">Skip to content</a>
+<header class="site-head">
+  <a class="brand" href="/"><svg class="brand__mark" viewBox="0 0 64 64" width="26" height="26" aria-hidden="true" focusable="false"><rect width="64" height="64" rx="12" fill="currentColor"/><path d="M16 20 L26 32 L16 44" fill="none" stroke="var(--paper)" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/><rect x="32" y="38" width="18" height="6" rx="3" fill="var(--paper)"/><rect x="12" y="52" width="40" height="4" rx="2" fill="var(--accent)"/></svg><span class="brand__word">learn<span>hub</span></span></a>
+  <nav class="nav" aria-label="Sections"><a class="nav__link" href="/cpp/">C++</a><a class="nav__link" href="/csharp/">C#</a><a class="nav__link" href="/css/">CSS</a><a class="nav__link" href="/devops/">DevOps</a><a class="nav__link" href="/go/">Go</a><a class="nav__link" href="/html/">HTML</a><a class="nav__link" href="/java/">Java</a><a class="nav__link" href="/javascript/">JavaScript</a><a class="nav__link" href="/k6/">K6</a><a class="nav__link is-current" href="/lld/" aria-current="page">LLD</a><a class="nav__link" href="/nextjs/">Next.js</a><a class="nav__link" href="/numpy/">NumPy</a><a class="nav__link" href="/python/">Python</a><a class="nav__link" href="/react/">React</a><a class="nav__link" href="/rust/">Rust</a><a class="nav__link" href="/sql/">SQL</a><a class="nav__link" href="/typescript/">TypeScript</a></nav>
+  <button class="theme-toggle" type="button" data-theme-toggle aria-label="Switch theme">◐</button>
+</header>
+<div class="shell">
+<aside class="side" aria-label="In this track"><a class="side__track" href="/lld/">Low-level design, in order</a><p class="side__count" data-progress-for="lld">43 lessons</p><div class="side__bar"><i data-progress-bar="lld"></i></div><h3 class="side__block">Principles</h3><ul class="side__list"><li><a href="/lld/single-responsibility/" data-lesson="/lld/single-responsibility/">Single responsibility: one reason to change</a></li><li><a href="/lld/open-closed/" data-lesson="/lld/open-closed/">Open for extension, closed for modification</a></li><li><a href="/lld/liskov-substitution/" data-lesson="/lld/liskov-substitution/">Liskov substitution: when a subclass lies</a></li><li><a href="/lld/interface-segregation/" data-lesson="/lld/interface-segregation/">Interface segregation: methods a client cannot use</a></li><li><a href="/lld/dependency-inversion/" data-lesson="/lld/dependency-inversion/">Dependency inversion: who owns the interface</a></li><li><a href="/lld/dry-kiss-yagni/" data-lesson="/lld/dry-kiss-yagni/">DRY, KISS and YAGNI, and when each one is wrong</a></li><li><a href="/lld/composition-over-inheritance/" data-lesson="/lld/composition-over-inheritance/">Composition over inheritance, and when to still inherit</a></li><li class="is-current"><a href="/lld/coupling-and-cohesion/" data-lesson="/lld/coupling-and-cohesion/">Coupling and cohesion, measured not felt</a></li><li><a href="/lld/reading-a-class-diagram/" data-lesson="/lld/reading-a-class-diagram/">Reading a class diagram, and drawing one fast</a></li><li><a href="/lld/sequence-diagrams/" data-lesson="/lld/sequence-diagrams/">Sequence diagrams: proving the objects can talk</a></li></ul><h3 class="side__block">Patterns</h3><ul class="side__list"><li><a href="/lld/strategy/" data-lesson="/lld/strategy/">Strategy: swapping an algorithm at run time</a></li><li><a href="/lld/factory-method/" data-lesson="/lld/factory-method/">Factory method: letting a subclass choose the class</a></li><li><a href="/lld/abstract-factory/" data-lesson="/lld/abstract-factory/">Abstract factory: families that must match</a></li><li><a href="/lld/builder/" data-lesson="/lld/builder/">Builder: assembling something with many parts</a></li><li><a href="/lld/singleton/" data-lesson="/lld/singleton/">Singleton, and why interviewers dislike it</a></li><li><a href="/lld/observer/" data-lesson="/lld/observer/">Observer: telling others without knowing who</a></li><li><a href="/lld/decorator/" data-lesson="/lld/decorator/">Decorator: adding behaviour by wrapping</a></li><li><a href="/lld/adapter/" data-lesson="/lld/adapter/">Adapter: making a foreign interface fit</a></li><li><a href="/lld/facade/" data-lesson="/lld/facade/">Facade: one door into a complicated subsystem</a></li><li><a href="/lld/command/" data-lesson="/lld/command/">Command: a request you can store, queue and undo</a></li><li><a href="/lld/state/" data-lesson="/lld/state/">State: when behaviour depends on the state</a></li><li><a href="/lld/template-method/" data-lesson="/lld/template-method/">Template method: an algorithm with holes in it</a></li><li><a href="/lld/chain-of-responsibility/" data-lesson="/lld/chain-of-responsibility/">Chain of responsibility: pass it on until handled</a></li><li><a href="/lld/proxy/" data-lesson="/lld/proxy/">Proxy: standing in for the real object</a></li><li><a href="/lld/repository/" data-lesson="/lld/repository/">Repository: a collection that hides a database</a></li><li><a href="/lld/dependency-injection/" data-lesson="/lld/dependency-injection/">Dependency injection: three ways to pass a collaborator</a></li><li><a href="/lld/null-object/" data-lesson="/lld/null-object/">Null object: a do-nothing that removes the checks</a></li><li><a href="/lld/iterator/" data-lesson="/lld/iterator/">Iterator: walking a collection without exposing it</a></li></ul><h3 class="side__block">Design problems</h3><ul class="side__list"><li><a href="/lld/parking-lot/" data-lesson="/lld/parking-lot/">Design a parking lot</a></li><li><a href="/lld/elevator-bank/" data-lesson="/lld/elevator-bank/">Design an elevator bank</a></li><li><a href="/lld/atm/" data-lesson="/lld/atm/">Design an ATM</a></li><li><a href="/lld/vending-machine/" data-lesson="/lld/vending-machine/">Design a vending machine</a></li><li><a href="/lld/library/" data-lesson="/lld/library/">Design a library system</a></li><li><a href="/lld/movie-ticket-booking/" data-lesson="/lld/movie-ticket-booking/">Design movie ticket booking</a></li><li><a href="/lld/expense-splitting/" data-lesson="/lld/expense-splitting/">Design an expense splitting app</a></li><li><a href="/lld/tic-tac-toe/" data-lesson="/lld/tic-tac-toe/">Design tic-tac-toe</a></li><li><a href="/lld/chess/" data-lesson="/lld/chess/">Design chess</a></li><li><a href="/lld/snakes-and-ladders/" data-lesson="/lld/snakes-and-ladders/">Design snakes and ladders</a></li><li><a href="/lld/food-ordering/" data-lesson="/lld/food-ordering/">Design a food ordering system</a></li><li><a href="/lld/car-rental/" data-lesson="/lld/car-rental/">Design a car rental system</a></li><li><a href="/lld/hotel-booking/" data-lesson="/lld/hotel-booking/">Design a hotel booking system</a></li><li><a href="/lld/lru-cache/" data-lesson="/lld/lru-cache/">Design an LRU cache</a></li><li><a href="/lld/key-value-store/" data-lesson="/lld/key-value-store/">Design an in-memory key-value store</a></li></ul></aside>
+<main class="main" id="main"><nav class="crumb" aria-label="Breadcrumb"><a href="/">Home</a><span class="crumb__sep" aria-hidden="true">›</span><a href="/lld/">Low-level design, in order</a><span class="crumb__sep" aria-hidden="true">›</span><span aria-current="page">Coupling and cohesion, measured not felt</span></nav><h1>Coupling and cohesion, measured not felt</h1>
+<p class="meta"><span class="badge badge--ok">✓ code tested</span><span class="badge badge--ver">Python 3.13</span><span class="meta__date">Last reviewed <time datetime="2026-12-20">20 December 2026</time></span></p>
+<div class="answer"><h2 class="answer__label" id="short-answer">Short answer</h2><p>Coupling is how many other modules one change forces you to open. Cohesion is whether the parts of a module are used together. Both are countable — group a class&#39;s methods by the fields they touch, and count who imports whom — so you can check a design instead of arguing about it.</p></div>
+<div class="prose"><p>Both words have real definitions you can compute. Cohesion asks whether a
+module's parts belong together; coupling asks how many files one change forces
+you to open.</p>
+<p>On this page you will learn:</p>
+<ul>
+<li>how to count cohesion by grouping a class's methods by the fields they touch</li>
+<li>how to count coupling as instability, and what a score of zero is for</li>
+<li>the five kinds of coupling, worst first</li>
+<li>why the two measures trade against each other on purpose</li>
+</ul>
+<div class="callout callout--syntax">
+<p class="callout__label">Syntax</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">Python</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-python">instability = uses / (uses + used_by)     <span class="hljs-comment"># 0.00 = depended on, depends on nothing</span></code></pre></figure>
+<p>Compute it per module. The module holding your rules should score <code>0.00</code>; the
+one wiring everything together should score <code>1.00</code>.</p>
+</div>
+<div class="table-wrap"><table><thead>
+<tr>
+<th>Measure</th>
+<th>What it asks</th>
+<th>How to count it</th>
+<th>What good looks like</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Cohesion</td>
+<td>Do this module's parts belong together?</td>
+<td>Group the methods by the fields they touch</td>
+<td>One group, or groups joined by calls rather than by nothing</td>
+</tr>
+<tr>
+<td>Coupling</td>
+<td>How many files must a person read and re-test?</td>
+<td>Count imports in and imports out, per module</td>
+<td>The rules depend on nothing; the wiring depends on everything</td>
+</tr>
+</tbody>
+</table></div><div class="callout callout--note">
+<p class="callout__label">Note</p>
+<p>What you are minimising is coupling to things that <strong>change</strong>, not connections in
+general. Everything depends on the standard library and that is free, because it
+does not change and does not need faking.</p>
+</div>
+<h2 id="two-words-with-real-definitions">Two words with real definitions</h2>
+<p><strong>Cohesion</strong> is about the inside of a module: do its parts belong together?
+A class whose methods all touch the same data is cohesive. A class whose methods
+split into groups that touch disjoint data is several classes wearing one name.</p>
+<p><strong>Coupling</strong> is about the outside: how many other modules does a change here
+force you to open? Not how many lines connect them — how many <em>files a person has
+to read and re-test</em>.</p>
+<p>Both are usually discussed as feelings. Both can be counted, and counting takes
+about twenty lines.</p>
+<h2 id="measuring-cohesion-with-the-code-itself">Measuring cohesion with the code itself</h2>
+<p>This program reads a class with Python's own <code>inspect</code>, records which fields each
+method mentions, then groups methods that share a field. Each group is a
+candidate class.</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">Python</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-python"><span class="hljs-keyword">import</span> inspect
+<span class="hljs-keyword">import</span> re
+
+
+<span class="hljs-keyword">class</span> <span class="hljs-title class_">Cart</span>:
+    <span class="hljs-keyword">def</span> <span class="hljs-title function_">__init__</span>(<span class="hljs-params">self</span>) -&gt; <span class="hljs-literal">None</span>:
+        <span class="hljs-variable language_">self</span>.<span class="hljs-property">items</span>: <span class="hljs-built_in">list</span>[<span class="hljs-built_in">tuple</span>[<span class="hljs-built_in">str</span>, <span class="hljs-built_in">int</span>]] = []
+        <span class="hljs-variable language_">self</span>.<span class="hljs-property">coupon</span> = <span class="hljs-string">&quot;&quot;</span>
+        <span class="hljs-variable language_">self</span>.<span class="hljs-property">printer_host</span> = <span class="hljs-string">&quot;printer.example.com&quot;</span>
+        <span class="hljs-variable language_">self</span>.<span class="hljs-property">printer_port</span> = <span class="hljs-number">9100</span>
+
+    <span class="hljs-keyword">def</span> <span class="hljs-title function_">add</span>(<span class="hljs-params">self, name: <span class="hljs-built_in">str</span>, cents: <span class="hljs-built_in">int</span></span>) -&gt; <span class="hljs-literal">None</span>:
+        <span class="hljs-variable language_">self</span>.<span class="hljs-property">items</span>.<span class="hljs-title function_ invoke__">append</span>((name, cents))
+
+    <span class="hljs-keyword">def</span> <span class="hljs-title function_">subtotal</span>(<span class="hljs-params">self</span>) -&gt; <span class="hljs-built_in">int</span>:
+        <span class="hljs-keyword">return</span> <span class="hljs-built_in">sum</span>(cents <span class="hljs-keyword">for</span> _, cents <span class="hljs-keyword">in</span> <span class="hljs-variable language_">self</span>.<span class="hljs-property">items</span>)
+
+    <span class="hljs-keyword">def</span> <span class="hljs-title function_">apply_coupon</span>(<span class="hljs-params">self, code: <span class="hljs-built_in">str</span></span>) -&gt; <span class="hljs-literal">None</span>:
+        <span class="hljs-variable language_">self</span>.<span class="hljs-property">coupon</span> = code
+
+    <span class="hljs-keyword">def</span> <span class="hljs-title function_">total</span>(<span class="hljs-params">self</span>) -&gt; <span class="hljs-built_in">int</span>:
+        <span class="hljs-keyword">return</span> <span class="hljs-variable language_">self</span>.<span class="hljs-title function_ invoke__">subtotal</span>() - (<span class="hljs-number">500</span> <span class="hljs-keyword">if</span> <span class="hljs-variable language_">self</span>.<span class="hljs-property">coupon</span> <span class="hljs-keyword">else</span> <span class="hljs-number">0</span>)
+
+    <span class="hljs-keyword">def</span> <span class="hljs-title function_">print_receipt</span>(<span class="hljs-params">self</span>) -&gt; <span class="hljs-built_in">str</span>:
+        <span class="hljs-keyword">return</span> <span class="hljs-string">f&quot;<span class="hljs-subst">{self.printer_host}</span>:<span class="hljs-subst">{self.printer_port}</span> total=<span class="hljs-subst">{self.total()}</span>&quot;</span>
+
+
+<span class="hljs-keyword">def</span> <span class="hljs-title function_">field_use</span>(<span class="hljs-params">cls: <span class="hljs-built_in">type</span></span>) -&gt; <span class="hljs-built_in">dict</span>[<span class="hljs-built_in">str</span>, <span class="hljs-built_in">set</span>[<span class="hljs-built_in">str</span>]]:
+    <span class="hljs-string">&quot;&quot;&quot;Which self.&lt;field&gt; names each method mentions, methods excluded.&quot;&quot;&quot;</span>
+    methods = {name <span class="hljs-keyword">for</span> name, value <span class="hljs-keyword">in</span> <span class="hljs-built_in">vars</span>(cls).<span class="hljs-title function_ invoke__">items</span>() <span class="hljs-keyword">if</span> <span class="hljs-built_in">callable</span>(value)}
+    out: <span class="hljs-built_in">dict</span>[<span class="hljs-built_in">str</span>, <span class="hljs-built_in">set</span>[<span class="hljs-built_in">str</span>]] = {}
+    <span class="hljs-keyword">for</span> name <span class="hljs-keyword">in</span> <span class="hljs-built_in">sorted</span>(methods):
+        <span class="hljs-keyword">if</span> name == <span class="hljs-string">&quot;__init__&quot;</span>:
+            <span class="hljs-keyword">continue</span>
+        source = inspect.<span class="hljs-title function_ invoke__">getsource</span>(<span class="hljs-built_in">getattr</span>(cls, name))
+        out[name] = {f <span class="hljs-keyword">for</span> f <span class="hljs-keyword">in</span> re.<span class="hljs-title function_ invoke__">findall</span>(<span class="hljs-string">r&quot;self\.(\w+)&quot;</span>, source) <span class="hljs-keyword">if</span> f <span class="hljs-keyword">not</span> <span class="hljs-keyword">in</span> methods}
+    <span class="hljs-keyword">return</span> out
+
+
+usage = field_use(Cart)
+<span class="hljs-keyword">for</span> method, fields <span class="hljs-keyword">in</span> usage.<span class="hljs-title function_ invoke__">items</span>():
+    <span class="hljs-built_in">print</span>(<span class="hljs-string">f&quot;<span class="hljs-subst">{method}</span> -&gt; <span class="hljs-subst">{<span class="hljs-built_in">sorted</span>(fields)}</span>&quot;</span>)
+
+<span class="hljs-comment"># Merge any two method groups that share a field. What is left cannot be merged.</span>
+groups: <span class="hljs-built_in">list</span>[<span class="hljs-built_in">tuple</span>[<span class="hljs-built_in">set</span>[<span class="hljs-built_in">str</span>], <span class="hljs-built_in">set</span>[<span class="hljs-built_in">str</span>]]] = []
+<span class="hljs-keyword">for</span> method, fields <span class="hljs-keyword">in</span> usage.<span class="hljs-title function_ invoke__">items</span>():
+    merged_methods, merged_fields, rest = {method}, <span class="hljs-built_in">set</span>(fields), []
+    <span class="hljs-keyword">for</span> other_methods, other_fields <span class="hljs-keyword">in</span> groups:
+        <span class="hljs-keyword">if</span> merged_fields &amp; other_fields:
+            merged_methods |= other_methods
+            merged_fields |= other_fields
+        <span class="hljs-keyword">else</span>:
+            rest.<span class="hljs-title function_ invoke__">append</span>((other_methods, other_fields))
+    groups = [*rest, (merged_methods, merged_fields)]
+
+<span class="hljs-built_in">print</span>(<span class="hljs-string">&quot;groups:&quot;</span>, <span class="hljs-built_in">len</span>(groups))
+<span class="hljs-keyword">for</span> methods_in_group, fields_in_group <span class="hljs-keyword">in</span> groups:
+    <span class="hljs-built_in">print</span>(<span class="hljs-string">&quot; &quot;</span>, <span class="hljs-built_in">sorted</span>(methods_in_group), <span class="hljs-string">&quot;share&quot;</span>, <span class="hljs-built_in">sorted</span>(fields_in_group))</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>add -&gt; [&#39;items&#39;]
+apply_coupon -&gt; [&#39;coupon&#39;]
+print_receipt -&gt; [&#39;printer_host&#39;, &#39;printer_port&#39;]
+subtotal -&gt; [&#39;items&#39;]
+total -&gt; [&#39;coupon&#39;]
+groups: 3
+  [&#39;print_receipt&#39;] share [&#39;printer_host&#39;, &#39;printer_port&#39;]
+  [&#39;add&#39;, &#39;subtotal&#39;] share [&#39;items&#39;]
+  [&#39;apply_coupon&#39;, &#39;total&#39;] share [&#39;coupon&#39;]</pre></div>
+<aside class="ad ad--mid ad--house" data-ad-placement="mid"><span class="ad__mark">From our tools</span><a class="ad__house" href="https://social.thetoolcove.com/" rel="noopener"><span class="ad__tile" aria-hidden="true">CROP</span><span class="ad__text"><span class="ad__title">Aspect ratio and crop sizes</span><span class="ad__blurb">Every platform, current sizes, one table.</span></span><span class="ad__cta" aria-hidden="true">Open</span></a></aside>
+
+<p>Read the result rather than obeying it. Two of those groups are related by a call
+— <code>total</code> calls <code>subtotal</code> — which a field-based measure cannot see, so they are
+not really two classes. The finding that matters is the third: <code>print_receipt</code>
+shares <strong>nothing</strong> with anything else, and it owns two fields that exist only for
+it. A printer host has no business inside a shopping cart, and the metric found
+that without any opinion about shopping.</p>
+<p>That is the honest use of a cohesion number: not a score to improve, but a way to
+spot the method that is only in this class because there was nowhere else to
+put it.</p>
+<h2 id="why-it-works-coupling-is-the-number-of-files-a-change-opens">Why it works — coupling is the number of files a change opens</h2>
+<p>The reason these two measures matter more than most is that they predict the one
+cost that dominates a long-lived codebase: <strong>how much you must read to change one
+thing safely.</strong></p>
+<p>Low cohesion makes every change <em>local but confusing</em>: you open the cart to fix a
+coupon and find printing. High coupling makes every change <em>clear but wide</em>: you
+know exactly what to fix and eleven modules must move with it. The second is far
+more expensive, because reading eleven modules is work that scales with the
+codebase, while confusion inside one class scales with the class.</p>
+<p>The two also trade against each other, which is why they are always taught
+together. Split a class into eleven tiny ones and each is perfectly cohesive and
+all eleven are coupled to each other — you have moved the complexity from inside a
+class to between classes, where it is harder to see. The target is not the maximum
+of one; it is the arrangement where <strong>things that change together live together,
+and nothing else knows about them.</strong></p>
+<h2 id="measuring-coupling-stable-things-should-depend-on-nothing">Measuring coupling: stable things should depend on nothing</h2>
+<p>Count, for each module, how many modules it imports (its outgoing dependencies)
+and how many import it (incoming). The ratio is a module's instability: 0 means
+everyone depends on it and it depends on nobody, 1 means the reverse.</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">Python</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-python">GRAPH: <span class="hljs-built_in">dict</span>[<span class="hljs-built_in">str</span>, <span class="hljs-built_in">set</span>[<span class="hljs-built_in">str</span>]] = {
+    <span class="hljs-string">&quot;orders.policy&quot;</span>: <span class="hljs-built_in">set</span>(),
+    <span class="hljs-string">&quot;orders.store_sql&quot;</span>: {<span class="hljs-string">&quot;orders.policy&quot;</span>},
+    <span class="hljs-string">&quot;orders.notify_smtp&quot;</span>: {<span class="hljs-string">&quot;orders.policy&quot;</span>},
+    <span class="hljs-string">&quot;web.handlers&quot;</span>: {<span class="hljs-string">&quot;orders.policy&quot;</span>, <span class="hljs-string">&quot;orders.store_sql&quot;</span>, <span class="hljs-string">&quot;orders.notify_smtp&quot;</span>},
+    <span class="hljs-string">&quot;main&quot;</span>: {<span class="hljs-string">&quot;web.handlers&quot;</span>, <span class="hljs-string">&quot;orders.store_sql&quot;</span>, <span class="hljs-string">&quot;orders.notify_smtp&quot;</span>},
+}
+
+
+<span class="hljs-keyword">def</span> <span class="hljs-title function_">instability</span>(<span class="hljs-params">graph: <span class="hljs-built_in">dict</span>[<span class="hljs-built_in">str</span>, <span class="hljs-built_in">set</span>[<span class="hljs-built_in">str</span>]]</span>) -&gt; <span class="hljs-built_in">dict</span>[<span class="hljs-built_in">str</span>, <span class="hljs-built_in">tuple</span>[<span class="hljs-built_in">int</span>, <span class="hljs-built_in">int</span>, <span class="hljs-built_in">float</span>]]:
+    out: <span class="hljs-built_in">dict</span>[<span class="hljs-built_in">str</span>, <span class="hljs-built_in">tuple</span>[<span class="hljs-built_in">int</span>, <span class="hljs-built_in">int</span>, <span class="hljs-built_in">float</span>]] = {}
+    <span class="hljs-keyword">for</span> module <span class="hljs-keyword">in</span> graph:
+        uses = <span class="hljs-built_in">len</span>(graph[module])
+        used_by = <span class="hljs-built_in">sum</span>(<span class="hljs-number">1</span> <span class="hljs-keyword">for</span> deps <span class="hljs-keyword">in</span> graph.<span class="hljs-title function_ invoke__">values</span>() <span class="hljs-keyword">if</span> module <span class="hljs-keyword">in</span> deps)
+        total = uses + used_by
+        out[module] = (used_by, uses, <span class="hljs-number">0.0</span> <span class="hljs-keyword">if</span> total == <span class="hljs-number">0</span> <span class="hljs-keyword">else</span> uses / total)
+    <span class="hljs-keyword">return</span> out
+
+
+<span class="hljs-keyword">for</span> module, (used_by, uses, score) <span class="hljs-keyword">in</span> <span class="hljs-built_in">sorted</span>(instability(GRAPH).<span class="hljs-title function_ invoke__">items</span>()):
+    <span class="hljs-built_in">print</span>(<span class="hljs-string">f&quot;<span class="hljs-subst">{module}</span>: used-by=<span class="hljs-subst">{used_by}</span> uses=<span class="hljs-subst">{uses}</span> instability=<span class="hljs-subst">{score:<span class="hljs-number">.2</span>f}</span>&quot;</span>)</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>main: used-by=0 uses=3 instability=1.00
+orders.notify_smtp: used-by=2 uses=1 instability=0.33
+orders.policy: used-by=3 uses=0 instability=0.00
+orders.store_sql: used-by=2 uses=1 instability=0.33
+web.handlers: used-by=1 uses=3 instability=0.75</pre></div>
+<p>This is the shape to aim for, and it is the dependency inversion page expressed as
+numbers. The module holding the rules scores 0.00: three modules depend on it and
+it depends on none, so no other team's decision can force it to change. <code>main</code>
+scores 1.00: it knows everything and nothing knows it, so it is free to change
+whenever the wiring changes.</p>
+<p>The warning sign is a module with a low score that still imports volatile things
+— many dependants <em>and</em> many dependencies. Every change below it propagates to
+everything above it, and that is what people mean when they say a codebase is
+hard to change.</p>
+<h2 id="the-same-measurement-in-java">The same measurement in Java</h2>
+<p>The coupling half ports directly, because a dependency graph is just data:</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">Java</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-java"><span class="hljs-keyword">import</span> java.util.LinkedHashMap;
+<span class="hljs-keyword">import</span> java.util.Locale;
+<span class="hljs-keyword">import</span> java.util.Map;
+<span class="hljs-keyword">import</span> java.util.Set;
+<span class="hljs-keyword">import</span> java.util.TreeMap;
+
+<span class="hljs-keyword">public</span> <span class="hljs-keyword">class</span> <span class="hljs-title class_">Instability</span> {
+
+    <span class="hljs-keyword">static</span> <span class="hljs-keyword">final</span> <span class="hljs-type">Map</span>&lt;String, Set&lt;String&gt;&gt; <span class="hljs-variable">GRAPH</span> <span class="hljs-operator">=</span> <span class="hljs-keyword">new</span> <span class="hljs-title class_">LinkedHashMap</span>&lt;&gt;();
+    <span class="hljs-keyword">static</span> {
+        GRAPH.put(<span class="hljs-string">&quot;orders.policy&quot;</span>, Set.of());
+        GRAPH.put(<span class="hljs-string">&quot;orders.store_sql&quot;</span>, Set.of(<span class="hljs-string">&quot;orders.policy&quot;</span>));
+        GRAPH.put(<span class="hljs-string">&quot;orders.notify_smtp&quot;</span>, Set.of(<span class="hljs-string">&quot;orders.policy&quot;</span>));
+        GRAPH.put(<span class="hljs-string">&quot;web.handlers&quot;</span>,
+            Set.of(<span class="hljs-string">&quot;orders.policy&quot;</span>, <span class="hljs-string">&quot;orders.store_sql&quot;</span>, <span class="hljs-string">&quot;orders.notify_smtp&quot;</span>));
+        GRAPH.put(<span class="hljs-string">&quot;main&quot;</span>,
+            Set.of(<span class="hljs-string">&quot;web.handlers&quot;</span>, <span class="hljs-string">&quot;orders.store_sql&quot;</span>, <span class="hljs-string">&quot;orders.notify_smtp&quot;</span>));
+    }
+
+    <span class="hljs-keyword">public</span> <span class="hljs-keyword">static</span> <span class="hljs-type">void</span> <span class="hljs-title function_">main</span><span class="hljs-params">(String[] args)</span> {
+        <span class="hljs-keyword">for</span> (Map.Entry&lt;String, Set&lt;String&gt;&gt; entry : <span class="hljs-keyword">new</span> <span class="hljs-title class_">TreeMap</span>&lt;&gt;(GRAPH).entrySet()) {
+            <span class="hljs-type">String</span> <span class="hljs-variable">module</span> <span class="hljs-operator">=</span> entry.getKey();
+            <span class="hljs-type">int</span> <span class="hljs-variable">uses</span> <span class="hljs-operator">=</span> entry.getValue().size();
+            <span class="hljs-type">int</span> <span class="hljs-variable">usedBy</span> <span class="hljs-operator">=</span> (<span class="hljs-type">int</span>) GRAPH.values().stream()
+                .filter(deps -&gt; deps.contains(<span class="hljs-keyword">module</span>))
+                .count();
+            <span class="hljs-type">int</span> <span class="hljs-variable">total</span> <span class="hljs-operator">=</span> uses + usedBy;
+            <span class="hljs-type">double</span> <span class="hljs-variable">score</span> <span class="hljs-operator">=</span> total == <span class="hljs-number">0</span> ? <span class="hljs-number">0.0</span> : (<span class="hljs-type">double</span>) uses / total;
+            <span class="hljs-comment">// Locale.ROOT, not the default locale: half the world formats this</span>
+            <span class="hljs-comment">// as &quot;0,33&quot; and the number would then differ by machine.</span>
+            System.out.printf(Locale.ROOT,
+                <span class="hljs-string">&quot;%s: used-by=%d uses=%d instability=%.2f%n&quot;</span>, <span class="hljs-keyword">module</span>, usedBy, uses, score);
+        }
+    }
+}</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>main: used-by=0 uses=3 instability=1.00
+orders.notify_smtp: used-by=2 uses=1 instability=0.33
+orders.policy: used-by=3 uses=0 instability=0.00
+orders.store_sql: used-by=2 uses=1 instability=0.33
+web.handlers: used-by=1 uses=3 instability=0.75</pre></div>
+<p>The cohesion half does <strong>not</strong> port, and the reason is worth knowing. Python's
+<code>inspect.getsource</code> reads method bodies at run time; Java reflection exposes
+signatures, annotations and record components but never a body, so there is
+nothing to scan for field access. The equivalent in Java reads compiled classes
+instead — <code>jdeps</code> ships with the JDK and reports exactly this dependency graph
+for real code, and ArchUnit lets you write the rule as a failing test
+(&quot;nothing in <code>orders.policy</code> may import <code>orders.store_sql</code>&quot;), which is the
+version worth having because it runs in CI rather than in an argument.</p>
+<p>What to do about each reading:</p>
+<div class="table-wrap"><table><thead>
+<tr>
+<th>What the numbers show</th>
+<th>What it means</th>
+<th>What to do</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>A method group that shares nothing with any other</td>
+<td>A method that is here only because there was nowhere else to put it</td>
+<td>Move it out — this is the finding worth acting on</td>
+</tr>
+<tr>
+<td>Two groups joined only by a call</td>
+<td>A field-based measure cannot see calls, so this is a false positive</td>
+<td>Read it and leave it alone</td>
+</tr>
+<tr>
+<td>Low instability <em>and</em> many outgoing dependencies</td>
+<td>Every change below it propagates to everything above it</td>
+<td>Invert the volatile dependencies</td>
+</tr>
+<tr>
+<td>Instability <code>1.00</code> with no dependants</td>
+<td>The composition root, doing its job</td>
+<td>Correct — leave it</td>
+</tr>
+</tbody>
+</table></div><h2 id="the-kinds-of-coupling-worst-first">The kinds of coupling, worst first</h2>
+<p>Useful vocabulary, because an interviewer will recognise the names.</p>
+<div class="table-wrap"><table><thead>
+<tr>
+<th>Kind</th>
+<th>What it looks like</th>
+<th>Why it hurts</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Content</td>
+<td>Module A reaches into B's private state</td>
+<td>Nothing in B's interface protects you; a rename breaks A</td>
+</tr>
+<tr>
+<td>Common</td>
+<td>Both read and write the same global or singleton</td>
+<td>Order of execution becomes part of the contract</td>
+</tr>
+<tr>
+<td>Control</td>
+<td>A passes a flag that selects B's behaviour</td>
+<td>A must know how B is built inside</td>
+</tr>
+<tr>
+<td>Stamp</td>
+<td>A passes a whole object when B needs one field</td>
+<td>B now depends on a type it does not use</td>
+</tr>
+<tr>
+<td>Data</td>
+<td>A passes exactly the values B needs</td>
+<td>The one you want</td>
+</tr>
+</tbody>
+</table></div><p>Most real code sits at stamp coupling without noticing: a function takes an
+<code>Order</code> and reads only <code>order.total</code>, which quietly makes every caller construct
+a full order and every change to <code>Order</code> a change to that function's blast radius.</p>
+<h2 id="common-mistakes">Common mistakes</h2>
+<div class="table-wrap"><table><thead>
+<tr>
+<th>Mistake</th>
+<th>What happens</th>
+<th>The fix</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Minimising connections instead of volatility</td>
+<td>Effort spent wrapping <code>json</code>, <code>datetime</code> and <code>list</code>, none of which were going to change</td>
+<td>Spend it on the dependencies that have a release cycle and an owner</td>
+</tr>
+<tr>
+<td>Chasing the metric</td>
+<td>A class refactored until every method touches every field is tangled, not cohesive</td>
+<td>The number is a prompt to look, not a target</td>
+</tr>
+<tr>
+<td>Splitting until everything is tiny</td>
+<td>Eleven one-method classes calling each other in a fixed order — one procedure hidden inside a call graph</td>
+<td>Keep the things that change together, together</td>
+</tr>
+<tr>
+<td>Counting imports instead of knowledge</td>
+<td>Two modules with no import between them still break together if both encode the same queue name or column order</td>
+<td>That coupling has no arrow on any diagram, so write it down somewhere it will be seen</td>
+</tr>
+<tr>
+<td>Passing a flag and calling it a parameter</td>
+<td>Control coupling, the easiest to introduce and the hardest to see later, because it looks exactly like data</td>
+<td>Split the function, or pass the behaviour instead of a selector for it</td>
+</tr>
+</tbody>
+</table></div><h2 id="practice">Practice</h2>
+<p>A <code>send_invoice(order, pdf_bytes, smtp_host, smtp_port, retries, use_tls)</code>
+function exists. Which kinds of coupling are present, and what would you change
+first?</p>
+<h3 id="answer">Answer</h3>
+<p>Stamp coupling on <code>order</code>, if it only reads the customer address. Data coupling on
+the bytes, which is fine. And six parameters means two jobs: deciding where to
+send and actually sending. Change the last part first — group the four transport
+arguments into a <code>Mailer</code> object built once at the composition root, and the
+signature becomes <code>send_invoice(address, pdf_bytes)</code> against an injected mailer.
+The call sites stop knowing about TLS, and the retry policy stops being a
+decision each caller makes differently.</p>
+<div class="callout callout--keypoints">
+<p class="callout__label">Key points</p>
+<ul>
+<li>Cohesion is about the inside of a module and coupling about the outside, and both are countable.</li>
+<li>Group a class's methods by the fields they touch: a group that shares nothing is the method to move out.</li>
+<li>Instability is <code>uses / (uses + used_by)</code> — the rules should score <code>0.00</code>, the wiring <code>1.00</code>.</li>
+<li>The warning sign is many dependants <em>and</em> many dependencies: every change below propagates above.</li>
+<li>Coupling kinds, worst first: content, common, control, stamp, data.</li>
+<li>The target is not the maximum of either measure — things that change together live together, and nothing else knows about them.</li>
+</ul>
+</div></div>
+<section class="faq"><h2 id="questions-people-ask">Questions people ask</h2><details class="faq__item"><summary>Is low coupling always better?</summary><p>Low coupling to volatile things is better. Everything depends on the standard library and that is fine, because it does not change. What you are minimising is coupling to things that change, not connections in general.</p></details><details class="faq__item"><summary>What does instability of zero mean?</summary><p>Nothing depends on anything and many things depend on it. That is what you want for the module holding your rules: it is stable because changing it is expensive, so it had better not be forced to change by someone else&#39;s decision.</p></details><details class="faq__item"><summary>Is the cohesion metric a verdict?</summary><p>No, a signal. It only sees fields, so two methods related by a call rather than by shared state look unrelated. Read the groups it prints and decide; a group with nothing in common with any other is the finding worth acting on.</p></details><details class="faq__item"><summary>Which kind of coupling is worst?</summary><p>Content coupling — one module reaching into another&#39;s internals. It is worst because nothing in the other module&#39;s published interface protects you, so a refactor that changes no signatures can still break you.</p></details></section>
+<aside class="ad ad--end ad--house" data-ad-placement="end"><span class="ad__mark">From our tools</span><a class="ad__house" href="https://waves.thetoolcove.com/" rel="noopener"><span class="ad__tile" aria-hidden="true">SVG</span><span class="ad__text"><span class="ad__title">CSS wave and blob generator</span><span class="ad__blurb">Copy the SVG or the CSS. No account.</span></span><span class="ad__cta" aria-hidden="true">Open</span></a></aside>
+<div class="trust"><p class="trust__who">Written by <strong>Vasanth M</strong> · checked against Python 3.13</p><p class="trust__date">Last reviewed <time datetime="2026-12-20">20 December 2026</time></p><a class="trust__report" href="mailto:vasanthm996@gmail.com?subject=Correction%3A%20Coupling%20and%20cohesion%2C%20measured%20not%20felt">Report an error on this page</a></div>
+<nav class="pn-row" aria-label="Lesson navigation"><a class="pn pn--prev" href="/lld/composition-over-inheritance/"><span>← Previous</span><strong>Composition over inheritance, and when to still inherit</strong></a><a class="pn pn--next" href="/lld/reading-a-class-diagram/"><span>Next lesson →</span><strong>Reading a class diagram, and drawing one fast</strong></a></nav></main>
+<aside class="rail"><div class="railbox"><h2 class="railbox__title">On this page</h2><nav class="toc"><a class="toc__link" href="#two-words-with-real-definitions">Two words with real definitions</a><a class="toc__link" href="#measuring-cohesion-with-the-code-itself">Measuring cohesion with the code itself</a><a class="toc__link" href="#why-it-works-coupling-is-the-number-of-files-a-change-opens">Why it works — coupling is the number of files a change opens</a><a class="toc__link" href="#measuring-coupling-stable-things-should-depend-on-nothing">Measuring coupling: stable things should depend on nothing</a><a class="toc__link" href="#the-same-measurement-in-java">The same measurement in Java</a><a class="toc__link" href="#the-kinds-of-coupling-worst-first">The kinds of coupling, worst first</a><a class="toc__link" href="#common-mistakes">Common mistakes</a><a class="toc__link" href="#practice">Practice</a></nav></div><aside class="ad ad--rail ad--house" data-ad-placement="rail"><span class="ad__mark">From our tools</span><a class="ad__house" href="https://guess.thetoolcove.com/" rel="noopener"><span class="ad__tile" aria-hidden="true">PRICE</span><span class="ad__text"><span class="ad__title">Price Guessr</span><span class="ad__blurb">Guess the price. Harder than it sounds.</span></span><span class="ad__cta" aria-hidden="true">Open</span></a></aside></aside>
+</div>
+<footer class="site-foot">
+  <nav class="foot-links" aria-label="Site information">
+    <a href="/about/">About</a><a href="/contact/">Contact</a>
+    <a href="/privacy/">Privacy</a><a href="/terms/">Terms</a>
+  </nav>
+  <p class="foot-note">© <span data-year>2026</span> Vasanth M · English only, worldwide · every example run before publishing</p>
+</footer>
+<script src="/assets/js/year.046f87a0.js" defer></script>
+<script src="/assets/js/app.a444d18c.js" defer></script>
+<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"Person","@id":"https://programming-learning-hub.pages.dev/#publisher","name":"Vasanth M","url":"https://programming-learning-hub.pages.dev/","description":"Vasanth M writes and reviews every page on Learn Hub."},{"@type":"WebSite","@id":"https://programming-learning-hub.pages.dev/#website","name":"Learn Hub","url":"https://programming-learning-hub.pages.dev/","description":"Programming, SQL, system design, DevOps and interview practice. Every page explains why it works, runs in your browser, and shows when it was last checked.","publisher":{"@id":"https://programming-learning-hub.pages.dev/#publisher"},"inLanguage":"en"},{"@type":"ImageObject","@id":"https://programming-learning-hub.pages.dev/lld/coupling-and-cohesion/#primaryimage","url":"https://programming-learning-hub.pages.dev/assets/og-image.png","contentUrl":"https://programming-learning-hub.pages.dev/assets/og-image.png","width":1200,"height":630,"caption":"Coupling and cohesion, measured not felt"},{"@type":"WebPage","@id":"https://programming-learning-hub.pages.dev/lld/coupling-and-cohesion/#webpage","url":"https://programming-learning-hub.pages.dev/lld/coupling-and-cohesion/","name":"Coupling and cohesion, measured not felt","description":"Both words have real definitions you can compute. Two short programs that measure them on actual code, and what the numbers tell you to do next.","isPartOf":{"@id":"https://programming-learning-hub.pages.dev/#website"},"primaryImageOfPage":{"@id":"https://programming-learning-hub.pages.dev/lld/coupling-and-cohesion/#primaryimage"},"image":{"@id":"https://programming-learning-hub.pages.dev/lld/coupling-and-cohesion/#primaryimage"},"inLanguage":"en","dateModified":"2026-12-20","breadcrumb":{"@id":"https://programming-learning-hub.pages.dev/lld/coupling-and-cohesion/#breadcrumb"}},{"@type":"BreadcrumbList","@id":"https://programming-learning-hub.pages.dev/lld/coupling-and-cohesion/#breadcrumb","itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":"https://programming-learning-hub.pages.dev/"},{"@type":"ListItem","position":2,"name":"Low-level design, in order","item":"https://programming-learning-hub.pages.dev/lld/"},{"@type":"ListItem","position":3,"name":"Coupling and cohesion, measured not felt","item":"https://programming-learning-hub.pages.dev/lld/coupling-and-cohesion/"}]},{"@type":"FAQPage","@id":"https://programming-learning-hub.pages.dev/lld/coupling-and-cohesion/#faq","mainEntityOfPage":{"@id":"https://programming-learning-hub.pages.dev/lld/coupling-and-cohesion/#webpage"},"inLanguage":"en","mainEntity":[{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/lld/coupling-and-cohesion/#faq-1","name":"Is low coupling always better?","acceptedAnswer":{"@type":"Answer","text":"Low coupling to volatile things is better. Everything depends on the standard library and that is fine, because it does not change. What you are minimising is coupling to things that change, not connections in general."}},{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/lld/coupling-and-cohesion/#faq-2","name":"What does instability of zero mean?","acceptedAnswer":{"@type":"Answer","text":"Nothing depends on anything and many things depend on it. That is what you want for the module holding your rules: it is stable because changing it is expensive, so it had better not be forced to change by someone else's decision."}},{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/lld/coupling-and-cohesion/#faq-3","name":"Is the cohesion metric a verdict?","acceptedAnswer":{"@type":"Answer","text":"No, a signal. It only sees fields, so two methods related by a call rather than by shared state look unrelated. Read the groups it prints and decide; a group with nothing in common with any other is the finding worth acting on."}},{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/lld/coupling-and-cohesion/#faq-4","name":"Which kind of coupling is worst?","acceptedAnswer":{"@type":"Answer","text":"Content coupling — one module reaching into another's internals. It is worst because nothing in the other module's published interface protects you, so a refactor that changes no signatures can still break you."}}]}]}</script>
+</body>
+</html>

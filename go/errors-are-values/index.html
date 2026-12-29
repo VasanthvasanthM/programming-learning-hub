@@ -1,0 +1,320 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Errors are values in Go, not exceptions · Learn Hub</title>
+    <meta name="description" content="Go has no try or catch. A function that can fail returns an error beside its result, and you check it on the next line — here is why that is the whole design." />
+    <link rel="canonical" href="https://programming-learning-hub.pages.dev/go/errors-are-values/" />
+    <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1" />
+    <meta property="og:type" content="article" />
+    <meta property="og:title" content="Errors are values in Go, not exceptions" />
+    <meta property="og:description" content="Go has no try or catch. A function that can fail returns an error beside its result, and you check it on the next line — here is why that is the whole design." />
+    <meta property="og:url" content="https://programming-learning-hub.pages.dev/go/errors-are-values/" />
+    <meta property="og:site_name" content="Learn Hub" />
+    <meta property="og:image" content="https://programming-learning-hub.pages.dev/assets/og-image.png" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:image" content="https://programming-learning-hub.pages.dev/assets/og-image.png" />
+    <link rel="icon" href="/assets/favicon.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="/assets/icon/apple-touch-icon.png" />
+    <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#0f1216" media="(prefers-color-scheme: dark)" />
+    <link rel="stylesheet" href="/assets/css/app.ece6fca0.css" />
+    <script src="/assets/js/theme.7c9479cf.js"></script>
+</head>
+<body class="page--lesson">
+<a class="skip" href="#main">Skip to content</a>
+<header class="site-head">
+  <a class="brand" href="/"><svg class="brand__mark" viewBox="0 0 64 64" width="26" height="26" aria-hidden="true" focusable="false"><rect width="64" height="64" rx="12" fill="currentColor"/><path d="M16 20 L26 32 L16 44" fill="none" stroke="var(--paper)" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/><rect x="32" y="38" width="18" height="6" rx="3" fill="var(--paper)"/><rect x="12" y="52" width="40" height="4" rx="2" fill="var(--accent)"/></svg><span class="brand__word">learn<span>hub</span></span></a>
+  <nav class="nav" aria-label="Sections"><a class="nav__link" href="/cpp/">C++</a><a class="nav__link" href="/csharp/">C#</a><a class="nav__link" href="/css/">CSS</a><a class="nav__link" href="/devops/">DevOps</a><a class="nav__link is-current" href="/go/" aria-current="page">Go</a><a class="nav__link" href="/html/">HTML</a><a class="nav__link" href="/java/">Java</a><a class="nav__link" href="/javascript/">JavaScript</a><a class="nav__link" href="/k6/">K6</a><a class="nav__link" href="/lld/">LLD</a><a class="nav__link" href="/nextjs/">Next.js</a><a class="nav__link" href="/numpy/">NumPy</a><a class="nav__link" href="/python/">Python</a><a class="nav__link" href="/react/">React</a><a class="nav__link" href="/rust/">Rust</a><a class="nav__link" href="/sql/">SQL</a><a class="nav__link" href="/typescript/">TypeScript</a></nav>
+  <button class="theme-toggle" type="button" data-theme-toggle aria-label="Switch theme">◐</button>
+</header>
+<div class="shell">
+<aside class="side" aria-label="In this track"><a class="side__track" href="/go/">Learn Go, in order</a><p class="side__count" data-progress-for="go">45 lessons</p><div class="side__bar"><i data-progress-bar="go"></i></div><h3 class="side__block">A · Getting started</h3><ul class="side__list"><li><a href="/go/what-go-is/" data-lesson="/go/what-go-is/">What Go is, and where it runs</a></li><li><a href="/go/install-and-first-program/" data-lesson="/go/install-and-first-program/">Install Go and run your first program</a></li><li><a href="/go/variables/" data-lesson="/go/variables/">Variables in Go</a></li><li><a href="/go/data-types/" data-lesson="/go/data-types/">Go data types</a></li><li><a href="/go/printing-and-input/" data-lesson="/go/printing-and-input/">Printing and reading input in Go</a></li><li><a href="/go/operators/" data-lesson="/go/operators/">Go operators</a></li><li><a href="/go/comments-and-style/" data-lesson="/go/comments-and-style/">Comments and style in Go</a></li><li><a href="/go/type-conversion/" data-lesson="/go/type-conversion/">Type conversion in Go</a></li></ul><h3 class="side__block">B · Control flow</h3><ul class="side__list"><li><a href="/go/if-else/" data-lesson="/go/if-else/">if, else if and else in Go</a></li><li><a href="/go/for-loops/" data-lesson="/go/for-loops/">for loops in Go</a></li><li><a href="/go/while-loops/" data-lesson="/go/while-loops/">Looping while a condition holds</a></li><li><a href="/go/break-and-continue/" data-lesson="/go/break-and-continue/">break and continue in Go</a></li><li><a href="/go/nested-loops/" data-lesson="/go/nested-loops/">Nested loops and labels in Go</a></li><li><a href="/go/switch/" data-lesson="/go/switch/">switch in Go</a></li></ul><h3 class="side__block">C · Data structures</h3><ul class="side__list"><li><a href="/go/strings/" data-lesson="/go/strings/">Strings in Go</a></li><li><a href="/go/slices/" data-lesson="/go/slices/">Slices in Go</a></li><li><a href="/go/arrays/" data-lesson="/go/arrays/">Arrays in Go, and how they differ from slices</a></li><li><a href="/go/maps/" data-lesson="/go/maps/">Maps in Go</a></li><li><a href="/go/sets/" data-lesson="/go/sets/">Sets in Go, built from a map</a></li><li><a href="/go/indexing-and-slicing/" data-lesson="/go/indexing-and-slicing/">Indexing and slicing in Go</a></li><li><a href="/go/looping-over-collections/" data-lesson="/go/looping-over-collections/">Looping over collections in Go</a></li><li><a href="/go/copy-vs-reference/" data-lesson="/go/copy-vs-reference/">Copy vs reference in Go</a></li></ul><h3 class="side__block">D · Functions</h3><ul class="side__list"><li><a href="/go/defining-functions/" data-lesson="/go/defining-functions/">Defining and calling functions in Go</a></li><li><a href="/go/parameters-and-defaults/" data-lesson="/go/parameters-and-defaults/">Parameters in Go, and why there are no defaults</a></li><li><a href="/go/return-values/" data-lesson="/go/return-values/">Return values in Go</a></li><li><a href="/go/scope/" data-lesson="/go/scope/">Scope and shadowing in Go</a></li><li><a href="/go/variable-arguments/" data-lesson="/go/variable-arguments/">Variadic functions in Go</a></li><li><a href="/go/closures/" data-lesson="/go/closures/">Anonymous functions and closures in Go</a></li><li><a href="/go/recursion/" data-lesson="/go/recursion/">Recursion in Go</a></li></ul><h3 class="side__block">E · Errors and files</h3><ul class="side__list"><li class="is-current"><a href="/go/errors-are-values/" data-lesson="/go/errors-are-values/">Errors are values in Go, not exceptions</a></li><li><a href="/go/creating-errors/" data-lesson="/go/creating-errors/">Creating and wrapping errors in Go</a></li><li><a href="/go/reading-and-writing-files/" data-lesson="/go/reading-and-writing-files/">Reading and writing files in Go</a></li><li><a href="/go/closing-resources/" data-lesson="/go/closing-resources/">defer, and closing resources properly in Go</a></li><li><a href="/go/how-to-debug/" data-lesson="/go/how-to-debug/">How to debug Go, and how to read a panic</a></li></ul><h3 class="side__block">F · Structs and interfaces</h3><ul class="side__list"><li><a href="/go/structs-and-methods/" data-lesson="/go/structs-and-methods/">Structs and methods in Go</a></li><li><a href="/go/fields-vs-methods/" data-lesson="/go/fields-vs-methods/">Pointer receivers vs value receivers in Go</a></li><li><a href="/go/constructor/" data-lesson="/go/constructor/">Constructors in Go, and the New function</a></li><li><a href="/go/inheritance/" data-lesson="/go/inheritance/">Embedding is not inheritance in Go</a></li><li><a href="/go/encapsulation/" data-lesson="/go/encapsulation/">Encapsulation in Go, by capital letter</a></li><li><a href="/go/equality-and-printing/" data-lesson="/go/equality-and-printing/">Comparing and printing structs in Go</a></li></ul><h3 class="side__block">G · Real code</h3><ul class="side__list"><li><a href="/go/packages-and-imports/" data-lesson="/go/packages-and-imports/">Packages and imports in Go</a></li><li><a href="/go/modules-and-packages/" data-lesson="/go/modules-and-packages/">Go modules, and installing packages</a></li><li><a href="/go/goroutines/" data-lesson="/go/goroutines/">Goroutines in Go</a></li><li><a href="/go/channels/" data-lesson="/go/channels/">Channels in Go</a></li><li><a href="/go/build-a-project/" data-lesson="/go/build-a-project/">Build a small Go project end to end</a></li></ul></aside>
+<main class="main" id="main"><nav class="crumb" aria-label="Breadcrumb"><a href="/">Home</a><span class="crumb__sep" aria-hidden="true">›</span><a href="/go/">Learn Go, in order</a><span class="crumb__sep" aria-hidden="true">›</span><span aria-current="page">Errors are values in Go, not exceptions</span></nav><h1>Errors are values in Go, not exceptions</h1>
+<p class="meta"><span class="badge badge--ok">✓ code tested</span><span class="badge badge--ver">Go 1.27</span><span class="meta__date">Last reviewed <time datetime="2026-12-24">24 December 2026</time></span></p>
+<div class="answer"><h2 class="answer__label" id="short-answer">Short answer</h2><p>Go has no exceptions. A function that can fail returns an error as its last value, and you check it with if err != nil immediately after the call. The error is an ordinary value you can store, pass and compare.</p></div>
+<div class="prose"><p>Go has no <code>try</code>, no <code>catch</code>, and no <code>throw</code>. A function that can fail returns the
+failure as a value.</p>
+<div class="callout callout--syntax">
+<p class="callout__label">Syntax</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">go</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-go">value, err := doSomething()
+<span class="hljs-keyword">if</span> err != <span class="hljs-literal">nil</span> {
+    <span class="hljs-keyword">return</span> err          <span class="hljs-comment">// or handle it</span>
+}
+<span class="hljs-comment">// use value here, and only here</span></code></pre></figure>
+</div>
+<h2 id="the-shape-of-every-go-program">The shape of every Go program</h2>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">main.go</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-go"><span class="hljs-keyword">package</span> main
+
+<span class="hljs-keyword">import</span> (
+	<span class="hljs-string">&quot;fmt&quot;</span>
+	<span class="hljs-string">&quot;strconv&quot;</span>
+)
+
+<span class="hljs-function"><span class="hljs-keyword">func</span> <span class="hljs-title">main</span><span class="hljs-params">()</span></span> {
+	n, err := strconv.Atoi(<span class="hljs-string">&quot;42&quot;</span>)
+	<span class="hljs-keyword">if</span> err != <span class="hljs-literal">nil</span> {
+		fmt.Println(<span class="hljs-string">&quot;could not parse:&quot;</span>, err)
+		<span class="hljs-keyword">return</span>
+	}
+
+	fmt.Println(<span class="hljs-string">&quot;parsed:&quot;</span>, n)
+}</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>parsed: 42</pre></div>
+<aside class="ad ad--mid ad--house" data-ad-placement="mid"><span class="ad__mark">From our tools</span><a class="ad__house" href="https://pdf.thetoolcove.com/" rel="noopener"><span class="ad__tile" aria-hidden="true">PDF</span><span class="ad__text"><span class="ad__title">Compress and merge PDFs</span><span class="ad__blurb">Runs in your browser. Nothing is uploaded.</span></span><span class="ad__cta" aria-hidden="true">Open</span></a></aside>
+
+<p>And when it fails:</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">main.go</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-go"><span class="hljs-keyword">package</span> main
+
+<span class="hljs-keyword">import</span> (
+	<span class="hljs-string">&quot;fmt&quot;</span>
+	<span class="hljs-string">&quot;strconv&quot;</span>
+)
+
+<span class="hljs-function"><span class="hljs-keyword">func</span> <span class="hljs-title">main</span><span class="hljs-params">()</span></span> {
+	n, err := strconv.Atoi(<span class="hljs-string">&quot;forty-two&quot;</span>)
+	<span class="hljs-keyword">if</span> err != <span class="hljs-literal">nil</span> {
+		fmt.Println(<span class="hljs-string">&quot;could not parse:&quot;</span>, err)
+		<span class="hljs-keyword">return</span>
+	}
+
+	fmt.Println(<span class="hljs-string">&quot;parsed:&quot;</span>, n)
+}</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>could not parse: strconv.Atoi: parsing &quot;forty-two&quot;: invalid syntax</pre></div>
+<p>Same code, different input. The error is checked on the line after the call, and the
+<code>return</code> stops the function before anything uses <code>n</code>.</p>
+<div class="callout callout--warning">
+<p class="callout__label">Watch out</p>
+<p>On failure, the other return values are <strong>zero and meaningless</strong>. <code>n</code> is <code>0</code> above —
+not &quot;no number&quot;, just zero. Using it without checking <code>err</code> is how a <code>0</code> lands in a
+total.</p>
+</div>
+<h2 id="error-is-just-an-interface">error is just an interface</h2>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">main.go</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-go"><span class="hljs-keyword">package</span> main
+
+<span class="hljs-keyword">import</span> <span class="hljs-string">&quot;fmt&quot;</span>
+
+<span class="hljs-keyword">type</span> tooSmall <span class="hljs-keyword">struct</span> {
+	value <span class="hljs-type">int</span>
+}
+
+<span class="hljs-function"><span class="hljs-keyword">func</span> <span class="hljs-params">(e tooSmall)</span> <span class="hljs-title">Error</span><span class="hljs-params">()</span></span> <span class="hljs-type">string</span> {
+	<span class="hljs-keyword">return</span> fmt.Sprintf(<span class="hljs-string">&quot;%d is too small&quot;</span>, e.value)
+}
+
+<span class="hljs-function"><span class="hljs-keyword">func</span> <span class="hljs-title">check</span><span class="hljs-params">(n <span class="hljs-type">int</span>)</span></span> <span class="hljs-type">error</span> {
+	<span class="hljs-keyword">if</span> n &lt; <span class="hljs-number">10</span> {
+		<span class="hljs-keyword">return</span> tooSmall{value: n}
+	}
+	<span class="hljs-keyword">return</span> <span class="hljs-literal">nil</span>
+}
+
+<span class="hljs-function"><span class="hljs-keyword">func</span> <span class="hljs-title">main</span><span class="hljs-params">()</span></span> {
+	fmt.Println(check(<span class="hljs-number">42</span>))
+	fmt.Println(check(<span class="hljs-number">3</span>))
+}</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>&lt;nil&gt;
+3 is too small</pre></div>
+<p>That is the whole of it:</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">go</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-go"><span class="hljs-keyword">type</span> <span class="hljs-type">error</span> <span class="hljs-keyword">interface</span> {
+	Error() <span class="hljs-type">string</span>
+}</code></pre></figure>
+<p>Anything with an <code>Error() string</code> method <strong>is</strong> an error. There is no special
+machinery, no base class, no exception hierarchy — which is why defining your own
+takes three lines.</p>
+<p><code>nil</code> is the zero value of the interface, so returning <code>nil</code> for success needs no
+extra type. <code>fmt</code> prints a nil error as <code>&lt;nil&gt;</code>.</p>
+<h2 id="errors-are-ordinary-values">Errors are ordinary values</h2>
+<p>Because an error is a value, you can do value things with it:</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">main.go</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-go"><span class="hljs-keyword">package</span> main
+
+<span class="hljs-keyword">import</span> (
+	<span class="hljs-string">&quot;errors&quot;</span>
+	<span class="hljs-string">&quot;fmt&quot;</span>
+)
+
+<span class="hljs-keyword">var</span> ErrNotFound = errors.New(<span class="hljs-string">&quot;not found&quot;</span>)
+
+<span class="hljs-function"><span class="hljs-keyword">func</span> <span class="hljs-title">find</span><span class="hljs-params">(id <span class="hljs-type">int</span>)</span></span> (<span class="hljs-type">string</span>, <span class="hljs-type">error</span>) {
+	<span class="hljs-keyword">if</span> id != <span class="hljs-number">1</span> {
+		<span class="hljs-keyword">return</span> <span class="hljs-string">&quot;&quot;</span>, ErrNotFound
+	}
+	<span class="hljs-keyword">return</span> <span class="hljs-string">&quot;Ada&quot;</span>, <span class="hljs-literal">nil</span>
+}
+
+<span class="hljs-function"><span class="hljs-keyword">func</span> <span class="hljs-title">main</span><span class="hljs-params">()</span></span> {
+	name, err := find(<span class="hljs-number">1</span>)
+	fmt.Println(name, err)
+
+	_, err = find(<span class="hljs-number">99</span>)
+	fmt.Println(err == ErrNotFound)
+
+	errs := []<span class="hljs-type">error</span>{ErrNotFound, <span class="hljs-literal">nil</span>}
+	fmt.Println(<span class="hljs-built_in">len</span>(errs), errs[<span class="hljs-number">1</span>] == <span class="hljs-literal">nil</span>)
+}</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>Ada &lt;nil&gt;
+true
+2 true</pre></div>
+<p>A package-level <code>ErrNotFound</code> declared once can be compared by callers with <code>==</code>.
+That is a <strong>sentinel error</strong>, and it is how <code>os.ErrNotExist</code> and <code>io.EOF</code> work.</p>
+<p>Lesson 31 covers why <code>errors.Is</code> is better than <code>==</code> once errors get wrapped.</p>
+<h2 id="handle-it-or-pass-it-up">Handle it, or pass it up</h2>
+<p>Those are the only two options, and most functions choose the second:</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">main.go</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-go"><span class="hljs-keyword">package</span> main
+
+<span class="hljs-keyword">import</span> (
+	<span class="hljs-string">&quot;fmt&quot;</span>
+	<span class="hljs-string">&quot;strconv&quot;</span>
+)
+
+<span class="hljs-function"><span class="hljs-keyword">func</span> <span class="hljs-title">doubleString</span><span class="hljs-params">(s <span class="hljs-type">string</span>)</span></span> (<span class="hljs-type">int</span>, <span class="hljs-type">error</span>) {
+	n, err := strconv.Atoi(s)
+	<span class="hljs-keyword">if</span> err != <span class="hljs-literal">nil</span> {
+		<span class="hljs-keyword">return</span> <span class="hljs-number">0</span>, err
+	}
+	<span class="hljs-keyword">return</span> n * <span class="hljs-number">2</span>, <span class="hljs-literal">nil</span>
+}
+
+<span class="hljs-function"><span class="hljs-keyword">func</span> <span class="hljs-title">main</span><span class="hljs-params">()</span></span> {
+	v, err := doubleString(<span class="hljs-string">&quot;21&quot;</span>)
+	fmt.Println(v, err)
+
+	_, err = doubleString(<span class="hljs-string">&quot;nope&quot;</span>)
+	<span class="hljs-keyword">if</span> err != <span class="hljs-literal">nil</span> {
+		fmt.Println(<span class="hljs-string">&quot;failed:&quot;</span>, err)
+	}
+}</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>42 &lt;nil&gt;
+failed: strconv.Atoi: parsing &quot;nope&quot;: invalid syntax</pre></div>
+<p><code>doubleString</code> cannot do anything useful about a bad string, so it returns the error
+to someone who can. That is the normal case — errors travel up until they reach code
+that can log them, retry, or tell a user.</p>
+<h2 id="why-it-works">Why it works</h2>
+<p>With exceptions, a function returns one value and failure travels a second, invisible
+path. You cannot tell from a call site whether a call can fail, so the failure path is
+untested until production finds it.</p>
+<p>Go puts both on the same path. <code>(int, error)</code> can fail; <code>int</code> cannot. The signature
+is the documentation.</p>
+<p>The cost is real and it is the loudest complaint about the language: three
+<code>if err != nil</code> blocks in a twenty-line function is noisy, and it is boilerplate in
+the literal sense. Go's answer is that the noise is the point — each one marks a place
+the program can go wrong, and you had to decide what to do there.</p>
+<p>Two practical consequences:</p>
+<ul>
+<li><strong>Errors are data.</strong> You can put them in a slice, send them on a channel, store one
+in a struct field, or return the same sentinel from twenty functions.</li>
+<li><strong>Ignoring one is a written act.</strong> <code>v, _ := f()</code> cannot happen by accident, and it
+is greppable. In review, an underscore next to an error is the thing to look at.</li>
+</ul>
+<p>What Go does <em>not</em> use errors for is a programmer mistake. An index out of range or a
+nil dereference is a <code>panic</code>, because there is no sensible value to return and the
+code is simply wrong. That distinction — failure versus bug — is the subject of the
+<code>panic</code> and <code>recover</code> page.</p>
+<div class="callout callout--keypoints">
+<p class="callout__label">Key points</p>
+<ul>
+<li>No exceptions: failure is a returned value.</li>
+<li><code>error</code> is an interface with one method, <code>Error() string</code>.</li>
+<li><code>nil</code> means success; the other values are meaningless when it is not nil.</li>
+<li>Check with <code>if err != nil</code> on the line after the call.</li>
+<li>Handle it or return it — most functions return it.</li>
+</ul>
+</div>
+<h2 id="common-mistakes">Common mistakes</h2>
+<div class="table-wrap"><table><thead>
+<tr>
+<th>Mistake</th>
+<th>What happens</th>
+<th>The fix</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Using the result before checking <code>err</code></td>
+<td>You get the zero value</td>
+<td>Check first, then use</td>
+</tr>
+<tr>
+<td><code>_</code> on an error you did not mean to ignore</td>
+<td>The failure vanishes</td>
+<td>Take the error and check it</td>
+</tr>
+<tr>
+<td>Returning <code>err</code> with no context</td>
+<td>&quot;not found&quot;, but which thing</td>
+<td>Wrap it — lesson 31</td>
+</tr>
+<tr>
+<td>Comparing a wrapped error with <code>==</code></td>
+<td>False, even for the right error</td>
+<td><code>errors.Is</code></td>
+</tr>
+<tr>
+<td>Using <code>panic</code> for an expected failure</td>
+<td>Crashes instead of being handled</td>
+<td>Return an error</td>
+</tr>
+</tbody>
+</table></div><h2 id="practice">Practice</h2>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">main.go</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-go"><span class="hljs-keyword">package</span> main
+
+<span class="hljs-keyword">import</span> (
+	<span class="hljs-string">&quot;fmt&quot;</span>
+	<span class="hljs-string">&quot;strconv&quot;</span>
+)
+
+<span class="hljs-function"><span class="hljs-keyword">func</span> <span class="hljs-title">main</span><span class="hljs-params">()</span></span> {
+	total := <span class="hljs-number">0</span>
+	<span class="hljs-keyword">for</span> _, s := <span class="hljs-keyword">range</span> []<span class="hljs-type">string</span>{<span class="hljs-string">&quot;1&quot;</span>, <span class="hljs-string">&quot;two&quot;</span>, <span class="hljs-string">&quot;3&quot;</span>} {
+		n, _ := strconv.Atoi(s)
+		total += n
+	}
+	fmt.Println(total)
+}</code></pre></figure>
+<details><summary>What is printed, and what should it have been?</summary>
+<p><code>4</code>. The middle value failed to parse and returned <code>0</code>, and the <code>_</code> hid the error, so
+the loop quietly added nothing for <code>&quot;two&quot;</code>.</p>
+<p>The answer should have been either <code>4</code> with a reported problem, or no answer at all.
+Checking the error and returning would make the failure visible instead of producing
+a plausible wrong total.</p>
+</details>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">main.go</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-go"><span class="hljs-keyword">package</span> main
+
+<span class="hljs-keyword">import</span> (
+	<span class="hljs-string">&quot;errors&quot;</span>
+	<span class="hljs-string">&quot;fmt&quot;</span>
+)
+
+<span class="hljs-function"><span class="hljs-keyword">func</span> <span class="hljs-title">main</span><span class="hljs-params">()</span></span> {
+	<span class="hljs-keyword">var</span> err <span class="hljs-type">error</span>
+	fmt.Println(err == <span class="hljs-literal">nil</span>)
+
+	err = errors.New(<span class="hljs-string">&quot;something failed&quot;</span>)
+	fmt.Println(err == <span class="hljs-literal">nil</span>, err)
+}</code></pre></figure>
+<details><summary>What is printed?</summary>
+<figure class="code"><figcaption class="code__bar"><span class="code__name"></span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-">true
+false something failed</code></pre></figure>
+<p><code>error</code> is an interface, so its zero value is <code>nil</code> — a declared but unassigned error
+is <code>nil</code> and compares equal to it. That is why <code>return nil</code> is all a successful
+function needs.</p>
+</details></div>
+<section class="faq"><h2 id="questions-people-ask">Questions people ask</h2><details class="faq__item"><summary>Where is try and catch?</summary><p>Go does not have them. Failure is returned, not thrown, so there is nothing to catch. panic and recover exist but are for programmer mistakes and unrecoverable states, not for ordinary failure.</p></details><details class="faq__item"><summary>Is error a special type?</summary><p>No, it is an ordinary interface with one method, Error() string. Anything with that method is an error, which is why you can define your own in three lines.</p></details><details class="faq__item"><summary>Why is all this if err != nil worth it?</summary><p>Because every place that can fail is visible on the page. With exceptions you cannot tell from a call site whether it can throw, so the failure path is invisible until it happens in production.</p></details><details class="faq__item"><summary>Can I ignore an error?</summary><p>Yes, with the blank identifier, and that is the point — it has to be written. v, _ := f() is a visible, greppable statement that you chose to ignore a failure.</p></details></section>
+<aside class="ad ad--end ad--house" data-ad-placement="end"><span class="ad__mark">From our tools</span><a class="ad__house" href="https://walink.thetoolcove.com/" rel="noopener"><span class="ad__tile" aria-hidden="true">CHAT</span><span class="ad__text"><span class="ad__title">WhatsApp link builder</span><span class="ad__blurb">A click-to-chat link with the message ready.</span></span><span class="ad__cta" aria-hidden="true">Open</span></a></aside>
+<div class="trust"><p class="trust__who">Written by <strong>Vasanth M</strong> · checked against Go 1.27</p><p class="trust__date">Last reviewed <time datetime="2026-12-24">24 December 2026</time></p><a class="trust__report" href="mailto:vasanthm996@gmail.com?subject=Correction%3A%20Errors%20are%20values%20in%20Go%2C%20not%20exceptions">Report an error on this page</a></div>
+<nav class="pn-row" aria-label="Lesson navigation"><a class="pn pn--prev" href="/go/recursion/"><span>← Previous</span><strong>Recursion in Go</strong></a><a class="pn pn--next" href="/go/creating-errors/"><span>Next lesson →</span><strong>Creating and wrapping errors in Go</strong></a></nav></main>
+<aside class="rail"><div class="railbox"><h2 class="railbox__title">On this page</h2><nav class="toc"><a class="toc__link" href="#the-shape-of-every-go-program">The shape of every Go program</a><a class="toc__link" href="#error-is-just-an-interface">error is just an interface</a><a class="toc__link" href="#errors-are-ordinary-values">Errors are ordinary values</a><a class="toc__link" href="#handle-it-or-pass-it-up">Handle it, or pass it up</a><a class="toc__link" href="#why-it-works">Why it works</a><a class="toc__link" href="#common-mistakes">Common mistakes</a><a class="toc__link" href="#practice">Practice</a></nav></div><aside class="ad ad--rail ad--house" data-ad-placement="rail"><span class="ad__mark">From our tools</span><a class="ad__house" href="https://waves.thetoolcove.com/" rel="noopener"><span class="ad__tile" aria-hidden="true">SVG</span><span class="ad__text"><span class="ad__title">CSS wave and blob generator</span><span class="ad__blurb">Copy the SVG or the CSS. No account.</span></span><span class="ad__cta" aria-hidden="true">Open</span></a></aside></aside>
+</div>
+<footer class="site-foot">
+  <nav class="foot-links" aria-label="Site information">
+    <a href="/about/">About</a><a href="/contact/">Contact</a>
+    <a href="/privacy/">Privacy</a><a href="/terms/">Terms</a>
+  </nav>
+  <p class="foot-note">© <span data-year>2026</span> Vasanth M · English only, worldwide · every example run before publishing</p>
+</footer>
+<script src="/assets/js/year.046f87a0.js" defer></script>
+<script src="/assets/js/app.a444d18c.js" defer></script>
+<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"Person","@id":"https://programming-learning-hub.pages.dev/#publisher","name":"Vasanth M","url":"https://programming-learning-hub.pages.dev/","description":"Vasanth M writes and reviews every page on Learn Hub."},{"@type":"WebSite","@id":"https://programming-learning-hub.pages.dev/#website","name":"Learn Hub","url":"https://programming-learning-hub.pages.dev/","description":"Programming, SQL, system design, DevOps and interview practice. Every page explains why it works, runs in your browser, and shows when it was last checked.","publisher":{"@id":"https://programming-learning-hub.pages.dev/#publisher"},"inLanguage":"en"},{"@type":"ImageObject","@id":"https://programming-learning-hub.pages.dev/go/errors-are-values/#primaryimage","url":"https://programming-learning-hub.pages.dev/assets/og-image.png","contentUrl":"https://programming-learning-hub.pages.dev/assets/og-image.png","width":1200,"height":630,"caption":"Errors are values in Go, not exceptions"},{"@type":"WebPage","@id":"https://programming-learning-hub.pages.dev/go/errors-are-values/#webpage","url":"https://programming-learning-hub.pages.dev/go/errors-are-values/","name":"Errors are values in Go, not exceptions","description":"Go has no try or catch. A function that can fail returns an error beside its result, and you check it on the next line — here is why that is the whole design.","isPartOf":{"@id":"https://programming-learning-hub.pages.dev/#website"},"primaryImageOfPage":{"@id":"https://programming-learning-hub.pages.dev/go/errors-are-values/#primaryimage"},"image":{"@id":"https://programming-learning-hub.pages.dev/go/errors-are-values/#primaryimage"},"inLanguage":"en","dateModified":"2026-12-24","breadcrumb":{"@id":"https://programming-learning-hub.pages.dev/go/errors-are-values/#breadcrumb"}},{"@type":"BreadcrumbList","@id":"https://programming-learning-hub.pages.dev/go/errors-are-values/#breadcrumb","itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":"https://programming-learning-hub.pages.dev/"},{"@type":"ListItem","position":2,"name":"Learn Go, in order","item":"https://programming-learning-hub.pages.dev/go/"},{"@type":"ListItem","position":3,"name":"Errors are values in Go, not exceptions","item":"https://programming-learning-hub.pages.dev/go/errors-are-values/"}]},{"@type":"FAQPage","@id":"https://programming-learning-hub.pages.dev/go/errors-are-values/#faq","mainEntityOfPage":{"@id":"https://programming-learning-hub.pages.dev/go/errors-are-values/#webpage"},"inLanguage":"en","mainEntity":[{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/go/errors-are-values/#faq-1","name":"Where is try and catch?","acceptedAnswer":{"@type":"Answer","text":"Go does not have them. Failure is returned, not thrown, so there is nothing to catch. panic and recover exist but are for programmer mistakes and unrecoverable states, not for ordinary failure."}},{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/go/errors-are-values/#faq-2","name":"Is error a special type?","acceptedAnswer":{"@type":"Answer","text":"No, it is an ordinary interface with one method, Error() string. Anything with that method is an error, which is why you can define your own in three lines."}},{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/go/errors-are-values/#faq-3","name":"Why is all this if err != nil worth it?","acceptedAnswer":{"@type":"Answer","text":"Because every place that can fail is visible on the page. With exceptions you cannot tell from a call site whether it can throw, so the failure path is invisible until it happens in production."}},{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/go/errors-are-values/#faq-4","name":"Can I ignore an error?","acceptedAnswer":{"@type":"Answer","text":"Yes, with the blank identifier, and that is the point — it has to be written. v, _ := f() is a visible, greppable statement that you chose to ignore a failure."}}]}]}</script>
+</body>
+</html>

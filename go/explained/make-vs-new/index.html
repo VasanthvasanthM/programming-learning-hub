@@ -1,0 +1,257 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>make vs new in Go · Learn Hub</title>
+    <meta name="description" content="new allocates zeroed memory and returns a pointer; make initialises a slice, map or channel and returns the value. Why there are two, and why you rarely need new." />
+    <link rel="canonical" href="https://programming-learning-hub.pages.dev/go/explained/make-vs-new/" />
+    <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1" />
+    <meta property="og:type" content="article" />
+    <meta property="og:title" content="make vs new in Go" />
+    <meta property="og:description" content="new allocates zeroed memory and returns a pointer; make initialises a slice, map or channel and returns the value. Why there are two, and why you rarely need new." />
+    <meta property="og:url" content="https://programming-learning-hub.pages.dev/go/explained/make-vs-new/" />
+    <meta property="og:site_name" content="Learn Hub" />
+    <meta property="og:image" content="https://programming-learning-hub.pages.dev/assets/og-image.png" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:image" content="https://programming-learning-hub.pages.dev/assets/og-image.png" />
+    <link rel="icon" href="/assets/favicon.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="/assets/icon/apple-touch-icon.png" />
+    <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#0f1216" media="(prefers-color-scheme: dark)" />
+    <link rel="stylesheet" href="/assets/css/app.ece6fca0.css" />
+    <script src="/assets/js/theme.7c9479cf.js"></script>
+</head>
+<body class="page--concept">
+<a class="skip" href="#main">Skip to content</a>
+<header class="site-head">
+  <a class="brand" href="/"><svg class="brand__mark" viewBox="0 0 64 64" width="26" height="26" aria-hidden="true" focusable="false"><rect width="64" height="64" rx="12" fill="currentColor"/><path d="M16 20 L26 32 L16 44" fill="none" stroke="var(--paper)" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/><rect x="32" y="38" width="18" height="6" rx="3" fill="var(--paper)"/><rect x="12" y="52" width="40" height="4" rx="2" fill="var(--accent)"/></svg><span class="brand__word">learn<span>hub</span></span></a>
+  <nav class="nav" aria-label="Sections"><a class="nav__link" href="/cpp/">C++</a><a class="nav__link" href="/csharp/">C#</a><a class="nav__link" href="/css/">CSS</a><a class="nav__link" href="/devops/">DevOps</a><a class="nav__link is-current" href="/go/" aria-current="page">Go</a><a class="nav__link" href="/html/">HTML</a><a class="nav__link" href="/java/">Java</a><a class="nav__link" href="/javascript/">JavaScript</a><a class="nav__link" href="/k6/">K6</a><a class="nav__link" href="/lld/">LLD</a><a class="nav__link" href="/nextjs/">Next.js</a><a class="nav__link" href="/numpy/">NumPy</a><a class="nav__link" href="/python/">Python</a><a class="nav__link" href="/react/">React</a><a class="nav__link" href="/rust/">Rust</a><a class="nav__link" href="/sql/">SQL</a><a class="nav__link" href="/typescript/">TypeScript</a></nav>
+  <button class="theme-toggle" type="button" data-theme-toggle aria-label="Switch theme">◐</button>
+</header>
+<div class="shell">
+<aside class="side" aria-label="In this track"><a class="side__track" href="/go/">Learn Go, in order</a><p class="side__count" data-progress-for="go">45 lessons</p><div class="side__bar"><i data-progress-bar="go"></i></div><h3 class="side__block">A · Getting started</h3><ul class="side__list"><li><a href="/go/what-go-is/" data-lesson="/go/what-go-is/">What Go is, and where it runs</a></li><li><a href="/go/install-and-first-program/" data-lesson="/go/install-and-first-program/">Install Go and run your first program</a></li><li><a href="/go/variables/" data-lesson="/go/variables/">Variables in Go</a></li><li><a href="/go/data-types/" data-lesson="/go/data-types/">Go data types</a></li><li><a href="/go/printing-and-input/" data-lesson="/go/printing-and-input/">Printing and reading input in Go</a></li><li><a href="/go/operators/" data-lesson="/go/operators/">Go operators</a></li><li><a href="/go/comments-and-style/" data-lesson="/go/comments-and-style/">Comments and style in Go</a></li><li><a href="/go/type-conversion/" data-lesson="/go/type-conversion/">Type conversion in Go</a></li></ul><h3 class="side__block">B · Control flow</h3><ul class="side__list"><li><a href="/go/if-else/" data-lesson="/go/if-else/">if, else if and else in Go</a></li><li><a href="/go/for-loops/" data-lesson="/go/for-loops/">for loops in Go</a></li><li><a href="/go/while-loops/" data-lesson="/go/while-loops/">Looping while a condition holds</a></li><li><a href="/go/break-and-continue/" data-lesson="/go/break-and-continue/">break and continue in Go</a></li><li><a href="/go/nested-loops/" data-lesson="/go/nested-loops/">Nested loops and labels in Go</a></li><li><a href="/go/switch/" data-lesson="/go/switch/">switch in Go</a></li></ul><h3 class="side__block">C · Data structures</h3><ul class="side__list"><li><a href="/go/strings/" data-lesson="/go/strings/">Strings in Go</a></li><li><a href="/go/slices/" data-lesson="/go/slices/">Slices in Go</a></li><li><a href="/go/arrays/" data-lesson="/go/arrays/">Arrays in Go, and how they differ from slices</a></li><li><a href="/go/maps/" data-lesson="/go/maps/">Maps in Go</a></li><li><a href="/go/sets/" data-lesson="/go/sets/">Sets in Go, built from a map</a></li><li><a href="/go/indexing-and-slicing/" data-lesson="/go/indexing-and-slicing/">Indexing and slicing in Go</a></li><li><a href="/go/looping-over-collections/" data-lesson="/go/looping-over-collections/">Looping over collections in Go</a></li><li><a href="/go/copy-vs-reference/" data-lesson="/go/copy-vs-reference/">Copy vs reference in Go</a></li></ul><h3 class="side__block">D · Functions</h3><ul class="side__list"><li><a href="/go/defining-functions/" data-lesson="/go/defining-functions/">Defining and calling functions in Go</a></li><li><a href="/go/parameters-and-defaults/" data-lesson="/go/parameters-and-defaults/">Parameters in Go, and why there are no defaults</a></li><li><a href="/go/return-values/" data-lesson="/go/return-values/">Return values in Go</a></li><li><a href="/go/scope/" data-lesson="/go/scope/">Scope and shadowing in Go</a></li><li><a href="/go/variable-arguments/" data-lesson="/go/variable-arguments/">Variadic functions in Go</a></li><li><a href="/go/closures/" data-lesson="/go/closures/">Anonymous functions and closures in Go</a></li><li><a href="/go/recursion/" data-lesson="/go/recursion/">Recursion in Go</a></li></ul><h3 class="side__block">E · Errors and files</h3><ul class="side__list"><li><a href="/go/errors-are-values/" data-lesson="/go/errors-are-values/">Errors are values in Go, not exceptions</a></li><li><a href="/go/creating-errors/" data-lesson="/go/creating-errors/">Creating and wrapping errors in Go</a></li><li><a href="/go/reading-and-writing-files/" data-lesson="/go/reading-and-writing-files/">Reading and writing files in Go</a></li><li><a href="/go/closing-resources/" data-lesson="/go/closing-resources/">defer, and closing resources properly in Go</a></li><li><a href="/go/how-to-debug/" data-lesson="/go/how-to-debug/">How to debug Go, and how to read a panic</a></li></ul><h3 class="side__block">F · Structs and interfaces</h3><ul class="side__list"><li><a href="/go/structs-and-methods/" data-lesson="/go/structs-and-methods/">Structs and methods in Go</a></li><li><a href="/go/fields-vs-methods/" data-lesson="/go/fields-vs-methods/">Pointer receivers vs value receivers in Go</a></li><li><a href="/go/constructor/" data-lesson="/go/constructor/">Constructors in Go, and the New function</a></li><li><a href="/go/inheritance/" data-lesson="/go/inheritance/">Embedding is not inheritance in Go</a></li><li><a href="/go/encapsulation/" data-lesson="/go/encapsulation/">Encapsulation in Go, by capital letter</a></li><li><a href="/go/equality-and-printing/" data-lesson="/go/equality-and-printing/">Comparing and printing structs in Go</a></li></ul><h3 class="side__block">G · Real code</h3><ul class="side__list"><li><a href="/go/packages-and-imports/" data-lesson="/go/packages-and-imports/">Packages and imports in Go</a></li><li><a href="/go/modules-and-packages/" data-lesson="/go/modules-and-packages/">Go modules, and installing packages</a></li><li><a href="/go/goroutines/" data-lesson="/go/goroutines/">Goroutines in Go</a></li><li><a href="/go/channels/" data-lesson="/go/channels/">Channels in Go</a></li><li><a href="/go/build-a-project/" data-lesson="/go/build-a-project/">Build a small Go project end to end</a></li></ul></aside>
+<main class="main" id="main"><nav class="crumb" aria-label="Breadcrumb"><a href="/">Home</a><span class="crumb__sep" aria-hidden="true">›</span><a href="/go/">Learn Go, in order</a><span class="crumb__sep" aria-hidden="true">›</span><span>Explained</span><span class="crumb__sep" aria-hidden="true">›</span><span aria-current="page">make vs new in Go</span></nav><h1>make vs new in Go</h1>
+<p class="meta"><span class="badge badge--ok">✓ code tested</span><span class="badge badge--ver">Go 1.27</span><span class="meta__date">Last reviewed <time datetime="2026-12-24">24 December 2026</time></span></p>
+<div class="answer"><h2 class="answer__label" id="short-answer">Short answer</h2><p>new(T) allocates zeroed memory for any type and returns a *T. make is only for slices, maps and channels, and returns an initialised value rather than a pointer — those three need setting up, not just zeroing.</p></div>
+<div class="prose"><p>Two allocation built-ins, and they do different jobs.</p>
+<div class="table-wrap"><table><thead>
+<tr>
+<th></th>
+<th><code>new(T)</code></th>
+<th><code>make(T, ...)</code></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Works on</td>
+<td><strong>any</strong> type</td>
+<td>slice, map, channel <strong>only</strong></td>
+</tr>
+<tr>
+<td>Returns</td>
+<td><code>*T</code></td>
+<td><code>T</code></td>
+</tr>
+<tr>
+<td>Gives you</td>
+<td>zeroed memory</td>
+<td>an initialised, usable value</td>
+</tr>
+<tr>
+<td>Needed?</td>
+<td>rarely</td>
+<td><strong>yes, for those three</strong></td>
+</tr>
+</tbody>
+</table></div><h2 id="new-returns-a-pointer-to-a-zero-value">new returns a pointer to a zero value</h2>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">main.go</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-go"><span class="hljs-keyword">package</span> main
+
+<span class="hljs-keyword">import</span> <span class="hljs-string">&quot;fmt&quot;</span>
+
+<span class="hljs-keyword">type</span> Point <span class="hljs-keyword">struct</span>{ X, Y <span class="hljs-type">int</span> }
+
+<span class="hljs-function"><span class="hljs-keyword">func</span> <span class="hljs-title">main</span><span class="hljs-params">()</span></span> {
+	p := <span class="hljs-built_in">new</span>(Point)
+	fmt.Printf(<span class="hljs-string">&quot;%T %+v\n&quot;</span>, p, *p)
+
+	n := <span class="hljs-built_in">new</span>(<span class="hljs-type">int</span>)
+	fmt.Printf(<span class="hljs-string">&quot;%T %d\n&quot;</span>, n, *n)
+
+	*n = <span class="hljs-number">42</span>
+	fmt.Println(*n)
+}</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>*main.Point {X:0 Y:0}
+*int 0
+42</pre></div>
+<aside class="ad ad--mid ad--house" data-ad-placement="mid"><span class="ad__mark">From our tools</span><a class="ad__house" href="https://walink.thetoolcove.com/" rel="noopener"><span class="ad__tile" aria-hidden="true">CHAT</span><span class="ad__text"><span class="ad__title">WhatsApp link builder</span><span class="ad__blurb">A click-to-chat link with the message ready.</span></span><span class="ad__cta" aria-hidden="true">Open</span></a></aside>
+
+<p><code>new</code> allocates enough memory for a <code>T</code>, zeroes it, and returns its address. That is
+all it does.</p>
+<h2 id="make-initialises-the-three-that-need-it">make initialises the three that need it</h2>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">main.go</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-go"><span class="hljs-keyword">package</span> main
+
+<span class="hljs-keyword">import</span> <span class="hljs-string">&quot;fmt&quot;</span>
+
+<span class="hljs-function"><span class="hljs-keyword">func</span> <span class="hljs-title">main</span><span class="hljs-params">()</span></span> {
+	s := <span class="hljs-built_in">make</span>([]<span class="hljs-type">int</span>, <span class="hljs-number">2</span>, <span class="hljs-number">5</span>)
+	m := <span class="hljs-built_in">make</span>(<span class="hljs-keyword">map</span>[<span class="hljs-type">string</span>]<span class="hljs-type">int</span>)
+	ch := <span class="hljs-built_in">make</span>(<span class="hljs-keyword">chan</span> <span class="hljs-type">int</span>, <span class="hljs-number">1</span>)
+
+	fmt.Println(<span class="hljs-string">&quot;slice:  &quot;</span>, s, <span class="hljs-built_in">len</span>(s), <span class="hljs-built_in">cap</span>(s))
+	fmt.Println(<span class="hljs-string">&quot;map:    &quot;</span>, m, <span class="hljs-built_in">len</span>(m))
+	fmt.Println(<span class="hljs-string">&quot;channel:&quot;</span>, <span class="hljs-built_in">len</span>(ch), <span class="hljs-built_in">cap</span>(ch))
+
+	m[<span class="hljs-string">&quot;a&quot;</span>] = <span class="hljs-number">1</span>
+	ch &lt;- <span class="hljs-number">7</span>
+
+	fmt.Println(<span class="hljs-string">&quot;after use:&quot;</span>, m, &lt;-ch)
+}</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>slice:   [0 0] 2 5
+map:     map[] 0
+channel: 0 1
+after use: map[a:1] 7</pre></div>
+<p>Each is ready to use immediately — the map accepts a write, the channel accepts a
+send. <code>make</code> returns the <strong>value</strong>, not a pointer, because a slice, map or channel is
+already a reference internally.</p>
+<h2 id="why-new-does-not-work-for-these-three">Why new does not work for these three</h2>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">main.go</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-go"><span class="hljs-keyword">package</span> main
+
+<span class="hljs-keyword">import</span> <span class="hljs-string">&quot;fmt&quot;</span>
+
+<span class="hljs-function"><span class="hljs-keyword">func</span> <span class="hljs-title">main</span><span class="hljs-params">()</span></span> {
+	m := <span class="hljs-built_in">new</span>(<span class="hljs-keyword">map</span>[<span class="hljs-type">string</span>]<span class="hljs-type">int</span>)
+
+	fmt.Printf(<span class="hljs-string">&quot;%T\n&quot;</span>, m)
+	fmt.Println(<span class="hljs-string">&quot;the map it points at is nil:&quot;</span>, *m == <span class="hljs-literal">nil</span>)
+	fmt.Println(<span class="hljs-string">&quot;reading is fine:&quot;</span>, (*m)[<span class="hljs-string">&quot;missing&quot;</span>], <span class="hljs-built_in">len</span>(*m))
+}</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>*map[string]int
+the map it points at is nil: true
+reading is fine: 0 0</pre></div>
+<p><code>new(map[string]int)</code> compiles. It gives a <strong>pointer to a nil map</strong> — the memory was
+zeroed, and the zero value of a map is nil.</p>
+<p>Writing <code>(*m)[&quot;a&quot;] = 1</code> would panic with <code>assignment to entry in nil map</code>.</p>
+<p>That is the whole reason <code>make</code> exists. A slice, a map and a channel each need internal
+structure — a backing array, a hash table, a queue with its locks — and zeroed memory
+is not that.</p>
+<div class="callout callout--tip">
+<p class="callout__label">Tip</p>
+<p>Every other type in Go is usable when zeroed. That is why <code>make</code> applies to exactly
+three types and not to a fourth.</p>
+</div>
+<h2 id="you-rarely-need-new">You rarely need new</h2>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">main.go</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-go"><span class="hljs-keyword">package</span> main
+
+<span class="hljs-keyword">import</span> <span class="hljs-string">&quot;fmt&quot;</span>
+
+<span class="hljs-keyword">type</span> Point <span class="hljs-keyword">struct</span>{ X, Y <span class="hljs-type">int</span> }
+
+<span class="hljs-function"><span class="hljs-keyword">func</span> <span class="hljs-title">main</span><span class="hljs-params">()</span></span> {
+	a := <span class="hljs-built_in">new</span>(Point)
+	b := &amp;Point{}
+	c := &amp;Point{X: <span class="hljs-number">3</span>, Y: <span class="hljs-number">4</span>}
+
+	fmt.Println(*a, *b, *c)
+	fmt.Println(<span class="hljs-string">&quot;a and b are equivalent:&quot;</span>, *a == *b)
+}</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>{0 0} {0 0} {3 4}
+a and b are equivalent: true</pre></div>
+<p><code>new(Point)</code> and <code>&amp;Point{}</code> produce the same thing. The literal form is preferred
+because it can set fields at the same time, as <code>c</code> does.</p>
+<p>Most Go code never writes <code>new</code>. Where it still appears is a pointer to a basic type —
+<code>new(int)</code> is shorter than <code>x := 0; p := &amp;x</code>.</p>
+<h2 id="the-make-trap">The make trap</h2>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">main.go</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-go"><span class="hljs-keyword">package</span> main
+
+<span class="hljs-keyword">import</span> <span class="hljs-string">&quot;fmt&quot;</span>
+
+<span class="hljs-function"><span class="hljs-keyword">func</span> <span class="hljs-title">main</span><span class="hljs-params">()</span></span> {
+	withLength := <span class="hljs-built_in">make</span>([]<span class="hljs-type">int</span>, <span class="hljs-number">3</span>)
+	withLength = <span class="hljs-built_in">append</span>(withLength, <span class="hljs-number">1</span>)
+
+	withCapacity := <span class="hljs-built_in">make</span>([]<span class="hljs-type">int</span>, <span class="hljs-number">0</span>, <span class="hljs-number">3</span>)
+	withCapacity = <span class="hljs-built_in">append</span>(withCapacity, <span class="hljs-number">1</span>)
+
+	fmt.Println(withLength, <span class="hljs-built_in">len</span>(withLength))
+	fmt.Println(withCapacity, <span class="hljs-built_in">len</span>(withCapacity))
+}</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>[0 0 0 1] 4
+[1] 1</pre></div>
+<p><code>make([]int, 3)</code> creates <strong>three zero elements</strong>, so appending gives four. To get an
+empty slice with room for three, the length must be <code>0</code> and the capacity <code>3</code>.</p>
+<p>This is the most common <code>make</code> mistake, and the two forms differ by one character.</p>
+<h2 id="what-you-can-skip-entirely">What you can skip entirely</h2>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">main.go</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-go"><span class="hljs-keyword">package</span> main
+
+<span class="hljs-keyword">import</span> (
+	<span class="hljs-string">&quot;fmt&quot;</span>
+	<span class="hljs-string">&quot;strings&quot;</span>
+	<span class="hljs-string">&quot;sync&quot;</span>
+)
+
+<span class="hljs-function"><span class="hljs-keyword">func</span> <span class="hljs-title">main</span><span class="hljs-params">()</span></span> {
+	<span class="hljs-keyword">var</span> s []<span class="hljs-type">int</span>
+	s = <span class="hljs-built_in">append</span>(s, <span class="hljs-number">1</span>)
+
+	<span class="hljs-keyword">var</span> sb strings.Builder
+	sb.WriteString(<span class="hljs-string">&quot;usable&quot;</span>)
+
+	<span class="hljs-keyword">var</span> mu sync.Mutex
+	mu.Lock()
+	mu.Unlock()
+
+	fmt.Println(s, sb.String(), <span class="hljs-string">&quot;mutex worked&quot;</span>)
+}</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>[1] usable mutex worked</pre></div>
+<p>A nil <strong>slice</strong> needs no <code>make</code> — <code>append</code> allocates on first use, and <code>len</code> and
+<code>range</code> work on nil. So <code>var s []int</code> is a perfectly good empty slice.</p>
+<p>A <strong>map</strong> is the exception: <code>var m map[string]int</code> is nil and panics on write, so maps
+are the one case where you must <code>make</code> before using.</p>
+<div class="table-wrap"><table><thead>
+<tr>
+<th>Declared with <code>var</code></th>
+<th>Usable immediately</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>slice</td>
+<td>yes, via <code>append</code></td>
+</tr>
+<tr>
+<td><strong>map</strong></td>
+<td><strong>no — must <code>make</code></strong></td>
+</tr>
+<tr>
+<td>channel</td>
+<td>no — blocks for ever</td>
+</tr>
+<tr>
+<td>struct, array, number, string</td>
+<td>yes</td>
+</tr>
+<tr>
+<td><code>sync.Mutex</code>, <code>strings.Builder</code></td>
+<td>yes</td>
+</tr>
+</tbody>
+</table></div></div>
+<section class="faq"><h2 id="questions-people-ask">Questions people ask</h2><details class="faq__item"><summary>Why can make not be used on a struct?</summary><p>Because a zeroed struct is already usable, so there is nothing to initialise. make exists only for the three types whose zero value is nil and needs internal setup.</p></details><details class="faq__item"><summary>Do I ever need new?</summary><p>Rarely. &amp;T{} does the same thing and lets you set fields at the same time, so most Go code never writes new. It is occasionally used for a pointer to a basic type, such as new(int).</p></details><details class="faq__item"><summary>Why does new(map[string]int) not work?</summary><p>It compiles and gives you a pointer to a nil map, which panics on the first write. The memory was zeroed and no hash table was created, which is exactly what make would have done.</p></details><details class="faq__item"><summary>What is the difference between make([]int, 3) and make([]int, 0, 3)?</summary><p>The first has three zero elements already in it; the second has none and room for three. Appending to the first gives four elements, which is the usual surprise.</p></details></section>
+<section class="related"><h2 id="related">Read next</h2><div class="chips"><a class="chip" href="/go/slices/">Slices in Go</a><a class="chip" href="/go/maps/">Maps in Go</a></div></section>
+<aside class="ad ad--end ad--house" data-ad-placement="end"><span class="ad__mark">From our tools</span><a class="ad__house" href="https://text.thetoolcove.com/" rel="noopener"><span class="ad__tile" aria-hidden="true">TXT</span><span class="ad__text"><span class="ad__title">Text and copywriting toolkit</span><span class="ad__blurb">Case, counts, slugs and cleanup in one place.</span></span><span class="ad__cta" aria-hidden="true">Open</span></a></aside>
+<div class="trust"><p class="trust__who">Written by <strong>Vasanth M</strong> · checked against Go 1.27</p><p class="trust__date">Last reviewed <time datetime="2026-12-24">24 December 2026</time></p><a class="trust__report" href="mailto:vasanthm996@gmail.com?subject=Correction%3A%20make%20vs%20new%20in%20Go">Report an error on this page</a></div></main>
+<aside class="rail"><div class="railbox"><h2 class="railbox__title">On this page</h2><nav class="toc"><a class="toc__link" href="#new-returns-a-pointer-to-a-zero-value">new returns a pointer to a zero value</a><a class="toc__link" href="#make-initialises-the-three-that-need-it">make initialises the three that need it</a><a class="toc__link" href="#why-new-does-not-work-for-these-three">Why new does not work for these three</a><a class="toc__link" href="#you-rarely-need-new">You rarely need new</a><a class="toc__link" href="#the-make-trap">The make trap</a><a class="toc__link" href="#what-you-can-skip-entirely">What you can skip entirely</a></nav></div><aside class="ad ad--rail ad--house" data-ad-placement="rail"><span class="ad__mark">From our tools</span><a class="ad__house" href="https://guess.thetoolcove.com/" rel="noopener"><span class="ad__tile" aria-hidden="true">PRICE</span><span class="ad__text"><span class="ad__title">Price Guessr</span><span class="ad__blurb">Guess the price. Harder than it sounds.</span></span><span class="ad__cta" aria-hidden="true">Open</span></a></aside></aside>
+</div>
+<footer class="site-foot">
+  <nav class="foot-links" aria-label="Site information">
+    <a href="/about/">About</a><a href="/contact/">Contact</a>
+    <a href="/privacy/">Privacy</a><a href="/terms/">Terms</a>
+  </nav>
+  <p class="foot-note">© <span data-year>2026</span> Vasanth M · English only, worldwide · every example run before publishing</p>
+</footer>
+<script src="/assets/js/year.046f87a0.js" defer></script>
+<script src="/assets/js/app.a444d18c.js" defer></script>
+<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"Person","@id":"https://programming-learning-hub.pages.dev/#publisher","name":"Vasanth M","url":"https://programming-learning-hub.pages.dev/","description":"Vasanth M writes and reviews every page on Learn Hub."},{"@type":"WebSite","@id":"https://programming-learning-hub.pages.dev/#website","name":"Learn Hub","url":"https://programming-learning-hub.pages.dev/","description":"Programming, SQL, system design, DevOps and interview practice. Every page explains why it works, runs in your browser, and shows when it was last checked.","publisher":{"@id":"https://programming-learning-hub.pages.dev/#publisher"},"inLanguage":"en"},{"@type":"ImageObject","@id":"https://programming-learning-hub.pages.dev/go/explained/make-vs-new/#primaryimage","url":"https://programming-learning-hub.pages.dev/assets/og-image.png","contentUrl":"https://programming-learning-hub.pages.dev/assets/og-image.png","width":1200,"height":630,"caption":"make vs new in Go"},{"@type":"WebPage","@id":"https://programming-learning-hub.pages.dev/go/explained/make-vs-new/#webpage","url":"https://programming-learning-hub.pages.dev/go/explained/make-vs-new/","name":"make vs new in Go","description":"new allocates zeroed memory and returns a pointer; make initialises a slice, map or channel and returns the value. Why there are two, and why you rarely need new.","isPartOf":{"@id":"https://programming-learning-hub.pages.dev/#website"},"primaryImageOfPage":{"@id":"https://programming-learning-hub.pages.dev/go/explained/make-vs-new/#primaryimage"},"image":{"@id":"https://programming-learning-hub.pages.dev/go/explained/make-vs-new/#primaryimage"},"inLanguage":"en","dateModified":"2026-12-24","breadcrumb":{"@id":"https://programming-learning-hub.pages.dev/go/explained/make-vs-new/#breadcrumb"}},{"@type":"BreadcrumbList","@id":"https://programming-learning-hub.pages.dev/go/explained/make-vs-new/#breadcrumb","itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":"https://programming-learning-hub.pages.dev/"},{"@type":"ListItem","position":2,"name":"Learn Go, in order","item":"https://programming-learning-hub.pages.dev/go/"},{"@type":"ListItem","position":3,"name":"Explained","item":"https://programming-learning-hub.pages.dev/go/explained/"},{"@type":"ListItem","position":4,"name":"make vs new in Go","item":"https://programming-learning-hub.pages.dev/go/explained/make-vs-new/"}]},{"@type":"FAQPage","@id":"https://programming-learning-hub.pages.dev/go/explained/make-vs-new/#faq","mainEntityOfPage":{"@id":"https://programming-learning-hub.pages.dev/go/explained/make-vs-new/#webpage"},"inLanguage":"en","mainEntity":[{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/go/explained/make-vs-new/#faq-1","name":"Why can make not be used on a struct?","acceptedAnswer":{"@type":"Answer","text":"Because a zeroed struct is already usable, so there is nothing to initialise. make exists only for the three types whose zero value is nil and needs internal setup."}},{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/go/explained/make-vs-new/#faq-2","name":"Do I ever need new?","acceptedAnswer":{"@type":"Answer","text":"Rarely. &T{} does the same thing and lets you set fields at the same time, so most Go code never writes new. It is occasionally used for a pointer to a basic type, such as new(int)."}},{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/go/explained/make-vs-new/#faq-3","name":"Why does new(map[string]int) not work?","acceptedAnswer":{"@type":"Answer","text":"It compiles and gives you a pointer to a nil map, which panics on the first write. The memory was zeroed and no hash table was created, which is exactly what make would have done."}},{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/go/explained/make-vs-new/#faq-4","name":"What is the difference between make([]int, 3) and make([]int, 0, 3)?","acceptedAnswer":{"@type":"Answer","text":"The first has three zero elements already in it; the second has none and room for three. Appending to the first gives four elements, which is the usual surprise."}}]}]}</script>
+</body>
+</html>

@@ -1,0 +1,423 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Interface segregation: methods a client cannot use · Learn Hub</title>
+    <meta name="description" content="Why a fat interface forces stub methods that raise, how small interfaces named by the caller fix it, and the rule that an interface belongs to its client." />
+    <link rel="canonical" href="https://programming-learning-hub.pages.dev/lld/interface-segregation/" />
+    <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1" />
+    <meta property="og:type" content="article" />
+    <meta property="og:title" content="Interface segregation: methods a client cannot use" />
+    <meta property="og:description" content="Why a fat interface forces stub methods that raise, how small interfaces named by the caller fix it, and the rule that an interface belongs to its client." />
+    <meta property="og:url" content="https://programming-learning-hub.pages.dev/lld/interface-segregation/" />
+    <meta property="og:site_name" content="Learn Hub" />
+    <meta property="og:image" content="https://programming-learning-hub.pages.dev/assets/og-image.png" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:image" content="https://programming-learning-hub.pages.dev/assets/og-image.png" />
+    <link rel="icon" href="/assets/favicon.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="/assets/icon/apple-touch-icon.png" />
+    <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#0f1216" media="(prefers-color-scheme: dark)" />
+    <link rel="stylesheet" href="/assets/css/app.ece6fca0.css" />
+    <script src="/assets/js/theme.7c9479cf.js"></script>
+</head>
+<body class="page--lesson">
+<a class="skip" href="#main">Skip to content</a>
+<header class="site-head">
+  <a class="brand" href="/"><svg class="brand__mark" viewBox="0 0 64 64" width="26" height="26" aria-hidden="true" focusable="false"><rect width="64" height="64" rx="12" fill="currentColor"/><path d="M16 20 L26 32 L16 44" fill="none" stroke="var(--paper)" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/><rect x="32" y="38" width="18" height="6" rx="3" fill="var(--paper)"/><rect x="12" y="52" width="40" height="4" rx="2" fill="var(--accent)"/></svg><span class="brand__word">learn<span>hub</span></span></a>
+  <nav class="nav" aria-label="Sections"><a class="nav__link" href="/cpp/">C++</a><a class="nav__link" href="/csharp/">C#</a><a class="nav__link" href="/css/">CSS</a><a class="nav__link" href="/devops/">DevOps</a><a class="nav__link" href="/go/">Go</a><a class="nav__link" href="/html/">HTML</a><a class="nav__link" href="/java/">Java</a><a class="nav__link" href="/javascript/">JavaScript</a><a class="nav__link" href="/k6/">K6</a><a class="nav__link is-current" href="/lld/" aria-current="page">LLD</a><a class="nav__link" href="/nextjs/">Next.js</a><a class="nav__link" href="/numpy/">NumPy</a><a class="nav__link" href="/python/">Python</a><a class="nav__link" href="/react/">React</a><a class="nav__link" href="/rust/">Rust</a><a class="nav__link" href="/sql/">SQL</a><a class="nav__link" href="/typescript/">TypeScript</a></nav>
+  <button class="theme-toggle" type="button" data-theme-toggle aria-label="Switch theme">◐</button>
+</header>
+<div class="shell">
+<aside class="side" aria-label="In this track"><a class="side__track" href="/lld/">Low-level design, in order</a><p class="side__count" data-progress-for="lld">43 lessons</p><div class="side__bar"><i data-progress-bar="lld"></i></div><h3 class="side__block">Principles</h3><ul class="side__list"><li><a href="/lld/single-responsibility/" data-lesson="/lld/single-responsibility/">Single responsibility: one reason to change</a></li><li><a href="/lld/open-closed/" data-lesson="/lld/open-closed/">Open for extension, closed for modification</a></li><li><a href="/lld/liskov-substitution/" data-lesson="/lld/liskov-substitution/">Liskov substitution: when a subclass lies</a></li><li class="is-current"><a href="/lld/interface-segregation/" data-lesson="/lld/interface-segregation/">Interface segregation: methods a client cannot use</a></li><li><a href="/lld/dependency-inversion/" data-lesson="/lld/dependency-inversion/">Dependency inversion: who owns the interface</a></li><li><a href="/lld/dry-kiss-yagni/" data-lesson="/lld/dry-kiss-yagni/">DRY, KISS and YAGNI, and when each one is wrong</a></li><li><a href="/lld/composition-over-inheritance/" data-lesson="/lld/composition-over-inheritance/">Composition over inheritance, and when to still inherit</a></li><li><a href="/lld/coupling-and-cohesion/" data-lesson="/lld/coupling-and-cohesion/">Coupling and cohesion, measured not felt</a></li><li><a href="/lld/reading-a-class-diagram/" data-lesson="/lld/reading-a-class-diagram/">Reading a class diagram, and drawing one fast</a></li><li><a href="/lld/sequence-diagrams/" data-lesson="/lld/sequence-diagrams/">Sequence diagrams: proving the objects can talk</a></li></ul><h3 class="side__block">Patterns</h3><ul class="side__list"><li><a href="/lld/strategy/" data-lesson="/lld/strategy/">Strategy: swapping an algorithm at run time</a></li><li><a href="/lld/factory-method/" data-lesson="/lld/factory-method/">Factory method: letting a subclass choose the class</a></li><li><a href="/lld/abstract-factory/" data-lesson="/lld/abstract-factory/">Abstract factory: families that must match</a></li><li><a href="/lld/builder/" data-lesson="/lld/builder/">Builder: assembling something with many parts</a></li><li><a href="/lld/singleton/" data-lesson="/lld/singleton/">Singleton, and why interviewers dislike it</a></li><li><a href="/lld/observer/" data-lesson="/lld/observer/">Observer: telling others without knowing who</a></li><li><a href="/lld/decorator/" data-lesson="/lld/decorator/">Decorator: adding behaviour by wrapping</a></li><li><a href="/lld/adapter/" data-lesson="/lld/adapter/">Adapter: making a foreign interface fit</a></li><li><a href="/lld/facade/" data-lesson="/lld/facade/">Facade: one door into a complicated subsystem</a></li><li><a href="/lld/command/" data-lesson="/lld/command/">Command: a request you can store, queue and undo</a></li><li><a href="/lld/state/" data-lesson="/lld/state/">State: when behaviour depends on the state</a></li><li><a href="/lld/template-method/" data-lesson="/lld/template-method/">Template method: an algorithm with holes in it</a></li><li><a href="/lld/chain-of-responsibility/" data-lesson="/lld/chain-of-responsibility/">Chain of responsibility: pass it on until handled</a></li><li><a href="/lld/proxy/" data-lesson="/lld/proxy/">Proxy: standing in for the real object</a></li><li><a href="/lld/repository/" data-lesson="/lld/repository/">Repository: a collection that hides a database</a></li><li><a href="/lld/dependency-injection/" data-lesson="/lld/dependency-injection/">Dependency injection: three ways to pass a collaborator</a></li><li><a href="/lld/null-object/" data-lesson="/lld/null-object/">Null object: a do-nothing that removes the checks</a></li><li><a href="/lld/iterator/" data-lesson="/lld/iterator/">Iterator: walking a collection without exposing it</a></li></ul><h3 class="side__block">Design problems</h3><ul class="side__list"><li><a href="/lld/parking-lot/" data-lesson="/lld/parking-lot/">Design a parking lot</a></li><li><a href="/lld/elevator-bank/" data-lesson="/lld/elevator-bank/">Design an elevator bank</a></li><li><a href="/lld/atm/" data-lesson="/lld/atm/">Design an ATM</a></li><li><a href="/lld/vending-machine/" data-lesson="/lld/vending-machine/">Design a vending machine</a></li><li><a href="/lld/library/" data-lesson="/lld/library/">Design a library system</a></li><li><a href="/lld/movie-ticket-booking/" data-lesson="/lld/movie-ticket-booking/">Design movie ticket booking</a></li><li><a href="/lld/expense-splitting/" data-lesson="/lld/expense-splitting/">Design an expense splitting app</a></li><li><a href="/lld/tic-tac-toe/" data-lesson="/lld/tic-tac-toe/">Design tic-tac-toe</a></li><li><a href="/lld/chess/" data-lesson="/lld/chess/">Design chess</a></li><li><a href="/lld/snakes-and-ladders/" data-lesson="/lld/snakes-and-ladders/">Design snakes and ladders</a></li><li><a href="/lld/food-ordering/" data-lesson="/lld/food-ordering/">Design a food ordering system</a></li><li><a href="/lld/car-rental/" data-lesson="/lld/car-rental/">Design a car rental system</a></li><li><a href="/lld/hotel-booking/" data-lesson="/lld/hotel-booking/">Design a hotel booking system</a></li><li><a href="/lld/lru-cache/" data-lesson="/lld/lru-cache/">Design an LRU cache</a></li><li><a href="/lld/key-value-store/" data-lesson="/lld/key-value-store/">Design an in-memory key-value store</a></li></ul></aside>
+<main class="main" id="main"><nav class="crumb" aria-label="Breadcrumb"><a href="/">Home</a><span class="crumb__sep" aria-hidden="true">›</span><a href="/lld/">Low-level design, in order</a><span class="crumb__sep" aria-hidden="true">›</span><span aria-current="page">Interface segregation: methods a client cannot use</span></nav><h1>Interface segregation: methods a client cannot use</h1>
+<p class="meta"><span class="badge badge--ok">✓ code tested</span><span class="badge badge--ver">Python 3.13</span><span class="meta__date">Last reviewed <time datetime="2026-12-20">20 December 2026</time></span></p>
+<div class="answer"><h2 class="answer__label" id="short-answer">Short answer</h2><p>No class should be forced to depend on methods it does not use. A wide interface makes implementers write stubs that raise — which is a Liskov violation manufactured by the design — and makes clients depend on methods they never call. The fix is several narrow interfaces, each named for what one caller needs.</p></div>
+<div class="prose"><p>No class should be forced to depend on methods it does not use. A wide interface
+makes implementers write stubs that raise, and makes callers depend on methods
+they never call.</p>
+<p>On this page you will learn:</p>
+<ul>
+<li>why a wide interface <em>manufactures</em> Liskov violations rather than discovering them</li>
+<li>the three separate costs of depending on a method you never call</li>
+<li>how to name an interface after the caller's need instead of the implementer</li>
+<li>where each interface should live, which is the half most teams miss</li>
+</ul>
+<div class="callout callout--syntax">
+<p class="callout__label">Syntax</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">Python</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-python"><span class="hljs-keyword">class</span> <span class="hljs-title class_">Printer</span>(<span class="hljs-title class_ inherited__">Protocol</span>):
+    <span class="hljs-keyword">def</span> <span class="hljs-title function_">print_document</span>(<span class="hljs-params">self, text: <span class="hljs-built_in">str</span></span>) -&gt; <span class="hljs-built_in">str</span>: ...
+
+<span class="hljs-keyword">def</span> <span class="hljs-title function_">print_payslip</span>(<span class="hljs-params">printer: Printer</span>) -&gt; <span class="hljs-built_in">str</span>:    <span class="hljs-comment"># asks for exactly what it uses</span>
+    <span class="hljs-keyword">return</span> printer.<span class="hljs-title function_ invoke__">print_document</span>(<span class="hljs-string">&quot;payslip&quot;</span>)</code></pre></figure>
+<p>One interface per need, named for the verb the caller uses — not for the device
+that happens to implement it.</p>
+</div>
+<div class="table-wrap"><table><thead>
+<tr>
+<th>Cost of a wide interface</th>
+<th>When it bites</th>
+<th>What it looks like</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>It manufactures Liskov violations</td>
+<td>At run time, in production</td>
+<td><code>scan()</code> raising <code>NotImplementedError</code> because the interface demanded a <code>scan</code></td>
+</tr>
+<tr>
+<td>It couples clients to methods they never call</td>
+<td>On the next signature change</td>
+<td><code>print_payslip</code> is re-read and re-tested because <code>fax</code> grew a country code</td>
+</tr>
+<tr>
+<td>It narrows what you can pass in</td>
+<td>Immediately, and least noticed</td>
+<td>A test must build a full three-method fake to print one payslip</td>
+</tr>
+</tbody>
+</table></div><h2 id="one-interface-three-capabilities-one-unhappy-implementer">One interface, three capabilities, one unhappy implementer</h2>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">Python</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-python"><span class="hljs-keyword">from</span> abc <span class="hljs-keyword">import</span> ABC, abstractmethod
+
+
+<span class="hljs-keyword">class</span> <span class="hljs-title class_">MultiFunctionDevice</span>(<span class="hljs-title class_ inherited__">ABC</span>):
+<span class="hljs-meta">    @abstractmethod</span>
+    <span class="hljs-keyword">def</span> <span class="hljs-title function_">print_document</span>(<span class="hljs-params">self, text: <span class="hljs-built_in">str</span></span>) -&gt; <span class="hljs-built_in">str</span>: ...
+
+<span class="hljs-meta">    @abstractmethod</span>
+    <span class="hljs-keyword">def</span> <span class="hljs-title function_">scan</span>(<span class="hljs-params">self</span>) -&gt; <span class="hljs-built_in">str</span>: ...
+
+<span class="hljs-meta">    @abstractmethod</span>
+    <span class="hljs-keyword">def</span> <span class="hljs-title function_">fax</span>(<span class="hljs-params">self, number: <span class="hljs-built_in">str</span></span>) -&gt; <span class="hljs-built_in">str</span>: ...
+
+
+<span class="hljs-keyword">class</span> <span class="hljs-title class_">OfficeMachine</span>(<span class="hljs-title class_ inherited__">MultiFunctionDevice</span>):
+    <span class="hljs-keyword">def</span> <span class="hljs-title function_">print_document</span>(<span class="hljs-params">self, text: <span class="hljs-built_in">str</span></span>) -&gt; <span class="hljs-built_in">str</span>:
+        <span class="hljs-keyword">return</span> <span class="hljs-string">f&quot;printed: <span class="hljs-subst">{text}</span>&quot;</span>
+
+    <span class="hljs-keyword">def</span> <span class="hljs-title function_">scan</span>(<span class="hljs-params">self</span>) -&gt; <span class="hljs-built_in">str</span>:
+        <span class="hljs-keyword">return</span> <span class="hljs-string">&quot;scanned: page.png&quot;</span>
+
+    <span class="hljs-keyword">def</span> <span class="hljs-title function_">fax</span>(<span class="hljs-params">self, number: <span class="hljs-built_in">str</span></span>) -&gt; <span class="hljs-built_in">str</span>:
+        <span class="hljs-keyword">return</span> <span class="hljs-string">f&quot;faxed to <span class="hljs-subst">{number}</span>&quot;</span>
+
+
+<span class="hljs-keyword">class</span> <span class="hljs-title class_">CheapPrinter</span>(<span class="hljs-title class_ inherited__">MultiFunctionDevice</span>):
+    <span class="hljs-keyword">def</span> <span class="hljs-title function_">print_document</span>(<span class="hljs-params">self, text: <span class="hljs-built_in">str</span></span>) -&gt; <span class="hljs-built_in">str</span>:
+        <span class="hljs-keyword">return</span> <span class="hljs-string">f&quot;printed: <span class="hljs-subst">{text}</span>&quot;</span>
+
+    <span class="hljs-keyword">def</span> <span class="hljs-title function_">scan</span>(<span class="hljs-params">self</span>) -&gt; <span class="hljs-built_in">str</span>:
+        <span class="hljs-keyword">raise</span> NotImplementedError(<span class="hljs-string">&quot;this printer cannot scan&quot;</span>)
+
+    <span class="hljs-keyword">def</span> <span class="hljs-title function_">fax</span>(<span class="hljs-params">self, number: <span class="hljs-built_in">str</span></span>) -&gt; <span class="hljs-built_in">str</span>:
+        <span class="hljs-keyword">raise</span> NotImplementedError(<span class="hljs-string">&quot;this printer cannot fax&quot;</span>)
+
+
+<span class="hljs-keyword">def</span> <span class="hljs-title function_">print_payslip</span>(<span class="hljs-params">device: MultiFunctionDevice</span>) -&gt; <span class="hljs-built_in">str</span>:
+    <span class="hljs-string">&quot;&quot;&quot;Prints. Never scans, never faxes.&quot;&quot;&quot;</span>
+    <span class="hljs-keyword">return</span> device.<span class="hljs-title function_ invoke__">print_document</span>(<span class="hljs-string">&quot;payslip&quot;</span>)
+
+
+<span class="hljs-built_in">print</span>(print_payslip(OfficeMachine()))
+<span class="hljs-built_in">print</span>(print_payslip(CheapPrinter()))
+<span class="hljs-keyword">try</span>:
+    CheapPrinter().<span class="hljs-title function_ invoke__">scan</span>()
+<span class="hljs-keyword">except</span> NotImplementedError <span class="hljs-keyword">as</span> error:
+    <span class="hljs-built_in">print</span>(<span class="hljs-string">&quot;error:&quot;</span>, error)</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>printed: payslip
+printed: payslip
+error: this printer cannot scan</pre></div>
+<aside class="ad ad--mid ad--house" data-ad-placement="mid"><span class="ad__mark">From our tools</span><a class="ad__house" href="https://image.thetoolcove.com/" rel="noopener"><span class="ad__tile" aria-hidden="true">IMG</span><span class="ad__text"><span class="ad__title">Convert HEIC, WebP and PNG</span><span class="ad__blurb">Drag a photo in, pick a format, download it.</span></span><span class="ad__cta" aria-hidden="true">Open</span></a></aside>
+
+<p>Two stub methods exist only because the interface demanded them, and both are
+land mines. And they are not optional — leaving them out does not compile:</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">Python</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-python"><span class="hljs-keyword">from</span> abc <span class="hljs-keyword">import</span> ABC, abstractmethod
+
+
+<span class="hljs-keyword">class</span> <span class="hljs-title class_">MultiFunctionDevice</span>(<span class="hljs-title class_ inherited__">ABC</span>):
+<span class="hljs-meta">    @abstractmethod</span>
+    <span class="hljs-keyword">def</span> <span class="hljs-title function_">print_document</span>(<span class="hljs-params">self, text: <span class="hljs-built_in">str</span></span>) -&gt; <span class="hljs-built_in">str</span>: ...
+
+<span class="hljs-meta">    @abstractmethod</span>
+    <span class="hljs-keyword">def</span> <span class="hljs-title function_">scan</span>(<span class="hljs-params">self</span>) -&gt; <span class="hljs-built_in">str</span>: ...
+
+<span class="hljs-meta">    @abstractmethod</span>
+    <span class="hljs-keyword">def</span> <span class="hljs-title function_">fax</span>(<span class="hljs-params">self, number: <span class="hljs-built_in">str</span></span>) -&gt; <span class="hljs-built_in">str</span>: ...
+
+
+<span class="hljs-keyword">class</span> <span class="hljs-title class_">Minimal</span>(<span class="hljs-title class_ inherited__">MultiFunctionDevice</span>):
+    <span class="hljs-keyword">def</span> <span class="hljs-title function_">print_document</span>(<span class="hljs-params">self, text: <span class="hljs-built_in">str</span></span>) -&gt; <span class="hljs-built_in">str</span>:
+        <span class="hljs-keyword">return</span> <span class="hljs-string">f&quot;printed: <span class="hljs-subst">{text}</span>&quot;</span>
+
+
+<span class="hljs-keyword">try</span>:
+    Minimal()
+<span class="hljs-keyword">except</span> TypeError <span class="hljs-keyword">as</span> error:
+    <span class="hljs-built_in">print</span>(<span class="hljs-string">&quot;TypeError:&quot;</span>, error)</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>TypeError: Can&#39;t instantiate abstract class Minimal without an implementation for abstract methods &#39;fax&#39;, &#39;scan&#39;</pre></div>
+<p>So the interface leaves you two options: a class you cannot instantiate, or two
+methods that raise. Both are worse than the design that caused them.</p>
+<h2 id="why-it-works-a-dependency-you-never-call-is-still-a-dependency">Why it works — a dependency you never call is still a dependency</h2>
+<p>Three separate costs come out of one wide interface, and they are worth naming
+separately because they bite at different times.</p>
+<p><strong>It manufactures Liskov violations.</strong> The previous page spent a page explaining
+why <code>raise NotImplementedError</code> in an override is a broken promise. A wide
+interface forces honest implementers to write exactly that. The violation is not
+carelessness; it is the design's fault.</p>
+<p><strong>It couples clients to methods they never call.</strong> <code>print_payslip</code> takes a
+<code>MultiFunctionDevice</code>, so it depends on <code>fax</code>. Change the fax signature to take
+a country code, and every implementer changes — but so does the review scope of
+every module that merely mentions the type. In a compiled language this is
+literal: the client is rebuilt. In Python it is a re-read and a re-test, which
+costs a person rather than a machine.</p>
+<p><strong>It narrows what you can pass in.</strong> The most expensive cost, and the least
+noticed. <code>print_payslip</code> cannot accept a plain object with one <code>print_document</code>
+method, so a test has to build a full three-method fake, and a new single-purpose
+device has to pretend to be a fax machine to be usable at all.</p>
+<p>The repair is to notice <strong>who the interface is for</strong>. An interface is not a
+description of the implementer; it is a statement of what one caller needs. So
+name it after the need:</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">Python</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-python"><span class="hljs-keyword">from</span> typing <span class="hljs-keyword">import</span> Protocol, runtime_checkable
+
+
+<span class="hljs-meta">@runtime_checkable</span>
+<span class="hljs-keyword">class</span> <span class="hljs-title class_">Printer</span>(<span class="hljs-title class_ inherited__">Protocol</span>):
+    <span class="hljs-keyword">def</span> <span class="hljs-title function_">print_document</span>(<span class="hljs-params">self, text: <span class="hljs-built_in">str</span></span>) -&gt; <span class="hljs-built_in">str</span>: ...
+
+
+<span class="hljs-meta">@runtime_checkable</span>
+<span class="hljs-keyword">class</span> <span class="hljs-title class_">Scanner</span>(<span class="hljs-title class_ inherited__">Protocol</span>):
+    <span class="hljs-keyword">def</span> <span class="hljs-title function_">scan</span>(<span class="hljs-params">self</span>) -&gt; <span class="hljs-built_in">str</span>: ...
+
+
+<span class="hljs-keyword">class</span> <span class="hljs-title class_">CheapPrinter</span>:
+    <span class="hljs-string">&quot;&quot;&quot;No stubs. No inheritance. Still a Printer.&quot;&quot;&quot;</span>
+
+    <span class="hljs-keyword">def</span> <span class="hljs-title function_">print_document</span>(<span class="hljs-params">self, text: <span class="hljs-built_in">str</span></span>) -&gt; <span class="hljs-built_in">str</span>:
+        <span class="hljs-keyword">return</span> <span class="hljs-string">f&quot;printed: <span class="hljs-subst">{text}</span>&quot;</span>
+
+
+<span class="hljs-keyword">class</span> <span class="hljs-title class_">OfficeMachine</span>:
+    <span class="hljs-keyword">def</span> <span class="hljs-title function_">print_document</span>(<span class="hljs-params">self, text: <span class="hljs-built_in">str</span></span>) -&gt; <span class="hljs-built_in">str</span>:
+        <span class="hljs-keyword">return</span> <span class="hljs-string">f&quot;printed: <span class="hljs-subst">{text}</span>&quot;</span>
+
+    <span class="hljs-keyword">def</span> <span class="hljs-title function_">scan</span>(<span class="hljs-params">self</span>) -&gt; <span class="hljs-built_in">str</span>:
+        <span class="hljs-keyword">return</span> <span class="hljs-string">&quot;scanned: page.png&quot;</span>
+
+    <span class="hljs-keyword">def</span> <span class="hljs-title function_">fax</span>(<span class="hljs-params">self, number: <span class="hljs-built_in">str</span></span>) -&gt; <span class="hljs-built_in">str</span>:
+        <span class="hljs-keyword">return</span> <span class="hljs-string">f&quot;faxed to <span class="hljs-subst">{number}</span>&quot;</span>
+
+
+<span class="hljs-keyword">def</span> <span class="hljs-title function_">print_payslip</span>(<span class="hljs-params">printer: Printer</span>) -&gt; <span class="hljs-built_in">str</span>:
+    <span class="hljs-keyword">return</span> printer.<span class="hljs-title function_ invoke__">print_document</span>(<span class="hljs-string">&quot;payslip&quot;</span>)
+
+
+<span class="hljs-keyword">def</span> <span class="hljs-title function_">archive</span>(<span class="hljs-params">scanner: Scanner</span>) -&gt; <span class="hljs-built_in">str</span>:
+    <span class="hljs-keyword">return</span> scanner.<span class="hljs-title function_ invoke__">scan</span>()
+
+
+<span class="hljs-built_in">print</span>(print_payslip(CheapPrinter()))
+<span class="hljs-built_in">print</span>(print_payslip(OfficeMachine()))
+<span class="hljs-built_in">print</span>(archive(OfficeMachine()))
+<span class="hljs-built_in">print</span>(<span class="hljs-string">&quot;office machine is a Scanner:&quot;</span>, <span class="hljs-built_in">isinstance</span>(OfficeMachine(), Scanner))
+<span class="hljs-built_in">print</span>(<span class="hljs-string">&quot;cheap printer is a Scanner:&quot;</span>, <span class="hljs-built_in">isinstance</span>(CheapPrinter(), Scanner))</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>printed: payslip
+printed: payslip
+scanned: page.png
+office machine is a Scanner: True
+cheap printer is a Scanner: False</pre></div>
+<p><code>CheapPrinter</code> now says exactly what it can do and nothing else, and it says it
+without importing <code>Printer</code> at all. <code>OfficeMachine</code> satisfies three interfaces
+by having three methods. Nothing raises, because nothing was promised that is not
+there.</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">text</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-text">  BEFORE                               AFTER
+
+  +------------------------+           +-----------+  +-----------+  +--------+
+  | &lt;&lt;abstract&gt;&gt;           |           | Printer   |  | Scanner   |  | Fax    |
+  | MultiFunctionDevice    |           | print_doc |  | scan      |  | fax    |
+  | print_document()       |           +-----------+  +-----------+  +--------+
+  | scan()                 |                ^   ^          ^   ^         ^
+  | fax()                  |                |   |          |   |         |
+  +------------------------+     CheapPrinter   |  OfficeMachine ---------+
+        ^            ^                          +----------+
+        |            |
+  OfficeMachine   CheapPrinter
+                  (2 methods raise)</code></pre></figure>
+<p>In the &quot;after&quot; drawing, every arrow is a capability something actually has.
+In the &quot;before&quot; drawing, two of them are lies.</p>
+<div class="callout callout--note">
+<p class="callout__label">Note</p>
+<p>Single responsibility and interface segregation point at the same seam from
+opposite directions. One asks <em>why a class changes</em>; the other asks <em>what a
+caller is forced to know</em>. A class can have one clean responsibility and still
+publish a needlessly wide interface.</p>
+</div>
+<h2 id="the-same-design-in-java">The same design in Java</h2>
+<p>Java is where this principle was named, and the <code>I</code> in SOLID still carries its
+Java spelling. The wide version is the one every codebase has:</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">Java</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-java"><span class="hljs-keyword">public</span> <span class="hljs-keyword">class</span> <span class="hljs-title class_">DeviceInterfaces</span> {
+
+    <span class="hljs-keyword">interface</span> <span class="hljs-title class_">Printer</span> {
+        <span class="hljs-type">String</span> <span class="hljs-title function_">printDocument</span><span class="hljs-params">(String text)</span>;
+    }
+
+    <span class="hljs-keyword">interface</span> <span class="hljs-title class_">Scanner</span> {
+        <span class="hljs-type">String</span> <span class="hljs-title function_">scan</span><span class="hljs-params">()</span>;
+    }
+
+    <span class="hljs-comment">/** No stubs, no exceptions. It implements exactly what it can do. */</span>
+    <span class="hljs-keyword">static</span> <span class="hljs-keyword">final</span> <span class="hljs-keyword">class</span> <span class="hljs-title class_">CheapPrinter</span> <span class="hljs-keyword">implements</span> <span class="hljs-title class_">Printer</span> {
+        <span class="hljs-keyword">public</span> <span class="hljs-type">String</span> <span class="hljs-title function_">printDocument</span><span class="hljs-params">(String text)</span> { <span class="hljs-keyword">return</span> <span class="hljs-string">&quot;printed: &quot;</span> + text; }
+    }
+
+    <span class="hljs-keyword">static</span> <span class="hljs-keyword">final</span> <span class="hljs-keyword">class</span> <span class="hljs-title class_">OfficeMachine</span> <span class="hljs-keyword">implements</span> <span class="hljs-title class_">Printer</span>, Scanner {
+        <span class="hljs-keyword">public</span> <span class="hljs-type">String</span> <span class="hljs-title function_">printDocument</span><span class="hljs-params">(String text)</span> { <span class="hljs-keyword">return</span> <span class="hljs-string">&quot;printed: &quot;</span> + text; }
+        <span class="hljs-keyword">public</span> <span class="hljs-type">String</span> <span class="hljs-title function_">scan</span><span class="hljs-params">()</span> { <span class="hljs-keyword">return</span> <span class="hljs-string">&quot;scanned: page.png&quot;</span>; }
+    }
+
+    <span class="hljs-keyword">static</span> <span class="hljs-type">String</span> <span class="hljs-title function_">printPayslip</span><span class="hljs-params">(Printer printer)</span> {
+        <span class="hljs-keyword">return</span> printer.printDocument(<span class="hljs-string">&quot;payslip&quot;</span>);
+    }
+
+    <span class="hljs-keyword">static</span> <span class="hljs-type">String</span> <span class="hljs-title function_">archive</span><span class="hljs-params">(Scanner scanner)</span> {
+        <span class="hljs-keyword">return</span> scanner.scan();
+    }
+
+    <span class="hljs-keyword">public</span> <span class="hljs-keyword">static</span> <span class="hljs-type">void</span> <span class="hljs-title function_">main</span><span class="hljs-params">(String[] args)</span> {
+        System.out.println(printPayslip(<span class="hljs-keyword">new</span> <span class="hljs-title class_">CheapPrinter</span>()));
+        System.out.println(printPayslip(<span class="hljs-keyword">new</span> <span class="hljs-title class_">OfficeMachine</span>()));
+        System.out.println(archive(<span class="hljs-keyword">new</span> <span class="hljs-title class_">OfficeMachine</span>()));
+
+        <span class="hljs-type">Object</span> <span class="hljs-variable">cheap</span> <span class="hljs-operator">=</span> <span class="hljs-keyword">new</span> <span class="hljs-title class_">CheapPrinter</span>();
+        System.out.println(<span class="hljs-string">&quot;cheap printer is a Scanner: &quot;</span> + (cheap <span class="hljs-keyword">instanceof</span> Scanner));
+    }
+}</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>printed: payslip
+printed: payslip
+scanned: page.png
+cheap printer is a Scanner: false</pre></div>
+<p>One detail in that program is the strongest argument for narrow interfaces, and
+it is easy to miss. The last check had to go through a variable typed <code>Object</code>.
+Writing <code>new CheapPrinter() instanceof Scanner</code> directly <strong>does not compile</strong> —
+the compiler knows a final class that does not implement <code>Scanner</code> can never be
+one, and refuses the comparison.</p>
+<p>That is the whole payoff stated in one sentence: with narrow interfaces, handing
+a printer to something that needs a scanner is a build failure. With the wide
+<code>MultiFunctionDevice</code>, it compiles cleanly and throws at run time, in
+production, on somebody's payslip.</p>
+<h2 id="where-the-interface-should-live">Where the interface should live</h2>
+<p>The rule that follows, and the one most teams miss: <strong>put each interface next to
+the code that consumes it, not next to the code that implements it.</strong></p>
+<p><code>print_payslip</code> lives in the payroll module, so <code>Printer</code> lives in the payroll
+module. The device driver does not import payroll, and payroll does not import
+the driver. Each side depends only on the small shape in the middle, and the
+shape is owned by the side that needs it. This is also how interface segregation
+turns into dependency inversion, which is the next page.</p>
+<p>Not every group of methods should be split. Usage decides:</p>
+<div class="table-wrap"><table><thead>
+<tr>
+<th>The interface</th>
+<th>Segregate it?</th>
+<th>Why</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>print_document</code> + <code>scan</code> + <code>fax</code></td>
+<td>Yes</td>
+<td>Callers use one of them without the other two</td>
+</tr>
+<tr>
+<td><code>open</code> + <code>read</code> + <code>close</code></td>
+<td>No</td>
+<td>No caller uses <code>read</code> without the other two — the usage is joined</td>
+</tr>
+<tr>
+<td><code>calculate_pay</code> + <code>save</code> + <code>report_hours</code></td>
+<td>Yes</td>
+<td>Three callers, three verbs, three owners</td>
+</tr>
+<tr>
+<td><code>encode</code> + <code>decode</code></td>
+<td>No</td>
+<td>A caller that encodes will decode, and a function cannot carry a pair</td>
+</tr>
+</tbody>
+</table></div><h2 id="common-mistakes">Common mistakes</h2>
+<div class="table-wrap"><table><thead>
+<tr>
+<th>Mistake</th>
+<th>What happens</th>
+<th>The fix</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Splitting by implementer instead of by caller</td>
+<td><code>IOfficeMachine</code>, <code>ICheapPrinter</code> and <code>IScannerDevice</code> are three wide interfaces wearing narrow names</td>
+<td>Name each one after a verb the caller uses</td>
+</tr>
+<tr>
+<td>Leaving the wide interface in place &quot;for convenience&quot;</td>
+<td>The moment one function takes it as a parameter, every cost above is back</td>
+<td>Keep the union only if nothing ever asks for it</td>
+</tr>
+<tr>
+<td>Trusting <code>runtime_checkable</code> too far</td>
+<td>A <code>scan</code> with three required arguments passes <code>isinstance</code> and then fails when called</td>
+<td>Use it for guards and demonstrations, never as a contract</td>
+</tr>
+<tr>
+<td>Splitting one real responsibility into fragments</td>
+<td><code>open</code>, <code>read</code> and <code>close</code> become three interfaces no caller ever uses separately</td>
+<td>Segregate by actual usage; here the usage is joined</td>
+</tr>
+<tr>
+<td>Adding a capability check instead of a narrow type</td>
+<td><code>if device.can_scan:</code> puts the branch back where the type system cannot see it</td>
+<td>Ask for a <code>Scanner</code>, and let the call site without one fail to type-check</td>
+</tr>
+</tbody>
+</table></div><h2 id="practice">Practice</h2>
+<p>An <code>Employee</code> interface has <code>calculate_pay()</code>, <code>save()</code> and <code>report_hours()</code>.
+Three callers exist: payroll, the database layer, and the timesheet view. How
+many interfaces, and what are they called?</p>
+<h3 id="answer">Answer</h3>
+<p>Three, each named by its caller's verb: <code>Payable</code> with <code>calculate_pay</code>,
+<code>Storable</code> with <code>save</code>, and something like <code>TimeReporter</code> with <code>report_hours</code>.
+One <code>Employee</code> class can implement all three. The payoff is visible the day the
+reporting rules change: the timesheet view's interface moves, and payroll — which
+never called <code>report_hours</code> — is outside the blast radius entirely. This is also
+the textbook example of single responsibility and interface segregation pointing
+at the same seam from two directions.</p>
+<div class="callout callout--keypoints">
+<p class="callout__label">Key points</p>
+<ul>
+<li>An interface is a statement of what one caller needs, not a description of the implementer.</li>
+<li>A one-method interface is normal. The question is whether any caller ignores half of it.</li>
+<li>A wide interface forces honest implementers to write stubs that raise, so the violation is the design's fault.</li>
+<li>One class may satisfy several narrow interfaces at once, and each caller asks only for the one it uses.</li>
+<li>Put each interface next to the code that consumes it — which is where this turns into dependency inversion.</li>
+<li>With narrow types, handing a printer to something that needs a scanner is a build failure, not a production one.</li>
+</ul>
+</div></div>
+<section class="faq"><h2 id="questions-people-ask">Questions people ask</h2><details class="faq__item"><summary>How small should an interface be?</summary><p>As small as the caller&#39;s need. One method is common and completely normal. The question to ask is not &quot;is this too small&quot; but &quot;does any caller of this interface ignore half of it&quot; — if so, that half belongs elsewhere.</p></details><details class="faq__item"><summary>Does a class implement several interfaces then?</summary><p>Yes, and that is the point. One office machine can satisfy Printer, Scanner and Fax at once. What changes is that a function only asks for the one it uses, so it can also be handed a device that does nothing else.</p></details><details class="faq__item"><summary>Is this not the same as single responsibility?</summary><p>They are related but look in opposite directions. Single responsibility is about why a class changes. Interface segregation is about what a caller is forced to know. A class can have one clean responsibility and still publish a needlessly wide interface.</p></details><details class="faq__item"><summary>Why do Protocols suit this better than abstract base classes?</summary><p>Because a Protocol is satisfied by shape, not by inheritance. A class can satisfy four narrow Protocols without importing or naming any of them, so the interfaces can be declared next to the code that needs them rather than next to the implementation.</p></details></section>
+<aside class="ad ad--end ad--house" data-ad-placement="end"><span class="ad__mark">From our tools</span><a class="ad__house" href="https://media.thetoolcove.com/" rel="noopener"><span class="ad__tile" aria-hidden="true">AV</span><span class="ad__text"><span class="ad__title">Audio and video studio</span><span class="ad__blurb">Trim, convert and compress without an upload.</span></span><span class="ad__cta" aria-hidden="true">Open</span></a></aside>
+<div class="trust"><p class="trust__who">Written by <strong>Vasanth M</strong> · checked against Python 3.13</p><p class="trust__date">Last reviewed <time datetime="2026-12-20">20 December 2026</time></p><a class="trust__report" href="mailto:vasanthm996@gmail.com?subject=Correction%3A%20Interface%20segregation%3A%20methods%20a%20client%20cannot%20use">Report an error on this page</a></div>
+<nav class="pn-row" aria-label="Lesson navigation"><a class="pn pn--prev" href="/lld/liskov-substitution/"><span>← Previous</span><strong>Liskov substitution: when a subclass lies</strong></a><a class="pn pn--next" href="/lld/dependency-inversion/"><span>Next lesson →</span><strong>Dependency inversion: who owns the interface</strong></a></nav></main>
+<aside class="rail"><div class="railbox"><h2 class="railbox__title">On this page</h2><nav class="toc"><a class="toc__link" href="#one-interface-three-capabilities-one-unhappy-implementer">One interface, three capabilities, one unhappy implementer</a><a class="toc__link" href="#why-it-works-a-dependency-you-never-call-is-still-a-dependency">Why it works — a dependency you never call is still a dependency</a><a class="toc__link" href="#the-same-design-in-java">The same design in Java</a><a class="toc__link" href="#where-the-interface-should-live">Where the interface should live</a><a class="toc__link" href="#common-mistakes">Common mistakes</a><a class="toc__link" href="#practice">Practice</a></nav></div><aside class="ad ad--rail ad--house" data-ad-placement="rail"><span class="ad__mark">From our tools</span><a class="ad__house" href="https://walink.thetoolcove.com/" rel="noopener"><span class="ad__tile" aria-hidden="true">CHAT</span><span class="ad__text"><span class="ad__title">WhatsApp link builder</span><span class="ad__blurb">A click-to-chat link with the message ready.</span></span><span class="ad__cta" aria-hidden="true">Open</span></a></aside></aside>
+</div>
+<footer class="site-foot">
+  <nav class="foot-links" aria-label="Site information">
+    <a href="/about/">About</a><a href="/contact/">Contact</a>
+    <a href="/privacy/">Privacy</a><a href="/terms/">Terms</a>
+  </nav>
+  <p class="foot-note">© <span data-year>2026</span> Vasanth M · English only, worldwide · every example run before publishing</p>
+</footer>
+<script src="/assets/js/year.046f87a0.js" defer></script>
+<script src="/assets/js/app.a444d18c.js" defer></script>
+<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"Person","@id":"https://programming-learning-hub.pages.dev/#publisher","name":"Vasanth M","url":"https://programming-learning-hub.pages.dev/","description":"Vasanth M writes and reviews every page on Learn Hub."},{"@type":"WebSite","@id":"https://programming-learning-hub.pages.dev/#website","name":"Learn Hub","url":"https://programming-learning-hub.pages.dev/","description":"Programming, SQL, system design, DevOps and interview practice. Every page explains why it works, runs in your browser, and shows when it was last checked.","publisher":{"@id":"https://programming-learning-hub.pages.dev/#publisher"},"inLanguage":"en"},{"@type":"ImageObject","@id":"https://programming-learning-hub.pages.dev/lld/interface-segregation/#primaryimage","url":"https://programming-learning-hub.pages.dev/assets/og-image.png","contentUrl":"https://programming-learning-hub.pages.dev/assets/og-image.png","width":1200,"height":630,"caption":"Interface segregation: methods a client cannot use"},{"@type":"WebPage","@id":"https://programming-learning-hub.pages.dev/lld/interface-segregation/#webpage","url":"https://programming-learning-hub.pages.dev/lld/interface-segregation/","name":"Interface segregation: methods a client cannot use","description":"Why a fat interface forces stub methods that raise, how small interfaces named by the caller fix it, and the rule that an interface belongs to its client.","isPartOf":{"@id":"https://programming-learning-hub.pages.dev/#website"},"primaryImageOfPage":{"@id":"https://programming-learning-hub.pages.dev/lld/interface-segregation/#primaryimage"},"image":{"@id":"https://programming-learning-hub.pages.dev/lld/interface-segregation/#primaryimage"},"inLanguage":"en","dateModified":"2026-12-20","breadcrumb":{"@id":"https://programming-learning-hub.pages.dev/lld/interface-segregation/#breadcrumb"}},{"@type":"BreadcrumbList","@id":"https://programming-learning-hub.pages.dev/lld/interface-segregation/#breadcrumb","itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":"https://programming-learning-hub.pages.dev/"},{"@type":"ListItem","position":2,"name":"Low-level design, in order","item":"https://programming-learning-hub.pages.dev/lld/"},{"@type":"ListItem","position":3,"name":"Interface segregation: methods a client cannot use","item":"https://programming-learning-hub.pages.dev/lld/interface-segregation/"}]},{"@type":"FAQPage","@id":"https://programming-learning-hub.pages.dev/lld/interface-segregation/#faq","mainEntityOfPage":{"@id":"https://programming-learning-hub.pages.dev/lld/interface-segregation/#webpage"},"inLanguage":"en","mainEntity":[{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/lld/interface-segregation/#faq-1","name":"How small should an interface be?","acceptedAnswer":{"@type":"Answer","text":"As small as the caller's need. One method is common and completely normal. The question to ask is not \"is this too small\" but \"does any caller of this interface ignore half of it\" — if so, that half belongs elsewhere."}},{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/lld/interface-segregation/#faq-2","name":"Does a class implement several interfaces then?","acceptedAnswer":{"@type":"Answer","text":"Yes, and that is the point. One office machine can satisfy Printer, Scanner and Fax at once. What changes is that a function only asks for the one it uses, so it can also be handed a device that does nothing else."}},{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/lld/interface-segregation/#faq-3","name":"Is this not the same as single responsibility?","acceptedAnswer":{"@type":"Answer","text":"They are related but look in opposite directions. Single responsibility is about why a class changes. Interface segregation is about what a caller is forced to know. A class can have one clean responsibility and still publish a needlessly wide interface."}},{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/lld/interface-segregation/#faq-4","name":"Why do Protocols suit this better than abstract base classes?","acceptedAnswer":{"@type":"Answer","text":"Because a Protocol is satisfied by shape, not by inheritance. A class can satisfy four narrow Protocols without importing or naming any of them, so the interfaces can be declared next to the code that needs them rather than next to the implementation."}}]}]}</script>
+</body>
+</html>

@@ -1,0 +1,347 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Embedding is not inheritance in Go · Learn Hub</title>
+    <meta name="description" content="Go has no inheritance. Embedding promotes a struct&#39;s fields and methods, which looks the same until you need polymorphism — and then it is not." />
+    <link rel="canonical" href="https://programming-learning-hub.pages.dev/go/inheritance/" />
+    <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1" />
+    <meta property="og:type" content="article" />
+    <meta property="og:title" content="Embedding is not inheritance in Go" />
+    <meta property="og:description" content="Go has no inheritance. Embedding promotes a struct&#39;s fields and methods, which looks the same until you need polymorphism — and then it is not." />
+    <meta property="og:url" content="https://programming-learning-hub.pages.dev/go/inheritance/" />
+    <meta property="og:site_name" content="Learn Hub" />
+    <meta property="og:image" content="https://programming-learning-hub.pages.dev/assets/og-image.png" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:image" content="https://programming-learning-hub.pages.dev/assets/og-image.png" />
+    <link rel="icon" href="/assets/favicon.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="/assets/icon/apple-touch-icon.png" />
+    <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#0f1216" media="(prefers-color-scheme: dark)" />
+    <link rel="stylesheet" href="/assets/css/app.ece6fca0.css" />
+    <script src="/assets/js/theme.7c9479cf.js"></script>
+</head>
+<body class="page--lesson">
+<a class="skip" href="#main">Skip to content</a>
+<header class="site-head">
+  <a class="brand" href="/"><svg class="brand__mark" viewBox="0 0 64 64" width="26" height="26" aria-hidden="true" focusable="false"><rect width="64" height="64" rx="12" fill="currentColor"/><path d="M16 20 L26 32 L16 44" fill="none" stroke="var(--paper)" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/><rect x="32" y="38" width="18" height="6" rx="3" fill="var(--paper)"/><rect x="12" y="52" width="40" height="4" rx="2" fill="var(--accent)"/></svg><span class="brand__word">learn<span>hub</span></span></a>
+  <nav class="nav" aria-label="Sections"><a class="nav__link" href="/cpp/">C++</a><a class="nav__link" href="/csharp/">C#</a><a class="nav__link" href="/css/">CSS</a><a class="nav__link" href="/devops/">DevOps</a><a class="nav__link is-current" href="/go/" aria-current="page">Go</a><a class="nav__link" href="/html/">HTML</a><a class="nav__link" href="/java/">Java</a><a class="nav__link" href="/javascript/">JavaScript</a><a class="nav__link" href="/k6/">K6</a><a class="nav__link" href="/lld/">LLD</a><a class="nav__link" href="/nextjs/">Next.js</a><a class="nav__link" href="/numpy/">NumPy</a><a class="nav__link" href="/python/">Python</a><a class="nav__link" href="/react/">React</a><a class="nav__link" href="/rust/">Rust</a><a class="nav__link" href="/sql/">SQL</a><a class="nav__link" href="/typescript/">TypeScript</a></nav>
+  <button class="theme-toggle" type="button" data-theme-toggle aria-label="Switch theme">◐</button>
+</header>
+<div class="shell">
+<aside class="side" aria-label="In this track"><a class="side__track" href="/go/">Learn Go, in order</a><p class="side__count" data-progress-for="go">45 lessons</p><div class="side__bar"><i data-progress-bar="go"></i></div><h3 class="side__block">A · Getting started</h3><ul class="side__list"><li><a href="/go/what-go-is/" data-lesson="/go/what-go-is/">What Go is, and where it runs</a></li><li><a href="/go/install-and-first-program/" data-lesson="/go/install-and-first-program/">Install Go and run your first program</a></li><li><a href="/go/variables/" data-lesson="/go/variables/">Variables in Go</a></li><li><a href="/go/data-types/" data-lesson="/go/data-types/">Go data types</a></li><li><a href="/go/printing-and-input/" data-lesson="/go/printing-and-input/">Printing and reading input in Go</a></li><li><a href="/go/operators/" data-lesson="/go/operators/">Go operators</a></li><li><a href="/go/comments-and-style/" data-lesson="/go/comments-and-style/">Comments and style in Go</a></li><li><a href="/go/type-conversion/" data-lesson="/go/type-conversion/">Type conversion in Go</a></li></ul><h3 class="side__block">B · Control flow</h3><ul class="side__list"><li><a href="/go/if-else/" data-lesson="/go/if-else/">if, else if and else in Go</a></li><li><a href="/go/for-loops/" data-lesson="/go/for-loops/">for loops in Go</a></li><li><a href="/go/while-loops/" data-lesson="/go/while-loops/">Looping while a condition holds</a></li><li><a href="/go/break-and-continue/" data-lesson="/go/break-and-continue/">break and continue in Go</a></li><li><a href="/go/nested-loops/" data-lesson="/go/nested-loops/">Nested loops and labels in Go</a></li><li><a href="/go/switch/" data-lesson="/go/switch/">switch in Go</a></li></ul><h3 class="side__block">C · Data structures</h3><ul class="side__list"><li><a href="/go/strings/" data-lesson="/go/strings/">Strings in Go</a></li><li><a href="/go/slices/" data-lesson="/go/slices/">Slices in Go</a></li><li><a href="/go/arrays/" data-lesson="/go/arrays/">Arrays in Go, and how they differ from slices</a></li><li><a href="/go/maps/" data-lesson="/go/maps/">Maps in Go</a></li><li><a href="/go/sets/" data-lesson="/go/sets/">Sets in Go, built from a map</a></li><li><a href="/go/indexing-and-slicing/" data-lesson="/go/indexing-and-slicing/">Indexing and slicing in Go</a></li><li><a href="/go/looping-over-collections/" data-lesson="/go/looping-over-collections/">Looping over collections in Go</a></li><li><a href="/go/copy-vs-reference/" data-lesson="/go/copy-vs-reference/">Copy vs reference in Go</a></li></ul><h3 class="side__block">D · Functions</h3><ul class="side__list"><li><a href="/go/defining-functions/" data-lesson="/go/defining-functions/">Defining and calling functions in Go</a></li><li><a href="/go/parameters-and-defaults/" data-lesson="/go/parameters-and-defaults/">Parameters in Go, and why there are no defaults</a></li><li><a href="/go/return-values/" data-lesson="/go/return-values/">Return values in Go</a></li><li><a href="/go/scope/" data-lesson="/go/scope/">Scope and shadowing in Go</a></li><li><a href="/go/variable-arguments/" data-lesson="/go/variable-arguments/">Variadic functions in Go</a></li><li><a href="/go/closures/" data-lesson="/go/closures/">Anonymous functions and closures in Go</a></li><li><a href="/go/recursion/" data-lesson="/go/recursion/">Recursion in Go</a></li></ul><h3 class="side__block">E · Errors and files</h3><ul class="side__list"><li><a href="/go/errors-are-values/" data-lesson="/go/errors-are-values/">Errors are values in Go, not exceptions</a></li><li><a href="/go/creating-errors/" data-lesson="/go/creating-errors/">Creating and wrapping errors in Go</a></li><li><a href="/go/reading-and-writing-files/" data-lesson="/go/reading-and-writing-files/">Reading and writing files in Go</a></li><li><a href="/go/closing-resources/" data-lesson="/go/closing-resources/">defer, and closing resources properly in Go</a></li><li><a href="/go/how-to-debug/" data-lesson="/go/how-to-debug/">How to debug Go, and how to read a panic</a></li></ul><h3 class="side__block">F · Structs and interfaces</h3><ul class="side__list"><li><a href="/go/structs-and-methods/" data-lesson="/go/structs-and-methods/">Structs and methods in Go</a></li><li><a href="/go/fields-vs-methods/" data-lesson="/go/fields-vs-methods/">Pointer receivers vs value receivers in Go</a></li><li><a href="/go/constructor/" data-lesson="/go/constructor/">Constructors in Go, and the New function</a></li><li class="is-current"><a href="/go/inheritance/" data-lesson="/go/inheritance/">Embedding is not inheritance in Go</a></li><li><a href="/go/encapsulation/" data-lesson="/go/encapsulation/">Encapsulation in Go, by capital letter</a></li><li><a href="/go/equality-and-printing/" data-lesson="/go/equality-and-printing/">Comparing and printing structs in Go</a></li></ul><h3 class="side__block">G · Real code</h3><ul class="side__list"><li><a href="/go/packages-and-imports/" data-lesson="/go/packages-and-imports/">Packages and imports in Go</a></li><li><a href="/go/modules-and-packages/" data-lesson="/go/modules-and-packages/">Go modules, and installing packages</a></li><li><a href="/go/goroutines/" data-lesson="/go/goroutines/">Goroutines in Go</a></li><li><a href="/go/channels/" data-lesson="/go/channels/">Channels in Go</a></li><li><a href="/go/build-a-project/" data-lesson="/go/build-a-project/">Build a small Go project end to end</a></li></ul></aside>
+<main class="main" id="main"><nav class="crumb" aria-label="Breadcrumb"><a href="/">Home</a><span class="crumb__sep" aria-hidden="true">›</span><a href="/go/">Learn Go, in order</a><span class="crumb__sep" aria-hidden="true">›</span><span aria-current="page">Embedding is not inheritance in Go</span></nav><h1>Embedding is not inheritance in Go</h1>
+<p class="meta"><span class="badge badge--ok">✓ code tested</span><span class="badge badge--ver">Go 1.27</span><span class="meta__date">Last reviewed <time datetime="2026-12-24">24 December 2026</time></span></p>
+<div class="answer"><h2 class="answer__label" id="short-answer">Short answer</h2><p>Go has no inheritance and no base classes. Embedding a struct promotes its fields and methods to the outer type, which covers code reuse — but the embedded type never calls the outer one&#39;s methods, so there is no overriding.</p></div>
+<div class="prose"><p>Go has no <code>extends</code>, no base class and no <code>super</code>. What it has is <strong>embedding</strong>, and
+the difference matters the moment you expect overriding to work.</p>
+<h2 id="embedding-promotes-fields-and-methods">Embedding promotes fields and methods</h2>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">main.go</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-go"><span class="hljs-keyword">package</span> main
+
+<span class="hljs-keyword">import</span> <span class="hljs-string">&quot;fmt&quot;</span>
+
+<span class="hljs-keyword">type</span> Animal <span class="hljs-keyword">struct</span> {
+	Name <span class="hljs-type">string</span>
+}
+
+<span class="hljs-function"><span class="hljs-keyword">func</span> <span class="hljs-params">(a Animal)</span> <span class="hljs-title">Speak</span><span class="hljs-params">()</span></span> <span class="hljs-type">string</span> {
+	<span class="hljs-keyword">return</span> a.Name + <span class="hljs-string">&quot; makes a sound&quot;</span>
+}
+
+<span class="hljs-keyword">type</span> Dog <span class="hljs-keyword">struct</span> {
+	Animal
+	Breed <span class="hljs-type">string</span>
+}
+
+<span class="hljs-function"><span class="hljs-keyword">func</span> <span class="hljs-title">main</span><span class="hljs-params">()</span></span> {
+	d := Dog{Animal: Animal{Name: <span class="hljs-string">&quot;Rex&quot;</span>}, Breed: <span class="hljs-string">&quot;corgi&quot;</span>}
+
+	fmt.Println(d.Name)
+	fmt.Println(d.Breed)
+	fmt.Println(d.Speak())
+	fmt.Println(d.Animal.Name)
+}</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>Rex
+corgi
+Rex makes a sound
+Rex</pre></div>
+<aside class="ad ad--mid ad--house" data-ad-placement="mid"><span class="ad__mark">From our tools</span><a class="ad__house" href="https://time.thetoolcove.com/" rel="noopener"><span class="ad__tile" aria-hidden="true">TIME</span><span class="ad__text"><span class="ad__title">Time, date and age tools</span><span class="ad__blurb">Differences, timezones and working days.</span></span><span class="ad__cta" aria-hidden="true">Open</span></a></aside>
+
+<p><code>Animal</code> is written with <strong>no field name</strong>. That is what makes it embedded, and it is
+why <code>d.Name</code> and <code>d.Speak()</code> work as though they were declared on <code>Dog</code>.</p>
+<p>The long form <code>d.Animal.Name</code> still works, because embedding really is just a field
+whose name is its type.</p>
+<h2 id="shadowing-looks-like-overriding">Shadowing looks like overriding</h2>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">main.go</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-go"><span class="hljs-keyword">package</span> main
+
+<span class="hljs-keyword">import</span> <span class="hljs-string">&quot;fmt&quot;</span>
+
+<span class="hljs-keyword">type</span> Animal <span class="hljs-keyword">struct</span> {
+	Name <span class="hljs-type">string</span>
+}
+
+<span class="hljs-function"><span class="hljs-keyword">func</span> <span class="hljs-params">(a Animal)</span> <span class="hljs-title">Speak</span><span class="hljs-params">()</span></span> <span class="hljs-type">string</span> {
+	<span class="hljs-keyword">return</span> a.Name + <span class="hljs-string">&quot; makes a sound&quot;</span>
+}
+
+<span class="hljs-function"><span class="hljs-keyword">func</span> <span class="hljs-params">(a Animal)</span> <span class="hljs-title">Describe</span><span class="hljs-params">()</span></span> <span class="hljs-type">string</span> {
+	<span class="hljs-keyword">return</span> <span class="hljs-string">&quot;I am &quot;</span> + a.Name + <span class="hljs-string">&quot; and &quot;</span> + a.Speak()
+}
+
+<span class="hljs-keyword">type</span> Dog <span class="hljs-keyword">struct</span> {
+	Animal
+}
+
+<span class="hljs-function"><span class="hljs-keyword">func</span> <span class="hljs-params">(d Dog)</span> <span class="hljs-title">Speak</span><span class="hljs-params">()</span></span> <span class="hljs-type">string</span> {
+	<span class="hljs-keyword">return</span> d.Name + <span class="hljs-string">&quot; barks&quot;</span>
+}
+
+<span class="hljs-function"><span class="hljs-keyword">func</span> <span class="hljs-title">main</span><span class="hljs-params">()</span></span> {
+	d := Dog{Animal{Name: <span class="hljs-string">&quot;Rex&quot;</span>}}
+
+	fmt.Println(d.Speak())
+	fmt.Println(d.Animal.Speak())
+	fmt.Println(d.Describe())
+}</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>Rex barks
+Rex makes a sound
+I am Rex and Rex makes a sound</pre></div>
+<p>Read the last line twice. <code>Describe</code> is <code>Animal</code>'s method, and it calls <code>a.Speak()</code> —
+and it got <strong><code>Animal</code>'s</strong> <code>Speak</code>, not <code>Dog</code>'s.</p>
+<p>In a language with inheritance, <code>d.Describe()</code> would print &quot;Rex barks&quot;. In Go it
+cannot, because <code>Animal</code> has no idea <code>Dog</code> exists. There is no virtual dispatch and no
+<code>super</code>.</p>
+<div class="callout callout--warning">
+<p class="callout__label">Watch out</p>
+<p>Declaring a method of the same name on the outer type <strong>shadows</strong> it for direct
+calls, but the embedded type's own methods still call their own version. This is the
+single biggest misunderstanding about embedding.</p>
+</div>
+<h2 id="interfaces-are-the-actual-answer">Interfaces are the actual answer</h2>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">main.go</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-go"><span class="hljs-keyword">package</span> main
+
+<span class="hljs-keyword">import</span> <span class="hljs-string">&quot;fmt&quot;</span>
+
+<span class="hljs-keyword">type</span> Speaker <span class="hljs-keyword">interface</span> {
+	Speak() <span class="hljs-type">string</span>
+}
+
+<span class="hljs-keyword">type</span> Dog <span class="hljs-keyword">struct</span>{ Name <span class="hljs-type">string</span> }
+<span class="hljs-keyword">type</span> Cat <span class="hljs-keyword">struct</span>{ Name <span class="hljs-type">string</span> }
+
+<span class="hljs-function"><span class="hljs-keyword">func</span> <span class="hljs-params">(d Dog)</span> <span class="hljs-title">Speak</span><span class="hljs-params">()</span></span> <span class="hljs-type">string</span> { <span class="hljs-keyword">return</span> d.Name + <span class="hljs-string">&quot; barks&quot;</span> }
+<span class="hljs-function"><span class="hljs-keyword">func</span> <span class="hljs-params">(c Cat)</span> <span class="hljs-title">Speak</span><span class="hljs-params">()</span></span> <span class="hljs-type">string</span> { <span class="hljs-keyword">return</span> c.Name + <span class="hljs-string">&quot; meows&quot;</span> }
+
+<span class="hljs-function"><span class="hljs-keyword">func</span> <span class="hljs-title">describe</span><span class="hljs-params">(s Speaker)</span></span> <span class="hljs-type">string</span> {
+	<span class="hljs-keyword">return</span> <span class="hljs-string">&quot;it says: &quot;</span> + s.Speak()
+}
+
+<span class="hljs-function"><span class="hljs-keyword">func</span> <span class="hljs-title">main</span><span class="hljs-params">()</span></span> {
+	fmt.Println(describe(Dog{Name: <span class="hljs-string">&quot;Rex&quot;</span>}))
+	fmt.Println(describe(Cat{Name: <span class="hljs-string">&quot;Mia&quot;</span>}))
+
+	speakers := []Speaker{Dog{Name: <span class="hljs-string">&quot;Rex&quot;</span>}, Cat{Name: <span class="hljs-string">&quot;Mia&quot;</span>}}
+	<span class="hljs-keyword">for</span> _, s := <span class="hljs-keyword">range</span> speakers {
+		fmt.Println(s.Speak())
+	}
+}</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>it says: Rex barks
+it says: Mia meows
+Rex barks
+Mia meows</pre></div>
+<p><code>describe</code> works on anything with a <code>Speak() string</code> method. No shared base type, no
+declaration that <code>Dog</code> implements <code>Speaker</code> — it just has the method.</p>
+<p>That is the polymorphism inheritance was wanted for, and it arrives without a
+hierarchy.</p>
+<h2 id="two-embedded-types-with-the-same-method">Two embedded types with the same method</h2>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">main.go</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-go"><span class="hljs-keyword">package</span> main
+
+<span class="hljs-keyword">type</span> A <span class="hljs-keyword">struct</span>{}
+<span class="hljs-keyword">type</span> B <span class="hljs-keyword">struct</span>{}
+
+<span class="hljs-function"><span class="hljs-keyword">func</span> <span class="hljs-params">(A)</span> <span class="hljs-title">Hello</span><span class="hljs-params">()</span></span> <span class="hljs-type">string</span> { <span class="hljs-keyword">return</span> <span class="hljs-string">&quot;a&quot;</span> }
+<span class="hljs-function"><span class="hljs-keyword">func</span> <span class="hljs-params">(B)</span> <span class="hljs-title">Hello</span><span class="hljs-params">()</span></span> <span class="hljs-type">string</span> { <span class="hljs-keyword">return</span> <span class="hljs-string">&quot;b&quot;</span> }
+
+<span class="hljs-keyword">type</span> C <span class="hljs-keyword">struct</span> {
+	A
+	B
+}
+
+<span class="hljs-function"><span class="hljs-keyword">func</span> <span class="hljs-title">main</span><span class="hljs-params">()</span></span> {
+	c := C{}
+	_ = c.Hello()
+}</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre># command-line-arguments
+./main.go:16:8: ambiguous selector c.Hello</pre></div>
+<p>Embedding both is legal. <strong>Calling</strong> the ambiguous method is the error, and you fix it
+by naming which one you meant: <code>c.A.Hello()</code>.</p>
+<h2 id="why-it-works">Why it works</h2>
+<p>Embedding is a compiler convenience over a plain field.</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name"></span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-">type Dog struct {
+    Animal        // a field whose name is &quot;Animal&quot;
+    Breed string
+}</code></pre></figure>
+<p><code>d.Name</code> is rewritten to <code>d.Animal.Name</code>, and <code>d.Speak()</code> to <code>d.Animal.Speak()</code>. That
+rewriting is the entire feature.</p>
+<p>Everything follows from it:</p>
+<ul>
+<li><strong>Promotion is shorthand</strong>, so the long form always works too.</li>
+<li><strong>Shadowing is just name resolution</strong> — the outer type's own method is found first.</li>
+<li><strong>There is no dispatch</strong>, because <code>Animal.Describe</code> was compiled against
+<code>Animal.Speak</code> and there is nothing to redirect.</li>
+</ul>
+<p>Compare the two models honestly:</p>
+<div class="table-wrap"><table><thead>
+<tr>
+<th></th>
+<th>Inheritance</th>
+<th>Go embedding</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Reuse fields and methods</td>
+<td>yes</td>
+<td>yes</td>
+</tr>
+<tr>
+<td>Call the child's override from the parent</td>
+<td>yes</td>
+<td><strong>no</strong></td>
+</tr>
+<tr>
+<td><code>super</code></td>
+<td>yes</td>
+<td>no — name the embedded field</td>
+</tr>
+<tr>
+<td>Substitute a child for a parent</td>
+<td>yes</td>
+<td>only via an interface</td>
+</tr>
+<tr>
+<td>Multiple parents</td>
+<td>usually not</td>
+<td>yes, with ambiguity errors</td>
+</tr>
+</tbody>
+</table></div><p>So Go splits what inheritance bundles together: <strong>embedding for reuse, interfaces for
+substitution.</strong> Most of the trouble people have with Go's object model comes from
+expecting the first to do the second.</p>
+<p>A last practical note: embedding an interface in a struct is also legal and quite
+common. <code>struct{ io.Reader }</code> gives you a type that satisfies <code>io.Reader</code> by
+delegating, which is how test doubles that implement one method of a large interface
+are written.</p>
+<div class="callout callout--keypoints">
+<p class="callout__label">Key points</p>
+<ul>
+<li>Embedding is a field with no name; promotion is shorthand for reaching through it.</li>
+<li>An embedded type's methods never call the outer type's — there is no overriding.</li>
+<li>A same-named method on the outer type shadows for direct calls only.</li>
+<li>Use interfaces for polymorphism; embedding is only for reuse.</li>
+<li>Ambiguous promoted methods fail at the call site, not the declaration.</li>
+</ul>
+</div>
+<h2 id="common-mistakes">Common mistakes</h2>
+<div class="table-wrap"><table><thead>
+<tr>
+<th>Mistake</th>
+<th>What happens</th>
+<th>The fix</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Expecting the embedded type to call your override</td>
+<td>It calls its own</td>
+<td>Pass an interface instead</td>
+</tr>
+<tr>
+<td>Looking for <code>super</code></td>
+<td>There is none</td>
+<td><code>d.Animal.Speak()</code></td>
+</tr>
+<tr>
+<td>Passing <code>Dog</code> where <code>Animal</code> is wanted</td>
+<td>Different types</td>
+<td>Accept an interface</td>
+</tr>
+<tr>
+<td>Embedding two types with a shared method name</td>
+<td><code>ambiguous selector</code> at the call</td>
+<td>Name the embedded field</td>
+</tr>
+<tr>
+<td>Giving the embedded field a name</td>
+<td>No promotion; it is ordinary composition</td>
+<td>Leave the name off</td>
+</tr>
+</tbody>
+</table></div><h2 id="practice">Practice</h2>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">main.go</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-go"><span class="hljs-keyword">package</span> main
+
+<span class="hljs-keyword">import</span> <span class="hljs-string">&quot;fmt&quot;</span>
+
+<span class="hljs-keyword">type</span> Base <span class="hljs-keyword">struct</span>{}
+
+<span class="hljs-function"><span class="hljs-keyword">func</span> <span class="hljs-params">(Base)</span> <span class="hljs-title">Name</span><span class="hljs-params">()</span></span> <span class="hljs-type">string</span>  { <span class="hljs-keyword">return</span> <span class="hljs-string">&quot;base&quot;</span> }
+<span class="hljs-function"><span class="hljs-keyword">func</span> <span class="hljs-params">(b Base)</span> <span class="hljs-title">Greet</span><span class="hljs-params">()</span></span> <span class="hljs-type">string</span> { <span class="hljs-keyword">return</span> <span class="hljs-string">&quot;hello from &quot;</span> + b.Name() }
+
+<span class="hljs-keyword">type</span> Derived <span class="hljs-keyword">struct</span>{ Base }
+
+<span class="hljs-function"><span class="hljs-keyword">func</span> <span class="hljs-params">(Derived)</span> <span class="hljs-title">Name</span><span class="hljs-params">()</span></span> <span class="hljs-type">string</span> { <span class="hljs-keyword">return</span> <span class="hljs-string">&quot;derived&quot;</span> }
+
+<span class="hljs-function"><span class="hljs-keyword">func</span> <span class="hljs-title">main</span><span class="hljs-params">()</span></span> {
+	fmt.Println(Derived{}.Name())
+	fmt.Println(Derived{}.Greet())
+}</code></pre></figure>
+<details><summary>What does Greet print?</summary>
+<p><code>derived</code> then <code>hello from base</code>.</p>
+<p><code>Name()</code> called directly on <code>Derived</code> finds the shadowing method. <code>Greet</code> is
+<code>Base</code>'s method, compiled against <code>Base.Name</code>, and nothing can redirect it — so it
+prints <code>base</code>.</p>
+<p>In Java or Python the second line would say &quot;derived&quot;. This is the difference between
+embedding and inheritance in one example.</p>
+</details>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">main.go</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-go"><span class="hljs-keyword">package</span> main
+
+<span class="hljs-keyword">import</span> <span class="hljs-string">&quot;fmt&quot;</span>
+
+<span class="hljs-keyword">type</span> Logger <span class="hljs-keyword">struct</span>{ Prefix <span class="hljs-type">string</span> }
+
+<span class="hljs-function"><span class="hljs-keyword">func</span> <span class="hljs-params">(l Logger)</span> <span class="hljs-title">Log</span><span class="hljs-params">(m <span class="hljs-type">string</span>)</span></span> <span class="hljs-type">string</span> { <span class="hljs-keyword">return</span> l.Prefix + m }
+
+<span class="hljs-keyword">type</span> Service <span class="hljs-keyword">struct</span> {
+	Logger
+	Name <span class="hljs-type">string</span>
+}
+
+<span class="hljs-function"><span class="hljs-keyword">func</span> <span class="hljs-title">main</span><span class="hljs-params">()</span></span> {
+	s := Service{Logger: Logger{Prefix: <span class="hljs-string">&quot;[svc] &quot;</span>}, Name: <span class="hljs-string">&quot;api&quot;</span>}
+	fmt.Println(s.Log(<span class="hljs-string">&quot;started&quot;</span>))
+}</code></pre></figure>
+<details><summary>Why can Service call Log?</summary>
+<p>It prints <code>[svc] started</code>. <code>Logger</code> is embedded, so its <code>Log</code> method is promoted and
+<code>s.Log(...)</code> is rewritten to <code>s.Logger.Log(...)</code>.</p>
+<p>This is embedding used well: <code>Service</code> gains logging without any hierarchy, and
+<code>Logger</code> neither knows nor cares what embedded it.</p>
+</details></div>
+<section class="faq"><h2 id="questions-people-ask">Questions people ask</h2><details class="faq__item"><summary>What does embedding actually do?</summary><p>It adds a field with no name, and promotes that field&#39;s fields and methods so you can reach them directly on the outer type. It is composition with shorter spelling.</p></details><details class="faq__item"><summary>Can I override an embedded method?</summary><p>You can shadow it — declare a method of the same name on the outer type and that is what callers get. What you cannot do is make the embedded type&#39;s own code call yours.</p></details><details class="faq__item"><summary>Is there any way to get polymorphism?</summary><p>Yes, with interfaces, which is Go&#39;s answer to the whole problem. A function takes an interface, and any type with the right methods can be passed in.</p></details><details class="faq__item"><summary>What happens if two embedded types have the same method?</summary><p>Nothing, until you call it. An ambiguous selector is a compile error at the call site, and you resolve it by naming the embedded type explicitly.</p></details></section>
+<aside class="ad ad--end ad--house" data-ad-placement="end"><span class="ad__mark">From our tools</span><a class="ad__house" href="https://legal.thetoolcove.com/" rel="noopener"><span class="ad__tile" aria-hidden="true">DOC</span><span class="ad__text"><span class="ad__title">Privacy policy generator</span><span class="ad__blurb">Answer the questions, get the page.</span></span><span class="ad__cta" aria-hidden="true">Open</span></a></aside>
+<div class="trust"><p class="trust__who">Written by <strong>Vasanth M</strong> · checked against Go 1.27</p><p class="trust__date">Last reviewed <time datetime="2026-12-24">24 December 2026</time></p><a class="trust__report" href="mailto:vasanthm996@gmail.com?subject=Correction%3A%20Embedding%20is%20not%20inheritance%20in%20Go">Report an error on this page</a></div>
+<nav class="pn-row" aria-label="Lesson navigation"><a class="pn pn--prev" href="/go/constructor/"><span>← Previous</span><strong>Constructors in Go, and the New function</strong></a><a class="pn pn--next" href="/go/encapsulation/"><span>Next lesson →</span><strong>Encapsulation in Go, by capital letter</strong></a></nav></main>
+<aside class="rail"><div class="railbox"><h2 class="railbox__title">On this page</h2><nav class="toc"><a class="toc__link" href="#embedding-promotes-fields-and-methods">Embedding promotes fields and methods</a><a class="toc__link" href="#shadowing-looks-like-overriding">Shadowing looks like overriding</a><a class="toc__link" href="#interfaces-are-the-actual-answer">Interfaces are the actual answer</a><a class="toc__link" href="#two-embedded-types-with-the-same-method">Two embedded types with the same method</a><a class="toc__link" href="#why-it-works">Why it works</a><a class="toc__link" href="#common-mistakes">Common mistakes</a><a class="toc__link" href="#practice">Practice</a></nav></div><aside class="ad ad--rail ad--house" data-ad-placement="rail"><span class="ad__mark">From our tools</span><a class="ad__house" href="https://social.thetoolcove.com/" rel="noopener"><span class="ad__tile" aria-hidden="true">CROP</span><span class="ad__text"><span class="ad__title">Aspect ratio and crop sizes</span><span class="ad__blurb">Every platform, current sizes, one table.</span></span><span class="ad__cta" aria-hidden="true">Open</span></a></aside></aside>
+</div>
+<footer class="site-foot">
+  <nav class="foot-links" aria-label="Site information">
+    <a href="/about/">About</a><a href="/contact/">Contact</a>
+    <a href="/privacy/">Privacy</a><a href="/terms/">Terms</a>
+  </nav>
+  <p class="foot-note">© <span data-year>2026</span> Vasanth M · English only, worldwide · every example run before publishing</p>
+</footer>
+<script src="/assets/js/year.046f87a0.js" defer></script>
+<script src="/assets/js/app.a444d18c.js" defer></script>
+<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"Person","@id":"https://programming-learning-hub.pages.dev/#publisher","name":"Vasanth M","url":"https://programming-learning-hub.pages.dev/","description":"Vasanth M writes and reviews every page on Learn Hub."},{"@type":"WebSite","@id":"https://programming-learning-hub.pages.dev/#website","name":"Learn Hub","url":"https://programming-learning-hub.pages.dev/","description":"Programming, SQL, system design, DevOps and interview practice. Every page explains why it works, runs in your browser, and shows when it was last checked.","publisher":{"@id":"https://programming-learning-hub.pages.dev/#publisher"},"inLanguage":"en"},{"@type":"ImageObject","@id":"https://programming-learning-hub.pages.dev/go/inheritance/#primaryimage","url":"https://programming-learning-hub.pages.dev/assets/og-image.png","contentUrl":"https://programming-learning-hub.pages.dev/assets/og-image.png","width":1200,"height":630,"caption":"Embedding is not inheritance in Go"},{"@type":"WebPage","@id":"https://programming-learning-hub.pages.dev/go/inheritance/#webpage","url":"https://programming-learning-hub.pages.dev/go/inheritance/","name":"Embedding is not inheritance in Go","description":"Go has no inheritance. Embedding promotes a struct's fields and methods, which looks the same until you need polymorphism — and then it is not.","isPartOf":{"@id":"https://programming-learning-hub.pages.dev/#website"},"primaryImageOfPage":{"@id":"https://programming-learning-hub.pages.dev/go/inheritance/#primaryimage"},"image":{"@id":"https://programming-learning-hub.pages.dev/go/inheritance/#primaryimage"},"inLanguage":"en","dateModified":"2026-12-24","breadcrumb":{"@id":"https://programming-learning-hub.pages.dev/go/inheritance/#breadcrumb"}},{"@type":"BreadcrumbList","@id":"https://programming-learning-hub.pages.dev/go/inheritance/#breadcrumb","itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":"https://programming-learning-hub.pages.dev/"},{"@type":"ListItem","position":2,"name":"Learn Go, in order","item":"https://programming-learning-hub.pages.dev/go/"},{"@type":"ListItem","position":3,"name":"Embedding is not inheritance in Go","item":"https://programming-learning-hub.pages.dev/go/inheritance/"}]},{"@type":"FAQPage","@id":"https://programming-learning-hub.pages.dev/go/inheritance/#faq","mainEntityOfPage":{"@id":"https://programming-learning-hub.pages.dev/go/inheritance/#webpage"},"inLanguage":"en","mainEntity":[{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/go/inheritance/#faq-1","name":"What does embedding actually do?","acceptedAnswer":{"@type":"Answer","text":"It adds a field with no name, and promotes that field's fields and methods so you can reach them directly on the outer type. It is composition with shorter spelling."}},{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/go/inheritance/#faq-2","name":"Can I override an embedded method?","acceptedAnswer":{"@type":"Answer","text":"You can shadow it — declare a method of the same name on the outer type and that is what callers get. What you cannot do is make the embedded type's own code call yours."}},{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/go/inheritance/#faq-3","name":"Is there any way to get polymorphism?","acceptedAnswer":{"@type":"Answer","text":"Yes, with interfaces, which is Go's answer to the whole problem. A function takes an interface, and any type with the right methods can be passed in."}},{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/go/inheritance/#faq-4","name":"What happens if two embedded types have the same method?","acceptedAnswer":{"@type":"Answer","text":"Nothing, until you call it. An ambiguous selector is a compile error at the call site, and you resolve it by naming the embedded type explicitly."}}]}]}</script>
+</body>
+</html>

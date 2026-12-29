@@ -1,0 +1,588 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Retention cohorts · Learn Hub</title>
+    <meta name="description" content="Building a monthly retention table from signups and activity, why an empty cell and a zero mean different things, and the denominator that makes rates comparable." />
+    <link rel="canonical" href="https://programming-learning-hub.pages.dev/sql/retention-cohort/" />
+    <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1" />
+    <meta property="og:type" content="article" />
+    <meta property="og:title" content="Retention cohorts" />
+    <meta property="og:description" content="Building a monthly retention table from signups and activity, why an empty cell and a zero mean different things, and the denominator that makes rates comparable." />
+    <meta property="og:url" content="https://programming-learning-hub.pages.dev/sql/retention-cohort/" />
+    <meta property="og:site_name" content="Learn Hub" />
+    <meta property="og:image" content="https://programming-learning-hub.pages.dev/assets/og-image.png" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:image" content="https://programming-learning-hub.pages.dev/assets/og-image.png" />
+    <link rel="icon" href="/assets/favicon.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="/assets/icon/apple-touch-icon.png" />
+    <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#0f1216" media="(prefers-color-scheme: dark)" />
+    <link rel="stylesheet" href="/assets/css/app.ece6fca0.css" />
+    <script src="/assets/js/theme.7c9479cf.js"></script>
+</head>
+<body class="page--lesson">
+<a class="skip" href="#main">Skip to content</a>
+<header class="site-head">
+  <a class="brand" href="/"><svg class="brand__mark" viewBox="0 0 64 64" width="26" height="26" aria-hidden="true" focusable="false"><rect width="64" height="64" rx="12" fill="currentColor"/><path d="M16 20 L26 32 L16 44" fill="none" stroke="var(--paper)" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/><rect x="32" y="38" width="18" height="6" rx="3" fill="var(--paper)"/><rect x="12" y="52" width="40" height="4" rx="2" fill="var(--accent)"/></svg><span class="brand__word">learn<span>hub</span></span></a>
+  <nav class="nav" aria-label="Sections"><a class="nav__link" href="/cpp/">C++</a><a class="nav__link" href="/csharp/">C#</a><a class="nav__link" href="/css/">CSS</a><a class="nav__link" href="/devops/">DevOps</a><a class="nav__link" href="/go/">Go</a><a class="nav__link" href="/html/">HTML</a><a class="nav__link" href="/java/">Java</a><a class="nav__link" href="/javascript/">JavaScript</a><a class="nav__link" href="/k6/">K6</a><a class="nav__link" href="/lld/">LLD</a><a class="nav__link" href="/nextjs/">Next.js</a><a class="nav__link" href="/numpy/">NumPy</a><a class="nav__link" href="/python/">Python</a><a class="nav__link" href="/react/">React</a><a class="nav__link" href="/rust/">Rust</a><a class="nav__link is-current" href="/sql/" aria-current="page">SQL</a><a class="nav__link" href="/typescript/">TypeScript</a></nav>
+  <button class="theme-toggle" type="button" data-theme-toggle aria-label="Switch theme">◐</button>
+</header>
+<div class="shell">
+<aside class="side" aria-label="In this track"><a class="side__track" href="/sql/">Learn SQL, in order</a><p class="side__count" data-progress-for="sql">82 lessons</p><div class="side__bar"><i data-progress-bar="sql"></i></div><h3 class="side__block">A · Getting started</h3><ul class="side__list"><li><a href="/sql/what-a-table-is/" data-lesson="/sql/what-a-table-is/">What a table really is</a></li><li><a href="/sql/select/" data-lesson="/sql/select/">SELECT — choosing columns</a></li><li><a href="/sql/where/" data-lesson="/sql/where/">WHERE — choosing rows</a></li><li><a href="/sql/order-by/" data-lesson="/sql/order-by/">ORDER BY — putting rows in order</a></li><li><a href="/sql/limit/" data-lesson="/sql/limit/">LIMIT and OFFSET — taking a few rows</a></li><li><a href="/sql/distinct/" data-lesson="/sql/distinct/">DISTINCT — removing duplicate rows</a></li><li><a href="/sql/aliases/" data-lesson="/sql/aliases/">Aliases — naming columns and tables</a></li></ul><h3 class="side__block">B · Filtering</h3><ul class="side__list"><li><a href="/sql/comparison-operators/" data-lesson="/sql/comparison-operators/">Comparison operators</a></li><li><a href="/sql/in-operator/" data-lesson="/sql/in-operator/">IN and NOT IN</a></li><li><a href="/sql/between/" data-lesson="/sql/between/">BETWEEN — matching a range</a></li><li><a href="/sql/like-and-wildcards/" data-lesson="/sql/like-and-wildcards/">LIKE and wildcards</a></li><li><a href="/sql/null-and-is-null/" data-lesson="/sql/null-and-is-null/">NULL and IS NULL</a></li><li><a href="/sql/case-when/" data-lesson="/sql/case-when/">CASE WHEN — conditions inside a query</a></li></ul><h3 class="side__block">C · Aggregation</h3><ul class="side__list"><li><a href="/sql/aggregate-functions/" data-lesson="/sql/aggregate-functions/">COUNT, SUM, AVG, MIN and MAX</a></li><li><a href="/sql/group-by/" data-lesson="/sql/group-by/">GROUP BY — one row per group</a></li><li><a href="/sql/having/" data-lesson="/sql/having/">HAVING — filtering groups</a></li><li><a href="/sql/where-vs-having/" data-lesson="/sql/where-vs-having/">WHERE vs HAVING</a></li><li><a href="/sql/conditional-counts/" data-lesson="/sql/conditional-counts/">Counting with a condition</a></li></ul><h3 class="side__block">D · Joins</h3><ul class="side__list"><li><a href="/sql/what-a-join-is/" data-lesson="/sql/what-a-join-is/">What a join really is</a></li><li><a href="/sql/inner-join/" data-lesson="/sql/inner-join/">INNER JOIN</a></li><li><a href="/sql/left-join/" data-lesson="/sql/left-join/">LEFT JOIN</a></li><li><a href="/sql/right-and-full-outer-join/" data-lesson="/sql/right-and-full-outer-join/">RIGHT JOIN and FULL OUTER JOIN</a></li><li><a href="/sql/cross-join/" data-lesson="/sql/cross-join/">CROSS JOIN</a></li><li><a href="/sql/self-join/" data-lesson="/sql/self-join/">Self join — joining a table to itself</a></li><li><a href="/sql/joining-three-tables/" data-lesson="/sql/joining-three-tables/">Joining three or more tables</a></li><li><a href="/sql/join-vs-subquery/" data-lesson="/sql/join-vs-subquery/">Join vs subquery</a></li></ul><h3 class="side__block">E · Subqueries and CTEs</h3><ul class="side__list"><li><a href="/sql/scalar-subquery/" data-lesson="/sql/scalar-subquery/">Scalar subqueries</a></li><li><a href="/sql/subquery-in-where/" data-lesson="/sql/subquery-in-where/">Subqueries in WHERE</a></li><li><a href="/sql/correlated-subquery/" data-lesson="/sql/correlated-subquery/">Correlated subqueries</a></li><li><a href="/sql/exists-vs-in/" data-lesson="/sql/exists-vs-in/">EXISTS vs IN</a></li><li><a href="/sql/common-table-expressions/" data-lesson="/sql/common-table-expressions/">Common table expressions (WITH)</a></li><li><a href="/sql/recursive-cte/" data-lesson="/sql/recursive-cte/">Recursive CTEs</a></li></ul><h3 class="side__block">F · Window functions</h3><ul class="side__list"><li><a href="/sql/what-a-window-is/" data-lesson="/sql/what-a-window-is/">What a window function is</a></li><li><a href="/sql/row-number/" data-lesson="/sql/row-number/">ROW_NUMBER</a></li><li><a href="/sql/rank-vs-dense-rank/" data-lesson="/sql/rank-vs-dense-rank/">RANK vs DENSE_RANK</a></li><li><a href="/sql/partition-by/" data-lesson="/sql/partition-by/">PARTITION BY</a></li><li><a href="/sql/lag-and-lead/" data-lesson="/sql/lag-and-lead/">LAG and LEAD</a></li><li><a href="/sql/running-total/" data-lesson="/sql/running-total/">Running totals and the frame clause</a></li><li><a href="/sql/window-vs-group-by/" data-lesson="/sql/window-vs-group-by/">Window functions vs GROUP BY</a></li></ul><h3 class="side__block">G · Changing data</h3><ul class="side__list"><li><a href="/sql/insert/" data-lesson="/sql/insert/">INSERT — adding rows</a></li><li><a href="/sql/update/" data-lesson="/sql/update/">UPDATE — changing rows</a></li><li><a href="/sql/delete/" data-lesson="/sql/delete/">DELETE — removing rows</a></li><li><a href="/sql/upsert/" data-lesson="/sql/upsert/">UPSERT — insert or update</a></li><li><a href="/sql/transactions/" data-lesson="/sql/transactions/">Transactions — BEGIN, COMMIT, ROLLBACK</a></li><li><a href="/sql/acid/" data-lesson="/sql/acid/">ACID — what the guarantees actually mean</a></li></ul><h3 class="side__block">H · Schema and keys</h3><ul class="side__list"><li><a href="/sql/create-table/" data-lesson="/sql/create-table/">CREATE TABLE</a></li><li><a href="/sql/data-types/" data-lesson="/sql/data-types/">Data types — picking the right column</a></li><li><a href="/sql/primary-key/" data-lesson="/sql/primary-key/">Primary keys</a></li><li><a href="/sql/foreign-key/" data-lesson="/sql/foreign-key/">Foreign keys</a></li><li><a href="/sql/unique-and-not-null/" data-lesson="/sql/unique-and-not-null/">UNIQUE and NOT NULL</a></li><li><a href="/sql/indexes/" data-lesson="/sql/indexes/">Indexes</a></li><li><a href="/sql/normalisation/" data-lesson="/sql/normalisation/">Normalisation</a></li><li><a href="/sql/denormalisation/" data-lesson="/sql/denormalisation/">Denormalisation</a></li></ul><h3 class="side__block">I · Performance</h3><ul class="side__list"><li><a href="/sql/reading-explain/" data-lesson="/sql/reading-explain/">Reading EXPLAIN</a></li><li><a href="/sql/when-an-index-is-ignored/" data-lesson="/sql/when-an-index-is-ignored/">When an index is ignored</a></li><li><a href="/sql/n-plus-one/" data-lesson="/sql/n-plus-one/">The N+1 query problem</a></li><li><a href="/sql/select-star/" data-lesson="/sql/select-star/">Why SELECT * is a problem</a></li></ul><h3 class="side__block">J · Interview queries</h3><ul class="side__list"><li><a href="/sql/second-highest-salary/" data-lesson="/sql/second-highest-salary/">Second-highest salary</a></li><li><a href="/sql/nth-highest-salary/" data-lesson="/sql/nth-highest-salary/">Nth-highest salary</a></li><li><a href="/sql/find-duplicates/" data-lesson="/sql/find-duplicates/">Find duplicates</a></li><li><a href="/sql/delete-duplicates/" data-lesson="/sql/delete-duplicates/">Deleting duplicates</a></li><li><a href="/sql/employees-earning-more-than-manager/" data-lesson="/sql/employees-earning-more-than-manager/">Employees earning more than their manager</a></li><li><a href="/sql/department-top-earner/" data-lesson="/sql/department-top-earner/">Department top earner</a></li><li><a href="/sql/running-total-per-group/" data-lesson="/sql/running-total-per-group/">Running total per group</a></li><li><a href="/sql/month-over-month-growth/" data-lesson="/sql/month-over-month-growth/">Month-over-month growth</a></li><li><a href="/sql/gaps-and-islands/" data-lesson="/sql/gaps-and-islands/">Gaps and islands</a></li><li><a href="/sql/consecutive-login-days/" data-lesson="/sql/consecutive-login-days/">Consecutive-day streaks</a></li><li><a href="/sql/pivot-rows-to-columns/" data-lesson="/sql/pivot-rows-to-columns/">Pivoting rows into columns</a></li><li><a href="/sql/median-without-median/" data-lesson="/sql/median-without-median/">Median without a median function</a></li><li><a href="/sql/first-and-last-event/" data-lesson="/sql/first-and-last-event/">First and last event per group</a></li><li><a href="/sql/customers-with-no-orders/" data-lesson="/sql/customers-with-no-orders/">Customers with no orders</a></li><li><a href="/sql/self-join-pairs/" data-lesson="/sql/self-join-pairs/">Pairing rows with a self join</a></li><li><a href="/sql/percentage-of-total/" data-lesson="/sql/percentage-of-total/">Percentage of total</a></li><li><a href="/sql/rank-with-ties/" data-lesson="/sql/rank-with-ties/">Ranking with ties</a></li><li><a href="/sql/date-range-overlap/" data-lesson="/sql/date-range-overlap/">Finding overlapping date ranges</a></li><li><a href="/sql/cumulative-distinct-count/" data-lesson="/sql/cumulative-distinct-count/">Cumulative distinct count</a></li><li><a href="/sql/top-n-per-category/" data-lesson="/sql/top-n-per-category/">Top N per category</a></li><li><a href="/sql/dedupe-by-latest-timestamp/" data-lesson="/sql/dedupe-by-latest-timestamp/">The latest row per key</a></li><li><a href="/sql/funnel-conversion/" data-lesson="/sql/funnel-conversion/">Funnel conversion rates</a></li><li><a href="/sql/hierarchical-manager-chain/" data-lesson="/sql/hierarchical-manager-chain/">Walking a manager chain</a></li><li class="is-current"><a href="/sql/retention-cohort/" data-lesson="/sql/retention-cohort/">Retention cohorts</a></li><li><a href="/sql/sessionising-events-by-gap/" data-lesson="/sql/sessionising-events-by-gap/">Grouping events into sessions</a></li></ul></aside>
+<main class="main" id="main"><nav class="crumb" aria-label="Breadcrumb"><a href="/">Home</a><span class="crumb__sep" aria-hidden="true">›</span><a href="/sql/">Learn SQL, in order</a><span class="crumb__sep" aria-hidden="true">›</span><span aria-current="page">Retention cohorts</span></nav><h1>Retention cohorts</h1>
+<p class="meta"><span class="badge badge--ok">✓ code tested</span><span class="badge badge--ver">SQLite 3</span><span class="meta__date">Last reviewed <time datetime="2026-12-26">26 December 2026</time></span></p>
+<div class="answer"><h2 class="answer__label" id="short-answer">Short answer</h2><p>Assign each user a cohort from their first activity month, then count distinct active users per cohort per month offset. Divide by the cohort&#39;s own size, not by the previous month, and distinguish a true zero from a month that has not happened yet.</p></div>
+<div class="prose"><p><strong>Difficulty: Hard</strong> · Needs: cohort assignment, month arithmetic, a pivot</p>
+<p>Growth wants the triangle. Of the people who started in January, how many were
+still here in February, March and April? Then the same for February's intake,
+and so on.</p>
+<h2 id="the-problem">The problem</h2>
+<div class="table-wrap"><table><thead>
+<tr>
+<th>Rule</th>
+<th>Why it is there</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Each user belongs to exactly one cohort</td>
+<td>Their first month, fixed forever</td>
+</tr>
+<tr>
+<td>Count users, not actions</td>
+<td>Somebody active twice in March is one retained user</td>
+</tr>
+<tr>
+<td>Divide by the cohort's own size</td>
+<td>Rates are only comparable against a fixed base</td>
+</tr>
+<tr>
+<td>A future month is blank, not zero</td>
+<td>The newest cohort has not had its month 3 yet</td>
+</tr>
+</tbody>
+</table></div><p>Rule 4 is the one that turns a correct query into a misleading report.</p>
+<h2 id="the-data">The data</h2>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">SQL</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-sql"><span class="hljs-keyword">CREATE TABLE</span> activity (
+    id      <span class="hljs-type">INTEGER</span> <span class="hljs-keyword">PRIMARY KEY</span>,
+    user_id <span class="hljs-type">INTEGER</span> <span class="hljs-keyword">NOT NULL</span>,
+    <span class="hljs-keyword">day</span>     TEXT    <span class="hljs-keyword">NOT NULL</span>
+) STRICT;
+
+<span class="hljs-keyword">INSERT INTO</span> activity (id, user_id, <span class="hljs-keyword">day</span>) <span class="hljs-keyword">VALUES</span>
+    <span class="hljs-comment">-- January cohort: 4 users</span>
+    (<span class="hljs-number">1</span>,  <span class="hljs-number">1</span>, <span class="hljs-string">&#x27;2026-01-05&#x27;</span>), (<span class="hljs-number">2</span>,  <span class="hljs-number">1</span>, <span class="hljs-string">&#x27;2026-01-19&#x27;</span>), (<span class="hljs-number">3</span>,  <span class="hljs-number">1</span>, <span class="hljs-string">&#x27;2026-02-08&#x27;</span>),
+    (<span class="hljs-number">4</span>,  <span class="hljs-number">1</span>, <span class="hljs-string">&#x27;2026-03-14&#x27;</span>), (<span class="hljs-number">5</span>,  <span class="hljs-number">1</span>, <span class="hljs-string">&#x27;2026-04-02&#x27;</span>),
+    (<span class="hljs-number">6</span>,  <span class="hljs-number">2</span>, <span class="hljs-string">&#x27;2026-01-11&#x27;</span>), (<span class="hljs-number">7</span>,  <span class="hljs-number">2</span>, <span class="hljs-string">&#x27;2026-02-20&#x27;</span>),
+    (<span class="hljs-number">8</span>,  <span class="hljs-number">3</span>, <span class="hljs-string">&#x27;2026-01-22&#x27;</span>),
+    (<span class="hljs-number">9</span>,  <span class="hljs-number">4</span>, <span class="hljs-string">&#x27;2026-01-28&#x27;</span>), (<span class="hljs-number">10</span>, <span class="hljs-number">4</span>, <span class="hljs-string">&#x27;2026-03-03&#x27;</span>),
+    <span class="hljs-comment">-- February cohort: 3 users</span>
+    (<span class="hljs-number">11</span>, <span class="hljs-number">5</span>, <span class="hljs-string">&#x27;2026-02-02&#x27;</span>), (<span class="hljs-number">12</span>, <span class="hljs-number">5</span>, <span class="hljs-string">&#x27;2026-03-09&#x27;</span>), (<span class="hljs-number">13</span>, <span class="hljs-number">5</span>, <span class="hljs-string">&#x27;2026-04-17&#x27;</span>),
+    (<span class="hljs-number">14</span>, <span class="hljs-number">6</span>, <span class="hljs-string">&#x27;2026-02-14&#x27;</span>),
+    (<span class="hljs-number">15</span>, <span class="hljs-number">7</span>, <span class="hljs-string">&#x27;2026-02-26&#x27;</span>), (<span class="hljs-number">16</span>, <span class="hljs-number">7</span>, <span class="hljs-string">&#x27;2026-04-21&#x27;</span>),
+    <span class="hljs-comment">-- March cohort: 2 users</span>
+    (<span class="hljs-number">17</span>, <span class="hljs-number">8</span>, <span class="hljs-string">&#x27;2026-03-06&#x27;</span>), (<span class="hljs-number">18</span>, <span class="hljs-number">8</span>, <span class="hljs-string">&#x27;2026-04-11&#x27;</span>),
+    (<span class="hljs-number">19</span>, <span class="hljs-number">9</span>, <span class="hljs-string">&#x27;2026-03-30&#x27;</span>),
+    <span class="hljs-comment">-- April cohort: 1 user</span>
+    (<span class="hljs-number">20</span>, <span class="hljs-number">10</span>, <span class="hljs-string">&#x27;2026-04-08&#x27;</span>);</code></pre></figure>
+<aside class="ad ad--mid ad--house" data-ad-placement="mid"><span class="ad__mark">From our tools</span><a class="ad__house" href="https://social.thetoolcove.com/" rel="noopener"><span class="ad__tile" aria-hidden="true">CROP</span><span class="ad__text"><span class="ad__title">Aspect ratio and crop sizes</span><span class="ad__blurb">Every platform, current sizes, one table.</span></span><span class="ad__cta" aria-hidden="true">Open</span></a></aside>
+
+<figure class="code"><figcaption class="code__bar"><span class="code__name">SQL</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-sql"><span class="hljs-keyword">SELECT</span> user_id,
+       <span class="hljs-built_in">MIN</span>(<span class="hljs-keyword">day</span>)                        <span class="hljs-keyword">AS</span> first_day,
+       strftime(<span class="hljs-string">&#x27;%Y-%m&#x27;</span>, <span class="hljs-built_in">MIN</span>(<span class="hljs-keyword">day</span>))     <span class="hljs-keyword">AS</span> cohort,
+       <span class="hljs-built_in">COUNT</span>(<span class="hljs-keyword">DISTINCT</span> strftime(<span class="hljs-string">&#x27;%Y-%m&#x27;</span>, <span class="hljs-keyword">day</span>)) <span class="hljs-keyword">AS</span> active_months
+<span class="hljs-keyword">FROM</span> activity
+<span class="hljs-keyword">GROUP</span> <span class="hljs-keyword">BY</span> user_id
+<span class="hljs-keyword">ORDER</span> <span class="hljs-keyword">BY</span> user_id;</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>user_id | first_day  | cohort  | active_months
+--------+------------+---------+--------------
+1       | 2026-01-05 | 2026-01 | 4
+2       | 2026-01-11 | 2026-01 | 2
+3       | 2026-01-22 | 2026-01 | 1
+4       | 2026-01-28 | 2026-01 | 2
+5       | 2026-02-02 | 2026-02 | 3
+6       | 2026-02-14 | 2026-02 | 1
+7       | 2026-02-26 | 2026-02 | 2
+8       | 2026-03-06 | 2026-03 | 2
+9       | 2026-03-30 | 2026-03 | 1
+10      | 2026-04-08 | 2026-04 | 1
+(10 rows)</pre></div>
+<p>Ten users across four monthly cohorts. User 4 is the interesting one: active
+in January and March, and not February — a gap in the middle of a retention
+curve.</p>
+<div class="callout callout--syntax">
+<p class="callout__label">Syntax</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">SQL</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-sql"><span class="hljs-keyword">SELECT</span> cohort, month_offset, <span class="hljs-built_in">COUNT</span>(<span class="hljs-keyword">DISTINCT</span> user_id) <span class="hljs-keyword">AS</span> retained
+<span class="hljs-keyword">FROM</span> (
+    <span class="hljs-keyword">SELECT</span> a.user_id,
+           strftime(<span class="hljs-string">&#x27;%Y-%m&#x27;</span>, c.first_day) <span class="hljs-keyword">AS</span> cohort,
+           (strftime(<span class="hljs-string">&#x27;%Y&#x27;</span>, a.day) <span class="hljs-operator">-</span> strftime(<span class="hljs-string">&#x27;%Y&#x27;</span>, c.first_day)) <span class="hljs-operator">*</span> <span class="hljs-number">12</span>
+             <span class="hljs-operator">+</span> (strftime(<span class="hljs-string">&#x27;%m&#x27;</span>, a.day) <span class="hljs-operator">-</span> strftime(<span class="hljs-string">&#x27;%m&#x27;</span>, c.first_day)) <span class="hljs-keyword">AS</span> month_offset
+    <span class="hljs-keyword">FROM</span> activity <span class="hljs-keyword">AS</span> a
+    <span class="hljs-keyword">JOIN</span> (<span class="hljs-keyword">SELECT</span> user_id, <span class="hljs-built_in">MIN</span>(<span class="hljs-keyword">day</span>) <span class="hljs-keyword">AS</span> first_day <span class="hljs-keyword">FROM</span> activity <span class="hljs-keyword">GROUP</span> <span class="hljs-keyword">BY</span> user_id) <span class="hljs-keyword">AS</span> c
+      <span class="hljs-keyword">ON</span> c.user_id <span class="hljs-operator">=</span> a.user_id
+)
+<span class="hljs-keyword">GROUP</span> <span class="hljs-keyword">BY</span> cohort, month_offset;</code></pre></figure>
+<p>&quot;Cohort from the first month, offset from the difference, count distinct users.&quot;</p>
+</div>
+<h2 id="step-1-assign-the-cohort">Step 1: assign the cohort</h2>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">SQL</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-sql"><span class="hljs-keyword">WITH</span> cohort <span class="hljs-keyword">AS</span> (
+    <span class="hljs-keyword">SELECT</span> user_id,
+           <span class="hljs-built_in">MIN</span>(<span class="hljs-keyword">day</span>) <span class="hljs-keyword">AS</span> first_day,
+           strftime(<span class="hljs-string">&#x27;%Y-%m&#x27;</span>, <span class="hljs-built_in">MIN</span>(<span class="hljs-keyword">day</span>)) <span class="hljs-keyword">AS</span> cohort_month
+    <span class="hljs-keyword">FROM</span> activity <span class="hljs-keyword">GROUP</span> <span class="hljs-keyword">BY</span> user_id
+)
+<span class="hljs-keyword">SELECT</span> cohort_month, <span class="hljs-built_in">COUNT</span>(<span class="hljs-operator">*</span>) <span class="hljs-keyword">AS</span> cohort_size,
+       group_concat(user_id, <span class="hljs-string">&#x27;, &#x27;</span>) <span class="hljs-keyword">AS</span> users
+<span class="hljs-keyword">FROM</span> cohort
+<span class="hljs-keyword">GROUP</span> <span class="hljs-keyword">BY</span> cohort_month
+<span class="hljs-keyword">ORDER</span> <span class="hljs-keyword">BY</span> cohort_month;</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>cohort_month | cohort_size | users
+-------------+-------------+-----------
+2026-01      | 4           | 1, 2, 3, 4
+2026-02      | 3           | 5, 6, 7
+2026-03      | 2           | 8, 9
+2026-04      | 1           | 10
+(4 rows)</pre></div>
+<p>Four cohorts of 4, 3, 2 and 1. That falling size is normal for a short
+measurement window, and it is why the denominators have to be per cohort.</p>
+<h2 id="step-2-the-month-offset">Step 2: the month offset</h2>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">SQL</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-sql"><span class="hljs-keyword">WITH</span> cohort <span class="hljs-keyword">AS</span> (
+    <span class="hljs-keyword">SELECT</span> user_id, <span class="hljs-built_in">MIN</span>(<span class="hljs-keyword">day</span>) <span class="hljs-keyword">AS</span> first_day <span class="hljs-keyword">FROM</span> activity <span class="hljs-keyword">GROUP</span> <span class="hljs-keyword">BY</span> user_id
+)
+<span class="hljs-keyword">SELECT</span> a.user_id,
+       strftime(<span class="hljs-string">&#x27;%Y-%m&#x27;</span>, c.first_day) <span class="hljs-keyword">AS</span> cohort_month,
+       strftime(<span class="hljs-string">&#x27;%Y-%m&#x27;</span>, a.day)       <span class="hljs-keyword">AS</span> active_month,
+       (strftime(<span class="hljs-string">&#x27;%Y&#x27;</span>, a.day) <span class="hljs-operator">-</span> strftime(<span class="hljs-string">&#x27;%Y&#x27;</span>, c.first_day)) <span class="hljs-operator">*</span> <span class="hljs-number">12</span>
+         <span class="hljs-operator">+</span> (strftime(<span class="hljs-string">&#x27;%m&#x27;</span>, a.day) <span class="hljs-operator">-</span> strftime(<span class="hljs-string">&#x27;%m&#x27;</span>, c.first_day)) <span class="hljs-keyword">AS</span> month_offset
+<span class="hljs-keyword">FROM</span> activity <span class="hljs-keyword">AS</span> a
+<span class="hljs-keyword">JOIN</span> cohort <span class="hljs-keyword">AS</span> c <span class="hljs-keyword">ON</span> c.user_id <span class="hljs-operator">=</span> a.user_id
+<span class="hljs-keyword">ORDER</span> <span class="hljs-keyword">BY</span> a.user_id, a.day;</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>user_id | cohort_month | active_month | month_offset
+--------+--------------+--------------+-------------
+1       | 2026-01      | 2026-01      | 0
+1       | 2026-01      | 2026-01      | 0
+1       | 2026-01      | 2026-02      | 1
+1       | 2026-01      | 2026-03      | 2
+1       | 2026-01      | 2026-04      | 3
+2       | 2026-01      | 2026-01      | 0
+2       | 2026-01      | 2026-02      | 1
+3       | 2026-01      | 2026-01      | 0
+4       | 2026-01      | 2026-01      | 0
+4       | 2026-01      | 2026-03      | 2
+5       | 2026-02      | 2026-02      | 0
+5       | 2026-02      | 2026-03      | 1
+5       | 2026-02      | 2026-04      | 2
+6       | 2026-02      | 2026-02      | 0
+7       | 2026-02      | 2026-02      | 0
+7       | 2026-02      | 2026-04      | 2
+8       | 2026-03      | 2026-03      | 0
+8       | 2026-03      | 2026-04      | 1
+9       | 2026-03      | 2026-03      | 0
+10      | 2026-04      | 2026-04      | 0
+(20 rows)</pre></div>
+<p>The offset is months elapsed, computed as <code>years * 12 + months</code>. That
+arithmetic is the part worth copying. Subtracting the month numbers alone
+gives −11 across a year boundary; the <code>* 12</code> term fixes it.</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">SQL</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-sql"><span class="hljs-keyword">SELECT</span> (strftime(<span class="hljs-string">&#x27;%m&#x27;</span>, <span class="hljs-string">&#x27;2026-01-15&#x27;</span>) <span class="hljs-operator">-</span> strftime(<span class="hljs-string">&#x27;%m&#x27;</span>, <span class="hljs-string">&#x27;2025-12-20&#x27;</span>)) <span class="hljs-keyword">AS</span> months_only,
+       (strftime(<span class="hljs-string">&#x27;%Y&#x27;</span>, <span class="hljs-string">&#x27;2026-01-15&#x27;</span>) <span class="hljs-operator">-</span> strftime(<span class="hljs-string">&#x27;%Y&#x27;</span>, <span class="hljs-string">&#x27;2025-12-20&#x27;</span>)) <span class="hljs-operator">*</span> <span class="hljs-number">12</span>
+         <span class="hljs-operator">+</span> (strftime(<span class="hljs-string">&#x27;%m&#x27;</span>, <span class="hljs-string">&#x27;2026-01-15&#x27;</span>) <span class="hljs-operator">-</span> strftime(<span class="hljs-string">&#x27;%m&#x27;</span>, <span class="hljs-string">&#x27;2025-12-20&#x27;</span>)) <span class="hljs-keyword">AS</span> correct;</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>months_only | correct
+------------+--------
+-11         | 1
+(1 row)</pre></div>
+<p>December to January is one month and the naive subtraction says minus eleven.</p>
+<h2 id="the-answer">The answer</h2>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">SQL</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-sql"><span class="hljs-keyword">WITH</span> cohort <span class="hljs-keyword">AS</span> (
+    <span class="hljs-keyword">SELECT</span> user_id, <span class="hljs-built_in">MIN</span>(<span class="hljs-keyword">day</span>) <span class="hljs-keyword">AS</span> first_day <span class="hljs-keyword">FROM</span> activity <span class="hljs-keyword">GROUP</span> <span class="hljs-keyword">BY</span> user_id
+),
+sized <span class="hljs-keyword">AS</span> (
+    <span class="hljs-keyword">SELECT</span> strftime(<span class="hljs-string">&#x27;%Y-%m&#x27;</span>, first_day) <span class="hljs-keyword">AS</span> cohort_month, <span class="hljs-built_in">COUNT</span>(<span class="hljs-operator">*</span>) <span class="hljs-keyword">AS</span> cohort_size
+    <span class="hljs-keyword">FROM</span> cohort <span class="hljs-keyword">GROUP</span> <span class="hljs-keyword">BY</span> strftime(<span class="hljs-string">&#x27;%Y-%m&#x27;</span>, first_day)
+),
+offsets <span class="hljs-keyword">AS</span> (
+    <span class="hljs-keyword">SELECT</span> strftime(<span class="hljs-string">&#x27;%Y-%m&#x27;</span>, c.first_day) <span class="hljs-keyword">AS</span> cohort_month,
+           (strftime(<span class="hljs-string">&#x27;%Y&#x27;</span>, a.day) <span class="hljs-operator">-</span> strftime(<span class="hljs-string">&#x27;%Y&#x27;</span>, c.first_day)) <span class="hljs-operator">*</span> <span class="hljs-number">12</span>
+             <span class="hljs-operator">+</span> (strftime(<span class="hljs-string">&#x27;%m&#x27;</span>, a.day) <span class="hljs-operator">-</span> strftime(<span class="hljs-string">&#x27;%m&#x27;</span>, c.first_day)) <span class="hljs-keyword">AS</span> month_offset,
+           a.user_id
+    <span class="hljs-keyword">FROM</span> activity <span class="hljs-keyword">AS</span> a
+    <span class="hljs-keyword">JOIN</span> cohort <span class="hljs-keyword">AS</span> c <span class="hljs-keyword">ON</span> c.user_id <span class="hljs-operator">=</span> a.user_id
+)
+<span class="hljs-keyword">SELECT</span> o.cohort_month, s.cohort_size, o.month_offset,
+       <span class="hljs-built_in">COUNT</span>(<span class="hljs-keyword">DISTINCT</span> o.user_id) <span class="hljs-keyword">AS</span> retained,
+       ROUND(<span class="hljs-number">100.0</span> <span class="hljs-operator">*</span> <span class="hljs-built_in">COUNT</span>(<span class="hljs-keyword">DISTINCT</span> o.user_id) <span class="hljs-operator">/</span> s.cohort_size, <span class="hljs-number">1</span>) <span class="hljs-keyword">AS</span> pct
+<span class="hljs-keyword">FROM</span> offsets <span class="hljs-keyword">AS</span> o
+<span class="hljs-keyword">JOIN</span> sized <span class="hljs-keyword">AS</span> s <span class="hljs-keyword">ON</span> s.cohort_month <span class="hljs-operator">=</span> o.cohort_month
+<span class="hljs-keyword">GROUP</span> <span class="hljs-keyword">BY</span> o.cohort_month, s.cohort_size, o.month_offset
+<span class="hljs-keyword">ORDER</span> <span class="hljs-keyword">BY</span> o.cohort_month, o.month_offset;</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>cohort_month | cohort_size | month_offset | retained | pct
+-------------+-------------+--------------+----------+------
+2026-01      | 4           | 0            | 4        | 100.0
+2026-01      | 4           | 1            | 2        | 50.0
+2026-01      | 4           | 2            | 2        | 50.0
+2026-01      | 4           | 3            | 1        | 25.0
+2026-02      | 3           | 0            | 3        | 100.0
+2026-02      | 3           | 1            | 1        | 33.3
+2026-02      | 3           | 2            | 2        | 66.7
+2026-03      | 2           | 0            | 2        | 100.0
+2026-03      | 2           | 1            | 1        | 50.0
+2026-04      | 1           | 0            | 1        | 100.0
+(10 rows)</pre></div>
+<p>Month 0 is 100% for every cohort, and true by construction. The cohort is
+defined by the user's first active month, so everybody is active in it.</p>
+<p>User 4's gap shows as a missing row rather than a zero. January has no row at
+offset 1 for it, and a row at offset 2.</p>
+<h2 id="reading-it-as-a-triangle">Reading it as a triangle</h2>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">SQL</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-sql"><span class="hljs-keyword">WITH</span> cohort <span class="hljs-keyword">AS</span> (
+    <span class="hljs-keyword">SELECT</span> user_id, <span class="hljs-built_in">MIN</span>(<span class="hljs-keyword">day</span>) <span class="hljs-keyword">AS</span> first_day <span class="hljs-keyword">FROM</span> activity <span class="hljs-keyword">GROUP</span> <span class="hljs-keyword">BY</span> user_id
+),
+sized <span class="hljs-keyword">AS</span> (
+    <span class="hljs-keyword">SELECT</span> strftime(<span class="hljs-string">&#x27;%Y-%m&#x27;</span>, first_day) <span class="hljs-keyword">AS</span> cohort_month, <span class="hljs-built_in">COUNT</span>(<span class="hljs-operator">*</span>) <span class="hljs-keyword">AS</span> cohort_size
+    <span class="hljs-keyword">FROM</span> cohort <span class="hljs-keyword">GROUP</span> <span class="hljs-keyword">BY</span> strftime(<span class="hljs-string">&#x27;%Y-%m&#x27;</span>, first_day)
+),
+offsets <span class="hljs-keyword">AS</span> (
+    <span class="hljs-keyword">SELECT</span> strftime(<span class="hljs-string">&#x27;%Y-%m&#x27;</span>, c.first_day) <span class="hljs-keyword">AS</span> cohort_month,
+           (strftime(<span class="hljs-string">&#x27;%Y&#x27;</span>, a.day) <span class="hljs-operator">-</span> strftime(<span class="hljs-string">&#x27;%Y&#x27;</span>, c.first_day)) <span class="hljs-operator">*</span> <span class="hljs-number">12</span>
+             <span class="hljs-operator">+</span> (strftime(<span class="hljs-string">&#x27;%m&#x27;</span>, a.day) <span class="hljs-operator">-</span> strftime(<span class="hljs-string">&#x27;%m&#x27;</span>, c.first_day)) <span class="hljs-keyword">AS</span> month_offset,
+           a.user_id
+    <span class="hljs-keyword">FROM</span> activity <span class="hljs-keyword">AS</span> a
+    <span class="hljs-keyword">JOIN</span> cohort <span class="hljs-keyword">AS</span> c <span class="hljs-keyword">ON</span> c.user_id <span class="hljs-operator">=</span> a.user_id
+),
+grid <span class="hljs-keyword">AS</span> (
+    <span class="hljs-keyword">SELECT</span> cohort_month, month_offset, <span class="hljs-built_in">COUNT</span>(<span class="hljs-keyword">DISTINCT</span> user_id) <span class="hljs-keyword">AS</span> retained
+    <span class="hljs-keyword">FROM</span> offsets <span class="hljs-keyword">GROUP</span> <span class="hljs-keyword">BY</span> cohort_month, month_offset
+)
+<span class="hljs-keyword">SELECT</span> s.cohort_month, s.cohort_size <span class="hljs-keyword">AS</span> size,
+       <span class="hljs-built_in">MAX</span>(<span class="hljs-keyword">CASE</span> <span class="hljs-keyword">WHEN</span> g.month_offset <span class="hljs-operator">=</span> <span class="hljs-number">0</span> <span class="hljs-keyword">THEN</span> g.retained <span class="hljs-keyword">END</span>) <span class="hljs-keyword">AS</span> m0,
+       <span class="hljs-built_in">MAX</span>(<span class="hljs-keyword">CASE</span> <span class="hljs-keyword">WHEN</span> g.month_offset <span class="hljs-operator">=</span> <span class="hljs-number">1</span> <span class="hljs-keyword">THEN</span> g.retained <span class="hljs-keyword">END</span>) <span class="hljs-keyword">AS</span> m1,
+       <span class="hljs-built_in">MAX</span>(<span class="hljs-keyword">CASE</span> <span class="hljs-keyword">WHEN</span> g.month_offset <span class="hljs-operator">=</span> <span class="hljs-number">2</span> <span class="hljs-keyword">THEN</span> g.retained <span class="hljs-keyword">END</span>) <span class="hljs-keyword">AS</span> m2,
+       <span class="hljs-built_in">MAX</span>(<span class="hljs-keyword">CASE</span> <span class="hljs-keyword">WHEN</span> g.month_offset <span class="hljs-operator">=</span> <span class="hljs-number">3</span> <span class="hljs-keyword">THEN</span> g.retained <span class="hljs-keyword">END</span>) <span class="hljs-keyword">AS</span> m3
+<span class="hljs-keyword">FROM</span> sized <span class="hljs-keyword">AS</span> s
+<span class="hljs-keyword">LEFT</span> <span class="hljs-keyword">JOIN</span> grid <span class="hljs-keyword">AS</span> g <span class="hljs-keyword">ON</span> g.cohort_month <span class="hljs-operator">=</span> s.cohort_month
+<span class="hljs-keyword">GROUP</span> <span class="hljs-keyword">BY</span> s.cohort_month, s.cohort_size
+<span class="hljs-keyword">ORDER</span> <span class="hljs-keyword">BY</span> s.cohort_month;</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>cohort_month | size | m0 | m1   | m2   | m3
+-------------+------+----+------+------+-----
+2026-01      | 4    | 4  | 2    | 2    | 1
+2026-02      | 3    | 3  | 1    | 2    | NULL
+2026-03      | 2    | 2  | 1    | NULL | NULL
+2026-04      | 1    | 1  | NULL | NULL | NULL
+(4 rows)</pre></div>
+<p>The triangle shape is visible: the newest cohort has one cell and the oldest
+has four. Every <code>NULL</code> below the diagonal is a month that has not happened.</p>
+<div class="table-wrap"><table><thead>
+<tr>
+<th>Cell</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>A number</td>
+<td>That many users were active</td>
+</tr>
+<tr>
+<td><code>NULL</code> above the diagonal</td>
+<td>Nobody came back that month</td>
+</tr>
+<tr>
+<td><code>NULL</code> below the diagonal</td>
+<td>The month has not happened yet</td>
+</tr>
+</tbody>
+</table></div><p>Both blanks print identically, and they mean opposite things. January's
+<code>m1 = 3</code> and April's <code>m1 = NULL</code> are a measurement and an absence of one.</p>
+<div class="callout callout--warning">
+<p class="callout__label">Watch out</p>
+<p><code>COALESCE(retained, 0)</code> on a cohort table is the standard mistake. It turns
+&quot;we have not measured this yet&quot; into &quot;nobody retained&quot;, and the newest cohorts
+are exactly the ones a growth report is looking at.</p>
+</div>
+<h2 id="separating-the-two-blanks">Separating the two blanks</h2>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">SQL</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-sql"><span class="hljs-keyword">WITH</span> cohort <span class="hljs-keyword">AS</span> (
+    <span class="hljs-keyword">SELECT</span> user_id, <span class="hljs-built_in">MIN</span>(<span class="hljs-keyword">day</span>) <span class="hljs-keyword">AS</span> first_day <span class="hljs-keyword">FROM</span> activity <span class="hljs-keyword">GROUP</span> <span class="hljs-keyword">BY</span> user_id
+),
+sized <span class="hljs-keyword">AS</span> (
+    <span class="hljs-keyword">SELECT</span> strftime(<span class="hljs-string">&#x27;%Y-%m&#x27;</span>, first_day) <span class="hljs-keyword">AS</span> cohort_month, <span class="hljs-built_in">COUNT</span>(<span class="hljs-operator">*</span>) <span class="hljs-keyword">AS</span> cohort_size
+    <span class="hljs-keyword">FROM</span> cohort <span class="hljs-keyword">GROUP</span> <span class="hljs-keyword">BY</span> strftime(<span class="hljs-string">&#x27;%Y-%m&#x27;</span>, first_day)
+),
+offsets <span class="hljs-keyword">AS</span> (
+    <span class="hljs-keyword">SELECT</span> strftime(<span class="hljs-string">&#x27;%Y-%m&#x27;</span>, c.first_day) <span class="hljs-keyword">AS</span> cohort_month,
+           (strftime(<span class="hljs-string">&#x27;%Y&#x27;</span>, a.day) <span class="hljs-operator">-</span> strftime(<span class="hljs-string">&#x27;%Y&#x27;</span>, c.first_day)) <span class="hljs-operator">*</span> <span class="hljs-number">12</span>
+             <span class="hljs-operator">+</span> (strftime(<span class="hljs-string">&#x27;%m&#x27;</span>, a.day) <span class="hljs-operator">-</span> strftime(<span class="hljs-string">&#x27;%m&#x27;</span>, c.first_day)) <span class="hljs-keyword">AS</span> month_offset,
+           a.user_id
+    <span class="hljs-keyword">FROM</span> activity <span class="hljs-keyword">AS</span> a
+    <span class="hljs-keyword">JOIN</span> cohort <span class="hljs-keyword">AS</span> c <span class="hljs-keyword">ON</span> c.user_id <span class="hljs-operator">=</span> a.user_id
+),
+grid <span class="hljs-keyword">AS</span> (
+    <span class="hljs-keyword">SELECT</span> cohort_month, month_offset, <span class="hljs-built_in">COUNT</span>(<span class="hljs-keyword">DISTINCT</span> user_id) <span class="hljs-keyword">AS</span> retained
+    <span class="hljs-keyword">FROM</span> offsets <span class="hljs-keyword">GROUP</span> <span class="hljs-keyword">BY</span> cohort_month, month_offset
+),
+spine(month_offset) <span class="hljs-keyword">AS</span> (<span class="hljs-keyword">VALUES</span> (<span class="hljs-number">0</span>), (<span class="hljs-number">1</span>), (<span class="hljs-number">2</span>), (<span class="hljs-number">3</span>)),
+latest <span class="hljs-keyword">AS</span> (<span class="hljs-keyword">SELECT</span> strftime(<span class="hljs-string">&#x27;%Y-%m&#x27;</span>, <span class="hljs-built_in">MAX</span>(<span class="hljs-keyword">day</span>)) <span class="hljs-keyword">AS</span> last_month <span class="hljs-keyword">FROM</span> activity)
+<span class="hljs-keyword">SELECT</span> s.cohort_month, p.month_offset,
+       <span class="hljs-keyword">CASE</span>
+           <span class="hljs-keyword">WHEN</span> (<span class="hljs-built_in">CAST</span>(substr(s.cohort_month, <span class="hljs-number">1</span>, <span class="hljs-number">4</span>) <span class="hljs-keyword">AS</span> <span class="hljs-type">INTEGER</span>) <span class="hljs-operator">*</span> <span class="hljs-number">12</span>
+                 <span class="hljs-operator">+</span> <span class="hljs-built_in">CAST</span>(substr(s.cohort_month, <span class="hljs-number">6</span>, <span class="hljs-number">2</span>) <span class="hljs-keyword">AS</span> <span class="hljs-type">INTEGER</span>) <span class="hljs-operator">+</span> p.month_offset)
+                <span class="hljs-operator">&gt;</span>
+                (<span class="hljs-built_in">CAST</span>(substr(l.last_month, <span class="hljs-number">1</span>, <span class="hljs-number">4</span>) <span class="hljs-keyword">AS</span> <span class="hljs-type">INTEGER</span>) <span class="hljs-operator">*</span> <span class="hljs-number">12</span>
+                 <span class="hljs-operator">+</span> <span class="hljs-built_in">CAST</span>(substr(l.last_month, <span class="hljs-number">6</span>, <span class="hljs-number">2</span>) <span class="hljs-keyword">AS</span> <span class="hljs-type">INTEGER</span>))
+           <span class="hljs-keyword">THEN</span> <span class="hljs-string">&#x27;not yet&#x27;</span>
+           <span class="hljs-keyword">ELSE</span> <span class="hljs-built_in">CAST</span>(<span class="hljs-built_in">COALESCE</span>(g.retained, <span class="hljs-number">0</span>) <span class="hljs-keyword">AS</span> TEXT)
+       <span class="hljs-keyword">END</span> <span class="hljs-keyword">AS</span> cell
+<span class="hljs-keyword">FROM</span> sized <span class="hljs-keyword">AS</span> s
+<span class="hljs-keyword">CROSS</span> <span class="hljs-keyword">JOIN</span> spine <span class="hljs-keyword">AS</span> p
+<span class="hljs-keyword">CROSS</span> <span class="hljs-keyword">JOIN</span> latest <span class="hljs-keyword">AS</span> l
+<span class="hljs-keyword">LEFT</span> <span class="hljs-keyword">JOIN</span> grid <span class="hljs-keyword">AS</span> g
+  <span class="hljs-keyword">ON</span> g.cohort_month <span class="hljs-operator">=</span> s.cohort_month <span class="hljs-keyword">AND</span> g.month_offset <span class="hljs-operator">=</span> p.month_offset
+<span class="hljs-keyword">ORDER</span> <span class="hljs-keyword">BY</span> s.cohort_month, p.month_offset;</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>cohort_month | month_offset | cell
+-------------+--------------+--------
+2026-01      | 0            | 4
+2026-01      | 1            | 2
+2026-01      | 2            | 2
+2026-01      | 3            | 1
+2026-02      | 0            | 3
+2026-02      | 1            | 1
+2026-02      | 2            | 2
+2026-02      | 3            | not yet
+2026-03      | 0            | 2
+2026-03      | 1            | 1
+2026-03      | 2            | not yet
+2026-03      | 3            | not yet
+2026-04      | 0            | 1
+2026-04      | 1            | not yet
+2026-04      | 2            | not yet
+2026-04      | 3            | not yet
+(16 rows)</pre></div>
+<p>Now every cell says what it is. A <code>0</code> means measured and nobody returned; a
+<code>not yet</code> means the month is in the future.</p>
+<p>The <code>CROSS JOIN</code> against a spine of offsets is what creates the cells that
+have no data. A <code>GROUP BY</code> can only produce rows for data that exists, so the
+empty cells have to be generated and then filled.</p>
+<p>Converting <code>'2026-01'</code> back into a comparable number is the clumsy part, and
+it is clumsy because the month was stored as text. A schema with a real date
+type, or an integer month number, makes this a subtraction.</p>
+<h2 id="why-it-works">Why it works</h2>
+<p>A cohort table is a two-dimensional grouping where one dimension is derived
+from the data and the other is a difference.</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">text</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-text">cohort     ← the user&#x27;s FIRST month           (one per user, fixed)
+offset     ← this month minus the first month (many per user)
+cell       ← distinct users at that (cohort, offset)</code></pre></figure>
+<p>The cohort has to be computed before anything else can use it. That is why
+every version above starts with the same <code>MIN(day) GROUP BY user_id</code>. The
+value is then joined back onto every activity row, so each row knows when it
+happened and when its user started.</p>
+<p>Three things make the result correct rather than merely plausible.</p>
+<p><strong>One cohort per user, forever.</strong> The cohort comes from an aggregate over the
+user's whole history, not from the row being counted. Taking it from the row
+would put a user in a new cohort every month, collapsing the triangle into a
+diagonal.</p>
+<p><strong>Distinct users in the cell.</strong> The unit is people. A user active ten times in
+March is one retained user, and <code>COUNT(DISTINCT user_id)</code> is the only part of
+the query enforcing that.</p>
+<p><strong>The cohort's own size as the denominator.</strong> Dividing by the previous month
+gives survival between months, and survival compounds. Three consecutive 80%
+months is 51% retention, and the eye reads three 80%s as healthy. Dividing by
+the cohort size makes each column comparable across rows, which is the point
+of drawing a triangle.</p>
+<p>The missing cells are not a presentation detail. A <code>GROUP BY</code> emits rows only
+for combinations that occur, and both kinds of absence occur as no row at all.
+Only the query can tell them apart, because only the query knows where the
+data ends.</p>
+<h2 id="common-mistakes">Common mistakes</h2>
+<div class="table-wrap"><table><thead>
+<tr>
+<th>Mistake</th>
+<th>What happens</th>
+<th>The fix</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Cohort taken from the activity row</td>
+<td>Users move cohort every month; the triangle flattens</td>
+<td>Cohort from <code>MIN(day)</code> per user</td>
+</tr>
+<tr>
+<td><code>COUNT(*)</code> in the cell</td>
+<td>Counts actions; a heavy user inflates their cohort</td>
+<td><code>COUNT(DISTINCT user_id)</code></td>
+</tr>
+<tr>
+<td>Dividing by the previous month</td>
+<td>Compounding survival, not comparable retention</td>
+<td>Divide by cohort size</td>
+</tr>
+<tr>
+<td><code>COALESCE(retained, 0)</code> everywhere</td>
+<td>Future months report as total churn</td>
+<td>Compare against the data's last month</td>
+</tr>
+<tr>
+<td>Subtracting month numbers only</td>
+<td>Minus eleven across a year boundary</td>
+<td><code>years * 12 + months</code></td>
+</tr>
+<tr>
+<td>No spine of offsets</td>
+<td>Empty cells vanish and the row shortens</td>
+<td><code>CROSS JOIN</code> a generated list</td>
+</tr>
+<tr>
+<td>Mixing signup-date and first-activity cohorts</td>
+<td>Month 0 is sometimes 100% and sometimes not</td>
+<td>Pick one and say which</td>
+</tr>
+</tbody>
+</table></div><h2 id="practice">Practice</h2>
+<details><summary><strong>Medium.</strong> Report the curve rather than the triangle: average retention at each offset across all cohorts that have reached it.</summary>
+<p>Averaging down a column is only honest over the cohorts old enough to have
+that column. A cohort with no month 3 must not be averaged in as a zero.</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">SQL</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-sql"><span class="hljs-keyword">WITH</span> cohort <span class="hljs-keyword">AS</span> (
+    <span class="hljs-keyword">SELECT</span> user_id, <span class="hljs-built_in">MIN</span>(<span class="hljs-keyword">day</span>) <span class="hljs-keyword">AS</span> first_day <span class="hljs-keyword">FROM</span> activity <span class="hljs-keyword">GROUP</span> <span class="hljs-keyword">BY</span> user_id
+),
+sized <span class="hljs-keyword">AS</span> (
+    <span class="hljs-keyword">SELECT</span> strftime(<span class="hljs-string">&#x27;%Y-%m&#x27;</span>, first_day) <span class="hljs-keyword">AS</span> cohort_month, <span class="hljs-built_in">COUNT</span>(<span class="hljs-operator">*</span>) <span class="hljs-keyword">AS</span> cohort_size
+    <span class="hljs-keyword">FROM</span> cohort <span class="hljs-keyword">GROUP</span> <span class="hljs-keyword">BY</span> strftime(<span class="hljs-string">&#x27;%Y-%m&#x27;</span>, first_day)
+),
+offsets <span class="hljs-keyword">AS</span> (
+    <span class="hljs-keyword">SELECT</span> strftime(<span class="hljs-string">&#x27;%Y-%m&#x27;</span>, c.first_day) <span class="hljs-keyword">AS</span> cohort_month,
+           (strftime(<span class="hljs-string">&#x27;%Y&#x27;</span>, a.day) <span class="hljs-operator">-</span> strftime(<span class="hljs-string">&#x27;%Y&#x27;</span>, c.first_day)) <span class="hljs-operator">*</span> <span class="hljs-number">12</span>
+             <span class="hljs-operator">+</span> (strftime(<span class="hljs-string">&#x27;%m&#x27;</span>, a.day) <span class="hljs-operator">-</span> strftime(<span class="hljs-string">&#x27;%m&#x27;</span>, c.first_day)) <span class="hljs-keyword">AS</span> month_offset,
+           a.user_id
+    <span class="hljs-keyword">FROM</span> activity <span class="hljs-keyword">AS</span> a
+    <span class="hljs-keyword">JOIN</span> cohort <span class="hljs-keyword">AS</span> c <span class="hljs-keyword">ON</span> c.user_id <span class="hljs-operator">=</span> a.user_id
+),
+grid <span class="hljs-keyword">AS</span> (
+    <span class="hljs-keyword">SELECT</span> cohort_month, month_offset, <span class="hljs-built_in">COUNT</span>(<span class="hljs-keyword">DISTINCT</span> user_id) <span class="hljs-keyword">AS</span> retained
+    <span class="hljs-keyword">FROM</span> offsets <span class="hljs-keyword">GROUP</span> <span class="hljs-keyword">BY</span> cohort_month, month_offset
+),
+spine(month_offset) <span class="hljs-keyword">AS</span> (<span class="hljs-keyword">VALUES</span> (<span class="hljs-number">0</span>), (<span class="hljs-number">1</span>), (<span class="hljs-number">2</span>), (<span class="hljs-number">3</span>)),
+eligible <span class="hljs-keyword">AS</span> (
+    <span class="hljs-keyword">SELECT</span> s.cohort_month, s.cohort_size, p.month_offset,
+           <span class="hljs-built_in">COALESCE</span>(g.retained, <span class="hljs-number">0</span>) <span class="hljs-keyword">AS</span> retained
+    <span class="hljs-keyword">FROM</span> sized <span class="hljs-keyword">AS</span> s
+    <span class="hljs-keyword">CROSS</span> <span class="hljs-keyword">JOIN</span> spine <span class="hljs-keyword">AS</span> p
+    <span class="hljs-keyword">LEFT</span> <span class="hljs-keyword">JOIN</span> grid <span class="hljs-keyword">AS</span> g
+      <span class="hljs-keyword">ON</span> g.cohort_month <span class="hljs-operator">=</span> s.cohort_month <span class="hljs-keyword">AND</span> g.month_offset <span class="hljs-operator">=</span> p.month_offset
+    <span class="hljs-keyword">WHERE</span> (<span class="hljs-built_in">CAST</span>(substr(s.cohort_month, <span class="hljs-number">1</span>, <span class="hljs-number">4</span>) <span class="hljs-keyword">AS</span> <span class="hljs-type">INTEGER</span>) <span class="hljs-operator">*</span> <span class="hljs-number">12</span>
+           <span class="hljs-operator">+</span> <span class="hljs-built_in">CAST</span>(substr(s.cohort_month, <span class="hljs-number">6</span>, <span class="hljs-number">2</span>) <span class="hljs-keyword">AS</span> <span class="hljs-type">INTEGER</span>) <span class="hljs-operator">+</span> p.month_offset) <span class="hljs-operator">&lt;=</span> <span class="hljs-number">2026</span> <span class="hljs-operator">*</span> <span class="hljs-number">12</span> <span class="hljs-operator">+</span> <span class="hljs-number">4</span>
+)
+<span class="hljs-keyword">SELECT</span> month_offset,
+       <span class="hljs-built_in">COUNT</span>(<span class="hljs-operator">*</span>)                                         <span class="hljs-keyword">AS</span> cohorts_measured,
+       <span class="hljs-built_in">SUM</span>(cohort_size)                                 <span class="hljs-keyword">AS</span> users_in_base,
+       <span class="hljs-built_in">SUM</span>(retained)                                    <span class="hljs-keyword">AS</span> users_retained,
+       ROUND(<span class="hljs-number">100.0</span> <span class="hljs-operator">*</span> <span class="hljs-built_in">SUM</span>(retained) <span class="hljs-operator">/</span> <span class="hljs-built_in">SUM</span>(cohort_size), <span class="hljs-number">1</span>) <span class="hljs-keyword">AS</span> pct
+<span class="hljs-keyword">FROM</span> eligible
+<span class="hljs-keyword">GROUP</span> <span class="hljs-keyword">BY</span> month_offset
+<span class="hljs-keyword">ORDER</span> <span class="hljs-keyword">BY</span> month_offset;</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>month_offset | cohorts_measured | users_in_base | users_retained | pct
+-------------+------------------+---------------+----------------+------
+0            | 4                | 10            | 10             | 100.0
+1            | 3                | 9             | 4              | 44.4
+2            | 2                | 7             | 4              | 57.1
+3            | 1                | 4             | 1              | 25.0
+(4 rows)</pre></div>
+<p>The curve does not fall smoothly: 100, 44.4, 57.1, 25.0. Month 2 is higher
+than month 1.</p>
+<p>That is not a data error, and it is the reason to print <code>cohorts_measured</code>.
+Each row averages a different set of cohorts, so the curve is comparing
+populations rather than tracking one. Month 1 includes the February cohort,
+whose month 1 was poor; month 2 does not include it at all.</p>
+<p>A retention curve built this way is only honest where the cohort set is
+stable. Restricting it to cohorts old enough to have reached the deepest
+offset fixes that, at the cost of discarding most of the data.</p>
+<p><code>SUM(retained) / SUM(cohort_size)</code> is a weighted average, not the average of
+the percentages. The two differ whenever the cohorts are different sizes, and
+they are always different sizes. Averaging percentages gives a four-user
+cohort and a one-user cohort equal say, which is almost never what is wanted.</p>
+<p><code>cohorts_measured</code> is in the output for a reason. A 50% figure from four
+cohorts and a 50% figure from one are different claims. A curve that does not
+carry its base invites the reader to trust the thin end.</p>
+</details>
+<details><summary><strong>Hard.</strong> Distinguish returning from continuous. Report, for each cohort, how many users were active every month since joining, against how many came back after a gap.</summary>
+<p>Two different shapes of loyalty hide behind the same retention number. A user
+active in months 0, 1, 2 and 3 and one active in 0 and 3 both count as
+retained at month 3.</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">SQL</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-sql"><span class="hljs-keyword">WITH</span> cohort <span class="hljs-keyword">AS</span> (
+    <span class="hljs-keyword">SELECT</span> user_id, <span class="hljs-built_in">MIN</span>(<span class="hljs-keyword">day</span>) <span class="hljs-keyword">AS</span> first_day <span class="hljs-keyword">FROM</span> activity <span class="hljs-keyword">GROUP</span> <span class="hljs-keyword">BY</span> user_id
+),
+months <span class="hljs-keyword">AS</span> (
+    <span class="hljs-keyword">SELECT</span> <span class="hljs-keyword">DISTINCT</span> a.user_id,
+           strftime(<span class="hljs-string">&#x27;%Y-%m&#x27;</span>, c.first_day) <span class="hljs-keyword">AS</span> cohort_month,
+           (strftime(<span class="hljs-string">&#x27;%Y&#x27;</span>, a.day) <span class="hljs-operator">-</span> strftime(<span class="hljs-string">&#x27;%Y&#x27;</span>, c.first_day)) <span class="hljs-operator">*</span> <span class="hljs-number">12</span>
+             <span class="hljs-operator">+</span> (strftime(<span class="hljs-string">&#x27;%m&#x27;</span>, a.day) <span class="hljs-operator">-</span> strftime(<span class="hljs-string">&#x27;%m&#x27;</span>, c.first_day)) <span class="hljs-keyword">AS</span> month_offset
+    <span class="hljs-keyword">FROM</span> activity <span class="hljs-keyword">AS</span> a
+    <span class="hljs-keyword">JOIN</span> cohort <span class="hljs-keyword">AS</span> c <span class="hljs-keyword">ON</span> c.user_id <span class="hljs-operator">=</span> a.user_id
+),
+shape <span class="hljs-keyword">AS</span> (
+    <span class="hljs-keyword">SELECT</span> user_id, cohort_month,
+           <span class="hljs-built_in">COUNT</span>(<span class="hljs-operator">*</span>)        <span class="hljs-keyword">AS</span> months_active,
+           <span class="hljs-built_in">MAX</span>(month_offset) <span class="hljs-keyword">AS</span> last_offset
+    <span class="hljs-keyword">FROM</span> months
+    <span class="hljs-keyword">GROUP</span> <span class="hljs-keyword">BY</span> user_id, cohort_month
+)
+<span class="hljs-keyword">SELECT</span> cohort_month,
+       <span class="hljs-built_in">COUNT</span>(<span class="hljs-operator">*</span>) <span class="hljs-keyword">AS</span> users,
+       <span class="hljs-built_in">SUM</span>(<span class="hljs-keyword">CASE</span> <span class="hljs-keyword">WHEN</span> months_active <span class="hljs-operator">=</span> last_offset <span class="hljs-operator">+</span> <span class="hljs-number">1</span> <span class="hljs-keyword">THEN</span> <span class="hljs-number">1</span> <span class="hljs-keyword">ELSE</span> <span class="hljs-number">0</span> <span class="hljs-keyword">END</span>) <span class="hljs-keyword">AS</span> continuous,
+       <span class="hljs-built_in">SUM</span>(<span class="hljs-keyword">CASE</span> <span class="hljs-keyword">WHEN</span> months_active <span class="hljs-operator">&lt;</span> last_offset <span class="hljs-operator">+</span> <span class="hljs-number">1</span> <span class="hljs-keyword">THEN</span> <span class="hljs-number">1</span> <span class="hljs-keyword">ELSE</span> <span class="hljs-number">0</span> <span class="hljs-keyword">END</span>) <span class="hljs-keyword">AS</span> returned_after_gap,
+       group_concat(
+           <span class="hljs-keyword">CASE</span> <span class="hljs-keyword">WHEN</span> months_active <span class="hljs-operator">&lt;</span> last_offset <span class="hljs-operator">+</span> <span class="hljs-number">1</span> <span class="hljs-keyword">THEN</span> user_id <span class="hljs-keyword">END</span>, <span class="hljs-string">&#x27;, &#x27;</span>
+       ) <span class="hljs-keyword">AS</span> gap_users
+<span class="hljs-keyword">FROM</span> shape
+<span class="hljs-keyword">GROUP</span> <span class="hljs-keyword">BY</span> cohort_month
+<span class="hljs-keyword">ORDER</span> <span class="hljs-keyword">BY</span> cohort_month;</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>cohort_month | users | continuous | returned_after_gap | gap_users
+-------------+-------+------------+--------------------+----------
+2026-01      | 4     | 3          | 1                  | 4
+2026-02      | 3     | 2          | 1                  | 7
+2026-03      | 2     | 2          | 0                  | NULL
+2026-04      | 1     | 1          | 0                  | NULL
+(4 rows)</pre></div>
+<p>Two users came back after a gap. User 4 was active in January and March, and
+user 7 in February and April — both skipped the month in between. Everybody
+else who stayed, stayed continuously.</p>
+<p>The test is <code>months_active = last_offset + 1</code>. A user whose last offset is 3
+has spanned four months, so four active months means no gap and fewer means a
+gap. The <code>+ 1</code> is the fencepost, and getting it wrong reports every continuous
+user as having a gap.</p>
+<p><code>SELECT DISTINCT</code> in the <code>months</code> CTE does the work that <code>COUNT(DISTINCT …)</code>
+did in the main query. Without it, user 1's two January rows would count as
+two active months and the gap test would misfire. It is the same discipline,
+applied a step earlier.</p>
+<p>What this shows is that &quot;retained at month 3&quot; is not one population. A product
+with many gap-returners has a different problem from one with few, and the
+retention triangle on its own cannot tell them apart.</p>
+</details>
+<div class="callout callout--keypoints">
+<p class="callout__label">Key points</p>
+<ul>
+<li>The cohort comes from an aggregate over the user's history, never from the row being counted.</li>
+<li>The cell counts <strong>distinct users</strong>; <code>COUNT(*)</code> counts actions.</li>
+<li>Divide by the cohort's own size, so columns are comparable across rows.</li>
+<li><code>years * 12 + months</code>, or the offset goes negative across a year boundary.</li>
+<li>An empty cell is either &quot;nobody returned&quot; or &quot;not yet measured&quot; — print them differently.</li>
+<li><code>CROSS JOIN</code> a spine of offsets to create the cells that have no data.</li>
+</ul>
+</div></div>
+<section class="faq"><h2 id="questions-people-ask">Questions people ask</h2><details class="faq__item"><summary>Should I divide by the cohort size or by the previous month?</summary><p>By the cohort size. Dividing by the previous month gives month-on-month survival, which compounds and cannot be compared across cohorts at a glance.</p></details><details class="faq__item"><summary>Why do later cohorts have blank cells?</summary><p>Because those months have not happened yet. A blank means no data and a zero means nobody came back, and a report that prints 0 for both is lying about the newest cohort.</p></details><details class="faq__item"><summary>Should the cohort come from the signup date or the first activity?</summary><p>Whichever the question is about. They differ for anyone who signed up and did not use the product, and that difference is itself worth reporting.</p></details><details class="faq__item"><summary>Why is month 0 not always 100%?</summary><p>It is 100% by construction when the cohort is defined by first activity. If the cohort comes from the signup date, month 0 is the share who ever used the product at all.</p></details></section>
+<aside class="ad ad--end ad--house" data-ad-placement="end"><span class="ad__mark">From our tools</span><a class="ad__house" href="https://media.thetoolcove.com/" rel="noopener"><span class="ad__tile" aria-hidden="true">AV</span><span class="ad__text"><span class="ad__title">Audio and video studio</span><span class="ad__blurb">Trim, convert and compress without an upload.</span></span><span class="ad__cta" aria-hidden="true">Open</span></a></aside>
+<div class="trust"><p class="trust__who">Written by <strong>Vasanth M</strong> · checked against SQLite 3</p><p class="trust__date">Last reviewed <time datetime="2026-12-26">26 December 2026</time></p><a class="trust__report" href="mailto:vasanthm996@gmail.com?subject=Correction%3A%20Retention%20cohorts">Report an error on this page</a></div>
+<nav class="pn-row" aria-label="Lesson navigation"><a class="pn pn--prev" href="/sql/hierarchical-manager-chain/"><span>← Previous</span><strong>Walking a manager chain</strong></a><a class="pn pn--next" href="/sql/sessionising-events-by-gap/"><span>Next lesson →</span><strong>Grouping events into sessions</strong></a></nav></main>
+<aside class="rail"><div class="railbox"><h2 class="railbox__title">On this page</h2><nav class="toc"><a class="toc__link" href="#the-problem">The problem</a><a class="toc__link" href="#the-data">The data</a><a class="toc__link" href="#step-1-assign-the-cohort">Step 1: assign the cohort</a><a class="toc__link" href="#step-2-the-month-offset">Step 2: the month offset</a><a class="toc__link" href="#the-answer">The answer</a><a class="toc__link" href="#reading-it-as-a-triangle">Reading it as a triangle</a><a class="toc__link" href="#separating-the-two-blanks">Separating the two blanks</a><a class="toc__link" href="#why-it-works">Why it works</a><a class="toc__link" href="#common-mistakes">Common mistakes</a><a class="toc__link" href="#practice">Practice</a></nav></div><aside class="ad ad--rail ad--house" data-ad-placement="rail"><span class="ad__mark">From our tools</span><a class="ad__house" href="https://time.thetoolcove.com/" rel="noopener"><span class="ad__tile" aria-hidden="true">TIME</span><span class="ad__text"><span class="ad__title">Time, date and age tools</span><span class="ad__blurb">Differences, timezones and working days.</span></span><span class="ad__cta" aria-hidden="true">Open</span></a></aside></aside>
+</div>
+<footer class="site-foot">
+  <nav class="foot-links" aria-label="Site information">
+    <a href="/about/">About</a><a href="/contact/">Contact</a>
+    <a href="/privacy/">Privacy</a><a href="/terms/">Terms</a>
+  </nav>
+  <p class="foot-note">© <span data-year>2026</span> Vasanth M · English only, worldwide · every example run before publishing</p>
+</footer>
+<script src="/assets/js/year.046f87a0.js" defer></script>
+<script src="/assets/js/app.a444d18c.js" defer></script>
+<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"Person","@id":"https://programming-learning-hub.pages.dev/#publisher","name":"Vasanth M","url":"https://programming-learning-hub.pages.dev/","description":"Vasanth M writes and reviews every page on Learn Hub."},{"@type":"WebSite","@id":"https://programming-learning-hub.pages.dev/#website","name":"Learn Hub","url":"https://programming-learning-hub.pages.dev/","description":"Programming, SQL, system design, DevOps and interview practice. Every page explains why it works, runs in your browser, and shows when it was last checked.","publisher":{"@id":"https://programming-learning-hub.pages.dev/#publisher"},"inLanguage":"en"},{"@type":"ImageObject","@id":"https://programming-learning-hub.pages.dev/sql/retention-cohort/#primaryimage","url":"https://programming-learning-hub.pages.dev/assets/og-image.png","contentUrl":"https://programming-learning-hub.pages.dev/assets/og-image.png","width":1200,"height":630,"caption":"Retention cohorts"},{"@type":"WebPage","@id":"https://programming-learning-hub.pages.dev/sql/retention-cohort/#webpage","url":"https://programming-learning-hub.pages.dev/sql/retention-cohort/","name":"Retention cohorts","description":"Building a monthly retention table from signups and activity, why an empty cell and a zero mean different things, and the denominator that makes rates comparable.","isPartOf":{"@id":"https://programming-learning-hub.pages.dev/#website"},"primaryImageOfPage":{"@id":"https://programming-learning-hub.pages.dev/sql/retention-cohort/#primaryimage"},"image":{"@id":"https://programming-learning-hub.pages.dev/sql/retention-cohort/#primaryimage"},"inLanguage":"en","dateModified":"2026-12-26","breadcrumb":{"@id":"https://programming-learning-hub.pages.dev/sql/retention-cohort/#breadcrumb"}},{"@type":"BreadcrumbList","@id":"https://programming-learning-hub.pages.dev/sql/retention-cohort/#breadcrumb","itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":"https://programming-learning-hub.pages.dev/"},{"@type":"ListItem","position":2,"name":"Learn SQL, in order","item":"https://programming-learning-hub.pages.dev/sql/"},{"@type":"ListItem","position":3,"name":"Retention cohorts","item":"https://programming-learning-hub.pages.dev/sql/retention-cohort/"}]},{"@type":"FAQPage","@id":"https://programming-learning-hub.pages.dev/sql/retention-cohort/#faq","mainEntityOfPage":{"@id":"https://programming-learning-hub.pages.dev/sql/retention-cohort/#webpage"},"inLanguage":"en","mainEntity":[{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/sql/retention-cohort/#faq-1","name":"Should I divide by the cohort size or by the previous month?","acceptedAnswer":{"@type":"Answer","text":"By the cohort size. Dividing by the previous month gives month-on-month survival, which compounds and cannot be compared across cohorts at a glance."}},{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/sql/retention-cohort/#faq-2","name":"Why do later cohorts have blank cells?","acceptedAnswer":{"@type":"Answer","text":"Because those months have not happened yet. A blank means no data and a zero means nobody came back, and a report that prints 0 for both is lying about the newest cohort."}},{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/sql/retention-cohort/#faq-3","name":"Should the cohort come from the signup date or the first activity?","acceptedAnswer":{"@type":"Answer","text":"Whichever the question is about. They differ for anyone who signed up and did not use the product, and that difference is itself worth reporting."}},{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/sql/retention-cohort/#faq-4","name":"Why is month 0 not always 100%?","acceptedAnswer":{"@type":"Answer","text":"It is 100% by construction when the cohort is defined by first activity. If the cohort comes from the signup date, month 0 is the share who ever used the product at all."}}]}]}</script>
+</body>
+</html>

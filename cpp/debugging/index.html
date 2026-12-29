@@ -1,0 +1,456 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>How to debug C++ · Learn Hub</title>
+    <meta name="description" content="Read the first compiler error and not the last, what each Windows crash code means, and the three flags that turn silent memory bugs into messages." />
+    <link rel="canonical" href="https://programming-learning-hub.pages.dev/cpp/debugging/" />
+    <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1" />
+    <meta property="og:type" content="article" />
+    <meta property="og:title" content="How to debug C++" />
+    <meta property="og:description" content="Read the first compiler error and not the last, what each Windows crash code means, and the three flags that turn silent memory bugs into messages." />
+    <meta property="og:url" content="https://programming-learning-hub.pages.dev/cpp/debugging/" />
+    <meta property="og:site_name" content="Learn Hub" />
+    <meta property="og:image" content="https://programming-learning-hub.pages.dev/assets/og-image.png" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:image" content="https://programming-learning-hub.pages.dev/assets/og-image.png" />
+    <link rel="icon" href="/assets/favicon.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="/assets/icon/apple-touch-icon.png" />
+    <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#0f1216" media="(prefers-color-scheme: dark)" />
+    <link rel="stylesheet" href="/assets/css/app.ece6fca0.css" />
+    <script src="/assets/js/theme.7c9479cf.js"></script>
+</head>
+<body class="page--lesson">
+<a class="skip" href="#main">Skip to content</a>
+<header class="site-head">
+  <a class="brand" href="/"><svg class="brand__mark" viewBox="0 0 64 64" width="26" height="26" aria-hidden="true" focusable="false"><rect width="64" height="64" rx="12" fill="currentColor"/><path d="M16 20 L26 32 L16 44" fill="none" stroke="var(--paper)" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/><rect x="32" y="38" width="18" height="6" rx="3" fill="var(--paper)"/><rect x="12" y="52" width="40" height="4" rx="2" fill="var(--accent)"/></svg><span class="brand__word">learn<span>hub</span></span></a>
+  <nav class="nav" aria-label="Sections"><a class="nav__link is-current" href="/cpp/" aria-current="page">C++</a><a class="nav__link" href="/csharp/">C#</a><a class="nav__link" href="/css/">CSS</a><a class="nav__link" href="/devops/">DevOps</a><a class="nav__link" href="/go/">Go</a><a class="nav__link" href="/html/">HTML</a><a class="nav__link" href="/java/">Java</a><a class="nav__link" href="/javascript/">JavaScript</a><a class="nav__link" href="/k6/">K6</a><a class="nav__link" href="/lld/">LLD</a><a class="nav__link" href="/nextjs/">Next.js</a><a class="nav__link" href="/numpy/">NumPy</a><a class="nav__link" href="/python/">Python</a><a class="nav__link" href="/react/">React</a><a class="nav__link" href="/rust/">Rust</a><a class="nav__link" href="/sql/">SQL</a><a class="nav__link" href="/typescript/">TypeScript</a></nav>
+  <button class="theme-toggle" type="button" data-theme-toggle aria-label="Switch theme">◐</button>
+</header>
+<div class="shell">
+<aside class="side" aria-label="In this track"><a class="side__track" href="/cpp/">Learn C++, in order</a><p class="side__count" data-progress-for="cpp">45 lessons</p><div class="side__bar"><i data-progress-bar="cpp"></i></div><h3 class="side__block">A · Getting started</h3><ul class="side__list"><li><a href="/cpp/what-cpp-is/" data-lesson="/cpp/what-cpp-is/">What C++ is and where it runs</a></li><li><a href="/cpp/install-and-first-program/" data-lesson="/cpp/install-and-first-program/">Install a C++ compiler and your first program</a></li><li><a href="/cpp/variables/" data-lesson="/cpp/variables/">C++ variables and const</a></li><li><a href="/cpp/fundamental-types/" data-lesson="/cpp/fundamental-types/">C++ fundamental types and their sizes</a></li><li><a href="/cpp/printing-and-input/" data-lesson="/cpp/printing-and-input/">C++ printing and reading input</a></li><li><a href="/cpp/operators/" data-lesson="/cpp/operators/">C++ operators</a></li><li><a href="/cpp/comments-and-style/" data-lesson="/cpp/comments-and-style/">C++ comments, headers and style</a></li><li><a href="/cpp/type-conversion/" data-lesson="/cpp/type-conversion/">C++ conversions and casts</a></li></ul><h3 class="side__block">B · Control flow</h3><ul class="side__list"><li><a href="/cpp/if-else/" data-lesson="/cpp/if-else/">C++ if, else if and else</a></li><li><a href="/cpp/while-loops/" data-lesson="/cpp/while-loops/">C++ while and do-while loops</a></li><li><a href="/cpp/for-loops/" data-lesson="/cpp/for-loops/">C++ for loops and the range-based for</a></li><li><a href="/cpp/break-and-continue/" data-lesson="/cpp/break-and-continue/">C++ break and continue</a></li><li><a href="/cpp/nested-loops/" data-lesson="/cpp/nested-loops/">C++ nested loops</a></li><li><a href="/cpp/switch/" data-lesson="/cpp/switch/">C++ switch statements</a></li></ul><h3 class="side__block">C · Data structures</h3><ul class="side__list"><li><a href="/cpp/strings/" data-lesson="/cpp/strings/">C++ std::string and its methods</a></li><li><a href="/cpp/arrays/" data-lesson="/cpp/arrays/">C++ arrays and std::array</a></li><li><a href="/cpp/vectors/" data-lesson="/cpp/vectors/">C++ std::vector</a></li><li><a href="/cpp/pairs-and-tuples/" data-lesson="/cpp/pairs-and-tuples/">C++ pair, tuple and structured bindings</a></li><li><a href="/cpp/maps/" data-lesson="/cpp/maps/">C++ std::map and unordered_map</a></li><li><a href="/cpp/sets/" data-lesson="/cpp/sets/">C++ std::set and unordered_set</a></li><li><a href="/cpp/indexing-and-iterators/" data-lesson="/cpp/indexing-and-iterators/">C++ indexing and iterators</a></li><li><a href="/cpp/copy-vs-reference/" data-lesson="/cpp/copy-vs-reference/">C++ copies and references</a></li></ul><h3 class="side__block">D · Functions</h3><ul class="side__list"><li><a href="/cpp/functions/" data-lesson="/cpp/functions/">C++ functions</a></li><li><a href="/cpp/parameters-and-defaults/" data-lesson="/cpp/parameters-and-defaults/">C++ parameters, defaults and overloading</a></li><li><a href="/cpp/return-values/" data-lesson="/cpp/return-values/">C++ return values</a></li><li><a href="/cpp/scope-and-shadowing/" data-lesson="/cpp/scope-and-shadowing/">C++ scope, lifetime and shadowing</a></li><li><a href="/cpp/variable-arguments/" data-lesson="/cpp/variable-arguments/">C++ functions that take any number of arguments</a></li><li><a href="/cpp/lambdas/" data-lesson="/cpp/lambdas/">C++ lambdas</a></li><li><a href="/cpp/recursion/" data-lesson="/cpp/recursion/">C++ recursion</a></li></ul><h3 class="side__block">E · Errors, files, debugging</h3><ul class="side__list"><li><a href="/cpp/exceptions/" data-lesson="/cpp/exceptions/">C++ try, catch and what to catch</a></li><li><a href="/cpp/throwing-exceptions/" data-lesson="/cpp/throwing-exceptions/">C++ throwing your own exceptions</a></li><li><a href="/cpp/files/" data-lesson="/cpp/files/">C++ reading and writing files</a></li><li><a href="/cpp/raii/" data-lesson="/cpp/raii/">C++ RAII and closing things properly</a></li><li class="is-current"><a href="/cpp/debugging/" data-lesson="/cpp/debugging/">How to debug C++</a></li></ul><h3 class="side__block">F · Objects</h3><ul class="side__list"><li><a href="/cpp/classes/" data-lesson="/cpp/classes/">C++ classes and objects</a></li><li><a href="/cpp/fields-and-methods/" data-lesson="/cpp/fields-and-methods/">C++ fields, methods and static members</a></li><li><a href="/cpp/constructors/" data-lesson="/cpp/constructors/">C++ constructors</a></li><li><a href="/cpp/inheritance/" data-lesson="/cpp/inheritance/">C++ inheritance and virtual functions</a></li><li><a href="/cpp/encapsulation/" data-lesson="/cpp/encapsulation/">C++ encapsulation and access control</a></li><li><a href="/cpp/equality-and-printing/" data-lesson="/cpp/equality-and-printing/">C++ equality, ordering, hashing and printing</a></li></ul><h3 class="side__block">G · Real code</h3><ul class="side__list"><li><a href="/cpp/headers-and-modules/" data-lesson="/cpp/headers-and-modules/">C++ headers, namespaces and modules</a></li><li><a href="/cpp/packages/" data-lesson="/cpp/packages/">C++ libraries and package managers</a></li><li><a href="/cpp/build-systems/" data-lesson="/cpp/build-systems/">C++ build systems and reproducible builds</a></li><li><a href="/cpp/threads/" data-lesson="/cpp/threads/">C++ threads and async basics</a></li><li><a href="/cpp/small-project/" data-lesson="/cpp/small-project/">Build a small C++ project end to end</a></li></ul></aside>
+<main class="main" id="main"><nav class="crumb" aria-label="Breadcrumb"><a href="/">Home</a><span class="crumb__sep" aria-hidden="true">›</span><a href="/cpp/">Learn C++, in order</a><span class="crumb__sep" aria-hidden="true">›</span><span aria-current="page">How to debug C++</span></nav><h1>How to debug C++</h1>
+<p class="meta"><span class="badge badge--ok">✓ code tested</span><span class="badge badge--ver">GCC 16</span><span class="meta__date">Last reviewed <time datetime="2026-12-27">27 December 2026</time></span></p>
+<div class="answer"><h2 class="answer__label" id="short-answer">Short answer</h2><p>Read the first error, not the last — later ones are usually consequences. For a crash with no message, the exit code names the fault, and compiling with -g plus the sanitizers turns most silent memory bugs into a readable report.</p></div>
+<div class="prose"><p>Read the <strong>first</strong> error, not the last.</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">main.cpp</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-cpp"><span class="hljs-meta">#<span class="hljs-keyword">include</span> <span class="hljs-string">&lt;iostream&gt;</span></span>
+
+<span class="hljs-function"><span class="hljs-type">int</span> <span class="hljs-title">main</span><span class="hljs-params">()</span> </span>{
+    <span class="hljs-type">int</span> count = <span class="hljs-number">1</span>
+    std::cout &lt;&lt; count &lt;&lt; <span class="hljs-string">&#x27;\n&#x27;</span>;
+    std::cout &lt;&lt; <span class="hljs-string">&quot;more lines below\n&quot;</span>;
+    <span class="hljs-keyword">return</span> <span class="hljs-number">0</span>;
+}</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>main.cpp: In function &#39;int main()&#39;:
+main.cpp:5:5: error: expected &#39;,&#39; or &#39;;&#39; before &#39;std&#39;
+    5 |     std::cout &lt;&lt; count &lt;&lt; &#39;\n&#39;;
+      |     ^~~</pre></div>
+<aside class="ad ad--mid ad--house" data-ad-placement="mid"><span class="ad__mark">From our tools</span><a class="ad__house" href="https://media.thetoolcove.com/" rel="noopener"><span class="ad__tile" aria-hidden="true">AV</span><span class="ad__text"><span class="ad__title">Audio and video studio</span><span class="ad__blurb">Trim, convert and compress without an upload.</span></span><span class="ad__cta" aria-hidden="true">Open</span></a></aside>
+
+<p>One missing semicolon, and the compiler points at the <strong>next</strong> line, because that
+is where it noticed. The caret sits under <code>std</code> — the token it could not
+accept — and the real mistake is the line above.</p>
+<p>That is the standard shape of a C++ syntax error: look one line <strong>above</strong> the
+reported line.</p>
+<h2 id="a-cascade-from-one-mistake">A cascade from one mistake</h2>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">main.cpp</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-cpp"><span class="hljs-meta">#<span class="hljs-keyword">include</span> <span class="hljs-string">&lt;iostream&gt;</span></span>
+
+<span class="hljs-function"><span class="hljs-type">int</span> <span class="hljs-title">main</span><span class="hljs-params">()</span> </span>{
+    std::vector&lt;<span class="hljs-type">int</span>&gt; values{<span class="hljs-number">1</span>, <span class="hljs-number">2</span>, <span class="hljs-number">3</span>};
+    std::cout &lt;&lt; values.<span class="hljs-built_in">size</span>() &lt;&lt; <span class="hljs-string">&#x27;\n&#x27;</span>;
+    std::cout &lt;&lt; values[<span class="hljs-number">0</span>] &lt;&lt; <span class="hljs-string">&#x27;\n&#x27;</span>;
+}</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>main.cpp: In function &#39;int main()&#39;:
+main.cpp:4:10: error: &#39;vector&#39; is not a member of &#39;std&#39;
+    4 |     std::vector&lt;int&gt; values{1, 2, 3};
+      |          ^~~~~~
+main.cpp:2:1: note: &#39;std::vector&#39; is defined in header &#39;&lt;vector&gt;&#39;; this is probably fixable by adding &#39;#include &lt;vector&gt;&#39;
+    1 | #include &lt;iostream&gt;
+  +++ |+#include &lt;vector&gt;
+    2 | 
+main.cpp:4:17: error: expected primary-expression before &#39;int&#39;
+    4 |     std::vector&lt;int&gt; values{1, 2, 3};
+      |                 ^~~
+main.cpp:5:18: error: &#39;values&#39; was not declared in this scope
+    5 |     std::cout &lt;&lt; values.size() &lt;&lt; &#39;\n&#39;;
+      |                  ^~~~~~</pre></div>
+<p>GCC names the missing header and shows the line to add. Modern diagnostics are
+genuinely helpful and most people never read past the first line.</p>
+<p>The habit worth building: fix the first error, recompile, and look again. A
+missing include or a mistyped type produces several errors that all disappear at
+once.</p>
+<h2 id="crashes-with-no-message">Crashes with no message</h2>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">main.cpp</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-cpp"><span class="hljs-meta">#<span class="hljs-keyword">include</span> <span class="hljs-string">&lt;iostream&gt;</span></span>
+
+<span class="hljs-function"><span class="hljs-type">int</span> <span class="hljs-title">main</span><span class="hljs-params">()</span> </span>{
+    std::cout &lt;&lt; <span class="hljs-string">&quot;this program exits normally\n&quot;</span>;
+    <span class="hljs-keyword">return</span> <span class="hljs-number">0</span>;
+}</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>this program exits normally</pre></div>
+<p>A program that dies from undefined behaviour prints nothing at all — not even
+the lines it had already written, because they were still in the output buffer.</p>
+<p>The exit status is then the only clue, and on Windows it is a fault code:</p>
+<div class="table-wrap"><table><thead>
+<tr>
+<th>Status</th>
+<th>Name</th>
+<th>Usual cause</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>0xC0000005</code></td>
+<td>access violation</td>
+<td>a null or dangling pointer</td>
+</tr>
+<tr>
+<td><code>0xC000001D</code></td>
+<td>illegal instruction</td>
+<td>falling off the end of a non-<code>void</code> function</td>
+</tr>
+<tr>
+<td><code>0xC00000FD</code></td>
+<td>stack overflow</td>
+<td>runaway recursion</td>
+</tr>
+<tr>
+<td><code>0xC0000094</code></td>
+<td>integer divide by zero</td>
+<td><code>n / 0</code> with integers</td>
+</tr>
+<tr>
+<td><code>0xC0000374</code></td>
+<td>heap corruption</td>
+<td>writing past the end of an allocation</td>
+</tr>
+<tr>
+<td><code>3</code></td>
+<td><code>abort</code> was called</td>
+<td>a failed <code>assert</code> or an uncaught exception</td>
+</tr>
+</tbody>
+</table></div><p>On Linux the equivalents are signals: <code>SIGSEGV</code> for the first,
+<code>SIGILL</code>, <code>SIGFPE</code> and <code>SIGABRT</code> for the others.</p>
+<div class="callout callout--tip">
+<p class="callout__label">Tip</p>
+<p>Write diagnostic output to <code>std::cerr</code> rather than <code>std::cout</code>. It is unbuffered,
+so it appears even if the next line crashes the program.</p>
+</div>
+<h2 id="print-what-you-actually-have">Print what you actually have</h2>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">main.cpp</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-cpp"><span class="hljs-meta">#<span class="hljs-keyword">include</span> <span class="hljs-string">&lt;iostream&gt;</span></span>
+<span class="hljs-meta">#<span class="hljs-keyword">include</span> <span class="hljs-string">&lt;vector&gt;</span></span>
+
+<span class="hljs-function"><span class="hljs-type">int</span> <span class="hljs-title">sumOf</span><span class="hljs-params">(<span class="hljs-type">const</span> std::vector&lt;<span class="hljs-type">int</span>&gt;&amp; values, <span class="hljs-type">int</span> from, <span class="hljs-type">int</span> to)</span> </span>{
+    std::cout &lt;&lt; <span class="hljs-string">&quot;sumOf from=&quot;</span> &lt;&lt; from &lt;&lt; <span class="hljs-string">&quot; to=&quot;</span> &lt;&lt; to
+              &lt;&lt; <span class="hljs-string">&quot; size=&quot;</span> &lt;&lt; values.<span class="hljs-built_in">size</span>() &lt;&lt; <span class="hljs-string">&#x27;\n&#x27;</span>;
+
+    <span class="hljs-type">int</span> total = <span class="hljs-number">0</span>;
+    <span class="hljs-keyword">for</span> (<span class="hljs-type">int</span> i = from; i &lt; to; ++i) {
+        total += values.<span class="hljs-built_in">at</span>(i);
+    }
+    <span class="hljs-keyword">return</span> total;
+}
+
+<span class="hljs-function"><span class="hljs-type">int</span> <span class="hljs-title">main</span><span class="hljs-params">()</span> </span>{
+    std::vector&lt;<span class="hljs-type">int</span>&gt; values{<span class="hljs-number">1</span>, <span class="hljs-number">2</span>, <span class="hljs-number">3</span>};
+
+    <span class="hljs-keyword">try</span> {
+        std::cout &lt;&lt; <span class="hljs-built_in">sumOf</span>(values, <span class="hljs-number">0</span>, <span class="hljs-number">3</span>) &lt;&lt; <span class="hljs-string">&#x27;\n&#x27;</span>;
+        std::cout &lt;&lt; <span class="hljs-built_in">sumOf</span>(values, <span class="hljs-number">1</span>, <span class="hljs-number">5</span>) &lt;&lt; <span class="hljs-string">&#x27;\n&#x27;</span>;
+    } <span class="hljs-keyword">catch</span> (<span class="hljs-type">const</span> std::exception&amp; e) {
+        std::cout &lt;&lt; <span class="hljs-string">&quot;stopped: &quot;</span> &lt;&lt; e.<span class="hljs-built_in">what</span>() &lt;&lt; <span class="hljs-string">&#x27;\n&#x27;</span>;
+    }
+}</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>sumOf from=0 to=3 size=3
+6
+sumOf from=1 to=5 size=3
+stopped: vector::_M_range_check: __n (which is 3) &gt;= this-&gt;size() (which is 3)</pre></div>
+<p>Two things did the work here.</p>
+<p>The trace line printed the <strong>inputs</strong>, which is almost always where the bug is.
+<code>to=5</code> against <code>size=3</code> is visible immediately, and no debugger was needed.</p>
+<p>In your own code send that line to <code>std::cerr</code> instead, so it survives a crash.
+This page uses <code>std::cout</code> for it only because the two streams are captured
+separately here, and their relative order would not be the program's.</p>
+<p>And <code>at()</code> rather than <code>[]</code> turned the overrun into an exception naming the index
+and the size. While you are hunting a bug, use the checked accessors
+everywhere — the cost is irrelevant next to the time saved.</p>
+<h2 id="make-the-compiler-find-it-instead">Make the compiler find it instead</h2>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">main.cpp</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-cpp"><span class="hljs-comment">// flags: -Wall -Wextra</span>
+<span class="hljs-meta">#<span class="hljs-keyword">include</span> <span class="hljs-string">&lt;iostream&gt;</span></span>
+
+<span class="hljs-function"><span class="hljs-type">int</span> <span class="hljs-title">main</span><span class="hljs-params">()</span> </span>{
+    <span class="hljs-type">int</span> count = <span class="hljs-number">5</span>;
+    <span class="hljs-type">unsigned</span> <span class="hljs-type">int</span> size = <span class="hljs-number">3</span>;
+
+    <span class="hljs-keyword">if</span> (count &gt; size) {
+        std::cout &lt;&lt; <span class="hljs-string">&quot;count is bigger\n&quot;</span>;
+    }
+
+    <span class="hljs-type">int</span> unused = <span class="hljs-number">7</span>;
+    std::cout &lt;&lt; count &lt;&lt; <span class="hljs-string">&#x27;\n&#x27;</span>;
+}</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>main.cpp: In function &#39;int main()&#39;:
+main.cpp:8:15: warning: comparison of integer expressions of different signedness: &#39;int&#39; and &#39;unsigned int&#39; [-Wsign-compare]
+    8 |     if (count &gt; size) {
+      |         ~~~~~~^~~~~~
+main.cpp:12:9: warning: unused variable &#39;unused&#39; [-Wunused-variable]
+   12 |     int unused = 7;
+      |         ^~~~~~
+count is bigger
+5</pre></div>
+<p><code>-Wall -Wextra</code> costs nothing and finds a surprising amount. The signed and
+unsigned comparison above is the one that bites hardest — compare a negative
+<code>int</code> with a <code>size()</code> and the <code>int</code> is converted to a huge unsigned value.</p>
+<p>The flags worth having on every build:</p>
+<div class="table-wrap"><table><thead>
+<tr>
+<th>Flag</th>
+<th>Finds</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>-Wall -Wextra</code></td>
+<td>the common mistakes</td>
+</tr>
+<tr>
+<td><code>-Wshadow</code></td>
+<td>an inner name hiding an outer one</td>
+</tr>
+<tr>
+<td><code>-Wconversion</code></td>
+<td>narrowing that loses data</td>
+</tr>
+<tr>
+<td><code>-g</code></td>
+<td>debug information, so a debugger names your lines</td>
+</tr>
+<tr>
+<td><code>-fsanitize=address,undefined</code></td>
+<td>memory and undefined-behaviour bugs at run time</td>
+</tr>
+</tbody>
+</table></div><div class="callout callout--warning">
+<p class="callout__label">Watch out</p>
+<p>The sanitizers need a runtime library that MinGW-w64 does not ship. On this
+toolchain both flags fail at link time:</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name"></span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-">ld.exe: cannot find -lasan: No such file or directory
+collect2.exe: error: ld returned 1 exit status</code></pre></figure>
+<p>They work with GCC or Clang on Linux and macOS, with Clang on Windows, and MSVC
+has its own <code>/fsanitize=address</code>. If you develop on Windows with MinGW and want
+them, build the same code once under WSL — it is worth the trouble for a
+memory bug you cannot locate.</p>
+</div>
+<h2 id="static-assert-for-compile-time-checks">static_assert, for compile-time checks</h2>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">main.cpp</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-cpp"><span class="hljs-meta">#<span class="hljs-keyword">include</span> <span class="hljs-string">&lt;iostream&gt;</span></span>
+<span class="hljs-meta">#<span class="hljs-keyword">include</span> <span class="hljs-string">&lt;type_traits&gt;</span></span>
+
+<span class="hljs-keyword">template</span> &lt;<span class="hljs-keyword">typename</span> T&gt;
+<span class="hljs-function">T <span class="hljs-title">twice</span><span class="hljs-params">(T value)</span> </span>{
+    <span class="hljs-keyword">static_assert</span>(std::is_arithmetic_v&lt;T&gt;, <span class="hljs-string">&quot;twice() needs a number&quot;</span>);
+    <span class="hljs-keyword">return</span> value * <span class="hljs-number">2</span>;
+}
+
+<span class="hljs-function"><span class="hljs-type">int</span> <span class="hljs-title">main</span><span class="hljs-params">()</span> </span>{
+    std::cout &lt;&lt; <span class="hljs-built_in">twice</span>(<span class="hljs-number">21</span>) &lt;&lt; <span class="hljs-string">&#x27;\n&#x27;</span>;
+    std::cout &lt;&lt; <span class="hljs-built_in">twice</span>(<span class="hljs-number">1.5</span>) &lt;&lt; <span class="hljs-string">&#x27;\n&#x27;</span>;
+    std::cout &lt;&lt; <span class="hljs-keyword">sizeof</span>(<span class="hljs-type">int</span>) &lt;&lt; <span class="hljs-string">&#x27; &#x27;</span> &lt;&lt; <span class="hljs-keyword">sizeof</span>(<span class="hljs-type">long</span>) &lt;&lt; <span class="hljs-string">&#x27; &#x27;</span> &lt;&lt; <span class="hljs-keyword">sizeof</span>(<span class="hljs-type">long</span> <span class="hljs-type">long</span>) &lt;&lt; <span class="hljs-string">&#x27;\n&#x27;</span>;
+}</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>42
+3
+4 4 8</pre></div>
+<p>A <code>static_assert</code> is checked when the code compiles and costs nothing at run
+time. Its message is what the user of a template sees instead of forty lines of
+library errors.</p>
+<p>Note the last line, and that it is machine-specific. On this compiler — GCC on
+64-bit Windows — <code>long</code> is <strong>4 bytes</strong>, the same as <code>int</code>, while on 64-bit Linux
+it is 8. Code that assumes <code>long</code> is 64-bit is wrong on Windows; use
+<code>std::int64_t</code> when the width matters.</p>
+<h2 id="reading-a-template-error">Reading a template error</h2>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">main.cpp</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-cpp"><span class="hljs-meta">#<span class="hljs-keyword">include</span> <span class="hljs-string">&lt;algorithm&gt;</span></span>
+<span class="hljs-meta">#<span class="hljs-keyword">include</span> <span class="hljs-string">&lt;iostream&gt;</span></span>
+<span class="hljs-meta">#<span class="hljs-keyword">include</span> <span class="hljs-string">&lt;vector&gt;</span></span>
+
+<span class="hljs-keyword">struct</span> <span class="hljs-title class_">Point</span> {
+    <span class="hljs-type">int</span> x;
+    <span class="hljs-type">int</span> y;
+};
+
+<span class="hljs-function"><span class="hljs-type">int</span> <span class="hljs-title">main</span><span class="hljs-params">()</span> </span>{
+    std::vector&lt;Point&gt; points{{<span class="hljs-number">3</span>, <span class="hljs-number">1</span>}, {<span class="hljs-number">1</span>, <span class="hljs-number">2</span>}};
+    std::<span class="hljs-built_in">sort</span>(points.<span class="hljs-built_in">begin</span>(), points.<span class="hljs-built_in">end</span>());
+    std::cout &lt;&lt; points[<span class="hljs-number">0</span>].x &lt;&lt; <span class="hljs-string">&#x27;\n&#x27;</span>;
+}</code></pre></figure>
+<details><summary>Sorting a vector of a struct with no comparison operator.</summary>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">text</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-text">In file included from .../bits/stl_algo.h:61,
+                 from .../algorithm:61,
+                 from main.cpp:1:
+.../bits/predefined_ops.h:45:23: error: no match for &#x27;operator&lt;&#x27; (operand types are &#x27;Point&#x27; and &#x27;Point&#x27;)
+   45 |         { return *__it1 &lt; *__it2; }
+      |                  ~~~~~~~^~~~~~~~
+...
+main.cpp:13:14:   required from here
+   13 |     std::sort(points.begin(), points.end());
+      |               ^</code></pre></figure>
+<p>That is roughly eighty lines in full, and two of them matter.</p>
+<p>The <strong>first</strong> <code>error:</code> line says what is actually wrong: there is no
+<code>operator&lt;</code> for <code>Point</code>. Everything above it is the chain of headers that led
+there.</p>
+<p>The <code>required from here</code> line is <strong>your</strong> code — the call that instantiated the
+template. Search a template error for that phrase and you have found the line to
+fix.</p>
+<p>The fix is to give <code>Point</code> an ordering, or to pass a comparator:
+<code>std::sort(points.begin(), points.end(), [](const Point&amp; a, const Point&amp; b) { return a.x &lt; b.x; })</code>.</p>
+<p>This block is shown as plain text rather than captured output, because the real
+message contains the absolute paths of the standard library headers on the
+machine that compiled it.</p>
+</details>
+<h2 id="why-it-works">Why it works</h2>
+<p>A compiler parses in one pass. When it meets something it cannot make sense of,
+it has already consumed the tokens before it, which is why the reported position
+is where the parser <strong>gave up</strong> rather than where you made the mistake. After an
+error it resynchronises by guessing, and the guesses produce the cascade.</p>
+<p>A crash is different. There is no C++ machinery involved at all: the processor
+raised a fault, the operating system killed the process, and the exit status is
+the fault code. Nothing in the program ran afterwards, which is why buffered
+output is lost and why no destructor ran.</p>
+<div class="table-wrap"><table><thead>
+<tr>
+<th>Problem found by</th>
+<th>When</th>
+<th>Costs</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>the compiler</td>
+<td>compile time</td>
+<td>nothing</td>
+</tr>
+<tr>
+<td><code>static_assert</code></td>
+<td>compile time</td>
+<td>nothing</td>
+</tr>
+<tr>
+<td><code>assert</code></td>
+<td>run time, debug builds</td>
+<td>a comparison</td>
+</tr>
+<tr>
+<td><code>at()</code> and <code>.value()</code></td>
+<td>run time, always</td>
+<td>a comparison</td>
+</tr>
+<tr>
+<td>sanitizers</td>
+<td>run time, debug builds</td>
+<td>2 to 20 times slower</td>
+</tr>
+<tr>
+<td>a debugger</td>
+<td>when you ask</td>
+<td>your attention</td>
+</tr>
+</tbody>
+</table></div><p>Work down that table in order. Most bugs are caught by the first two rows for
+free, and reaching for a debugger first is the slowest way to find a bug the
+compiler would have named.</p>
+<h2 id="common-mistakes">Common mistakes</h2>
+<p><strong>Reading the last error first.</strong> Fix the first and recompile.</p>
+<p><strong>Looking at the reported line only.</strong> A missing semicolon is reported on the
+line after it.</p>
+<p><strong>Debugging a crash with <code>std::cout</code>.</strong> It is buffered; use <code>std::cerr</code>.</p>
+<p><strong>Using <code>[]</code> while hunting a bug.</strong> <code>at()</code> tells you the index and the size.</p>
+<p><strong>Reading a template error from the top.</strong> Find <code>required from here</code>.</p>
+<p><strong>Building without <code>-Wall</code>.</strong> It would have told you.</p>
+<h2 id="practice">Practice</h2>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">main.cpp</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-cpp"><span class="hljs-meta">#<span class="hljs-keyword">include</span> <span class="hljs-string">&lt;iostream&gt;</span></span>
+<span class="hljs-meta">#<span class="hljs-keyword">include</span> <span class="hljs-string">&lt;vector&gt;</span></span>
+
+<span class="hljs-function"><span class="hljs-type">int</span> <span class="hljs-title">main</span><span class="hljs-params">()</span> </span>{
+    std::vector&lt;<span class="hljs-type">int</span>&gt; values{<span class="hljs-number">1</span>, <span class="hljs-number">2</span>, <span class="hljs-number">3</span>};
+
+    <span class="hljs-keyword">for</span> (<span class="hljs-type">int</span> i = <span class="hljs-number">0</span>; i &lt; values.<span class="hljs-built_in">size</span>(); ++i) {
+        std::cout &lt;&lt; values[i] &lt;&lt; <span class="hljs-string">&#x27; &#x27;</span>;
+    }
+    std::cout &lt;&lt; <span class="hljs-string">&#x27;\n&#x27;</span>;
+
+    <span class="hljs-type">int</span> index = <span class="hljs-number">-1</span>;
+    std::cout &lt;&lt; <span class="hljs-string">&quot;index &lt; values.size() is &quot;</span> &lt;&lt; (index &lt; values.<span class="hljs-built_in">size</span>()) &lt;&lt; <span class="hljs-string">&#x27;\n&#x27;</span>;
+}</code></pre></figure>
+<details><summary>A loop that works, and a comparison that does not.</summary>
+<div class="code-output"><span class="code-output__label">Output</span><pre>1 2 3 
+index &lt; values.size() is 0</pre></div>
+<p>The loop is fine and the last line is the bug, printing 0 where any reader
+expects 1.</p>
+<p><code>values.size()</code> is <code>std::size_t</code>, which is unsigned. Comparing it with a signed
+<code>int</code> converts the <code>int</code> to unsigned, and −1 becomes 18446744073709551615 — the
+largest 64-bit value, which is not less than 3.</p>
+<p>That is why a guard like <code>if (index &lt; container.size())</code> silently passes a
+negative index straight through to <code>operator[]</code>.</p>
+<p><code>-Wall -Wextra</code> warns about exactly this comparison. Either use
+<code>std::size_t</code> for the index, cast the size with
+<code>static_cast&lt;int&gt;(values.size())</code>, or use a range-based for and avoid the index
+altogether.</p>
+</details>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">main.cpp</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-cpp"><span class="hljs-meta">#<span class="hljs-keyword">include</span> <span class="hljs-string">&lt;iostream&gt;</span></span>
+<span class="hljs-meta">#<span class="hljs-keyword">include</span> <span class="hljs-string">&lt;vector&gt;</span></span>
+
+<span class="hljs-function"><span class="hljs-type">int</span> <span class="hljs-title">main</span><span class="hljs-params">()</span> </span>{
+    std::vector&lt;<span class="hljs-type">int</span>&gt; values{<span class="hljs-number">1</span>, <span class="hljs-number">2</span>, <span class="hljs-number">3</span>};
+
+    <span class="hljs-keyword">try</span> {
+        std::cout &lt;&lt; values.<span class="hljs-built_in">at</span>(<span class="hljs-number">1</span>) &lt;&lt; <span class="hljs-string">&#x27;\n&#x27;</span>;
+        std::cout &lt;&lt; values.<span class="hljs-built_in">at</span>(<span class="hljs-number">3</span>) &lt;&lt; <span class="hljs-string">&#x27;\n&#x27;</span>;
+    } <span class="hljs-keyword">catch</span> (<span class="hljs-type">const</span> std::out_of_range&amp; e) {
+        std::cout &lt;&lt; <span class="hljs-string">&quot;out_of_range: &quot;</span> &lt;&lt; e.<span class="hljs-built_in">what</span>() &lt;&lt; <span class="hljs-string">&#x27;\n&#x27;</span>;
+    }
+
+    std::cout &lt;&lt; <span class="hljs-string">&quot;values[3] would read past the end and print something\n&quot;</span>;
+}</code></pre></figure>
+<details><summary>The same overrun, through at() and through [].</summary>
+<div class="code-output"><span class="code-output__label">Output</span><pre>2
+out_of_range: vector::_M_range_check: __n (which is 3) &gt;= this-&gt;size() (which is 3)
+values[3] would read past the end and print something</pre></div>
+<p><code>at()</code> named the index and the size, which is everything you need.</p>
+<p><code>values[3]</code> would have read the memory just past the buffer. In a small program
+that usually prints 0 or a stray number and carries on, which is the worst
+possible outcome: the bug is now somewhere else, later, in data you cannot trace
+back.</p>
+<p>That is why the page does not print it. While you are debugging, make the
+program fail loudly and as early as possible — <code>at()</code>, <code>-Wall</code>, assertions, and
+the sanitizers where you can run them.</p>
+</details>
+<div class="callout callout--keypoints">
+<p class="callout__label">Key points</p>
+<ul>
+<li>Fix the first error and recompile; a missing semicolon is reported on the next
+line.</li>
+<li>A silent exit is a fault code — <code>0xC0000005</code> for bad memory, <code>0xC00000FD</code> for
+stack overflow.</li>
+<li><code>std::cerr</code> is unbuffered, so it survives a crash that loses <code>std::cout</code>.</li>
+<li>In a template error, <code>required from here</code> points at your line.</li>
+<li>Comparing a signed index with <code>size()</code> converts it to a huge unsigned value.</li>
+</ul>
+</div></div>
+<section class="faq"><h2 id="questions-people-ask">Questions people ask</h2><details class="faq__item"><summary>Which compiler error should I read first?</summary><p>The first one. A single mistake such as a missing semicolon or include produces a cascade, and fixing the first often clears the rest.</p></details><details class="faq__item"><summary>My program printed nothing and exited. What happened?</summary><p>Look at the exit status. On Windows 0xC0000005 is an invalid memory access, 0xC000001D an illegal instruction, and 0xC00000FD a stack overflow. Output still in the buffer is lost.</p></details><details class="faq__item"><summary>What do the sanitizers do?</summary><p>They instrument the program so that out-of-bounds access, use-after-free and undefined behaviour report a location instead of corrupting memory silently. Use them in debug builds.</p></details><details class="faq__item"><summary>Is printing good enough?</summary><p>Often, yes, as long as you flush. For a crash before any output appears, printing to std::cerr is more reliable because it is unbuffered.</p></details><details class="faq__item"><summary>How do I read a template error?</summary><p>Find the &quot;required from here&quot; line, which is your code. The pages above it are the library describing what it wanted, and the useful sentence is usually the first error line.</p></details></section>
+<aside class="ad ad--end ad--house" data-ad-placement="end"><span class="ad__mark">From our tools</span><a class="ad__house" href="https://image.thetoolcove.com/" rel="noopener"><span class="ad__tile" aria-hidden="true">IMG</span><span class="ad__text"><span class="ad__title">Convert HEIC, WebP and PNG</span><span class="ad__blurb">Drag a photo in, pick a format, download it.</span></span><span class="ad__cta" aria-hidden="true">Open</span></a></aside>
+<div class="trust"><p class="trust__who">Written by <strong>Vasanth M</strong> · checked against GCC 16</p><p class="trust__date">Last reviewed <time datetime="2026-12-27">27 December 2026</time></p><a class="trust__report" href="mailto:vasanthm996@gmail.com?subject=Correction%3A%20How%20to%20debug%20C%2B%2B">Report an error on this page</a></div>
+<nav class="pn-row" aria-label="Lesson navigation"><a class="pn pn--prev" href="/cpp/raii/"><span>← Previous</span><strong>C++ RAII and closing things properly</strong></a><a class="pn pn--next" href="/cpp/classes/"><span>Next lesson →</span><strong>C++ classes and objects</strong></a></nav></main>
+<aside class="rail"><div class="railbox"><h2 class="railbox__title">On this page</h2><nav class="toc"><a class="toc__link" href="#a-cascade-from-one-mistake">A cascade from one mistake</a><a class="toc__link" href="#crashes-with-no-message">Crashes with no message</a><a class="toc__link" href="#print-what-you-actually-have">Print what you actually have</a><a class="toc__link" href="#make-the-compiler-find-it-instead">Make the compiler find it instead</a><a class="toc__link" href="#static-assert-for-compile-time-checks">static_assert, for compile-time checks</a><a class="toc__link" href="#reading-a-template-error">Reading a template error</a><a class="toc__link" href="#why-it-works">Why it works</a><a class="toc__link" href="#common-mistakes">Common mistakes</a><a class="toc__link" href="#practice">Practice</a></nav></div><aside class="ad ad--rail ad--house" data-ad-placement="rail"><span class="ad__mark">From our tools</span><a class="ad__house" href="https://media.thetoolcove.com/" rel="noopener"><span class="ad__tile" aria-hidden="true">AV</span><span class="ad__text"><span class="ad__title">Audio and video studio</span><span class="ad__blurb">Trim, convert and compress without an upload.</span></span><span class="ad__cta" aria-hidden="true">Open</span></a></aside></aside>
+</div>
+<footer class="site-foot">
+  <nav class="foot-links" aria-label="Site information">
+    <a href="/about/">About</a><a href="/contact/">Contact</a>
+    <a href="/privacy/">Privacy</a><a href="/terms/">Terms</a>
+  </nav>
+  <p class="foot-note">© <span data-year>2026</span> Vasanth M · English only, worldwide · every example run before publishing</p>
+</footer>
+<script src="/assets/js/year.046f87a0.js" defer></script>
+<script src="/assets/js/app.a444d18c.js" defer></script>
+<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"Person","@id":"https://programming-learning-hub.pages.dev/#publisher","name":"Vasanth M","url":"https://programming-learning-hub.pages.dev/","description":"Vasanth M writes and reviews every page on Learn Hub."},{"@type":"WebSite","@id":"https://programming-learning-hub.pages.dev/#website","name":"Learn Hub","url":"https://programming-learning-hub.pages.dev/","description":"Programming, SQL, system design, DevOps and interview practice. Every page explains why it works, runs in your browser, and shows when it was last checked.","publisher":{"@id":"https://programming-learning-hub.pages.dev/#publisher"},"inLanguage":"en"},{"@type":"ImageObject","@id":"https://programming-learning-hub.pages.dev/cpp/debugging/#primaryimage","url":"https://programming-learning-hub.pages.dev/assets/og-image.png","contentUrl":"https://programming-learning-hub.pages.dev/assets/og-image.png","width":1200,"height":630,"caption":"How to debug C++"},{"@type":"WebPage","@id":"https://programming-learning-hub.pages.dev/cpp/debugging/#webpage","url":"https://programming-learning-hub.pages.dev/cpp/debugging/","name":"How to debug C++","description":"Read the first compiler error and not the last, what each Windows crash code means, and the three flags that turn silent memory bugs into messages.","isPartOf":{"@id":"https://programming-learning-hub.pages.dev/#website"},"primaryImageOfPage":{"@id":"https://programming-learning-hub.pages.dev/cpp/debugging/#primaryimage"},"image":{"@id":"https://programming-learning-hub.pages.dev/cpp/debugging/#primaryimage"},"inLanguage":"en","dateModified":"2026-12-27","breadcrumb":{"@id":"https://programming-learning-hub.pages.dev/cpp/debugging/#breadcrumb"}},{"@type":"BreadcrumbList","@id":"https://programming-learning-hub.pages.dev/cpp/debugging/#breadcrumb","itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":"https://programming-learning-hub.pages.dev/"},{"@type":"ListItem","position":2,"name":"Learn C++, in order","item":"https://programming-learning-hub.pages.dev/cpp/"},{"@type":"ListItem","position":3,"name":"How to debug C++","item":"https://programming-learning-hub.pages.dev/cpp/debugging/"}]},{"@type":"FAQPage","@id":"https://programming-learning-hub.pages.dev/cpp/debugging/#faq","mainEntityOfPage":{"@id":"https://programming-learning-hub.pages.dev/cpp/debugging/#webpage"},"inLanguage":"en","mainEntity":[{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/cpp/debugging/#faq-1","name":"Which compiler error should I read first?","acceptedAnswer":{"@type":"Answer","text":"The first one. A single mistake such as a missing semicolon or include produces a cascade, and fixing the first often clears the rest."}},{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/cpp/debugging/#faq-2","name":"My program printed nothing and exited. What happened?","acceptedAnswer":{"@type":"Answer","text":"Look at the exit status. On Windows 0xC0000005 is an invalid memory access, 0xC000001D an illegal instruction, and 0xC00000FD a stack overflow. Output still in the buffer is lost."}},{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/cpp/debugging/#faq-3","name":"What do the sanitizers do?","acceptedAnswer":{"@type":"Answer","text":"They instrument the program so that out-of-bounds access, use-after-free and undefined behaviour report a location instead of corrupting memory silently. Use them in debug builds."}},{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/cpp/debugging/#faq-4","name":"Is printing good enough?","acceptedAnswer":{"@type":"Answer","text":"Often, yes, as long as you flush. For a crash before any output appears, printing to std::cerr is more reliable because it is unbuffered."}},{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/cpp/debugging/#faq-5","name":"How do I read a template error?","acceptedAnswer":{"@type":"Answer","text":"Find the \"required from here\" line, which is your code. The pages above it are the library describing what it wanted, and the useful sentence is usually the first error line."}}]}]}</script>
+</body>
+</html>

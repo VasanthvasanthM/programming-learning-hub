@@ -1,0 +1,473 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Secrets in CI — commands and examples · Learn Hub</title>
+    <meta name="description" content="How to store a secret for GitHub Actions, why a fork pull request cannot read it, and why pull_request_target is the one trigger to be careful with." />
+    <link rel="canonical" href="https://programming-learning-hub.pages.dev/devops/secrets-in-ci/" />
+    <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1" />
+    <meta property="og:type" content="article" />
+    <meta property="og:title" content="Secrets in CI — commands and examples" />
+    <meta property="og:description" content="How to store a secret for GitHub Actions, why a fork pull request cannot read it, and why pull_request_target is the one trigger to be careful with." />
+    <meta property="og:url" content="https://programming-learning-hub.pages.dev/devops/secrets-in-ci/" />
+    <meta property="og:site_name" content="Learn Hub" />
+    <meta property="og:image" content="https://programming-learning-hub.pages.dev/assets/og-image.png" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:image" content="https://programming-learning-hub.pages.dev/assets/og-image.png" />
+    <link rel="icon" href="/assets/favicon.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="/assets/icon/apple-touch-icon.png" />
+    <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#0f1216" media="(prefers-color-scheme: dark)" />
+    <link rel="stylesheet" href="/assets/css/app.ece6fca0.css" />
+    <script src="/assets/js/theme.7c9479cf.js"></script>
+</head>
+<body class="page--lesson">
+<a class="skip" href="#main">Skip to content</a>
+<header class="site-head">
+  <a class="brand" href="/"><svg class="brand__mark" viewBox="0 0 64 64" width="26" height="26" aria-hidden="true" focusable="false"><rect width="64" height="64" rx="12" fill="currentColor"/><path d="M16 20 L26 32 L16 44" fill="none" stroke="var(--paper)" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/><rect x="32" y="38" width="18" height="6" rx="3" fill="var(--paper)"/><rect x="12" y="52" width="40" height="4" rx="2" fill="var(--accent)"/></svg><span class="brand__word">learn<span>hub</span></span></a>
+  <nav class="nav" aria-label="Sections"><a class="nav__link" href="/cpp/">C++</a><a class="nav__link" href="/csharp/">C#</a><a class="nav__link" href="/css/">CSS</a><a class="nav__link is-current" href="/devops/" aria-current="page">DevOps</a><a class="nav__link" href="/go/">Go</a><a class="nav__link" href="/html/">HTML</a><a class="nav__link" href="/java/">Java</a><a class="nav__link" href="/javascript/">JavaScript</a><a class="nav__link" href="/k6/">K6</a><a class="nav__link" href="/lld/">LLD</a><a class="nav__link" href="/nextjs/">Next.js</a><a class="nav__link" href="/numpy/">NumPy</a><a class="nav__link" href="/python/">Python</a><a class="nav__link" href="/react/">React</a><a class="nav__link" href="/rust/">Rust</a><a class="nav__link" href="/sql/">SQL</a><a class="nav__link" href="/typescript/">TypeScript</a></nav>
+  <button class="theme-toggle" type="button" data-theme-toggle aria-label="Switch theme">◐</button>
+</header>
+<div class="shell">
+<aside class="side" aria-label="In this track"><a class="side__track" href="/devops/">Learn DevOps, in order</a><p class="side__count" data-progress-for="devops">74 lessons</p><div class="side__bar"><i data-progress-bar="devops"></i></div><h3 class="side__block">A · Linux and networking</h3><ul class="side__list"><li><a href="/devops/files-and-permissions/" data-lesson="/devops/files-and-permissions/">Linux files and permissions — commands with examples</a></li><li><a href="/devops/processes-and-signals/" data-lesson="/devops/processes-and-signals/">Linux processes and signals — commands with examples</a></li><li><a href="/devops/ssh-and-keys/" data-lesson="/devops/ssh-and-keys/">SSH and keys — commands with examples</a></li><li><a href="/devops/bash-scripting-basics/" data-lesson="/devops/bash-scripting-basics/">Bash scripting basics — commands with examples</a></li><li><a href="/devops/cron-and-systemd/" data-lesson="/devops/cron-and-systemd/">Cron and systemd — commands with examples</a></li><li><a href="/devops/reading-logs/" data-lesson="/devops/reading-logs/">Reading logs on Linux — commands with examples</a></li><li><a href="/devops/ports-dns-and-curl/" data-lesson="/devops/ports-dns-and-curl/">Ports, DNS and curl — commands with examples</a></li><li><a href="/devops/environment-variables-and-secrets/" data-lesson="/devops/environment-variables-and-secrets/">Environment variables and secrets — commands with examples</a></li></ul><h3 class="side__block">B · Git</h3><ul class="side__list"><li><a href="/devops/commits-and-branches/" data-lesson="/devops/commits-and-branches/">Git commits and branches — commands with examples</a></li><li><a href="/devops/merge-vs-rebase/" data-lesson="/devops/merge-vs-rebase/">Git merge vs rebase — commands with examples</a></li><li><a href="/devops/resolving-conflicts/" data-lesson="/devops/resolving-conflicts/">Resolving Git merge conflicts — commands with examples</a></li><li><a href="/devops/reset-revert-restore/" data-lesson="/devops/reset-revert-restore/">Git reset vs revert vs restore — undo with examples</a></li><li><a href="/devops/pull-request-flow/" data-lesson="/devops/pull-request-flow/">The pull request flow — Git commands with examples</a></li><li><a href="/devops/tags-and-releases/" data-lesson="/devops/tags-and-releases/">Git tags and releases — commands with examples</a></li></ul><h3 class="side__block">C · Docker</h3><ul class="side__list"><li><a href="/devops/image-vs-container/" data-lesson="/devops/image-vs-container/">Docker image vs container — commands with examples</a></li><li><a href="/devops/writing-a-dockerfile/" data-lesson="/devops/writing-a-dockerfile/">Writing a Dockerfile — instructions with examples</a></li><li><a href="/devops/layers-and-build-cache/" data-lesson="/devops/layers-and-build-cache/">Docker layers and the build cache — with examples</a></li><li><a href="/devops/volumes-and-persistence/" data-lesson="/devops/volumes-and-persistence/">Docker volumes and persistence — commands with examples</a></li><li><a href="/devops/networks-and-port-mapping/" data-lesson="/devops/networks-and-port-mapping/">Docker networks and port mapping — commands with examples</a></li><li><a href="/devops/docker-compose/" data-lesson="/devops/docker-compose/">Docker Compose — commands and file reference with examples</a></li><li><a href="/devops/multi-stage-builds/" data-lesson="/devops/multi-stage-builds/">Docker multi-stage builds — with examples</a></li><li><a href="/devops/shrinking-an-image/" data-lesson="/devops/shrinking-an-image/">Shrinking a Docker image — techniques with examples</a></li><li><a href="/devops/containers-vs-virtual-machines/" data-lesson="/devops/containers-vs-virtual-machines/">Containers vs virtual machines — the real difference</a></li></ul><h3 class="side__block">D · CI/CD</h3><ul class="side__list"><li><a href="/devops/what-ci-actually-is/" data-lesson="/devops/what-ci-actually-is/">What continuous integration actually is</a></li><li><a href="/devops/first-github-actions-workflow/" data-lesson="/devops/first-github-actions-workflow/">A first GitHub Actions workflow — with examples</a></li><li><a href="/devops/build-test-deploy/" data-lesson="/devops/build-test-deploy/">Build, test and deploy — chaining jobs with examples</a></li><li class="is-current"><a href="/devops/secrets-in-ci/" data-lesson="/devops/secrets-in-ci/">Secrets in CI — commands and examples</a></li><li><a href="/devops/caching-dependencies-in-ci/" data-lesson="/devops/caching-dependencies-in-ci/">Caching dependencies in CI — with examples</a></li><li><a href="/devops/matrix-builds/" data-lesson="/devops/matrix-builds/">Matrix builds in GitHub Actions — with examples</a></li><li><a href="/devops/green-pipeline-nothing-ran/" data-lesson="/devops/green-pipeline-nothing-ran/">Why a green pipeline can mean nothing ran</a></li></ul><h3 class="side__block">E · Kubernetes</h3><ul class="side__list"><li><a href="/devops/why-kubernetes-and-when-not-to/" data-lesson="/devops/why-kubernetes-and-when-not-to/">Why Kubernetes, and when not to use it</a></li><li><a href="/devops/pods/" data-lesson="/devops/pods/">Kubernetes pods — manifest and commands with examples</a></li><li><a href="/devops/deployments-and-replicas/" data-lesson="/devops/deployments-and-replicas/">Kubernetes deployments and replicas — with examples</a></li><li><a href="/devops/services/" data-lesson="/devops/services/">Kubernetes services — manifest and commands with examples</a></li><li><a href="/devops/ingress/" data-lesson="/devops/ingress/">Kubernetes ingress — manifest and commands with examples</a></li><li><a href="/devops/configmaps-and-secrets/" data-lesson="/devops/configmaps-and-secrets/">Kubernetes ConfigMaps and Secrets — with examples</a></li><li><a href="/devops/liveness-and-readiness-probes/" data-lesson="/devops/liveness-and-readiness-probes/">Kubernetes liveness and readiness probes — with examples</a></li><li><a href="/devops/autoscaling/" data-lesson="/devops/autoscaling/">Kubernetes autoscaling — HPA manifest and commands</a></li><li><a href="/devops/init-containers-and-sidecars/" data-lesson="/devops/init-containers-and-sidecars/">Kubernetes init containers and sidecars — with examples</a></li><li><a href="/devops/taints-tolerations-and-node-selection/" data-lesson="/devops/taints-tolerations-and-node-selection/">Kubernetes taints, tolerations and node selection</a></li><li><a href="/devops/persistent-volumes-and-claims/" data-lesson="/devops/persistent-volumes-and-claims/">Kubernetes persistent volumes and claims — with examples</a></li><li><a href="/devops/jobs-and-cronjobs/" data-lesson="/devops/jobs-and-cronjobs/">Kubernetes Jobs and CronJobs — manifest and commands</a></li><li><a href="/devops/statefulsets-and-daemonsets/" data-lesson="/devops/statefulsets-and-daemonsets/">Kubernetes StatefulSets and DaemonSets — with examples</a></li><li><a href="/devops/namespaces-quotas-and-rbac/" data-lesson="/devops/namespaces-quotas-and-rbac/">Kubernetes namespaces, quotas and RBAC — with examples</a></li></ul><h3 class="side__block">F · Helm</h3><ul class="side__list"><li><a href="/devops/what-helm-is/" data-lesson="/devops/what-helm-is/">What Helm is — charts, releases and commands</a></li><li><a href="/devops/chart-structure-and-values/" data-lesson="/devops/chart-structure-and-values/">Helm chart structure and values — with examples</a></li><li><a href="/devops/writing-helm-templates/" data-lesson="/devops/writing-helm-templates/">Writing Helm templates — functions and examples</a></li><li><a href="/devops/helm-named-templates/" data-lesson="/devops/helm-named-templates/">Helm named templates and helpers — with examples</a></li><li><a href="/devops/helm-control-flow/" data-lesson="/devops/helm-control-flow/">Helm control flow — if, range and with, with examples</a></li><li><a href="/devops/helm-upgrades-and-rollbacks/" data-lesson="/devops/helm-upgrades-and-rollbacks/">Helm upgrades and rollbacks — commands with examples</a></li><li><a href="/devops/helm-dependencies-and-subcharts/" data-lesson="/devops/helm-dependencies-and-subcharts/">Helm dependencies and subcharts — with examples</a></li><li><a href="/devops/helm-hooks-and-debugging/" data-lesson="/devops/helm-hooks-and-debugging/">Helm hooks and debugging — commands with examples</a></li></ul><h3 class="side__block">G · Terraform</h3><ul class="side__list"><li><a href="/devops/why-infrastructure-as-code/" data-lesson="/devops/why-infrastructure-as-code/">Why infrastructure as code</a></li><li><a href="/devops/terraform-basics/" data-lesson="/devops/terraform-basics/">Terraform basics — commands with examples</a></li><li><a href="/devops/terraform-variables-and-outputs/" data-lesson="/devops/terraform-variables-and-outputs/">Terraform variables, outputs and expressions</a></li><li><a href="/devops/terraform-count-for-each-lifecycle/" data-lesson="/devops/terraform-count-for-each-lifecycle/">Terraform count, for_each and lifecycle</a></li><li><a href="/devops/terraform-state-and-locking/" data-lesson="/devops/terraform-state-and-locking/">Terraform state files and locking</a></li><li><a href="/devops/terraform-modules-and-reuse/" data-lesson="/devops/terraform-modules-and-reuse/">Terraform modules and reuse — with examples</a></li></ul><h3 class="side__block">H · Jenkins</h3><ul class="side__list"><li><a href="/devops/what-jenkins-is/" data-lesson="/devops/what-jenkins-is/">What Jenkins is — controller, agents and executors</a></li><li><a href="/devops/your-first-jenkinsfile/" data-lesson="/devops/your-first-jenkinsfile/">Your first Jenkinsfile — declarative pipeline basics</a></li><li><a href="/devops/jenkins-agents-and-labels/" data-lesson="/devops/jenkins-agents-and-labels/">Jenkins agents, labels and workspaces — with examples</a></li><li><a href="/devops/jenkins-stages-parallel-and-when/" data-lesson="/devops/jenkins-stages-parallel-and-when/">Jenkins parallel stages and when conditions</a></li><li><a href="/devops/jenkins-credentials/" data-lesson="/devops/jenkins-credentials/">Credentials in Jenkins — withCredentials and masking</a></li><li><a href="/devops/jenkins-post-and-build-result/" data-lesson="/devops/jenkins-post-and-build-result/">Jenkins post, retry, timeout and build result</a></li><li><a href="/devops/jenkins-triggers-and-cron/" data-lesson="/devops/jenkins-triggers-and-cron/">Jenkins triggers — webhooks, polling and the H in cron</a></li><li><a href="/devops/jenkins-shared-libraries/" data-lesson="/devops/jenkins-shared-libraries/">Jenkins shared libraries — reusing pipeline code</a></li></ul><h3 class="side__block">I · Ansible</h3><ul class="side__list"><li><a href="/devops/what-ansible-is/" data-lesson="/devops/what-ansible-is/">What Ansible is, and how the inventory picks hosts</a></li><li><a href="/devops/your-first-ansible-playbook/" data-lesson="/devops/your-first-ansible-playbook/">Your first Ansible playbook, and what idempotence means</a></li><li><a href="/devops/ansible-modules-you-actually-use/" data-lesson="/devops/ansible-modules-you-actually-use/">The Ansible modules you actually use</a></li><li><a href="/devops/ansible-variables-and-precedence/" data-lesson="/devops/ansible-variables-and-precedence/">Ansible variables and the precedence ladder</a></li><li><a href="/devops/ansible-facts-and-templates/" data-lesson="/devops/ansible-facts-and-templates/">Ansible facts and templates — with examples</a></li><li><a href="/devops/ansible-loops-conditions-handlers/" data-lesson="/devops/ansible-loops-conditions-handlers/">Ansible loops, conditions and handlers</a></li><li><a href="/devops/ansible-roles-and-reuse/" data-lesson="/devops/ansible-roles-and-reuse/">Ansible roles and reuse — structure and variables</a></li><li><a href="/devops/ansible-rolling-updates/" data-lesson="/devops/ansible-rolling-updates/">Ansible rolling updates — serial, forks and failure</a></li></ul></aside>
+<main class="main" id="main"><nav class="crumb" aria-label="Breadcrumb"><a href="/">Home</a><span class="crumb__sep" aria-hidden="true">›</span><a href="/devops/">Learn DevOps, in order</a><span class="crumb__sep" aria-hidden="true">›</span><span aria-current="page">Secrets in CI — commands and examples</span></nav><h1>Secrets in CI — commands and examples</h1>
+<p class="meta"><span class="meta__date">Last reviewed <time datetime="2026-12-27">27 December 2026</time></span></p>
+<div class="answer"><h2 class="answer__label" id="short-answer">Short answer</h2><p>Store secrets in the repository or environment settings and read them as secrets.NAME. A pull request from a fork gets no secrets at all, which is deliberate. Prefer OIDC over long-lived cloud keys, and never check out untrusted code under pull_request_target.</p></div>
+<div class="prose"><p>CI needs credentials: a registry password, a cloud key, a deploy token. It also
+runs code that strangers can propose. Those two facts are in tension, and the
+rules GitHub applies follow from it.</p>
+<div class="callout callout--note">
+<p class="callout__label">Note</p>
+<p>There is no captured output on this page. A GitHub Actions run needs GitHub, so
+nothing here can be executed locally.</p>
+<p>The tables below are worked examples, and the workflow files and logs are
+transcripts. Where a claim comes down to plain shell behaviour it is shown for
+real instead — see the green-pipeline lesson, which runs its exit codes.</p>
+</div>
+<p>On this page you will learn how to:</p>
+<ul>
+<li>store a secret without putting it in your shell history</li>
+<li>see why a fork's pull request receives no secrets at all</li>
+<li>recognise why log masking is a safety net and not a boundary</li>
+<li>replace a long-lived cloud key with OIDC</li>
+</ul>
+<div class="callout callout--syntax">
+<p class="callout__label">Syntax</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">YAML</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-yaml">      <span class="hljs-bullet">-</span> <span class="hljs-attr">run:</span> <span class="hljs-string">./deploy.sh</span>
+        <span class="hljs-attr">env:</span>
+          <span class="hljs-attr">DEPLOY_TOKEN:</span> <span class="hljs-string">${{</span> <span class="hljs-string">secrets.DEPLOY_TOKEN</span> <span class="hljs-string">}}</span></code></pre></figure>
+<p>Secrets go in <code>env:</code>, never in the <code>run:</code> command — that line is printed.</p>
+</div>
+<h2 id="the-commands-at-a-glance">The commands at a glance</h2>
+<div class="table-wrap"><table><thead>
+<tr>
+<th>Command</th>
+<th>What it does</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>gh secret set NAME</code></td>
+<td>Store a secret (prompts, so it stays out of history)</td>
+</tr>
+<tr>
+<td><code>gh secret set NAME &lt; file</code></td>
+<td>Store it from a file</td>
+</tr>
+<tr>
+<td><code>gh secret list</code></td>
+<td>Names and when they were updated — <strong>never values</strong></td>
+</tr>
+<tr>
+<td><code>gh secret delete NAME</code></td>
+<td>Remove one</td>
+</tr>
+<tr>
+<td><code>gh secret set NAME --env production</code></td>
+<td>Scope it to one environment</td>
+</tr>
+<tr>
+<td><code>gh variable set NAME</code></td>
+<td>Store non-secret configuration</td>
+</tr>
+<tr>
+<td><code>gh variable list</code></td>
+<td>List variables, with values</td>
+</tr>
+</tbody>
+</table></div><figure class="code"><figcaption class="code__bar"><span class="code__name">bash</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-bash">$ gh secret <span class="hljs-built_in">set</span> DEPLOY_TOKEN
+? Paste your secret: ****************
+✓ Set Actions secret DEPLOY_TOKEN <span class="hljs-keyword">for</span> VasanthvasanthM/programming-learning-hub
+
+$ gh secret list
+NAME           UPDATED
+DEPLOY_TOKEN   less than a minute ago
+NPM_TOKEN      about 2 months ago
+
+$ gh variable list
+NAME        VALUE
+AWS_REGION  eu-west-1
+LOG_LEVEL   info</code></pre></figure>
+<aside class="ad ad--mid ad--house" data-ad-placement="mid"><span class="ad__mark">From our tools</span><a class="ad__house" href="https://emi.thetoolcove.com/" rel="noopener"><span class="ad__tile" aria-hidden="true">EMI</span><span class="ad__text"><span class="ad__title">Loan and EMI planner</span><span class="ad__blurb">See what an extra payment actually saves.</span></span><span class="ad__cta" aria-hidden="true">Open</span></a></aside>
+
+<div class="callout callout--note">
+<p class="callout__label">Note</p>
+<p><code>gh secret list</code> shows names, never values. Secrets are write-only — once set,
+nobody including you can read them back through the API or the UI. If you need to
+know the value, you need the original.</p>
+</div>
+<div class="callout callout--warning">
+<p class="callout__label">Watch out</p>
+<p>Prefer the prompt or a file to an argument. <code>gh secret set NAME --body &quot;hunter2&quot;</code>
+puts the value in your shell history, which is the mistake the Linux secrets
+lesson covers.</p>
+</div>
+<h2 id="using-one-in-a-workflow">Using one in a workflow</h2>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">YAML</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-yaml"><span class="hljs-attr">name:</span> <span class="hljs-string">Deploy</span>
+
+<span class="hljs-attr">on:</span>
+  <span class="hljs-attr">push:</span>
+    <span class="hljs-attr">branches:</span> [<span class="hljs-string">main</span>]
+
+<span class="hljs-attr">permissions:</span>
+  <span class="hljs-attr">contents:</span> <span class="hljs-string">read</span>
+
+<span class="hljs-attr">jobs:</span>
+  <span class="hljs-attr">deploy:</span>
+    <span class="hljs-attr">runs-on:</span> <span class="hljs-string">ubuntu-latest</span>
+    <span class="hljs-attr">environment:</span> <span class="hljs-string">production</span>
+    <span class="hljs-attr">steps:</span>
+      <span class="hljs-bullet">-</span> <span class="hljs-attr">uses:</span> <span class="hljs-string">actions/checkout@v4</span>
+
+      <span class="hljs-bullet">-</span> <span class="hljs-attr">name:</span> <span class="hljs-string">Publish</span>
+        <span class="hljs-attr">run:</span> <span class="hljs-string">./deploy.sh</span>
+        <span class="hljs-attr">env:</span>
+          <span class="hljs-attr">DEPLOY_TOKEN:</span> <span class="hljs-string">${{</span> <span class="hljs-string">secrets.DEPLOY_TOKEN</span> <span class="hljs-string">}}</span>
+          <span class="hljs-attr">AWS_REGION:</span> <span class="hljs-string">${{</span> <span class="hljs-string">vars.AWS_REGION</span> <span class="hljs-string">}}</span></code></pre></figure>
+<div class="table-wrap"><table><thead>
+<tr>
+<th>Expression</th>
+<th>What it reads</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>${{ secrets.NAME }}</code></td>
+<td>A secret</td>
+</tr>
+<tr>
+<td><code>${{ vars.NAME }}</code></td>
+<td>A variable</td>
+</tr>
+<tr>
+<td><code>${{ secrets.GITHUB_TOKEN }}</code></td>
+<td>The token GitHub creates for every run</td>
+</tr>
+</tbody>
+</table></div><div class="callout callout--warning">
+<p class="callout__label">Watch out</p>
+<p>Pass secrets through <code>env:</code>, not into the command line. A secret in a <code>run:</code>
+command appears in the step's command, which is printed; one in <code>env:</code> does not.</p>
+</div>
+<div class="callout callout--tip">
+<p class="callout__label">Tip</p>
+<p>Set <code>permissions:</code> explicitly. The automatic <code>GITHUB_TOKEN</code> otherwise gets
+whatever the repository default is, which on older repositories is write access
+to everything. Start from <code>contents: read</code> and add only what a job needs.</p>
+</div>
+<h2 id="where-a-secret-can-live">Where a secret can live</h2>
+<div class="table-wrap"><table><thead>
+<tr>
+<th>Scope</th>
+<th>Visible to</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Repository</strong></td>
+<td>Every workflow in the repository</td>
+</tr>
+<tr>
+<td><strong>Environment</strong></td>
+<td>Only jobs declaring <code>environment: name</code></td>
+</tr>
+<tr>
+<td><strong>Organisation</strong></td>
+<td>Repositories you select</td>
+</tr>
+</tbody>
+</table></div><div class="callout callout--tip">
+<p class="callout__label">Tip</p>
+<p>Environment secrets are the useful one. A production deploy key stored on the
+<code>production</code> environment is unreachable from a job that does not declare that
+environment — and because environments also carry required reviewers, the
+approval and the credential are configured in the same place.</p>
+</div>
+<h2 id="why-it-works-a-fork-pull-request-gets-nothing">Why it works — a fork pull request gets nothing</h2>
+<p>Anyone can fork a public repository and open a pull request, and a workflow runs
+code from that pull request. If forks received secrets, <code>run: echo ${{ secrets.DEPLOY_TOKEN }} | base64</code> in a pull request would exfiltrate them —
+past the log masking, because the base64 of a secret is not the secret.</p>
+<p>So GitHub varies what a run receives by <strong>who it came from</strong>:</p>
+<p>The walk-through below is a worked example rather than captured output, for the
+reason given at the top of the page:</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">text</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-text">event                                         secrets  token  code that runs
+--------------------------------------------------------------------------------------------
+push to main (maintainer)                         yes  write  repository
+pull_request from a branch in the repo            yes  write  repository
+pull_request from a FORK                           NO   read  the fork
+pull_request_target from a FORK                   yes  write  the BASE repo
+workflow_dispatch                                 yes  write  repository
+schedule                                          yes  write  default branch
+
+why each one is set that way:
+  push to main (maintainer)                    fully trusted
+  pull_request from a branch in the repo       the author already has write access
+  pull_request from a FORK                     untrusted code, so no credentials
+  pull_request_target from a FORK              DANGEROUS if you check out the fork&#x27;s code
+  workflow_dispatch                            a human with access triggered it
+  schedule                                     default branch only
+
+why a fork gets nothing, concretely. A pull request could add:
+    run: echo &quot;${{ secrets.DEPLOY_TOKEN }}&quot; | base64
+
+  the secret            ghp_4Dt0lF2xQaJ9mB7vK1pZcR8y
+  what the log shows    ****************************   (masked)
+  what base64 shows     Z2hwXzREdDBsRjJ4UWFKOW1CN3ZLMXBaY1I4eQ==
+  reversible?           True
+
+GitHub masks exact matches of the value. It cannot mask every
+transformation of it -- so the only safe answer for untrusted code
+is to supply no secret at all.</code></pre></figure>
+<div class="callout callout--warning">
+<p class="callout__label">Watch out</p>
+<p>The bottom block is the whole argument. Masking is a safety net, not a boundary.
+It replaces exact occurrences of the value, so anything that transforms the
+secret first — base64, reversing it, printing it one character per line — defeats
+it entirely.</p>
+</div>
+<p>That is why a fork pull request receives <strong>no secrets and a read-only token</strong>,
+and why that is a feature rather than an inconvenience.</p>
+<h2 id="pull-request-target-the-trigger-to-be-careful-with">pull_request_target — the trigger to be careful with</h2>
+<p><strong>What it does.</strong> Runs in the <strong>base</strong> repository's context — with its secrets
+and a write token — while the pull request supplies the code.</p>
+<p>It exists for legitimate reasons: labelling a pull request, posting a comment,
+anything needing write access on a contribution. It becomes a vulnerability the
+moment you check out the contributed code:</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">YAML</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-yaml"><span class="hljs-comment"># DANGEROUS -- do not copy</span>
+<span class="hljs-attr">on:</span> <span class="hljs-string">pull_request_target</span>
+
+<span class="hljs-attr">jobs:</span>
+  <span class="hljs-attr">build:</span>
+    <span class="hljs-attr">runs-on:</span> <span class="hljs-string">ubuntu-latest</span>
+    <span class="hljs-attr">steps:</span>
+      <span class="hljs-bullet">-</span> <span class="hljs-attr">uses:</span> <span class="hljs-string">actions/checkout@v4</span>
+        <span class="hljs-attr">with:</span>
+          <span class="hljs-attr">ref:</span> <span class="hljs-string">${{</span> <span class="hljs-string">github.event.pull_request.head.sha</span> <span class="hljs-string">}}</span>   <span class="hljs-comment"># the fork&#x27;s code</span>
+      <span class="hljs-bullet">-</span> <span class="hljs-attr">run:</span> <span class="hljs-string">npm</span> <span class="hljs-string">ci</span> <span class="hljs-string">&amp;&amp;</span> <span class="hljs-string">npm</span> <span class="hljs-string">test</span>                            <span class="hljs-comment"># which can run anything</span></code></pre></figure>
+<div class="callout callout--warning">
+<p class="callout__label">Watch out</p>
+<p><code>npm ci</code> runs install scripts from the pull request's <code>package.json</code>. A
+contributor controls that file, and the job holds your secrets and a write token.
+That is the whole exploit, and it has been used against real projects.</p>
+</div>
+<p>The safe shapes:</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">YAML</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-yaml"><span class="hljs-comment"># Safe: pull_request_target, no checkout of the PR code</span>
+<span class="hljs-attr">on:</span> <span class="hljs-string">pull_request_target</span>
+<span class="hljs-attr">jobs:</span>
+  <span class="hljs-attr">label:</span>
+    <span class="hljs-attr">permissions:</span>
+      <span class="hljs-attr">pull-requests:</span> <span class="hljs-string">write</span>
+    <span class="hljs-attr">steps:</span>
+      <span class="hljs-bullet">-</span> <span class="hljs-attr">uses:</span> <span class="hljs-string">actions/labeler@v5</span></code></pre></figure>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">YAML</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-yaml"><span class="hljs-comment"># Safe: pull_request, which runs the PR code with NO secrets</span>
+<span class="hljs-attr">on:</span> <span class="hljs-string">pull_request</span>
+<span class="hljs-attr">jobs:</span>
+  <span class="hljs-attr">test:</span>
+    <span class="hljs-attr">steps:</span>
+      <span class="hljs-bullet">-</span> <span class="hljs-attr">uses:</span> <span class="hljs-string">actions/checkout@v4</span>
+      <span class="hljs-bullet">-</span> <span class="hljs-attr">run:</span> <span class="hljs-string">npm</span> <span class="hljs-string">ci</span> <span class="hljs-string">&amp;&amp;</span> <span class="hljs-string">npm</span> <span class="hljs-string">test</span></code></pre></figure>
+<div class="callout callout--warning">
+<p class="callout__label">Watch out</p>
+<p>The rule: <code>pull_request</code> runs untrusted code without credentials;
+<code>pull_request_target</code> has credentials and must not run untrusted code. Never
+both.</p>
+</div>
+<h2 id="oidc-no-stored-cloud-key-at-all">OIDC — no stored cloud key at all</h2>
+<p><strong>What it does.</strong> Exchanges a short-lived GitHub-signed token for cloud
+credentials, so there is no long-lived key to leak.</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">YAML</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-yaml"><span class="hljs-attr">permissions:</span>
+  <span class="hljs-attr">id-token:</span> <span class="hljs-string">write</span>
+  <span class="hljs-attr">contents:</span> <span class="hljs-string">read</span>
+
+<span class="hljs-attr">jobs:</span>
+  <span class="hljs-attr">deploy:</span>
+    <span class="hljs-attr">runs-on:</span> <span class="hljs-string">ubuntu-latest</span>
+    <span class="hljs-attr">steps:</span>
+      <span class="hljs-bullet">-</span> <span class="hljs-attr">uses:</span> <span class="hljs-string">aws-actions/configure-aws-credentials@v4</span>
+        <span class="hljs-attr">with:</span>
+          <span class="hljs-attr">role-to-assume:</span> <span class="hljs-string">arn:aws:iam::123456789012:role/github-deploy</span>
+          <span class="hljs-attr">aws-region:</span> <span class="hljs-string">eu-west-1</span>
+
+      <span class="hljs-bullet">-</span> <span class="hljs-attr">run:</span> <span class="hljs-string">aws</span> <span class="hljs-string">s3</span> <span class="hljs-string">sync</span> <span class="hljs-string">dist/</span> <span class="hljs-string">s3://riverside-shop/</span></code></pre></figure>
+<div class="callout callout--note">
+<p class="callout__label">Note</p>
+<p>There is no <code>secrets.AWS_ACCESS_KEY_ID</code> in that workflow. GitHub mints a token
+proving which repository, branch and workflow is running; the cloud trusts GitHub
+as an identity provider and issues credentials valid for minutes.</p>
+</div>
+<div class="table-wrap"><table><thead>
+<tr>
+<th></th>
+<th>Stored access key</th>
+<th>OIDC</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Lifetime</td>
+<td>Until somebody rotates it</td>
+<td>Minutes</td>
+</tr>
+<tr>
+<td>If leaked</td>
+<td>Valid until noticed</td>
+<td>Expired already</td>
+</tr>
+<tr>
+<td>Scoped to a branch</td>
+<td>No</td>
+<td>Yes, in the trust policy</td>
+</tr>
+<tr>
+<td>Rotation</td>
+<td>A recurring chore</td>
+<td>None</td>
+</tr>
+</tbody>
+</table></div><div class="callout callout--warning">
+<p class="callout__label">Watch out</p>
+<p><code>id-token: write</code> is required, and its absence is the usual cause of &quot;OIDC does
+not work&quot; — the action cannot request a token it has no permission to request.</p>
+</div>
+<h2 id="real-world-scenarios">Real-world scenarios</h2>
+<p><strong>&quot;A contributor's pull request fails because a secret is empty.&quot;</strong></p>
+<p>Working as designed. Restructure so the fork's run does not need it: run tests
+without the credential, and do anything requiring it in a separate workflow
+triggered after the merge.</p>
+<p><strong>&quot;We printed a secret to debug and it showed asterisks.&quot;</strong></p>
+<p>The masking worked for that exact value. Do not take it as permission — any
+transformation bypasses it. Remove the line and treat the secret as exposed if it
+was ever printed in a transformed form.</p>
+<p><strong>&quot;Our <code>GITHUB_TOKEN</code> cannot push a commit.&quot;</strong></p>
+<p>The default permissions are read-only on current repositories. Add exactly what
+the job needs:</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">YAML</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-yaml"><span class="hljs-attr">permissions:</span>
+  <span class="hljs-attr">contents:</span> <span class="hljs-string">write</span></code></pre></figure>
+<p>Prefer per-job <code>permissions</code> over a workflow-wide one, so a test job does not
+carry write access it never uses.</p>
+<p><strong>&quot;Someone left the organisation and we do not know what they could access.&quot;</strong></p>
+<p>Secrets are write-only, so you cannot audit values — only names and update
+times. <code>gh secret list</code> plus <code>gh variable list</code> gives you the inventory, and the
+answer is rotation rather than investigation.</p>
+<p><strong>&quot;We need a secret only for production deploys.&quot;</strong></p>
+<p>An environment secret on the <code>production</code> environment. Jobs that do not declare
+<code>environment: production</code> cannot read it, which is a real boundary rather than a
+convention.</p>
+<p><strong>&quot;Can I use a secret in an <code>if:</code> condition?&quot;</strong></p>
+<p>Not directly — secrets are not available in all expression contexts, and a
+condition that branches on a secret leaks one bit about it into the logs. Use a
+variable for anything that needs to be read in a condition.</p>
+<h2 id="common-mistakes">Common mistakes</h2>
+<div class="table-wrap"><table><thead>
+<tr>
+<th>Mistake</th>
+<th>What happens</th>
+<th>The fix</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>gh secret set --body</code></td>
+<td>The value lands in your shell history</td>
+<td>Use the prompt, or <code>&lt; file</code></td>
+</tr>
+<tr>
+<td>A secret in a <code>run:</code> command</td>
+<td>The command line is printed in the log</td>
+<td>Pass it through <code>env:</code></td>
+</tr>
+<tr>
+<td>Trusting log masking</td>
+<td>It catches exact matches, so base64 walks straight past it</td>
+<td>Never print a secret, transformed or not</td>
+</tr>
+<tr>
+<td>Checking out PR code under <code>pull_request_target</code></td>
+<td>A contributor's install script runs with your secrets and a write token</td>
+<td><code>pull_request</code> for untrusted code; <code>pull_request_target</code> without a checkout</td>
+</tr>
+<tr>
+<td>Leaving <code>permissions</code> unset</td>
+<td>The token may carry write access the job never needs</td>
+<td>Per-job <code>permissions</code>, starting at <code>contents: read</code></td>
+</tr>
+<tr>
+<td>A long-lived cloud key where OIDC works</td>
+<td>A leak stays valid until somebody notices</td>
+<td>OIDC, with <code>id-token: write</code></td>
+</tr>
+<tr>
+<td>Secrets in artifacts</td>
+<td>Anyone who can read the repository can download them</td>
+<td>Keep them in <code>env:</code> and nowhere else</td>
+</tr>
+</tbody>
+</table></div><h2 id="practice">Practice</h2>
+<p>A maintainer wants pull requests from forks to run the full test suite,
+including integration tests that need a database password. They change
+<code>on: pull_request</code> to <code>on: pull_request_target</code> so the secret is available. What
+have they just done?</p>
+<p>They have made the repository exploitable by anyone who can open a pull request.
+Under <code>pull_request_target</code> the job runs with the base repository's secrets and a
+<strong>write</strong> token, and because the workflow checks out and runs the pull request's
+code, a contributor can add anything they like to a test file or a <code>package.json</code>
+install script and have it executed with those credentials. Printing the secret
+is the mild version; pushing to <code>main</code> with the write token is the other one.</p>
+<p>The correct shape splits trust from credentials. Fork pull requests run
+<code>on: pull_request</code> with <strong>no secrets</strong>, and the integration tests either run
+against an ephemeral service the workflow starts itself — a <code>services:</code> container
+with a throwaway password — or are deferred to a workflow that runs after a
+maintainer merges or labels the change.</p>
+<p>The general rule worth carrying: <strong>if a job runs code you do not control, it must
+not hold anything worth stealing.</strong> Reaching for <code>pull_request_target</code> to get a
+secret into an untrusted run is inverting exactly the protection that exists.</p>
+<div class="callout callout--keypoints">
+<p class="callout__label">Key points</p>
+<ul>
+<li>Secrets are write-only: <code>gh secret list</code> shows names and update times, never values.</li>
+<li>A fork's <code>pull_request</code> run gets no secrets and a read-only token. That is a feature.</li>
+<li>Masking replaces exact matches only — base64 or any other transformation defeats it entirely.</li>
+<li><code>pull_request_target</code> holds your secrets and a write token, so it must never run contributed code.</li>
+<li>Set <code>permissions:</code> explicitly, per job, starting from <code>contents: read</code>.</li>
+<li>OIDC removes the stored cloud key altogether; it needs <code>id-token: write</code>.</li>
+</ul>
+</div></div>
+<section class="faq"><h2 id="questions-people-ask">Questions people ask</h2><details class="faq__item"><summary>Why can a contributor&#39;s pull request not read our secrets?</summary><p>Because anyone can open a pull request, and a workflow runs code from it. If forks received secrets, a stranger could print them. GitHub therefore gives a fork pull request no secrets and a read-only token.</p></details><details class="faq__item"><summary>What is the difference between a secret and a variable?</summary><p>A secret is encrypted, masked in logs and write-only once set. A variable is plain configuration, readable in the settings and shown in logs. Use a variable for a region or a URL and a secret for anything that grants access.</p></details><details class="faq__item"><summary>Are secrets safe in logs?</summary><p>GitHub masks exact matches of a secret value, so printing one shows asterisks. That masking is a safety net rather than a guarantee — it misses transformed values, such as a secret that has been base64-encoded or split.</p></details><details class="faq__item"><summary>What is OIDC and why prefer it?</summary><p>OIDC lets a workflow exchange a short-lived GitHub-signed token for cloud credentials, so no long-lived key is stored at all. A leaked token expires in minutes, where a stored access key stays valid until someone rotates it.</p></details><details class="faq__item"><summary>Why is pull_request_target dangerous?</summary><p>Because it runs with the base repository&#39;s secrets and write token, while the pull request supplies the code. Checking out and running that code hands your secrets to whoever opened the pull request.</p></details></section>
+<aside class="ad ad--end ad--house" data-ad-placement="end"><span class="ad__mark">From our tools</span><a class="ad__house" href="https://bgremover.thetoolcove.com/" rel="noopener"><span class="ad__tile" aria-hidden="true">CUT</span><span class="ad__text"><span class="ad__title">Remove a background</span><span class="ad__blurb">Runs on your machine, so the photo never leaves.</span></span><span class="ad__cta" aria-hidden="true">Open</span></a></aside>
+<div class="trust"><p class="trust__who">Written by <strong>Vasanth M</strong></p><p class="trust__date">Last reviewed <time datetime="2026-12-27">27 December 2026</time></p><a class="trust__report" href="mailto:vasanthm996@gmail.com?subject=Correction%3A%20Secrets%20in%20CI%20%E2%80%94%20commands%20and%20examples">Report an error on this page</a></div>
+<nav class="pn-row" aria-label="Lesson navigation"><a class="pn pn--prev" href="/devops/build-test-deploy/"><span>← Previous</span><strong>Build, test and deploy — chaining jobs with examples</strong></a><a class="pn pn--next" href="/devops/caching-dependencies-in-ci/"><span>Next lesson →</span><strong>Caching dependencies in CI — with examples</strong></a></nav></main>
+<aside class="rail"><div class="railbox"><h2 class="railbox__title">On this page</h2><nav class="toc"><a class="toc__link" href="#the-commands-at-a-glance">The commands at a glance</a><a class="toc__link" href="#using-one-in-a-workflow">Using one in a workflow</a><a class="toc__link" href="#where-a-secret-can-live">Where a secret can live</a><a class="toc__link" href="#why-it-works-a-fork-pull-request-gets-nothing">Why it works — a fork pull request gets nothing</a><a class="toc__link" href="#pull-request-target-the-trigger-to-be-careful-with">pull_request_target — the trigger to be careful with</a><a class="toc__link" href="#oidc-no-stored-cloud-key-at-all">OIDC — no stored cloud key at all</a><a class="toc__link" href="#real-world-scenarios">Real-world scenarios</a><a class="toc__link" href="#common-mistakes">Common mistakes</a><a class="toc__link" href="#practice">Practice</a></nav></div><aside class="ad ad--rail ad--house" data-ad-placement="rail"><span class="ad__mark">From our tools</span><a class="ad__house" href="https://legal.thetoolcove.com/" rel="noopener"><span class="ad__tile" aria-hidden="true">DOC</span><span class="ad__text"><span class="ad__title">Privacy policy generator</span><span class="ad__blurb">Answer the questions, get the page.</span></span><span class="ad__cta" aria-hidden="true">Open</span></a></aside></aside>
+</div>
+<footer class="site-foot">
+  <nav class="foot-links" aria-label="Site information">
+    <a href="/about/">About</a><a href="/contact/">Contact</a>
+    <a href="/privacy/">Privacy</a><a href="/terms/">Terms</a>
+  </nav>
+  <p class="foot-note">© <span data-year>2026</span> Vasanth M · English only, worldwide · every example run before publishing</p>
+</footer>
+<script src="/assets/js/year.046f87a0.js" defer></script>
+<script src="/assets/js/app.a444d18c.js" defer></script>
+<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"Person","@id":"https://programming-learning-hub.pages.dev/#publisher","name":"Vasanth M","url":"https://programming-learning-hub.pages.dev/","description":"Vasanth M writes and reviews every page on Learn Hub."},{"@type":"WebSite","@id":"https://programming-learning-hub.pages.dev/#website","name":"Learn Hub","url":"https://programming-learning-hub.pages.dev/","description":"Programming, SQL, system design, DevOps and interview practice. Every page explains why it works, runs in your browser, and shows when it was last checked.","publisher":{"@id":"https://programming-learning-hub.pages.dev/#publisher"},"inLanguage":"en"},{"@type":"ImageObject","@id":"https://programming-learning-hub.pages.dev/devops/secrets-in-ci/#primaryimage","url":"https://programming-learning-hub.pages.dev/assets/og-image.png","contentUrl":"https://programming-learning-hub.pages.dev/assets/og-image.png","width":1200,"height":630,"caption":"Secrets in CI — commands and examples"},{"@type":"WebPage","@id":"https://programming-learning-hub.pages.dev/devops/secrets-in-ci/#webpage","url":"https://programming-learning-hub.pages.dev/devops/secrets-in-ci/","name":"Secrets in CI — commands and examples","description":"How to store a secret for GitHub Actions, why a fork pull request cannot read it, and why pull_request_target is the one trigger to be careful with.","isPartOf":{"@id":"https://programming-learning-hub.pages.dev/#website"},"primaryImageOfPage":{"@id":"https://programming-learning-hub.pages.dev/devops/secrets-in-ci/#primaryimage"},"image":{"@id":"https://programming-learning-hub.pages.dev/devops/secrets-in-ci/#primaryimage"},"inLanguage":"en","dateModified":"2026-12-27","breadcrumb":{"@id":"https://programming-learning-hub.pages.dev/devops/secrets-in-ci/#breadcrumb"}},{"@type":"BreadcrumbList","@id":"https://programming-learning-hub.pages.dev/devops/secrets-in-ci/#breadcrumb","itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":"https://programming-learning-hub.pages.dev/"},{"@type":"ListItem","position":2,"name":"Learn DevOps, in order","item":"https://programming-learning-hub.pages.dev/devops/"},{"@type":"ListItem","position":3,"name":"Secrets in CI — commands and examples","item":"https://programming-learning-hub.pages.dev/devops/secrets-in-ci/"}]},{"@type":"FAQPage","@id":"https://programming-learning-hub.pages.dev/devops/secrets-in-ci/#faq","mainEntityOfPage":{"@id":"https://programming-learning-hub.pages.dev/devops/secrets-in-ci/#webpage"},"inLanguage":"en","mainEntity":[{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/devops/secrets-in-ci/#faq-1","name":"Why can a contributor's pull request not read our secrets?","acceptedAnswer":{"@type":"Answer","text":"Because anyone can open a pull request, and a workflow runs code from it. If forks received secrets, a stranger could print them. GitHub therefore gives a fork pull request no secrets and a read-only token."}},{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/devops/secrets-in-ci/#faq-2","name":"What is the difference between a secret and a variable?","acceptedAnswer":{"@type":"Answer","text":"A secret is encrypted, masked in logs and write-only once set. A variable is plain configuration, readable in the settings and shown in logs. Use a variable for a region or a URL and a secret for anything that grants access."}},{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/devops/secrets-in-ci/#faq-3","name":"Are secrets safe in logs?","acceptedAnswer":{"@type":"Answer","text":"GitHub masks exact matches of a secret value, so printing one shows asterisks. That masking is a safety net rather than a guarantee — it misses transformed values, such as a secret that has been base64-encoded or split."}},{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/devops/secrets-in-ci/#faq-4","name":"What is OIDC and why prefer it?","acceptedAnswer":{"@type":"Answer","text":"OIDC lets a workflow exchange a short-lived GitHub-signed token for cloud credentials, so no long-lived key is stored at all. A leaked token expires in minutes, where a stored access key stays valid until someone rotates it."}},{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/devops/secrets-in-ci/#faq-5","name":"Why is pull_request_target dangerous?","acceptedAnswer":{"@type":"Answer","text":"Because it runs with the base repository's secrets and write token, while the pull request supplies the code. Checking out and running that code hands your secrets to whoever opened the pull request."}}]}]}</script>
+</body>
+</html>

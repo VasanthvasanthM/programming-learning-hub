@@ -1,0 +1,272 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Primitives and literal types · Learn Hub</title>
+    <meta name="description" content="Why const and let get different types from the same value, what a literal type is, and the one rule behind most confusing inference results." />
+    <link rel="canonical" href="https://programming-learning-hub.pages.dev/typescript/literal-types/" />
+    <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1" />
+    <meta property="og:type" content="article" />
+    <meta property="og:title" content="Primitives and literal types" />
+    <meta property="og:description" content="Why const and let get different types from the same value, what a literal type is, and the one rule behind most confusing inference results." />
+    <meta property="og:url" content="https://programming-learning-hub.pages.dev/typescript/literal-types/" />
+    <meta property="og:site_name" content="Learn Hub" />
+    <meta property="og:image" content="https://programming-learning-hub.pages.dev/assets/og-image.png" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:image" content="https://programming-learning-hub.pages.dev/assets/og-image.png" />
+    <link rel="icon" href="/assets/favicon.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="/assets/icon/apple-touch-icon.png" />
+    <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#0f1216" media="(prefers-color-scheme: dark)" />
+    <link rel="stylesheet" href="/assets/css/app.ece6fca0.css" />
+    <script src="/assets/js/theme.7c9479cf.js"></script>
+</head>
+<body class="page--lesson">
+<a class="skip" href="#main">Skip to content</a>
+<header class="site-head">
+  <a class="brand" href="/"><svg class="brand__mark" viewBox="0 0 64 64" width="26" height="26" aria-hidden="true" focusable="false"><rect width="64" height="64" rx="12" fill="currentColor"/><path d="M16 20 L26 32 L16 44" fill="none" stroke="var(--paper)" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/><rect x="32" y="38" width="18" height="6" rx="3" fill="var(--paper)"/><rect x="12" y="52" width="40" height="4" rx="2" fill="var(--accent)"/></svg><span class="brand__word">learn<span>hub</span></span></a>
+  <nav class="nav" aria-label="Sections"><a class="nav__link" href="/cpp/">C++</a><a class="nav__link" href="/csharp/">C#</a><a class="nav__link" href="/css/">CSS</a><a class="nav__link" href="/devops/">DevOps</a><a class="nav__link" href="/go/">Go</a><a class="nav__link" href="/html/">HTML</a><a class="nav__link" href="/java/">Java</a><a class="nav__link" href="/javascript/">JavaScript</a><a class="nav__link" href="/k6/">K6</a><a class="nav__link" href="/lld/">LLD</a><a class="nav__link" href="/nextjs/">Next.js</a><a class="nav__link" href="/numpy/">NumPy</a><a class="nav__link" href="/python/">Python</a><a class="nav__link" href="/react/">React</a><a class="nav__link" href="/rust/">Rust</a><a class="nav__link" href="/sql/">SQL</a><a class="nav__link is-current" href="/typescript/" aria-current="page">TypeScript</a></nav>
+  <button class="theme-toggle" type="button" data-theme-toggle aria-label="Switch theme">◐</button>
+</header>
+<div class="shell">
+<aside class="side" aria-label="In this track"><a class="side__track" href="/typescript/">Learn TypeScript</a><p class="side__count" data-progress-for="typescript">12 lessons</p><div class="side__bar"><i data-progress-bar="typescript"></i></div><h3 class="side__block">A · Why types</h3><ul class="side__list"><li><a href="/typescript/what-typescript-is/" data-lesson="/typescript/what-typescript-is/">What TypeScript is, and what it is not</a></li><li><a href="/typescript/tsc-vs-node/" data-lesson="/typescript/tsc-vs-node/">tsc vs Node — why running it proves nothing</a></li><li><a href="/typescript/structural-typing/" data-lesson="/typescript/structural-typing/">Structural typing — why shape is the only thing that counts</a></li><li><a href="/typescript/tsconfig-that-matters/" data-lesson="/typescript/tsconfig-that-matters/">The tsconfig options that actually matter</a></li></ul><h3 class="side__block">B · The type system</h3><ul class="side__list"><li class="is-current"><a href="/typescript/literal-types/" data-lesson="/typescript/literal-types/">Primitives and literal types</a></li><li><a href="/typescript/unions-and-narrowing/" data-lesson="/typescript/unions-and-narrowing/">Unions and narrowing</a></li><li><a href="/typescript/interface-vs-type/" data-lesson="/typescript/interface-vs-type/">interface vs type — the differences that matter</a></li><li><a href="/typescript/unknown-any-never/" data-lesson="/typescript/unknown-any-never/">unknown vs any vs never</a></li></ul><h3 class="side__block">C · Generics</h3><ul class="side__list"><li><a href="/typescript/generics-and-constraints/" data-lesson="/typescript/generics-and-constraints/">Generics and constraints</a></li><li><a href="/typescript/generic-inference/" data-lesson="/typescript/generic-inference/">How TypeScript infers a generic</a></li><li><a href="/typescript/utility-types/" data-lesson="/typescript/utility-types/">Utility types</a></li></ul><h3 class="side__block">D · The boundary</h3><ul class="side__list"><li><a href="/typescript/parsing-at-the-boundary/" data-lesson="/typescript/parsing-at-the-boundary/">Parsing at the boundary</a></li></ul></aside>
+<main class="main" id="main"><nav class="crumb" aria-label="Breadcrumb"><a href="/">Home</a><span class="crumb__sep" aria-hidden="true">›</span><a href="/typescript/">Learn TypeScript</a><span class="crumb__sep" aria-hidden="true">›</span><span aria-current="page">Primitives and literal types</span></nav><h1>Primitives and literal types</h1>
+<p class="meta"><span class="badge badge--ok">✓ code tested</span><span class="badge badge--ver">TypeScript 7.1.2</span><span class="meta__date">Last reviewed <time datetime="2026-12-23">23 December 2026</time></span></p>
+<div class="answer"><h2 class="answer__label" id="short-answer">Short answer</h2><p>A literal type is a type with exactly one value, like `&#39;shipped&#39;` or `42`. A `const` keeps the literal type, because it can never change. A `let` widens to `string` or `number`, because it can. That one rule explains most surprising inference.</p></div>
+<div class="prose"><p>The same value written twice can get two different types. Which one depends on
+whether the variable can change.</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">widening.ts</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-ts"><span class="hljs-keyword">const</span> exact = <span class="hljs-string">&#x27;shipped&#x27;</span>;
+<span class="hljs-keyword">let</span> loose = <span class="hljs-string">&#x27;shipped&#x27;</span>;
+
+<span class="hljs-keyword">const</span> exactNumber = <span class="hljs-number">42</span>;
+<span class="hljs-keyword">let</span> looseNumber = <span class="hljs-number">42</span>;
+
+<span class="hljs-comment">// typeof at runtime cannot show a literal type, so the types are shown by</span>
+<span class="hljs-comment">// asking the checker for them: a value is only assignable if the type fits.</span>
+<span class="hljs-keyword">const</span> <span class="hljs-attr">status</span>: <span class="hljs-string">&#x27;shipped&#x27;</span> = exact;
+<span class="hljs-variable language_">console</span>.<span class="hljs-title function_">log</span>(<span class="hljs-string">&#x27;const kept the literal type:&#x27;</span>, status);
+
+<span class="hljs-comment">// `loose` is string, so it accepts anything stringy.</span>
+loose = <span class="hljs-string">&#x27;cancelled&#x27;</span>;
+looseNumber = <span class="hljs-number">99</span>;
+<span class="hljs-variable language_">console</span>.<span class="hljs-title function_">log</span>(<span class="hljs-string">&#x27;let widened, so this is fine:&#x27;</span>, loose, looseNumber, exactNumber);</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>const kept the literal type: shipped
+let widened, so this is fine: cancelled 99 42</pre></div>
+<aside class="ad ad--mid ad--house" data-ad-placement="mid"><span class="ad__mark">From our tools</span><a class="ad__house" href="https://gst.thetoolcove.com/" rel="noopener"><span class="ad__tile" aria-hidden="true">GST</span><span class="ad__text"><span class="ad__title">GST and sales-tax calculator</span><span class="ad__blurb">Add it, strip it, or work back to the margin.</span></span><span class="ad__cta" aria-hidden="true">Open</span></a></aside>
+
+<p>Now the same thing in the other direction, which is where most people meet
+this:</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">widened.ts</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-ts-errors"><span class="hljs-comment">// file: widened.ts</span>
+<span class="hljs-keyword">let</span> status = <span class="hljs-string">&#x27;shipped&#x27;</span>;
+
+<span class="hljs-keyword">function</span> <span class="hljs-title function_">ship</span>(<span class="hljs-params"><span class="hljs-attr">state</span>: <span class="hljs-string">&#x27;shipped&#x27;</span> | <span class="hljs-string">&#x27;cancelled&#x27;</span></span>): <span class="hljs-built_in">void</span> {
+  <span class="hljs-variable language_">console</span>.<span class="hljs-title function_">log</span>(state);
+}
+
+<span class="hljs-comment">// `status` is string, not &#x27;shipped&#x27;. string is wider than the parameter.</span>
+<span class="hljs-title function_">ship</span>(status);</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>widened.ts(9,6): error TS2345: Argument of type &#39;string&#39; is not assignable to parameter of type &#39;&quot;cancelled&quot; | &quot;shipped&quot;&#39;.</pre></div>
+<p>The value is literally <code>'shipped'</code>. The error is not about the value. It is
+about the variable's type, which is <code>string</code> — because a <code>let</code> might hold any
+string tomorrow.</p>
+<p>A <strong>literal type</strong> is a type with exactly one value — <code>'shipped'</code>, <code>42</code>, <code>true</code>.</p>
+<div class="table-wrap"><table><thead>
+<tr>
+<th>Declared</th>
+<th>Inferred type</th>
+<th>Why</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>const s = 'shipped'</code></td>
+<td><code>'shipped'</code></td>
+<td>It can never change</td>
+</tr>
+<tr>
+<td><code>let s = 'shipped'</code></td>
+<td><code>string</code></td>
+<td>It could be reassigned</td>
+</tr>
+<tr>
+<td><code>{ status: 'shipped' }</code></td>
+<td><code>{ status: string }</code></td>
+<td>The property is mutable</td>
+</tr>
+<tr>
+<td><code>{ status: 'shipped' } as const</code></td>
+<td><code>{ readonly status: 'shipped' }</code></td>
+<td>Frozen, deeply</td>
+</tr>
+</tbody>
+</table></div><h2 id="the-rule">The rule</h2>
+<p><strong>A <code>const</code> holding a literal gets the literal type. Everything else widens.</strong></p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">properties.ts</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-ts-errors"><span class="hljs-comment">// file: properties.ts</span>
+<span class="hljs-comment">// A const binding — but the PROPERTY inside it is still mutable.</span>
+<span class="hljs-keyword">const</span> config = { <span class="hljs-attr">mode</span>: <span class="hljs-string">&#x27;production&#x27;</span> };
+
+<span class="hljs-keyword">function</span> <span class="hljs-title function_">run</span>(<span class="hljs-params"><span class="hljs-attr">mode</span>: <span class="hljs-string">&#x27;production&#x27;</span> | <span class="hljs-string">&#x27;development&#x27;</span></span>): <span class="hljs-built_in">void</span> {
+  <span class="hljs-variable language_">console</span>.<span class="hljs-title function_">log</span>(mode);
+}
+
+<span class="hljs-title function_">run</span>(config.<span class="hljs-property">mode</span>);</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>properties.ts(9,5): error TS2345: Argument of type &#39;string&#39; is not assignable to parameter of type &#39;&quot;development&quot; | &quot;production&quot;&#39;.</pre></div>
+<p><code>config</code> is <code>const</code>, so the variable cannot be reassigned. But
+<code>config.mode = 'anything'</code> is still legal, so the property's type is <code>string</code>.</p>
+<p><code>const</code> protects the variable, not what is inside it.</p>
+<h2 id="as-const">as const</h2>
+<p><code>as const</code> tells TypeScript to stop widening.</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">asconst.ts</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-ts"><span class="hljs-keyword">const</span> config = { <span class="hljs-attr">mode</span>: <span class="hljs-string">&#x27;production&#x27;</span>, <span class="hljs-attr">retries</span>: <span class="hljs-number">3</span> } <span class="hljs-keyword">as</span> <span class="hljs-keyword">const</span>;
+
+<span class="hljs-keyword">function</span> <span class="hljs-title function_">run</span>(<span class="hljs-params"><span class="hljs-attr">mode</span>: <span class="hljs-string">&#x27;production&#x27;</span> | <span class="hljs-string">&#x27;development&#x27;</span></span>): <span class="hljs-built_in">string</span> {
+  <span class="hljs-keyword">return</span> <span class="hljs-string">`running in <span class="hljs-subst">${mode}</span>`</span>;
+}
+
+<span class="hljs-variable language_">console</span>.<span class="hljs-title function_">log</span>(<span class="hljs-title function_">run</span>(config.<span class="hljs-property">mode</span>));
+
+<span class="hljs-comment">// It applies recursively, and makes everything readonly.</span>
+<span class="hljs-keyword">const</span> routes = [<span class="hljs-string">&#x27;/&#x27;</span>, <span class="hljs-string">&#x27;/about&#x27;</span>, <span class="hljs-string">&#x27;/contact&#x27;</span>] <span class="hljs-keyword">as</span> <span class="hljs-keyword">const</span>;
+<span class="hljs-variable language_">console</span>.<span class="hljs-title function_">log</span>(<span class="hljs-string">&#x27;length is part of the type now:&#x27;</span>, routes.<span class="hljs-property">length</span>);
+<span class="hljs-variable language_">console</span>.<span class="hljs-title function_">log</span>(<span class="hljs-string">&#x27;first route:&#x27;</span>, routes[<span class="hljs-number">0</span>]);</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>running in production
+length is part of the type now: 3
+first route: /</pre></div>
+<p>Without <code>as const</code> that array would be <code>string[]</code>. With it, <code>routes[0]</code> has the
+type <code>'/'</code> and <code>routes.length</code> is <code>3</code>.</p>
+<p>The readonly part is not a side effect. It is the point: the literal types are
+only trustworthy because nothing can change them.</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">readonly.ts</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-ts-errors"><span class="hljs-comment">// file: readonly.ts</span>
+<span class="hljs-keyword">const</span> routes = [<span class="hljs-string">&#x27;/&#x27;</span>, <span class="hljs-string">&#x27;/about&#x27;</span>] <span class="hljs-keyword">as</span> <span class="hljs-keyword">const</span>;
+
+routes.<span class="hljs-title function_">push</span>(<span class="hljs-string">&#x27;/new&#x27;</span>);
+routes[<span class="hljs-number">0</span>] = <span class="hljs-string">&#x27;/home&#x27;</span>;
+
+<span class="hljs-keyword">const</span> config = { <span class="hljs-attr">mode</span>: <span class="hljs-string">&#x27;production&#x27;</span> } <span class="hljs-keyword">as</span> <span class="hljs-keyword">const</span>;
+config.<span class="hljs-property">mode</span> = <span class="hljs-string">&#x27;development&#x27;</span>;</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>readonly.ts(4,8): error TS2339: Property &#39;push&#39; does not exist on type &#39;readonly [&quot;/&quot;, &quot;/about&quot;]&#39;.
+readonly.ts(5,8): error TS2540: Cannot assign to &#39;0&#39; because it is a read-only property.
+readonly.ts(8,8): error TS2540: Cannot assign to &#39;mode&#39; because it is a read-only property.</pre></div>
+<h2 id="why-it-works">Why it works</h2>
+<p>Widening exists so that inference gives you types you can actually use.</p>
+<p>Think about the alternative. If <code>let count = 0</code> got the type <code>0</code>, then
+<code>count = 1</code> would be an error, and the counter you just declared would be
+useless.</p>
+<p>For a mutable variable, the only safe guess is the general type: you declared
+something that holds numbers.</p>
+<p>For a <code>const</code> there is no guessing. It can never hold anything else, so the
+literal type is not an assumption. It is the whole truth about that variable
+for the rest of the program.</p>
+<h2 id="common-mistakes">Common mistakes</h2>
+<div class="table-wrap"><table><thead>
+<tr>
+<th>Mistake</th>
+<th>What happens</th>
+<th>The fix</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Expecting <code>const</code> to make an object immutable</td>
+<td>It freezes the <strong>variable</strong>, not the contents</td>
+<td><code>as const</code></td>
+</tr>
+<tr>
+<td>Passing a <code>let</code> where a literal union is wanted</td>
+<td>It widened to <code>string</code></td>
+<td><code>const</code>, annotate the <code>let</code>, or <code>as const</code></td>
+</tr>
+<tr>
+<td><code>let status: string = 'shipped'</code> to &quot;fix&quot; it</td>
+<td>Silences nothing useful</td>
+<td>Annotate with the union instead</td>
+</tr>
+<tr>
+<td>An enum just for named constants</td>
+<td>Extra runtime output</td>
+<td>A union of string literals</td>
+</tr>
+<tr>
+<td>Forgetting <code>as const</code> is deep</td>
+<td>A big nested object becomes entirely readonly</td>
+<td>Usually what you want — occasionally a surprise</td>
+</tr>
+</tbody>
+</table></div><h2 id="practice">Practice</h2>
+<details><summary>Both calls pass the same string. Why does only one compile?</summary>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">quiz.ts</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-ts-errors"><span class="hljs-comment">// file: quiz.ts</span>
+<span class="hljs-keyword">type</span> <span class="hljs-title class_">Level</span> = <span class="hljs-string">&#x27;debug&#x27;</span> | <span class="hljs-string">&#x27;info&#x27;</span> | <span class="hljs-string">&#x27;error&#x27;</span>;
+
+<span class="hljs-keyword">function</span> <span class="hljs-title function_">log</span>(<span class="hljs-params"><span class="hljs-attr">level</span>: <span class="hljs-title class_">Level</span>, <span class="hljs-attr">message</span>: <span class="hljs-built_in">string</span></span>): <span class="hljs-built_in">void</span> {
+  <span class="hljs-variable language_">console</span>.<span class="hljs-title function_">log</span>(<span class="hljs-string">`[<span class="hljs-subst">${level}</span>] <span class="hljs-subst">${message}</span>`</span>);
+}
+
+<span class="hljs-keyword">const</span> fixed = <span class="hljs-string">&#x27;info&#x27;</span>;
+<span class="hljs-keyword">let</span> chosen = <span class="hljs-string">&#x27;info&#x27;</span>;
+
+<span class="hljs-title function_">log</span>(fixed, <span class="hljs-string">&#x27;works&#x27;</span>);
+<span class="hljs-title function_">log</span>(chosen, <span class="hljs-string">&#x27;does not&#x27;</span>);
+
+<span class="hljs-keyword">const</span> levels = [<span class="hljs-string">&#x27;debug&#x27;</span>, <span class="hljs-string">&#x27;info&#x27;</span>];
+<span class="hljs-title function_">log</span>(levels[<span class="hljs-number">0</span>], <span class="hljs-string">&#x27;also does not&#x27;</span>);</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>quiz.ts(12,5): error TS2345: Argument of type &#39;string&#39; is not assignable to parameter of type &#39;Level&#39;.
+quiz.ts(15,5): error TS2345: Argument of type &#39;string&#39; is not assignable to parameter of type &#39;Level&#39;.</pre></div>
+<p><code>fixed</code> is a <code>const</code> holding a string literal, so its type is <code>'info'</code>, which
+is one of the <code>Level</code> values. No error, which is why that line is not in the
+output.</p>
+<p><code>chosen</code> is a <code>let</code>, so its type is <code>string</code>. Every <code>Level</code> is a <code>string</code>, but
+not every <code>string</code> is a <code>Level</code> — and assignability runs in that direction.</p>
+<p><code>levels[0]</code> is the same rule again: the array has no <code>as const</code>, so its element
+type widened to <code>string</code>.</p>
+<p>Three fixes, best first:</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">fixes.ts</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-ts"><span class="hljs-keyword">type</span> <span class="hljs-title class_">Level</span> = <span class="hljs-string">&#x27;debug&#x27;</span> | <span class="hljs-string">&#x27;info&#x27;</span> | <span class="hljs-string">&#x27;error&#x27;</span>;
+
+<span class="hljs-keyword">function</span> <span class="hljs-title function_">log</span>(<span class="hljs-params"><span class="hljs-attr">level</span>: <span class="hljs-title class_">Level</span>, <span class="hljs-attr">message</span>: <span class="hljs-built_in">string</span></span>): <span class="hljs-built_in">string</span> {
+  <span class="hljs-keyword">return</span> <span class="hljs-string">`[<span class="hljs-subst">${level}</span>] <span class="hljs-subst">${message}</span>`</span>;
+}
+
+<span class="hljs-comment">// 1. annotate the binding with the union</span>
+<span class="hljs-keyword">let</span> <span class="hljs-attr">chosen</span>: <span class="hljs-title class_">Level</span> = <span class="hljs-string">&#x27;info&#x27;</span>;
+<span class="hljs-variable language_">console</span>.<span class="hljs-title function_">log</span>(<span class="hljs-title function_">log</span>(chosen, <span class="hljs-string">&#x27;annotated&#x27;</span>));
+
+<span class="hljs-comment">// 2. as const on the array</span>
+<span class="hljs-keyword">const</span> levels = [<span class="hljs-string">&#x27;debug&#x27;</span>, <span class="hljs-string">&#x27;info&#x27;</span>] <span class="hljs-keyword">as</span> <span class="hljs-keyword">const</span>;
+<span class="hljs-variable language_">console</span>.<span class="hljs-title function_">log</span>(<span class="hljs-title function_">log</span>(levels[<span class="hljs-number">0</span>], <span class="hljs-string">&#x27;as const&#x27;</span>));
+
+<span class="hljs-comment">// 3. a const binding, where that is possible at all</span>
+<span class="hljs-keyword">const</span> fixed = <span class="hljs-string">&#x27;error&#x27;</span>;
+<span class="hljs-variable language_">console</span>.<span class="hljs-title function_">log</span>(<span class="hljs-title function_">log</span>(fixed, <span class="hljs-string">&#x27;const&#x27;</span>));</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>[info] annotated
+[debug] as const
+[error] const</pre></div>
+<p>Note what is not on that list: <code>log(chosen as Level, ...)</code>. It compiles and
+checks nothing, because <code>chosen</code> really can hold any string.</p>
+</details>
+<div class="callout callout--keypoints">
+<p class="callout__label">Key points</p>
+<ul>
+<li>A literal type has one value; a union of them is how you model a fixed set.</li>
+<li><code>const</code> keeps the literal type, <code>let</code> widens to <code>string</code>.</li>
+<li>Object properties widen too, because they are mutable — <code>as const</code> stops that.</li>
+<li><code>as const</code> is deep, and makes everything <code>readonly</code>.</li>
+<li>A string-literal union does an enum's job and disappears at compile time.</li>
+</ul>
+</div></div>
+<section class="faq"><h2 id="questions-people-ask">Questions people ask</h2><details class="faq__item"><summary>What is a literal type?</summary><p>A type with exactly one value in it. Only the string &quot;shipped&quot; fits the type `&#39;shipped&#39;`.</p></details><details class="faq__item"><summary>Why does const give a narrower type than let?</summary><p>A const can never be reassigned, so the literal type stays true. A let can, so TypeScript widens it to keep the type honest.</p></details><details class="faq__item"><summary>Why did my object property widen to string?</summary><p>Properties can be changed, so they widen just like a `let`. Use `as const` to keep the literal types and make them readonly.</p></details><details class="faq__item"><summary>What does `as const` actually do?</summary><p>It stops widening and makes everything readonly, all the way down. The difference between `string[]` and a fixed list of exact values.</p></details><details class="faq__item"><summary>When should I use a union of literals instead of an enum?</summary><p>Almost always. A union of strings needs no import, narrows with `===`, and disappears at compile time. An enum generates real code.</p></details></section>
+<aside class="ad ad--end ad--house" data-ad-placement="end"><span class="ad__mark">From our tools</span><a class="ad__house" href="https://waves.thetoolcove.com/" rel="noopener"><span class="ad__tile" aria-hidden="true">SVG</span><span class="ad__text"><span class="ad__title">CSS wave and blob generator</span><span class="ad__blurb">Copy the SVG or the CSS. No account.</span></span><span class="ad__cta" aria-hidden="true">Open</span></a></aside>
+<div class="trust"><p class="trust__who">Written by <strong>Vasanth M</strong> · checked against TypeScript 7.1.2</p><p class="trust__date">Last reviewed <time datetime="2026-12-23">23 December 2026</time></p><a class="trust__report" href="mailto:vasanthm996@gmail.com?subject=Correction%3A%20Primitives%20and%20literal%20types">Report an error on this page</a></div>
+<nav class="pn-row" aria-label="Lesson navigation"><a class="pn pn--prev" href="/typescript/tsconfig-that-matters/"><span>← Previous</span><strong>The tsconfig options that actually matter</strong></a><a class="pn pn--next" href="/typescript/unions-and-narrowing/"><span>Next lesson →</span><strong>Unions and narrowing</strong></a></nav></main>
+<aside class="rail"><div class="railbox"><h2 class="railbox__title">On this page</h2><nav class="toc"><a class="toc__link" href="#the-rule">The rule</a><a class="toc__link" href="#as-const">as const</a><a class="toc__link" href="#why-it-works">Why it works</a><a class="toc__link" href="#common-mistakes">Common mistakes</a><a class="toc__link" href="#practice">Practice</a></nav></div><aside class="ad ad--rail ad--house" data-ad-placement="rail"><span class="ad__mark">From our tools</span><a class="ad__house" href="https://rental.thetoolcove.com/" rel="noopener"><span class="ad__tile" aria-hidden="true">ROI</span><span class="ad__text"><span class="ad__title">Rental yield calculator</span><span class="ad__blurb">Gross and net yield, and the break-even rent.</span></span><span class="ad__cta" aria-hidden="true">Open</span></a></aside></aside>
+</div>
+<footer class="site-foot">
+  <nav class="foot-links" aria-label="Site information">
+    <a href="/about/">About</a><a href="/contact/">Contact</a>
+    <a href="/privacy/">Privacy</a><a href="/terms/">Terms</a>
+  </nav>
+  <p class="foot-note">© <span data-year>2026</span> Vasanth M · English only, worldwide · every example run before publishing</p>
+</footer>
+<script src="/assets/js/year.046f87a0.js" defer></script>
+<script src="/assets/js/app.a444d18c.js" defer></script>
+<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"Person","@id":"https://programming-learning-hub.pages.dev/#publisher","name":"Vasanth M","url":"https://programming-learning-hub.pages.dev/","description":"Vasanth M writes and reviews every page on Learn Hub."},{"@type":"WebSite","@id":"https://programming-learning-hub.pages.dev/#website","name":"Learn Hub","url":"https://programming-learning-hub.pages.dev/","description":"Programming, SQL, system design, DevOps and interview practice. Every page explains why it works, runs in your browser, and shows when it was last checked.","publisher":{"@id":"https://programming-learning-hub.pages.dev/#publisher"},"inLanguage":"en"},{"@type":"ImageObject","@id":"https://programming-learning-hub.pages.dev/typescript/literal-types/#primaryimage","url":"https://programming-learning-hub.pages.dev/assets/og-image.png","contentUrl":"https://programming-learning-hub.pages.dev/assets/og-image.png","width":1200,"height":630,"caption":"Primitives and literal types"},{"@type":"WebPage","@id":"https://programming-learning-hub.pages.dev/typescript/literal-types/#webpage","url":"https://programming-learning-hub.pages.dev/typescript/literal-types/","name":"Primitives and literal types","description":"Why const and let get different types from the same value, what a literal type is, and the one rule behind most confusing inference results.","isPartOf":{"@id":"https://programming-learning-hub.pages.dev/#website"},"primaryImageOfPage":{"@id":"https://programming-learning-hub.pages.dev/typescript/literal-types/#primaryimage"},"image":{"@id":"https://programming-learning-hub.pages.dev/typescript/literal-types/#primaryimage"},"inLanguage":"en","dateModified":"2026-12-23","breadcrumb":{"@id":"https://programming-learning-hub.pages.dev/typescript/literal-types/#breadcrumb"}},{"@type":"BreadcrumbList","@id":"https://programming-learning-hub.pages.dev/typescript/literal-types/#breadcrumb","itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":"https://programming-learning-hub.pages.dev/"},{"@type":"ListItem","position":2,"name":"Learn TypeScript","item":"https://programming-learning-hub.pages.dev/typescript/"},{"@type":"ListItem","position":3,"name":"Primitives and literal types","item":"https://programming-learning-hub.pages.dev/typescript/literal-types/"}]},{"@type":"FAQPage","@id":"https://programming-learning-hub.pages.dev/typescript/literal-types/#faq","mainEntityOfPage":{"@id":"https://programming-learning-hub.pages.dev/typescript/literal-types/#webpage"},"inLanguage":"en","mainEntity":[{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/typescript/literal-types/#faq-1","name":"What is a literal type?","acceptedAnswer":{"@type":"Answer","text":"A type with exactly one value in it. Only the string \"shipped\" fits the type `'shipped'`."}},{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/typescript/literal-types/#faq-2","name":"Why does const give a narrower type than let?","acceptedAnswer":{"@type":"Answer","text":"A const can never be reassigned, so the literal type stays true. A let can, so TypeScript widens it to keep the type honest."}},{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/typescript/literal-types/#faq-3","name":"Why did my object property widen to string?","acceptedAnswer":{"@type":"Answer","text":"Properties can be changed, so they widen just like a `let`. Use `as const` to keep the literal types and make them readonly."}},{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/typescript/literal-types/#faq-4","name":"What does `as const` actually do?","acceptedAnswer":{"@type":"Answer","text":"It stops widening and makes everything readonly, all the way down. The difference between `string[]` and a fixed list of exact values."}},{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/typescript/literal-types/#faq-5","name":"When should I use a union of literals instead of an enum?","acceptedAnswer":{"@type":"Answer","text":"Almost always. A union of strings needs no import, narrows with `===`, and disappears at compile time. An enum generates real code."}}]}]}</script>
+</body>
+</html>

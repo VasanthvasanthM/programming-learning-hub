@@ -1,0 +1,245 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Why undefined behaviour exists in C++ · Learn Hub</title>
+    <meta name="description" content="What the standard actually says, why it is a licence for the optimiser rather than a bug, and how it differs from unspecified behaviour." />
+    <link rel="canonical" href="https://programming-learning-hub.pages.dev/cpp/explained/why-undefined-behaviour-exists/" />
+    <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1" />
+    <meta property="og:type" content="article" />
+    <meta property="og:title" content="Why undefined behaviour exists in C++" />
+    <meta property="og:description" content="What the standard actually says, why it is a licence for the optimiser rather than a bug, and how it differs from unspecified behaviour." />
+    <meta property="og:url" content="https://programming-learning-hub.pages.dev/cpp/explained/why-undefined-behaviour-exists/" />
+    <meta property="og:site_name" content="Learn Hub" />
+    <meta property="og:image" content="https://programming-learning-hub.pages.dev/assets/og-image.png" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:image" content="https://programming-learning-hub.pages.dev/assets/og-image.png" />
+    <link rel="icon" href="/assets/favicon.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="/assets/icon/apple-touch-icon.png" />
+    <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#0f1216" media="(prefers-color-scheme: dark)" />
+    <link rel="stylesheet" href="/assets/css/app.ece6fca0.css" />
+    <script src="/assets/js/theme.7c9479cf.js"></script>
+</head>
+<body class="page--concept">
+<a class="skip" href="#main">Skip to content</a>
+<header class="site-head">
+  <a class="brand" href="/"><svg class="brand__mark" viewBox="0 0 64 64" width="26" height="26" aria-hidden="true" focusable="false"><rect width="64" height="64" rx="12" fill="currentColor"/><path d="M16 20 L26 32 L16 44" fill="none" stroke="var(--paper)" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/><rect x="32" y="38" width="18" height="6" rx="3" fill="var(--paper)"/><rect x="12" y="52" width="40" height="4" rx="2" fill="var(--accent)"/></svg><span class="brand__word">learn<span>hub</span></span></a>
+  <nav class="nav" aria-label="Sections"><a class="nav__link is-current" href="/cpp/" aria-current="page">C++</a><a class="nav__link" href="/csharp/">C#</a><a class="nav__link" href="/css/">CSS</a><a class="nav__link" href="/devops/">DevOps</a><a class="nav__link" href="/go/">Go</a><a class="nav__link" href="/html/">HTML</a><a class="nav__link" href="/java/">Java</a><a class="nav__link" href="/javascript/">JavaScript</a><a class="nav__link" href="/k6/">K6</a><a class="nav__link" href="/lld/">LLD</a><a class="nav__link" href="/nextjs/">Next.js</a><a class="nav__link" href="/numpy/">NumPy</a><a class="nav__link" href="/python/">Python</a><a class="nav__link" href="/react/">React</a><a class="nav__link" href="/rust/">Rust</a><a class="nav__link" href="/sql/">SQL</a><a class="nav__link" href="/typescript/">TypeScript</a></nav>
+  <button class="theme-toggle" type="button" data-theme-toggle aria-label="Switch theme">◐</button>
+</header>
+<div class="shell">
+<aside class="side" aria-label="In this track"><a class="side__track" href="/cpp/">Learn C++, in order</a><p class="side__count" data-progress-for="cpp">45 lessons</p><div class="side__bar"><i data-progress-bar="cpp"></i></div><h3 class="side__block">A · Getting started</h3><ul class="side__list"><li><a href="/cpp/what-cpp-is/" data-lesson="/cpp/what-cpp-is/">What C++ is and where it runs</a></li><li><a href="/cpp/install-and-first-program/" data-lesson="/cpp/install-and-first-program/">Install a C++ compiler and your first program</a></li><li><a href="/cpp/variables/" data-lesson="/cpp/variables/">C++ variables and const</a></li><li><a href="/cpp/fundamental-types/" data-lesson="/cpp/fundamental-types/">C++ fundamental types and their sizes</a></li><li><a href="/cpp/printing-and-input/" data-lesson="/cpp/printing-and-input/">C++ printing and reading input</a></li><li><a href="/cpp/operators/" data-lesson="/cpp/operators/">C++ operators</a></li><li><a href="/cpp/comments-and-style/" data-lesson="/cpp/comments-and-style/">C++ comments, headers and style</a></li><li><a href="/cpp/type-conversion/" data-lesson="/cpp/type-conversion/">C++ conversions and casts</a></li></ul><h3 class="side__block">B · Control flow</h3><ul class="side__list"><li><a href="/cpp/if-else/" data-lesson="/cpp/if-else/">C++ if, else if and else</a></li><li><a href="/cpp/while-loops/" data-lesson="/cpp/while-loops/">C++ while and do-while loops</a></li><li><a href="/cpp/for-loops/" data-lesson="/cpp/for-loops/">C++ for loops and the range-based for</a></li><li><a href="/cpp/break-and-continue/" data-lesson="/cpp/break-and-continue/">C++ break and continue</a></li><li><a href="/cpp/nested-loops/" data-lesson="/cpp/nested-loops/">C++ nested loops</a></li><li><a href="/cpp/switch/" data-lesson="/cpp/switch/">C++ switch statements</a></li></ul><h3 class="side__block">C · Data structures</h3><ul class="side__list"><li><a href="/cpp/strings/" data-lesson="/cpp/strings/">C++ std::string and its methods</a></li><li><a href="/cpp/arrays/" data-lesson="/cpp/arrays/">C++ arrays and std::array</a></li><li><a href="/cpp/vectors/" data-lesson="/cpp/vectors/">C++ std::vector</a></li><li><a href="/cpp/pairs-and-tuples/" data-lesson="/cpp/pairs-and-tuples/">C++ pair, tuple and structured bindings</a></li><li><a href="/cpp/maps/" data-lesson="/cpp/maps/">C++ std::map and unordered_map</a></li><li><a href="/cpp/sets/" data-lesson="/cpp/sets/">C++ std::set and unordered_set</a></li><li><a href="/cpp/indexing-and-iterators/" data-lesson="/cpp/indexing-and-iterators/">C++ indexing and iterators</a></li><li><a href="/cpp/copy-vs-reference/" data-lesson="/cpp/copy-vs-reference/">C++ copies and references</a></li></ul><h3 class="side__block">D · Functions</h3><ul class="side__list"><li><a href="/cpp/functions/" data-lesson="/cpp/functions/">C++ functions</a></li><li><a href="/cpp/parameters-and-defaults/" data-lesson="/cpp/parameters-and-defaults/">C++ parameters, defaults and overloading</a></li><li><a href="/cpp/return-values/" data-lesson="/cpp/return-values/">C++ return values</a></li><li><a href="/cpp/scope-and-shadowing/" data-lesson="/cpp/scope-and-shadowing/">C++ scope, lifetime and shadowing</a></li><li><a href="/cpp/variable-arguments/" data-lesson="/cpp/variable-arguments/">C++ functions that take any number of arguments</a></li><li><a href="/cpp/lambdas/" data-lesson="/cpp/lambdas/">C++ lambdas</a></li><li><a href="/cpp/recursion/" data-lesson="/cpp/recursion/">C++ recursion</a></li></ul><h3 class="side__block">E · Errors, files, debugging</h3><ul class="side__list"><li><a href="/cpp/exceptions/" data-lesson="/cpp/exceptions/">C++ try, catch and what to catch</a></li><li><a href="/cpp/throwing-exceptions/" data-lesson="/cpp/throwing-exceptions/">C++ throwing your own exceptions</a></li><li><a href="/cpp/files/" data-lesson="/cpp/files/">C++ reading and writing files</a></li><li><a href="/cpp/raii/" data-lesson="/cpp/raii/">C++ RAII and closing things properly</a></li><li><a href="/cpp/debugging/" data-lesson="/cpp/debugging/">How to debug C++</a></li></ul><h3 class="side__block">F · Objects</h3><ul class="side__list"><li><a href="/cpp/classes/" data-lesson="/cpp/classes/">C++ classes and objects</a></li><li><a href="/cpp/fields-and-methods/" data-lesson="/cpp/fields-and-methods/">C++ fields, methods and static members</a></li><li><a href="/cpp/constructors/" data-lesson="/cpp/constructors/">C++ constructors</a></li><li><a href="/cpp/inheritance/" data-lesson="/cpp/inheritance/">C++ inheritance and virtual functions</a></li><li><a href="/cpp/encapsulation/" data-lesson="/cpp/encapsulation/">C++ encapsulation and access control</a></li><li><a href="/cpp/equality-and-printing/" data-lesson="/cpp/equality-and-printing/">C++ equality, ordering, hashing and printing</a></li></ul><h3 class="side__block">G · Real code</h3><ul class="side__list"><li><a href="/cpp/headers-and-modules/" data-lesson="/cpp/headers-and-modules/">C++ headers, namespaces and modules</a></li><li><a href="/cpp/packages/" data-lesson="/cpp/packages/">C++ libraries and package managers</a></li><li><a href="/cpp/build-systems/" data-lesson="/cpp/build-systems/">C++ build systems and reproducible builds</a></li><li><a href="/cpp/threads/" data-lesson="/cpp/threads/">C++ threads and async basics</a></li><li><a href="/cpp/small-project/" data-lesson="/cpp/small-project/">Build a small C++ project end to end</a></li></ul></aside>
+<main class="main" id="main"><nav class="crumb" aria-label="Breadcrumb"><a href="/">Home</a><span class="crumb__sep" aria-hidden="true">›</span><a href="/cpp/">Learn C++, in order</a><span class="crumb__sep" aria-hidden="true">›</span><span>Explained</span><span class="crumb__sep" aria-hidden="true">›</span><span aria-current="page">Why undefined behaviour exists in C++</span></nav><h1>Why undefined behaviour exists in C++</h1>
+<p class="meta"><span class="badge badge--ok">✓ code tested</span><span class="badge badge--ver">GCC 16</span><span class="meta__date">Last reviewed <time datetime="2026-12-28">28 December 2026</time></span></p>
+<div class="answer"><h2 class="answer__label" id="short-answer">Short answer</h2><p>Undefined behaviour is the standard declining to say what happens, which lets the compiler assume it never occurs and optimise accordingly. That assumption is where the speed comes from, and why a program with it can behave differently in a release build.</p></div>
+<div class="prose"><p>Undefined behaviour is not a bug in C++. It is the standard saying: <strong>if this
+happens, we place no requirements on the program at all.</strong></p>
+<p>That sounds hostile until you see what it buys.</p>
+<h2 id="the-three-kinds">The three kinds</h2>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">main.cpp</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-cpp"><span class="hljs-meta">#<span class="hljs-keyword">include</span> <span class="hljs-string">&lt;iostream&gt;</span></span>
+<span class="hljs-meta">#<span class="hljs-keyword">include</span> <span class="hljs-string">&lt;limits&gt;</span></span>
+
+<span class="hljs-function"><span class="hljs-type">int</span> <span class="hljs-title">main</span><span class="hljs-params">()</span> </span>{
+    std::cout &lt;&lt; <span class="hljs-string">&quot;implementation-defined: sizeof(long) is &quot;</span>
+              &lt;&lt; <span class="hljs-keyword">sizeof</span>(<span class="hljs-type">long</span>) &lt;&lt; <span class="hljs-string">&quot; here\n&quot;</span>;
+
+    std::cout &lt;&lt; <span class="hljs-string">&quot;implementation-defined: char is signed? &quot;</span>
+              &lt;&lt; std::numeric_limits&lt;<span class="hljs-type">char</span>&gt;::is_signed &lt;&lt; <span class="hljs-string">&#x27;\n&#x27;</span>;
+
+    <span class="hljs-type">int</span> a = <span class="hljs-number">1</span>;
+    <span class="hljs-type">int</span> b = <span class="hljs-number">2</span>;
+    std::cout &lt;&lt; <span class="hljs-string">&quot;unspecified: the order these two are evaluated in\n&quot;</span>;
+    std::cout &lt;&lt; a &lt;&lt; b &lt;&lt; <span class="hljs-string">&#x27;\n&#x27;</span>;
+
+    std::cout &lt;&lt; <span class="hljs-string">&quot;undefined: signed overflow, a null dereference, a bad index\n&quot;</span>;
+}</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>implementation-defined: sizeof(long) is 4 here
+implementation-defined: char is signed? 1
+unspecified: the order these two are evaluated in
+12
+undefined: signed overflow, a null dereference, a bad index</pre></div>
+<aside class="ad ad--mid ad--house" data-ad-placement="mid"><span class="ad__mark">From our tools</span><a class="ad__house" href="https://time.thetoolcove.com/" rel="noopener"><span class="ad__tile" aria-hidden="true">TIME</span><span class="ad__text"><span class="ad__title">Time, date and age tools</span><span class="ad__blurb">Differences, timezones and working days.</span></span><span class="ad__cta" aria-hidden="true">Open</span></a></aside>
+
+<div class="table-wrap"><table><thead>
+<tr>
+<th>Kind</th>
+<th>Means</th>
+<th>Example</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>implementation-defined</td>
+<td>the implementation picks <strong>and documents</strong></td>
+<td><code>sizeof(long)</code>, whether <code>char</code> is signed</td>
+</tr>
+<tr>
+<td>unspecified</td>
+<td>the implementation picks, no documentation</td>
+<td>argument evaluation order</td>
+</tr>
+<tr>
+<td>undefined</td>
+<td>no requirements whatsoever</td>
+<td>signed overflow, out-of-range index</td>
+</tr>
+</tbody>
+</table></div><p>The first two are portability problems: the program does something sensible, and
+possibly something different elsewhere. The third is a program with no meaning.</p>
+<h2 id="what-the-assumption-buys">What the assumption buys</h2>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">main.cpp</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-cpp"><span class="hljs-meta">#<span class="hljs-keyword">include</span> <span class="hljs-string">&lt;iostream&gt;</span></span>
+<span class="hljs-meta">#<span class="hljs-keyword">include</span> <span class="hljs-string">&lt;limits&gt;</span></span>
+
+<span class="hljs-function"><span class="hljs-type">int</span> <span class="hljs-title">main</span><span class="hljs-params">()</span> </span>{
+    std::cout &lt;&lt; std::numeric_limits&lt;<span class="hljs-type">int</span>&gt;::<span class="hljs-built_in">max</span>() &lt;&lt; <span class="hljs-string">&#x27;\n&#x27;</span>;
+
+    <span class="hljs-type">unsigned</span> <span class="hljs-type">int</span> unsignedValue = std::numeric_limits&lt;<span class="hljs-type">unsigned</span> <span class="hljs-type">int</span>&gt;::<span class="hljs-built_in">max</span>();
+    std::cout &lt;&lt; unsignedValue &lt;&lt; <span class="hljs-string">&#x27;\n&#x27;</span>;
+    std::cout &lt;&lt; unsignedValue + <span class="hljs-number">1</span> &lt;&lt; <span class="hljs-string">&#x27;\n&#x27;</span>;
+
+    std::cout &lt;&lt; <span class="hljs-string">&quot;signed overflow is undefined; unsigned wraps and is defined\n&quot;</span>;
+}</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>2147483647
+4294967295
+0
+signed overflow is undefined; unsigned wraps and is defined</pre></div>
+<p>Unsigned arithmetic wraps, and the standard says so. Signed overflow is
+undefined, and that difference is deliberate.</p>
+<p>Because signed overflow cannot happen, the compiler may assume <code>i + 1 &gt; i</code> is
+always true. That one assumption lets it:</p>
+<ul>
+<li>keep a loop counter in a register at a narrower width,</li>
+<li>prove a loop terminates and unroll it,</li>
+<li>turn <code>i * 2 / 2</code> into <code>i</code>,</li>
+<li>vectorise a loop whose bound is <code>n + 1</code>.</li>
+</ul>
+<p>Define the overflow and every one of those has to be re-checked at run time.
+That is the trade: the language gives the optimiser a set of facts it may rely on
+without proving them.</p>
+<h2 id="why-a-release-build-behaves-differently">Why a release build behaves differently</h2>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">main.cpp</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-cpp"><span class="hljs-meta">#<span class="hljs-keyword">include</span> <span class="hljs-string">&lt;iostream&gt;</span></span>
+<span class="hljs-meta">#<span class="hljs-keyword">include</span> <span class="hljs-string">&lt;vector&gt;</span></span>
+
+<span class="hljs-function"><span class="hljs-type">int</span> <span class="hljs-title">main</span><span class="hljs-params">()</span> </span>{
+    std::vector&lt;<span class="hljs-type">int</span>&gt; values{<span class="hljs-number">1</span>, <span class="hljs-number">2</span>, <span class="hljs-number">3</span>};
+
+    <span class="hljs-keyword">for</span> (std::<span class="hljs-type">size_t</span> i = <span class="hljs-number">0</span>; i &lt; values.<span class="hljs-built_in">size</span>(); ++i) {
+        std::cout &lt;&lt; values.<span class="hljs-built_in">at</span>(i) &lt;&lt; <span class="hljs-string">&#x27; &#x27;</span>;
+    }
+    std::cout &lt;&lt; <span class="hljs-string">&#x27;\n&#x27;</span>;
+
+    std::cout &lt;&lt; <span class="hljs-string">&quot;values[3] reads past the end: no check, no error\n&quot;</span>;
+    std::cout &lt;&lt; <span class="hljs-string">&quot;at -O0 it usually prints a stray number; at -O2 the compiler\n&quot;</span>;
+    std::cout &lt;&lt; <span class="hljs-string">&quot;may assume the index is valid and remove a check you wrote\n&quot;</span>;
+}</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>1 2 3 
+values[3] reads past the end: no check, no error
+at -O0 it usually prints a stray number; at -O2 the compiler
+may assume the index is valid and remove a check you wrote</pre></div>
+<p>This is the part that surprises people. The optimiser is not being clever about
+your bug — it is reasoning from a premise you broke.</p>
+<p>If a pointer is dereferenced on line 10, the compiler may conclude it was not
+null, and delete the <code>if (p == nullptr)</code> check you wrote on line 12. The check
+is redundant <strong>given</strong> that line 10 is valid, and the standard says line 10 is
+always valid.</p>
+<p>That is why &quot;it works in debug and crashes in release&quot; nearly always means
+undefined behaviour rather than a compiler bug.</p>
+<h2 id="the-common-ones">The common ones</h2>
+<div class="table-wrap"><table><thead>
+<tr>
+<th>Undefined</th>
+<th>Instead</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>reading past the end of a container</td>
+<td><code>.at()</code> while debugging</td>
+</tr>
+<tr>
+<td>dereferencing a null or dangling pointer</td>
+<td>check, or use a reference</td>
+</tr>
+<tr>
+<td>signed integer overflow</td>
+<td>a wider type, or check before the operation</td>
+</tr>
+<tr>
+<td>reading an uninitialised variable</td>
+<td>initialise at the declaration</td>
+</tr>
+<tr>
+<td>falling off the end of a non-<code>void</code> function</td>
+<td><code>-Wall</code>, which warns</td>
+</tr>
+<tr>
+<td>a data race on a shared variable</td>
+<td><code>std::atomic</code> or a mutex</td>
+</tr>
+<tr>
+<td>using an iterator after a <code>push_back</code></td>
+<td>index instead</td>
+</tr>
+<tr>
+<td><code>delete</code> twice, or <code>delete</code> after <code>delete[]</code></td>
+<td><code>unique_ptr</code>, <code>vector</code></td>
+</tr>
+</tbody>
+</table></div><p>Every row on the left is something the compiler may assume never happens.</p>
+<h2 id="finding-it">Finding it</h2>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">main.cpp</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-cpp"><span class="hljs-comment">// flags: -Wall -Wextra</span>
+<span class="hljs-meta">#<span class="hljs-keyword">include</span> <span class="hljs-string">&lt;iostream&gt;</span></span>
+
+<span class="hljs-function"><span class="hljs-type">int</span> <span class="hljs-title">classify</span><span class="hljs-params">(<span class="hljs-type">int</span> value)</span> </span>{
+    <span class="hljs-keyword">if</span> (value &gt; <span class="hljs-number">0</span>) {
+        <span class="hljs-keyword">return</span> <span class="hljs-number">1</span>;
+    }
+    <span class="hljs-keyword">return</span> <span class="hljs-number">0</span>;
+}
+
+<span class="hljs-function"><span class="hljs-type">int</span> <span class="hljs-title">main</span><span class="hljs-params">()</span> </span>{
+    <span class="hljs-type">int</span> initialised = <span class="hljs-number">0</span>;
+    std::cout &lt;&lt; <span class="hljs-built_in">classify</span>(<span class="hljs-number">5</span>) &lt;&lt; <span class="hljs-string">&#x27; &#x27;</span> &lt;&lt; initialised &lt;&lt; <span class="hljs-string">&#x27;\n&#x27;</span>;
+}</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>1 0</pre></div>
+<p>No warnings, because there is nothing left to warn about: every path returns and
+every variable is initialised.</p>
+<p>Remove the <code>return 0;</code> and <code>-Wall</code> reports <code>control reaches end of non-void function</code>. Remove the <code>= 0</code> and it reports a possibly uninitialised use.</p>
+<p>The tools, in the order they cost you least:</p>
+<ol>
+<li><code>-Wall -Wextra</code> — free, and catches a surprising share.</li>
+<li><code>.at()</code> instead of <code>[]</code> while debugging — one comparison.</li>
+<li><code>-fsanitize=address,undefined</code> — a 2 to 20 times slowdown, and names the exact
+line. Not available on MinGW, which ships no sanitizer runtime.</li>
+<li>A debugger, when the first three have not found it.</li>
+</ol>
+<h2 id="the-honest-summary">The honest summary</h2>
+<p>Undefined behaviour is C++ choosing speed, and the ability to write systems code,
+over the guarantee that every program has a defined meaning.</p>
+<p>It is a real cost, paid by every C++ programmer, and the modern language is
+largely an effort to make the safe form the convenient one — containers over raw
+arrays, smart pointers over <code>new</code>, <code>at()</code> over <code>[]</code>, references over pointers,
+<code>std::span</code> over a pointer and a length.</p>
+<p>Use those, keep <code>-Wall -Wextra</code> on, and most of the territory is simply
+unreachable from the code you write.</p>
+</div>
+<section class="faq"><h2 id="questions-people-ask">Questions people ask</h2><details class="faq__item"><summary>Why not just define everything?</summary><p>Because every definition costs a check. Defining signed overflow or an out-of-range index would mean checking every arithmetic operation and every index, on every platform.</p></details><details class="faq__item"><summary>Is undefined behaviour the same as a crash?</summary><p>No. A crash is the best outcome. The standard places no requirement on the program at all, so it may also appear to work, or silently produce a wrong answer.</p></details><details class="faq__item"><summary>What is the difference from unspecified behaviour?</summary><p>Unspecified means the implementation picks from a set of valid outcomes, such as the order of function arguments. Undefined means there is no valid outcome.</p></details><details class="faq__item"><summary>Why does it only break with optimisation on?</summary><p>Because the optimiser is what acts on the assumption. At -O0 the code often does the naive thing; at -O2 the compiler removes branches it has proved cannot be taken.</p></details><details class="faq__item"><summary>How do I find it?</summary><p>Compile with -Wall -Wextra, use .at() while debugging, and run the sanitizers where your platform has them. Most of it is caught by the first of those.</p></details></section>
+<section class="related"><h2 id="related">Read next</h2><div class="chips"><a class="chip" href="/cpp/errors/segmentation-fault/">C++: segmentation fault / access violation 0xC0000005</a><a class="chip" href="/cpp/explained/why-no-garbage-collector/">Why C++ has no garbage collector</a><a class="chip" href="/cpp/explained/stack-vs-heap/">C++: stack vs heap</a></div></section>
+<aside class="ad ad--end ad--house" data-ad-placement="end"><span class="ad__mark">From our tools</span><a class="ad__house" href="https://emi.thetoolcove.com/" rel="noopener"><span class="ad__tile" aria-hidden="true">EMI</span><span class="ad__text"><span class="ad__title">Loan and EMI planner</span><span class="ad__blurb">See what an extra payment actually saves.</span></span><span class="ad__cta" aria-hidden="true">Open</span></a></aside>
+<div class="trust"><p class="trust__who">Written by <strong>Vasanth M</strong> · checked against GCC 16</p><p class="trust__date">Last reviewed <time datetime="2026-12-28">28 December 2026</time></p><a class="trust__report" href="mailto:vasanthm996@gmail.com?subject=Correction%3A%20Why%20undefined%20behaviour%20exists%20in%20C%2B%2B">Report an error on this page</a></div></main>
+<aside class="rail"><div class="railbox"><h2 class="railbox__title">On this page</h2><nav class="toc"><a class="toc__link" href="#the-three-kinds">The three kinds</a><a class="toc__link" href="#what-the-assumption-buys">What the assumption buys</a><a class="toc__link" href="#why-a-release-build-behaves-differently">Why a release build behaves differently</a><a class="toc__link" href="#the-common-ones">The common ones</a><a class="toc__link" href="#finding-it">Finding it</a><a class="toc__link" href="#the-honest-summary">The honest summary</a></nav></div><aside class="ad ad--rail ad--house" data-ad-placement="rail"><span class="ad__mark">From our tools</span><a class="ad__house" href="https://bgremover.thetoolcove.com/" rel="noopener"><span class="ad__tile" aria-hidden="true">CUT</span><span class="ad__text"><span class="ad__title">Remove a background</span><span class="ad__blurb">Runs on your machine, so the photo never leaves.</span></span><span class="ad__cta" aria-hidden="true">Open</span></a></aside></aside>
+</div>
+<footer class="site-foot">
+  <nav class="foot-links" aria-label="Site information">
+    <a href="/about/">About</a><a href="/contact/">Contact</a>
+    <a href="/privacy/">Privacy</a><a href="/terms/">Terms</a>
+  </nav>
+  <p class="foot-note">© <span data-year>2026</span> Vasanth M · English only, worldwide · every example run before publishing</p>
+</footer>
+<script src="/assets/js/year.046f87a0.js" defer></script>
+<script src="/assets/js/app.a444d18c.js" defer></script>
+<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"Person","@id":"https://programming-learning-hub.pages.dev/#publisher","name":"Vasanth M","url":"https://programming-learning-hub.pages.dev/","description":"Vasanth M writes and reviews every page on Learn Hub."},{"@type":"WebSite","@id":"https://programming-learning-hub.pages.dev/#website","name":"Learn Hub","url":"https://programming-learning-hub.pages.dev/","description":"Programming, SQL, system design, DevOps and interview practice. Every page explains why it works, runs in your browser, and shows when it was last checked.","publisher":{"@id":"https://programming-learning-hub.pages.dev/#publisher"},"inLanguage":"en"},{"@type":"ImageObject","@id":"https://programming-learning-hub.pages.dev/cpp/explained/why-undefined-behaviour-exists/#primaryimage","url":"https://programming-learning-hub.pages.dev/assets/og-image.png","contentUrl":"https://programming-learning-hub.pages.dev/assets/og-image.png","width":1200,"height":630,"caption":"Why undefined behaviour exists in C++"},{"@type":"WebPage","@id":"https://programming-learning-hub.pages.dev/cpp/explained/why-undefined-behaviour-exists/#webpage","url":"https://programming-learning-hub.pages.dev/cpp/explained/why-undefined-behaviour-exists/","name":"Why undefined behaviour exists in C++","description":"What the standard actually says, why it is a licence for the optimiser rather than a bug, and how it differs from unspecified behaviour.","isPartOf":{"@id":"https://programming-learning-hub.pages.dev/#website"},"primaryImageOfPage":{"@id":"https://programming-learning-hub.pages.dev/cpp/explained/why-undefined-behaviour-exists/#primaryimage"},"image":{"@id":"https://programming-learning-hub.pages.dev/cpp/explained/why-undefined-behaviour-exists/#primaryimage"},"inLanguage":"en","dateModified":"2026-12-28","breadcrumb":{"@id":"https://programming-learning-hub.pages.dev/cpp/explained/why-undefined-behaviour-exists/#breadcrumb"}},{"@type":"BreadcrumbList","@id":"https://programming-learning-hub.pages.dev/cpp/explained/why-undefined-behaviour-exists/#breadcrumb","itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":"https://programming-learning-hub.pages.dev/"},{"@type":"ListItem","position":2,"name":"Learn C++, in order","item":"https://programming-learning-hub.pages.dev/cpp/"},{"@type":"ListItem","position":3,"name":"Explained","item":"https://programming-learning-hub.pages.dev/cpp/explained/"},{"@type":"ListItem","position":4,"name":"Why undefined behaviour exists in C++","item":"https://programming-learning-hub.pages.dev/cpp/explained/why-undefined-behaviour-exists/"}]},{"@type":"FAQPage","@id":"https://programming-learning-hub.pages.dev/cpp/explained/why-undefined-behaviour-exists/#faq","mainEntityOfPage":{"@id":"https://programming-learning-hub.pages.dev/cpp/explained/why-undefined-behaviour-exists/#webpage"},"inLanguage":"en","mainEntity":[{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/cpp/explained/why-undefined-behaviour-exists/#faq-1","name":"Why not just define everything?","acceptedAnswer":{"@type":"Answer","text":"Because every definition costs a check. Defining signed overflow or an out-of-range index would mean checking every arithmetic operation and every index, on every platform."}},{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/cpp/explained/why-undefined-behaviour-exists/#faq-2","name":"Is undefined behaviour the same as a crash?","acceptedAnswer":{"@type":"Answer","text":"No. A crash is the best outcome. The standard places no requirement on the program at all, so it may also appear to work, or silently produce a wrong answer."}},{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/cpp/explained/why-undefined-behaviour-exists/#faq-3","name":"What is the difference from unspecified behaviour?","acceptedAnswer":{"@type":"Answer","text":"Unspecified means the implementation picks from a set of valid outcomes, such as the order of function arguments. Undefined means there is no valid outcome."}},{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/cpp/explained/why-undefined-behaviour-exists/#faq-4","name":"Why does it only break with optimisation on?","acceptedAnswer":{"@type":"Answer","text":"Because the optimiser is what acts on the assumption. At -O0 the code often does the naive thing; at -O2 the compiler removes branches it has proved cannot be taken."}},{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/cpp/explained/why-undefined-behaviour-exists/#faq-5","name":"How do I find it?","acceptedAnswer":{"@type":"Answer","text":"Compile with -Wall -Wextra, use .at() while debugging, and run the sanitizers where your platform has them. Most of it is caught by the first of those."}}]}]}</script>
+</body>
+</html>

@@ -1,0 +1,578 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Data types — picking the right column · Learn Hub</title>
+    <meta name="description" content="Integers, decimals and why money is never a float, text versus varchar, how dates are really stored, booleans, JSON columns, and SQLite&#39;s unusual type system." />
+    <link rel="canonical" href="https://programming-learning-hub.pages.dev/sql/data-types/" />
+    <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1" />
+    <meta property="og:type" content="article" />
+    <meta property="og:title" content="Data types — picking the right column" />
+    <meta property="og:description" content="Integers, decimals and why money is never a float, text versus varchar, how dates are really stored, booleans, JSON columns, and SQLite&#39;s unusual type system." />
+    <meta property="og:url" content="https://programming-learning-hub.pages.dev/sql/data-types/" />
+    <meta property="og:site_name" content="Learn Hub" />
+    <meta property="og:image" content="https://programming-learning-hub.pages.dev/assets/og-image.png" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:image" content="https://programming-learning-hub.pages.dev/assets/og-image.png" />
+    <link rel="icon" href="/assets/favicon.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="/assets/icon/apple-touch-icon.png" />
+    <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#0f1216" media="(prefers-color-scheme: dark)" />
+    <link rel="stylesheet" href="/assets/css/app.ece6fca0.css" />
+    <script src="/assets/js/theme.7c9479cf.js"></script>
+</head>
+<body class="page--lesson">
+<a class="skip" href="#main">Skip to content</a>
+<header class="site-head">
+  <a class="brand" href="/"><svg class="brand__mark" viewBox="0 0 64 64" width="26" height="26" aria-hidden="true" focusable="false"><rect width="64" height="64" rx="12" fill="currentColor"/><path d="M16 20 L26 32 L16 44" fill="none" stroke="var(--paper)" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/><rect x="32" y="38" width="18" height="6" rx="3" fill="var(--paper)"/><rect x="12" y="52" width="40" height="4" rx="2" fill="var(--accent)"/></svg><span class="brand__word">learn<span>hub</span></span></a>
+  <nav class="nav" aria-label="Sections"><a class="nav__link" href="/cpp/">C++</a><a class="nav__link" href="/csharp/">C#</a><a class="nav__link" href="/css/">CSS</a><a class="nav__link" href="/devops/">DevOps</a><a class="nav__link" href="/go/">Go</a><a class="nav__link" href="/html/">HTML</a><a class="nav__link" href="/java/">Java</a><a class="nav__link" href="/javascript/">JavaScript</a><a class="nav__link" href="/k6/">K6</a><a class="nav__link" href="/lld/">LLD</a><a class="nav__link" href="/nextjs/">Next.js</a><a class="nav__link" href="/numpy/">NumPy</a><a class="nav__link" href="/python/">Python</a><a class="nav__link" href="/react/">React</a><a class="nav__link" href="/rust/">Rust</a><a class="nav__link is-current" href="/sql/" aria-current="page">SQL</a><a class="nav__link" href="/typescript/">TypeScript</a></nav>
+  <button class="theme-toggle" type="button" data-theme-toggle aria-label="Switch theme">◐</button>
+</header>
+<div class="shell">
+<aside class="side" aria-label="In this track"><a class="side__track" href="/sql/">Learn SQL, in order</a><p class="side__count" data-progress-for="sql">82 lessons</p><div class="side__bar"><i data-progress-bar="sql"></i></div><h3 class="side__block">A · Getting started</h3><ul class="side__list"><li><a href="/sql/what-a-table-is/" data-lesson="/sql/what-a-table-is/">What a table really is</a></li><li><a href="/sql/select/" data-lesson="/sql/select/">SELECT — choosing columns</a></li><li><a href="/sql/where/" data-lesson="/sql/where/">WHERE — choosing rows</a></li><li><a href="/sql/order-by/" data-lesson="/sql/order-by/">ORDER BY — putting rows in order</a></li><li><a href="/sql/limit/" data-lesson="/sql/limit/">LIMIT and OFFSET — taking a few rows</a></li><li><a href="/sql/distinct/" data-lesson="/sql/distinct/">DISTINCT — removing duplicate rows</a></li><li><a href="/sql/aliases/" data-lesson="/sql/aliases/">Aliases — naming columns and tables</a></li></ul><h3 class="side__block">B · Filtering</h3><ul class="side__list"><li><a href="/sql/comparison-operators/" data-lesson="/sql/comparison-operators/">Comparison operators</a></li><li><a href="/sql/in-operator/" data-lesson="/sql/in-operator/">IN and NOT IN</a></li><li><a href="/sql/between/" data-lesson="/sql/between/">BETWEEN — matching a range</a></li><li><a href="/sql/like-and-wildcards/" data-lesson="/sql/like-and-wildcards/">LIKE and wildcards</a></li><li><a href="/sql/null-and-is-null/" data-lesson="/sql/null-and-is-null/">NULL and IS NULL</a></li><li><a href="/sql/case-when/" data-lesson="/sql/case-when/">CASE WHEN — conditions inside a query</a></li></ul><h3 class="side__block">C · Aggregation</h3><ul class="side__list"><li><a href="/sql/aggregate-functions/" data-lesson="/sql/aggregate-functions/">COUNT, SUM, AVG, MIN and MAX</a></li><li><a href="/sql/group-by/" data-lesson="/sql/group-by/">GROUP BY — one row per group</a></li><li><a href="/sql/having/" data-lesson="/sql/having/">HAVING — filtering groups</a></li><li><a href="/sql/where-vs-having/" data-lesson="/sql/where-vs-having/">WHERE vs HAVING</a></li><li><a href="/sql/conditional-counts/" data-lesson="/sql/conditional-counts/">Counting with a condition</a></li></ul><h3 class="side__block">D · Joins</h3><ul class="side__list"><li><a href="/sql/what-a-join-is/" data-lesson="/sql/what-a-join-is/">What a join really is</a></li><li><a href="/sql/inner-join/" data-lesson="/sql/inner-join/">INNER JOIN</a></li><li><a href="/sql/left-join/" data-lesson="/sql/left-join/">LEFT JOIN</a></li><li><a href="/sql/right-and-full-outer-join/" data-lesson="/sql/right-and-full-outer-join/">RIGHT JOIN and FULL OUTER JOIN</a></li><li><a href="/sql/cross-join/" data-lesson="/sql/cross-join/">CROSS JOIN</a></li><li><a href="/sql/self-join/" data-lesson="/sql/self-join/">Self join — joining a table to itself</a></li><li><a href="/sql/joining-three-tables/" data-lesson="/sql/joining-three-tables/">Joining three or more tables</a></li><li><a href="/sql/join-vs-subquery/" data-lesson="/sql/join-vs-subquery/">Join vs subquery</a></li></ul><h3 class="side__block">E · Subqueries and CTEs</h3><ul class="side__list"><li><a href="/sql/scalar-subquery/" data-lesson="/sql/scalar-subquery/">Scalar subqueries</a></li><li><a href="/sql/subquery-in-where/" data-lesson="/sql/subquery-in-where/">Subqueries in WHERE</a></li><li><a href="/sql/correlated-subquery/" data-lesson="/sql/correlated-subquery/">Correlated subqueries</a></li><li><a href="/sql/exists-vs-in/" data-lesson="/sql/exists-vs-in/">EXISTS vs IN</a></li><li><a href="/sql/common-table-expressions/" data-lesson="/sql/common-table-expressions/">Common table expressions (WITH)</a></li><li><a href="/sql/recursive-cte/" data-lesson="/sql/recursive-cte/">Recursive CTEs</a></li></ul><h3 class="side__block">F · Window functions</h3><ul class="side__list"><li><a href="/sql/what-a-window-is/" data-lesson="/sql/what-a-window-is/">What a window function is</a></li><li><a href="/sql/row-number/" data-lesson="/sql/row-number/">ROW_NUMBER</a></li><li><a href="/sql/rank-vs-dense-rank/" data-lesson="/sql/rank-vs-dense-rank/">RANK vs DENSE_RANK</a></li><li><a href="/sql/partition-by/" data-lesson="/sql/partition-by/">PARTITION BY</a></li><li><a href="/sql/lag-and-lead/" data-lesson="/sql/lag-and-lead/">LAG and LEAD</a></li><li><a href="/sql/running-total/" data-lesson="/sql/running-total/">Running totals and the frame clause</a></li><li><a href="/sql/window-vs-group-by/" data-lesson="/sql/window-vs-group-by/">Window functions vs GROUP BY</a></li></ul><h3 class="side__block">G · Changing data</h3><ul class="side__list"><li><a href="/sql/insert/" data-lesson="/sql/insert/">INSERT — adding rows</a></li><li><a href="/sql/update/" data-lesson="/sql/update/">UPDATE — changing rows</a></li><li><a href="/sql/delete/" data-lesson="/sql/delete/">DELETE — removing rows</a></li><li><a href="/sql/upsert/" data-lesson="/sql/upsert/">UPSERT — insert or update</a></li><li><a href="/sql/transactions/" data-lesson="/sql/transactions/">Transactions — BEGIN, COMMIT, ROLLBACK</a></li><li><a href="/sql/acid/" data-lesson="/sql/acid/">ACID — what the guarantees actually mean</a></li></ul><h3 class="side__block">H · Schema and keys</h3><ul class="side__list"><li><a href="/sql/create-table/" data-lesson="/sql/create-table/">CREATE TABLE</a></li><li class="is-current"><a href="/sql/data-types/" data-lesson="/sql/data-types/">Data types — picking the right column</a></li><li><a href="/sql/primary-key/" data-lesson="/sql/primary-key/">Primary keys</a></li><li><a href="/sql/foreign-key/" data-lesson="/sql/foreign-key/">Foreign keys</a></li><li><a href="/sql/unique-and-not-null/" data-lesson="/sql/unique-and-not-null/">UNIQUE and NOT NULL</a></li><li><a href="/sql/indexes/" data-lesson="/sql/indexes/">Indexes</a></li><li><a href="/sql/normalisation/" data-lesson="/sql/normalisation/">Normalisation</a></li><li><a href="/sql/denormalisation/" data-lesson="/sql/denormalisation/">Denormalisation</a></li></ul><h3 class="side__block">I · Performance</h3><ul class="side__list"><li><a href="/sql/reading-explain/" data-lesson="/sql/reading-explain/">Reading EXPLAIN</a></li><li><a href="/sql/when-an-index-is-ignored/" data-lesson="/sql/when-an-index-is-ignored/">When an index is ignored</a></li><li><a href="/sql/n-plus-one/" data-lesson="/sql/n-plus-one/">The N+1 query problem</a></li><li><a href="/sql/select-star/" data-lesson="/sql/select-star/">Why SELECT * is a problem</a></li></ul><h3 class="side__block">J · Interview queries</h3><ul class="side__list"><li><a href="/sql/second-highest-salary/" data-lesson="/sql/second-highest-salary/">Second-highest salary</a></li><li><a href="/sql/nth-highest-salary/" data-lesson="/sql/nth-highest-salary/">Nth-highest salary</a></li><li><a href="/sql/find-duplicates/" data-lesson="/sql/find-duplicates/">Find duplicates</a></li><li><a href="/sql/delete-duplicates/" data-lesson="/sql/delete-duplicates/">Deleting duplicates</a></li><li><a href="/sql/employees-earning-more-than-manager/" data-lesson="/sql/employees-earning-more-than-manager/">Employees earning more than their manager</a></li><li><a href="/sql/department-top-earner/" data-lesson="/sql/department-top-earner/">Department top earner</a></li><li><a href="/sql/running-total-per-group/" data-lesson="/sql/running-total-per-group/">Running total per group</a></li><li><a href="/sql/month-over-month-growth/" data-lesson="/sql/month-over-month-growth/">Month-over-month growth</a></li><li><a href="/sql/gaps-and-islands/" data-lesson="/sql/gaps-and-islands/">Gaps and islands</a></li><li><a href="/sql/consecutive-login-days/" data-lesson="/sql/consecutive-login-days/">Consecutive-day streaks</a></li><li><a href="/sql/pivot-rows-to-columns/" data-lesson="/sql/pivot-rows-to-columns/">Pivoting rows into columns</a></li><li><a href="/sql/median-without-median/" data-lesson="/sql/median-without-median/">Median without a median function</a></li><li><a href="/sql/first-and-last-event/" data-lesson="/sql/first-and-last-event/">First and last event per group</a></li><li><a href="/sql/customers-with-no-orders/" data-lesson="/sql/customers-with-no-orders/">Customers with no orders</a></li><li><a href="/sql/self-join-pairs/" data-lesson="/sql/self-join-pairs/">Pairing rows with a self join</a></li><li><a href="/sql/percentage-of-total/" data-lesson="/sql/percentage-of-total/">Percentage of total</a></li><li><a href="/sql/rank-with-ties/" data-lesson="/sql/rank-with-ties/">Ranking with ties</a></li><li><a href="/sql/date-range-overlap/" data-lesson="/sql/date-range-overlap/">Finding overlapping date ranges</a></li><li><a href="/sql/cumulative-distinct-count/" data-lesson="/sql/cumulative-distinct-count/">Cumulative distinct count</a></li><li><a href="/sql/top-n-per-category/" data-lesson="/sql/top-n-per-category/">Top N per category</a></li><li><a href="/sql/dedupe-by-latest-timestamp/" data-lesson="/sql/dedupe-by-latest-timestamp/">The latest row per key</a></li><li><a href="/sql/funnel-conversion/" data-lesson="/sql/funnel-conversion/">Funnel conversion rates</a></li><li><a href="/sql/hierarchical-manager-chain/" data-lesson="/sql/hierarchical-manager-chain/">Walking a manager chain</a></li><li><a href="/sql/retention-cohort/" data-lesson="/sql/retention-cohort/">Retention cohorts</a></li><li><a href="/sql/sessionising-events-by-gap/" data-lesson="/sql/sessionising-events-by-gap/">Grouping events into sessions</a></li></ul></aside>
+<main class="main" id="main"><nav class="crumb" aria-label="Breadcrumb"><a href="/">Home</a><span class="crumb__sep" aria-hidden="true">›</span><a href="/sql/">Learn SQL, in order</a><span class="crumb__sep" aria-hidden="true">›</span><span aria-current="page">Data types — picking the right column</span></nav><h1>Data types — picking the right column</h1>
+<p class="meta"><span class="badge badge--ok">✓ code tested</span><span class="badge badge--ver">SQLite 3</span><span class="meta__date">Last reviewed <time datetime="2026-12-23">23 December 2026</time></span></p>
+<div class="answer"><h2 class="answer__label" id="short-answer">Short answer</h2><p>Pick the narrowest type that can represent every value you need. Use integers for counts, DECIMAL or integer minor units for money, a real date type for dates, and never a float for anything you add up.</p></div>
+<div class="prose"><p>The type is a promise about what can be stored and how it compares, sorts and
+arithmetics. Getting it wrong is cheap on day one and expensive at every
+point after.</p>
+<div class="table-wrap"><table><thead>
+<tr>
+<th>Storing</th>
+<th>Use</th>
+<th>Never</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Money</td>
+<td><code>INTEGER</code> of the smallest unit, or <code>DECIMAL</code></td>
+<td>A float</td>
+</tr>
+<tr>
+<td>A date</td>
+<td><code>DATE</code>, or ISO <code>YYYY-MM-DD</code> text</td>
+<td>Local-format text</td>
+</tr>
+<tr>
+<td>A timestamp</td>
+<td><code>TIMESTAMP WITH TIME ZONE</code></td>
+<td>A zone-less timestamp</td>
+</tr>
+<tr>
+<td>Text</td>
+<td><code>TEXT</code>, or <code>VARCHAR(n)</code> with a chosen <code>n</code></td>
+<td><code>VARCHAR(255)</code> by habit</td>
+</tr>
+<tr>
+<td>A flag</td>
+<td><code>BOOLEAN</code>, else <code>INTEGER</code> + <code>CHECK (c IN (0,1))</code></td>
+<td>A bare integer</td>
+</tr>
+<tr>
+<td>Structured, queryable data</td>
+<td>Real columns</td>
+<td>JSON</td>
+</tr>
+</tbody>
+</table></div><div class="callout callout--warning">
+<p class="callout__label">Watch out</p>
+<p>SQLite's type affinity accepts almost anything in any column. Declare new tables
+<code>STRICT</code> so it enforces the types you wrote.</p>
+</div>
+<h2 id="money-is-the-one-that-bites">Money is the one that bites</h2>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">SQL</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-sql"><span class="hljs-keyword">CREATE TABLE</span> line_items (
+    id    <span class="hljs-type">INTEGER</span> <span class="hljs-keyword">PRIMARY KEY</span>,
+    qty   <span class="hljs-type">INTEGER</span> <span class="hljs-keyword">NOT NULL</span>,
+    price <span class="hljs-type">REAL</span>    <span class="hljs-keyword">NOT NULL</span>
+);
+
+<span class="hljs-keyword">INSERT INTO</span> line_items (id, qty, price) <span class="hljs-keyword">VALUES</span>
+    (<span class="hljs-number">1</span>, <span class="hljs-number">3</span>, <span class="hljs-number">1.15</span>),
+    (<span class="hljs-number">2</span>, <span class="hljs-number">7</span>, <span class="hljs-number">0.10</span>),
+    (<span class="hljs-number">3</span>, <span class="hljs-number">1</span>, <span class="hljs-number">19.99</span>);
+
+<span class="hljs-keyword">SELECT</span> id, qty, price,
+       qty <span class="hljs-operator">*</span> price                          <span class="hljs-keyword">AS</span> line_total,
+       qty <span class="hljs-operator">*</span> price <span class="hljs-operator">=</span> ROUND(qty <span class="hljs-operator">*</span> price, <span class="hljs-number">2</span>)  <span class="hljs-keyword">AS</span> is_exact
+<span class="hljs-keyword">FROM</span> line_items <span class="hljs-keyword">ORDER</span> <span class="hljs-keyword">BY</span> id;</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>id | qty | price | line_total         | is_exact
+---+-----+-------+--------------------+---------
+1  | 3   | 1.15  | 3.4499999999999997 | 0
+2  | 7   | 0.1   | 0.7000000000000001 | 0
+3  | 1   | 19.99 | 19.99              | 1
+(3 rows)</pre></div>
+<aside class="ad ad--mid ad--house" data-ad-placement="mid"><span class="ad__mark">From our tools</span><a class="ad__house" href="https://rental.thetoolcove.com/" rel="noopener"><span class="ad__tile" aria-hidden="true">ROI</span><span class="ad__text"><span class="ad__title">Rental yield calculator</span><span class="ad__blurb">Gross and net yield, and the break-even rent.</span></span><span class="ad__cta" aria-hidden="true">Open</span></a></aside>
+
+<p>Three ordinary line items. Two of the three totals are wrong — not displayed
+oddly, <strong>wrong</strong>: three items at £1.15 is 3.4499999999999997, and seven at
+10p is 0.7000000000000001.</p>
+<p><code>0.1</code> and <code>1.15</code> have no exact binary representation, the same way <code>1/3</code> has
+no exact decimal one. The stored value is very close and not equal, and
+multiplication makes the gap visible.</p>
+<h3 id="why-a-total-can-still-look-right">Why a total can still look right</h3>
+<p>You might expect to catch this in a report total. Sometimes you will not:</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">SQL</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-sql"><span class="hljs-keyword">CREATE TABLE</span> stored (amount <span class="hljs-type">REAL</span> <span class="hljs-keyword">NOT NULL</span>);
+<span class="hljs-keyword">INSERT INTO</span> stored (amount) <span class="hljs-keyword">VALUES</span> (<span class="hljs-number">0.1</span>), (<span class="hljs-number">0.2</span>), (<span class="hljs-number">0.3</span>), (<span class="hljs-number">0.1</span>), (<span class="hljs-number">0.2</span>), (<span class="hljs-number">0.1</span>);
+
+<span class="hljs-keyword">SELECT</span> <span class="hljs-built_in">SUM</span>(amount) <span class="hljs-keyword">AS</span> total, <span class="hljs-built_in">SUM</span>(amount) <span class="hljs-operator">=</span> <span class="hljs-number">1.0</span> <span class="hljs-keyword">AS</span> looks_right <span class="hljs-keyword">FROM</span> stored;</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>total | looks_right
+------+------------
+1.0   | 1
+(1 row)</pre></div>
+<p>Exactly 1.0, from six values none of which is exactly representable. SQLite's
+<code>SUM</code> uses compensated (Kahan-Babuška) summation, which tracks the rounding
+error it is accruing and folds it back in — so the <strong>addition</strong> of inexact
+values comes out clean.</p>
+<p>That compensation only repairs the addition, though. It cannot repair
+summands that arrived already wrong:</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">SQL</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-sql"><span class="hljs-keyword">CREATE TABLE</span> line_items (id <span class="hljs-type">INTEGER</span> <span class="hljs-keyword">PRIMARY KEY</span>, qty <span class="hljs-type">INTEGER</span>, price <span class="hljs-type">REAL</span>);
+<span class="hljs-keyword">INSERT INTO</span> line_items (id, qty, price) <span class="hljs-keyword">VALUES</span> (<span class="hljs-number">1</span>, <span class="hljs-number">3</span>, <span class="hljs-number">1.15</span>), (<span class="hljs-number">2</span>, <span class="hljs-number">7</span>, <span class="hljs-number">0.10</span>);
+
+<span class="hljs-keyword">SELECT</span> <span class="hljs-built_in">SUM</span>(qty <span class="hljs-operator">*</span> price)        <span class="hljs-keyword">AS</span> computed_total,
+       <span class="hljs-built_in">SUM</span>(qty <span class="hljs-operator">*</span> price) <span class="hljs-operator">=</span> <span class="hljs-number">4.15</span> <span class="hljs-keyword">AS</span> looks_right
+<span class="hljs-keyword">FROM</span> line_items;</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>computed_total     | looks_right
+-------------------+------------
+4.1499999999999995 | 0
+(1 row)</pre></div>
+<p>The same £4.15, now wrong, because each <code>qty * price</code> was wrong before <code>SUM</code>
+ever saw it.</p>
+<p>So the behaviour you get depends on where the arithmetic happened, which is
+the worst possible property for a bug to have. A column of stored amounts
+totals cleanly; the moment a quantity multiplies a price, the error is in the
+data and no amount of careful summing removes it.</p>
+<h3 id="converting-too-late">Converting too late</h3>
+<p>The usual rescue is to convert to cents at the end. It has its own failure:</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">SQL</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-sql"><span class="hljs-keyword">SELECT</span> <span class="hljs-number">1.15</span> <span class="hljs-operator">*</span> <span class="hljs-number">100</span>                        <span class="hljs-keyword">AS</span> cents_as_float,
+       <span class="hljs-built_in">CAST</span>(<span class="hljs-number">1.15</span> <span class="hljs-operator">*</span> <span class="hljs-number">100</span> <span class="hljs-keyword">AS</span> <span class="hljs-type">INTEGER</span>)       <span class="hljs-keyword">AS</span> by_cast,
+       <span class="hljs-built_in">CAST</span>(ROUND(<span class="hljs-number">1.15</span> <span class="hljs-operator">*</span> <span class="hljs-number">100</span>) <span class="hljs-keyword">AS</span> <span class="hljs-type">INTEGER</span>) <span class="hljs-keyword">AS</span> by_round;</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>cents_as_float     | by_cast | by_round
+-------------------+---------+---------
+114.99999999999999 | 114     | 115
+(1 row)</pre></div>
+<p><code>1.15 * 100</code> is 114.99999999999999, and <code>CAST</code> <strong>truncates</strong> rather than
+rounds — so £1.15 becomes 114 cents. A penny vanishes, silently, on a value
+that was never ambiguous.</p>
+<p><code>ROUND</code> first and you get 115. But needing that fix is the signal: the type
+was wrong further upstream, and you are patching a representation problem at
+the point of display.</p>
+<h3 id="store-minor-units">Store minor units</h3>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">SQL</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-sql"><span class="hljs-keyword">CREATE TABLE</span> line_items (
+    id          <span class="hljs-type">INTEGER</span> <span class="hljs-keyword">PRIMARY KEY</span>,
+    qty         <span class="hljs-type">INTEGER</span> <span class="hljs-keyword">NOT NULL</span>,
+    price_cents <span class="hljs-type">INTEGER</span> <span class="hljs-keyword">NOT NULL</span>
+);
+
+<span class="hljs-keyword">INSERT INTO</span> line_items (id, qty, price_cents) <span class="hljs-keyword">VALUES</span>
+    (<span class="hljs-number">1</span>, <span class="hljs-number">3</span>, <span class="hljs-number">115</span>),
+    (<span class="hljs-number">2</span>, <span class="hljs-number">7</span>,  <span class="hljs-number">10</span>),
+    (<span class="hljs-number">3</span>, <span class="hljs-number">1</span>, <span class="hljs-number">1999</span>);
+
+<span class="hljs-keyword">SELECT</span> id, qty, price_cents,
+       qty <span class="hljs-operator">*</span> price_cents                  <span class="hljs-keyword">AS</span> total_cents,
+       qty <span class="hljs-operator">*</span> price_cents <span class="hljs-operator">/</span> <span class="hljs-number">100.0</span>          <span class="hljs-keyword">AS</span> displayed,
+       <span class="hljs-built_in">SUM</span>(qty <span class="hljs-operator">*</span> price_cents) <span class="hljs-keyword">OVER</span> ()     <span class="hljs-keyword">AS</span> order_total_cents
+<span class="hljs-keyword">FROM</span> line_items <span class="hljs-keyword">ORDER</span> <span class="hljs-keyword">BY</span> id;</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>id | qty | price_cents | total_cents | displayed | order_total_cents
+---+-----+-------------+-------------+-----------+------------------
+1  | 3   | 115         | 345         | 3.45      | 2414
+2  | 7   | 10          | 70          | 0.7       | 2414
+3  | 1   | 1999        | 1999        | 19.99     | 2414
+(3 rows)</pre></div>
+<p>Every value exact, every comparison reliable, and no rounding decision
+anywhere except the final division for display.</p>
+<p>The other fix is a true decimal type — <code>DECIMAL(12, 2)</code> or <code>NUMERIC(12, 2)</code> —
+which PostgreSQL, MySQL, SQL Server and Oracle all have and store as decimal
+digits rather than binary fractions. SQLite has none, which is why this page
+demonstrates the integer approach.</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">text</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-text">money in              because
+--------------------  ---------------------------------------------
+DECIMAL(12, 2)        exact decimal arithmetic; the default choice
+INTEGER (minor units) exact, fast, and portable to SQLite
+REAL / FLOAT / DOUBLE never. Row arithmetic drifts and equality fails.</code></pre></figure>
+<p>The rule generalises: <strong>floats are for measurements, not for amounts</strong>. A
+sensor reading, a ratio or a coordinate is fine; anything you add up, compare
+for equality, group by, or owe somebody is not.</p>
+<h2 id="integers">Integers</h2>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">SQL</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-sql"><span class="hljs-keyword">CREATE TABLE</span> sizes (id <span class="hljs-type">INTEGER</span> <span class="hljs-keyword">PRIMARY KEY</span>, n <span class="hljs-type">INTEGER</span> <span class="hljs-keyword">NOT NULL</span>);
+
+<span class="hljs-keyword">INSERT INTO</span> sizes (id, n) <span class="hljs-keyword">VALUES</span>
+    (<span class="hljs-number">1</span>, <span class="hljs-number">9223372036854775807</span>),
+    (<span class="hljs-number">2</span>, <span class="hljs-number">-9223372036854775808</span>);
+
+<span class="hljs-keyword">SELECT</span> id, n <span class="hljs-keyword">FROM</span> sizes <span class="hljs-keyword">ORDER</span> <span class="hljs-keyword">BY</span> id;</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>id | n
+---+---------------------
+1  | 9223372036854775807
+2  | -9223372036854775808
+(2 rows)</pre></div>
+<p>Those are the limits of a 64-bit signed integer, which is what SQLite always
+uses. Elsewhere you choose:</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">text</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-text">type        bytes   signed range                     use for
+SMALLINT      2     ±32 thousand                     small enums, counts
+INTEGER       4     ±2.1 billion                     the default
+BIGINT        8     ±9.2 quintillion                 ids on large tables</code></pre></figure>
+<p>The one that matters in practice is <code>INTEGER</code> for a primary key on a table
+that grows. 2.1 billion sounds enormous until a high-volume table of events
+reaches it, and changing the type later means rewriting the table and every
+foreign key pointing at it. Use <code>BIGINT</code> for ids you expect to generate in
+volume.</p>
+<h2 id="text">Text</h2>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">SQL</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-sql"><span class="hljs-keyword">CREATE TABLE</span> names (
+    id    <span class="hljs-type">INTEGER</span> <span class="hljs-keyword">PRIMARY KEY</span>,
+    short TEXT <span class="hljs-keyword">NOT NULL</span> <span class="hljs-keyword">CHECK</span> (length(short) <span class="hljs-operator">&lt;=</span> <span class="hljs-number">10</span>),
+    long  TEXT <span class="hljs-keyword">NOT NULL</span>
+);
+
+<span class="hljs-keyword">INSERT INTO</span> names (id, short, long) <span class="hljs-keyword">VALUES</span> (<span class="hljs-number">1</span>, <span class="hljs-string">&#x27;fits&#x27;</span>, <span class="hljs-string">&#x27;any length at all&#x27;</span>);
+
+<span class="hljs-keyword">INSERT INTO</span> names (id, short, long) <span class="hljs-keyword">VALUES</span> (<span class="hljs-number">2</span>, <span class="hljs-string">&#x27;far too long to fit&#x27;</span>, <span class="hljs-string">&#x27;x&#x27;</span>);
+
+<span class="hljs-keyword">SELECT</span> id, short, long <span class="hljs-keyword">FROM</span> names;</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>Error: CHECK constraint failed: length(short) &lt;= 10
+
+id | short | long
+---+-------+------------------
+1  | fits  | any length at all
+(1 row)</pre></div>
+<p><code>TEXT</code> with a <code>CHECK</code> is the portable way to express a length limit, and it
+fails loudly. <code>VARCHAR(n)</code> does the same thing where you have it — the
+question is only whether the limit buys you anything.</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">text</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-text">PostgreSQL   TEXT and VARCHAR(n) are the same type internally. Use TEXT.
+SQLite       Length in a type name is ignored entirely.
+MySQL        VARCHAR length affects index size and row format. It matters.
+SQL Server   NVARCHAR(MAX) vs NVARCHAR(n) changes storage and indexability.</code></pre></figure>
+<p>The familiar <code>VARCHAR(255)</code> is a historical artefact — 255 was the largest
+length storable in one byte in old MySQL. It is not a meaningful limit for
+anything, and a limit you did not choose deliberately is a bug waiting for an
+unusually long email address.</p>
+<h2 id="dates-and-times">Dates and times</h2>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">SQL</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-sql"><span class="hljs-keyword">CREATE TABLE</span> events (
+    id       <span class="hljs-type">INTEGER</span> <span class="hljs-keyword">PRIMARY KEY</span>,
+    happened TEXT <span class="hljs-keyword">NOT NULL</span>
+);
+
+<span class="hljs-keyword">INSERT INTO</span> events (id, happened) <span class="hljs-keyword">VALUES</span>
+    (<span class="hljs-number">1</span>, <span class="hljs-string">&#x27;2026-03-09&#x27;</span>),
+    (<span class="hljs-number">2</span>, <span class="hljs-string">&#x27;2026-11-21&#x27;</span>),
+    (<span class="hljs-number">3</span>, <span class="hljs-string">&#x27;2026-01-05&#x27;</span>);
+
+<span class="hljs-keyword">SELECT</span> id, happened <span class="hljs-keyword">FROM</span> events <span class="hljs-keyword">ORDER</span> <span class="hljs-keyword">BY</span> happened;</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>id | happened
+---+-----------
+3  | 2026-01-05
+1  | 2026-03-09
+2  | 2026-11-21
+(3 rows)</pre></div>
+<p>ISO-8601 text sorts chronologically because the fields run from most
+significant to least, so a lexicographic sort is a chronological sort. That
+property is the entire reason the format is usable as a storage type.</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">SQL</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-sql"><span class="hljs-keyword">CREATE TABLE</span> events (id <span class="hljs-type">INTEGER</span> <span class="hljs-keyword">PRIMARY KEY</span>, happened TEXT <span class="hljs-keyword">NOT NULL</span>);
+
+<span class="hljs-keyword">INSERT INTO</span> events (id, happened) <span class="hljs-keyword">VALUES</span>
+    (<span class="hljs-number">1</span>, <span class="hljs-string">&#x27;09/03/2026&#x27;</span>),
+    (<span class="hljs-number">2</span>, <span class="hljs-string">&#x27;21/11/2026&#x27;</span>),
+    (<span class="hljs-number">3</span>, <span class="hljs-string">&#x27;05/01/2026&#x27;</span>);
+
+<span class="hljs-keyword">SELECT</span> id, happened <span class="hljs-keyword">FROM</span> events <span class="hljs-keyword">ORDER</span> <span class="hljs-keyword">BY</span> happened;</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>id | happened
+---+-----------
+3  | 05/01/2026
+1  | 09/03/2026
+2  | 21/11/2026
+(3 rows)</pre></div>
+<p>The same three dates in a local format sort by day-of-month. They are also
+ambiguous: the row sorted first above is either the 5th of January or the 1st
+of May, and nothing in the data says which. That is why a display format
+should never be a storage format.</p>
+<p>Where your database has real date types, use them:</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">text</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-text">DATE                     a calendar day, no time, no zone
+TIME                     a clock time
+TIMESTAMP                date and time, no zone — ambiguous, avoid
+TIMESTAMPTZ              date and time, stored as UTC   &lt;- use this
+INTERVAL                 a duration (PostgreSQL)</code></pre></figure>
+<p><code>TIMESTAMPTZ</code> over <code>TIMESTAMP</code> is the important one. A timestamp without a
+zone is a number whose meaning depends on who reads it, and the bug surfaces
+when a server moves region or the clocks change.</p>
+<p>SQLite has none of these, so the convention is ISO-8601 text with an explicit
+offset — <code>2026-03-09T14:30:00Z</code> — and the built-in date functions understand
+it:</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">SQL</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-sql"><span class="hljs-keyword">SELECT</span> <span class="hljs-type">date</span>(<span class="hljs-string">&#x27;2026-03-09T14:30:00Z&#x27;</span>)                   <span class="hljs-keyword">AS</span> <span class="hljs-keyword">day</span>,
+       strftime(<span class="hljs-string">&#x27;%Y-%W&#x27;</span>, <span class="hljs-string">&#x27;2026-03-09T14:30:00Z&#x27;</span>)      <span class="hljs-keyword">AS</span> year_week,
+       julianday(<span class="hljs-string">&#x27;2026-03-09&#x27;</span>) <span class="hljs-operator">-</span> julianday(<span class="hljs-string">&#x27;2026-01-01&#x27;</span>) <span class="hljs-keyword">AS</span> days_into_year;</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>day        | year_week | days_into_year
+-----------+-----------+---------------
+2026-03-09 | 2026-10   | 67.0
+(1 row)</pre></div>
+<h2 id="booleans">Booleans</h2>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">SQL</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-sql"><span class="hljs-keyword">CREATE TABLE</span> flags (
+    id        <span class="hljs-type">INTEGER</span> <span class="hljs-keyword">PRIMARY KEY</span>,
+    is_active <span class="hljs-type">INTEGER</span> <span class="hljs-keyword">NOT NULL</span> <span class="hljs-keyword">CHECK</span> (is_active <span class="hljs-keyword">IN</span> (<span class="hljs-number">0</span>, <span class="hljs-number">1</span>))
+);
+
+<span class="hljs-keyword">INSERT INTO</span> flags (id, is_active) <span class="hljs-keyword">VALUES</span> (<span class="hljs-number">1</span>, <span class="hljs-number">1</span>), (<span class="hljs-number">2</span>, <span class="hljs-number">0</span>);
+
+<span class="hljs-keyword">INSERT INTO</span> flags (id, is_active) <span class="hljs-keyword">VALUES</span> (<span class="hljs-number">3</span>, <span class="hljs-number">7</span>);
+
+<span class="hljs-keyword">SELECT</span> id, is_active, <span class="hljs-keyword">CASE</span> is_active <span class="hljs-keyword">WHEN</span> <span class="hljs-number">1</span> <span class="hljs-keyword">THEN</span> <span class="hljs-string">&#x27;yes&#x27;</span> <span class="hljs-keyword">ELSE</span> <span class="hljs-string">&#x27;no&#x27;</span> <span class="hljs-keyword">END</span> <span class="hljs-keyword">AS</span> readable
+<span class="hljs-keyword">FROM</span> flags <span class="hljs-keyword">ORDER</span> <span class="hljs-keyword">BY</span> id;</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>Error: CHECK constraint failed: is_active IN (0, 1)
+
+id | is_active | readable
+---+-----------+---------
+1  | 1         | yes
+2  | 0         | no
+(2 rows)</pre></div>
+<p>PostgreSQL has a real <code>BOOLEAN</code>. MySQL's <code>BOOLEAN</code> is an alias for
+<code>TINYINT(1)</code>. SQLite has none, so <code>INTEGER</code> with a <code>CHECK</code> is the honest
+version — without the <code>CHECK</code>, <code>is_active = 7</code> is storable and every
+<code>WHERE is_active = 1</code> query silently excludes it.</p>
+<h2 id="json">JSON</h2>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">SQL</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-sql"><span class="hljs-keyword">CREATE TABLE</span> documents (
+    id      <span class="hljs-type">INTEGER</span> <span class="hljs-keyword">PRIMARY KEY</span>,
+    payload TEXT <span class="hljs-keyword">NOT NULL</span> <span class="hljs-keyword">CHECK</span> (json_valid(payload))
+);
+
+<span class="hljs-keyword">INSERT INTO</span> documents (id, payload) <span class="hljs-keyword">VALUES</span>
+    (<span class="hljs-number">1</span>, <span class="hljs-string">&#x27;{&quot;name&quot;: &quot;Ada&quot;, &quot;tags&quot;: [&quot;sql&quot;, &quot;indexes&quot;], &quot;score&quot;: 91}&#x27;</span>),
+    (<span class="hljs-number">2</span>, <span class="hljs-string">&#x27;{&quot;name&quot;: &quot;Bruno&quot;, &quot;tags&quot;: [&quot;css&quot;], &quot;score&quot;: 74}&#x27;</span>);
+
+<span class="hljs-keyword">SELECT</span> id,
+       json_extract(payload, <span class="hljs-string">&#x27;$.name&#x27;</span>)     <span class="hljs-keyword">AS</span> name,
+       json_extract(payload, <span class="hljs-string">&#x27;$.score&#x27;</span>)    <span class="hljs-keyword">AS</span> score,
+       json_array_length(json_extract(payload, <span class="hljs-string">&#x27;$.tags&#x27;</span>)) <span class="hljs-keyword">AS</span> tag_count
+<span class="hljs-keyword">FROM</span> documents
+<span class="hljs-keyword">ORDER</span> <span class="hljs-keyword">BY</span> score <span class="hljs-keyword">DESC</span>;</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>id | name  | score | tag_count
+---+-------+-------+----------
+1  | Ada   | 91    | 2
+2  | Bruno | 74    | 1
+(2 rows)</pre></div>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">SQL</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-sql"><span class="hljs-keyword">CREATE TABLE</span> documents (
+    id      <span class="hljs-type">INTEGER</span> <span class="hljs-keyword">PRIMARY KEY</span>,
+    payload TEXT <span class="hljs-keyword">NOT NULL</span> <span class="hljs-keyword">CHECK</span> (json_valid(payload))
+);
+
+<span class="hljs-keyword">INSERT INTO</span> documents (id, payload) <span class="hljs-keyword">VALUES</span> (<span class="hljs-number">1</span>, <span class="hljs-string">&#x27;{not json at all&#x27;</span>);</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>Error: CHECK constraint failed: json_valid(payload)</pre></div>
+<p>A JSON column is the right answer for genuinely variable structure —
+third-party webhook payloads, user-defined fields, event metadata. It is the
+wrong answer for data you query by, because a value inside a document cannot
+use an ordinary index and cannot have a foreign key.</p>
+<p>The test is simple: if you ever want to <code>WHERE</code> or <code>JOIN</code> on it, it wants to
+be a column.</p>
+<h2 id="sqlite-s-type-system-is-unusual">SQLite's type system is unusual</h2>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">SQL</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-sql"><span class="hljs-keyword">CREATE TABLE</span> loose (
+    id     <span class="hljs-type">INTEGER</span> <span class="hljs-keyword">PRIMARY KEY</span>,
+    number <span class="hljs-type">INTEGER</span> <span class="hljs-keyword">NOT NULL</span>,
+    label  TEXT    <span class="hljs-keyword">NOT NULL</span>
+);
+
+<span class="hljs-keyword">INSERT INTO</span> loose (id, number, label) <span class="hljs-keyword">VALUES</span> (<span class="hljs-number">1</span>, <span class="hljs-string">&#x27;not a number&#x27;</span>, <span class="hljs-number">42</span>);
+
+<span class="hljs-keyword">SELECT</span> id, number, label, typeof(number) <span class="hljs-keyword">AS</span> number_type, typeof(label) <span class="hljs-keyword">AS</span> label_type
+<span class="hljs-keyword">FROM</span> loose;</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>id | number       | label | number_type | label_type
+---+--------------+-------+-------------+-----------
+1  | not a number | 42    | text        | text
+(1 row)</pre></div>
+<p>A string in the <code>INTEGER</code> column and a number in the <code>TEXT</code> column, both
+accepted. SQLite column types are <strong>affinities</strong>: a preference for how to
+store a value, not a constraint on what may be stored.</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">SQL</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-sql"><span class="hljs-keyword">CREATE TABLE</span> firm (
+    id     <span class="hljs-type">INTEGER</span> <span class="hljs-keyword">PRIMARY KEY</span>,
+    number <span class="hljs-type">INTEGER</span> <span class="hljs-keyword">NOT NULL</span>,
+    label  TEXT    <span class="hljs-keyword">NOT NULL</span>
+) STRICT;
+
+<span class="hljs-keyword">INSERT INTO</span> firm (id, number, label) <span class="hljs-keyword">VALUES</span> (<span class="hljs-number">1</span>, <span class="hljs-string">&#x27;not a number&#x27;</span>, <span class="hljs-string">&#x27;fine&#x27;</span>);</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>Error: cannot store TEXT value in INTEGER column firm.number</pre></div>
+<p><code>STRICT</code>, added in SQLite 3.37, makes types mean what they say. If you are
+starting a new SQLite database, turn it on — the affinity rules are a
+compatibility feature, not a design goal.</p>
+<h2 id="why-it-works">Why it works</h2>
+<p>A type is really three decisions bundled together: how many bytes a value
+occupies, which values are representable, and how two values compare.</p>
+<p>The money problem is entirely about the second. <code>REAL</code> stores a binary
+fraction, and 0.1 is a repeating fraction in binary just as 1/3 is in
+decimal. The stored value is close to 0.1 but not equal to it, so an exact
+comparison fails and a sum of inexact values accumulates inexactness. Nothing
+is broken: you asked for binary fractions and received them.</p>
+<p>The date problem is about the third. A type defines an ordering, and <code>TEXT</code>
+orders lexicographically. ISO-8601 works as a date type only because its
+field order happens to make lexicographic and chronological order the same —
+which is a property of the format, not of the column.</p>
+<p>And this is why a narrow type is worth choosing. The <code>CHECK (is_active IN (0, 1))</code> and the <code>CHECK (json_valid(payload))</code> are both doing the job a richer
+type system would do for free: shrinking the set of representable values down
+to the set of meaningful ones. Every value a column can hold but should never
+hold is a branch somebody has to write, or a bug nobody catches.</p>
+<h2 id="common-mistakes">Common mistakes</h2>
+<div class="table-wrap"><table><thead>
+<tr>
+<th>Mistake</th>
+<th>What happens</th>
+<th>The fix</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Floats for money</td>
+<td>Sums drift and equality fails</td>
+<td>Whole units, or <code>DECIMAL</code></td>
+</tr>
+<tr>
+<td>Dates as local-format text</td>
+<td>Sorts wrongly, and is ambiguous worldwide</td>
+<td>ISO <code>YYYY-MM-DD</code></td>
+</tr>
+<tr>
+<td><code>TIMESTAMP</code> without a zone</td>
+<td>The meaning depends on who reads it</td>
+<td>Store the zone, or store UTC</td>
+</tr>
+<tr>
+<td><code>VARCHAR(255)</code> by habit</td>
+<td>A limit nobody chose, on data that may exceed it</td>
+<td>Choose the limit, or use <code>TEXT</code></td>
+</tr>
+<tr>
+<td>A boolean with no <code>CHECK</code> where there is no boolean type</td>
+<td><code>is_active = 7</code> becomes storable</td>
+<td><code>CHECK (is_active IN (0, 1))</code></td>
+</tr>
+<tr>
+<td>JSON for queryable data</td>
+<td>No index, no foreign key, no constraint</td>
+<td>Real columns</td>
+</tr>
+<tr>
+<td>Relying on SQLite affinity</td>
+<td>Any type goes anywhere</td>
+<td><code>STRICT</code> tables</td>
+</tr>
+</tbody>
+</table></div><h2 id="practice">Practice</h2>
+<details><summary>Build an invoice table where every amount is exact and every total is checkable.</summary>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">SQL</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-sql"><span class="hljs-keyword">CREATE TABLE</span> invoices (
+    id            <span class="hljs-type">INTEGER</span> <span class="hljs-keyword">PRIMARY KEY</span>,
+    reference     TEXT    <span class="hljs-keyword">NOT NULL</span> <span class="hljs-keyword">UNIQUE</span>,
+    issued_on     TEXT    <span class="hljs-keyword">NOT NULL</span> <span class="hljs-keyword">CHECK</span> (issued_on <span class="hljs-keyword">LIKE</span> <span class="hljs-string">&#x27;____-__-__&#x27;</span>),
+    due_on        TEXT    <span class="hljs-keyword">NOT NULL</span> <span class="hljs-keyword">CHECK</span> (due_on <span class="hljs-keyword">LIKE</span> <span class="hljs-string">&#x27;____-__-__&#x27;</span>),
+    currency      TEXT    <span class="hljs-keyword">NOT NULL</span> <span class="hljs-keyword">CHECK</span> (length(currency) <span class="hljs-operator">=</span> <span class="hljs-number">3</span>),
+    net_cents     <span class="hljs-type">INTEGER</span> <span class="hljs-keyword">NOT NULL</span> <span class="hljs-keyword">CHECK</span> (net_cents <span class="hljs-operator">&gt;=</span> <span class="hljs-number">0</span>),
+    tax_cents     <span class="hljs-type">INTEGER</span> <span class="hljs-keyword">NOT NULL</span> <span class="hljs-keyword">CHECK</span> (tax_cents <span class="hljs-operator">&gt;=</span> <span class="hljs-number">0</span>),
+    total_cents   <span class="hljs-type">INTEGER</span> <span class="hljs-keyword">NOT NULL</span> <span class="hljs-keyword">CHECK</span> (total_cents <span class="hljs-operator">=</span> net_cents <span class="hljs-operator">+</span> tax_cents),
+    is_paid       <span class="hljs-type">INTEGER</span> <span class="hljs-keyword">NOT NULL</span> <span class="hljs-keyword">DEFAULT</span> <span class="hljs-number">0</span> <span class="hljs-keyword">CHECK</span> (is_paid <span class="hljs-keyword">IN</span> (<span class="hljs-number">0</span>, <span class="hljs-number">1</span>)),
+    <span class="hljs-keyword">CHECK</span> (due_on <span class="hljs-operator">&gt;=</span> issued_on)
+) STRICT;
+
+<span class="hljs-keyword">INSERT INTO</span> invoices
+    (id, reference, issued_on, due_on, currency, net_cents, tax_cents, total_cents)
+<span class="hljs-keyword">VALUES</span>
+    (<span class="hljs-number">1</span>, <span class="hljs-string">&#x27;INV-2026-001&#x27;</span>, <span class="hljs-string">&#x27;2026-11-01&#x27;</span>, <span class="hljs-string">&#x27;2026-12-01&#x27;</span>, <span class="hljs-string">&#x27;GBP&#x27;</span>, <span class="hljs-number">125000</span>, <span class="hljs-number">25000</span>, <span class="hljs-number">150000</span>),
+    (<span class="hljs-number">2</span>, <span class="hljs-string">&#x27;INV-2026-002&#x27;</span>, <span class="hljs-string">&#x27;2026-11-14&#x27;</span>, <span class="hljs-string">&#x27;2026-12-14&#x27;</span>, <span class="hljs-string">&#x27;EUR&#x27;</span>,  <span class="hljs-number">48000</span>,  <span class="hljs-number">9600</span>,  <span class="hljs-number">57600</span>);
+
+<span class="hljs-keyword">SELECT</span> reference,
+       currency,
+       net_cents   <span class="hljs-operator">/</span> <span class="hljs-number">100.0</span> <span class="hljs-keyword">AS</span> net,
+       tax_cents   <span class="hljs-operator">/</span> <span class="hljs-number">100.0</span> <span class="hljs-keyword">AS</span> tax,
+       total_cents <span class="hljs-operator">/</span> <span class="hljs-number">100.0</span> <span class="hljs-keyword">AS</span> total,
+       is_paid
+<span class="hljs-keyword">FROM</span> invoices
+<span class="hljs-keyword">ORDER</span> <span class="hljs-keyword">BY</span> reference;</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>reference    | currency | net    | tax   | total  | is_paid
+-------------+----------+--------+-------+--------+--------
+INV-2026-001 | GBP      | 1250.0 | 250.0 | 1500.0 | 0
+INV-2026-002 | EUR      | 480.0  | 96.0  | 576.0  | 0
+(2 rows)</pre></div>
+<p>Now every way it refuses to hold a wrong invoice:</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">SQL</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-sql"><span class="hljs-keyword">CREATE TABLE</span> invoices (
+    id          <span class="hljs-type">INTEGER</span> <span class="hljs-keyword">PRIMARY KEY</span>,
+    reference   TEXT    <span class="hljs-keyword">NOT NULL</span> <span class="hljs-keyword">UNIQUE</span>,
+    issued_on   TEXT    <span class="hljs-keyword">NOT NULL</span> <span class="hljs-keyword">CHECK</span> (issued_on <span class="hljs-keyword">LIKE</span> <span class="hljs-string">&#x27;____-__-__&#x27;</span>),
+    due_on      TEXT    <span class="hljs-keyword">NOT NULL</span> <span class="hljs-keyword">CHECK</span> (due_on <span class="hljs-keyword">LIKE</span> <span class="hljs-string">&#x27;____-__-__&#x27;</span>),
+    currency    TEXT    <span class="hljs-keyword">NOT NULL</span> <span class="hljs-keyword">CHECK</span> (length(currency) <span class="hljs-operator">=</span> <span class="hljs-number">3</span>),
+    net_cents   <span class="hljs-type">INTEGER</span> <span class="hljs-keyword">NOT NULL</span> <span class="hljs-keyword">CHECK</span> (net_cents <span class="hljs-operator">&gt;=</span> <span class="hljs-number">0</span>),
+    tax_cents   <span class="hljs-type">INTEGER</span> <span class="hljs-keyword">NOT NULL</span> <span class="hljs-keyword">CHECK</span> (tax_cents <span class="hljs-operator">&gt;=</span> <span class="hljs-number">0</span>),
+    total_cents <span class="hljs-type">INTEGER</span> <span class="hljs-keyword">NOT NULL</span> <span class="hljs-keyword">CHECK</span> (total_cents <span class="hljs-operator">=</span> net_cents <span class="hljs-operator">+</span> tax_cents),
+    is_paid     <span class="hljs-type">INTEGER</span> <span class="hljs-keyword">NOT NULL</span> <span class="hljs-keyword">DEFAULT</span> <span class="hljs-number">0</span> <span class="hljs-keyword">CHECK</span> (is_paid <span class="hljs-keyword">IN</span> (<span class="hljs-number">0</span>, <span class="hljs-number">1</span>)),
+    <span class="hljs-keyword">CHECK</span> (due_on <span class="hljs-operator">&gt;=</span> issued_on)
+) STRICT;
+
+<span class="hljs-keyword">INSERT INTO</span> invoices (id, reference, issued_on, due_on, currency, net_cents, tax_cents, total_cents)
+<span class="hljs-keyword">VALUES</span> (<span class="hljs-number">1</span>, <span class="hljs-string">&#x27;INV-1&#x27;</span>, <span class="hljs-string">&#x27;2026-11-01&#x27;</span>, <span class="hljs-string">&#x27;2026-12-01&#x27;</span>, <span class="hljs-string">&#x27;GBP&#x27;</span>, <span class="hljs-number">100</span>, <span class="hljs-number">20</span>, <span class="hljs-number">130</span>);
+
+<span class="hljs-keyword">INSERT INTO</span> invoices (id, reference, issued_on, due_on, currency, net_cents, tax_cents, total_cents)
+<span class="hljs-keyword">VALUES</span> (<span class="hljs-number">2</span>, <span class="hljs-string">&#x27;INV-2&#x27;</span>, <span class="hljs-string">&#x27;2026-12-01&#x27;</span>, <span class="hljs-string">&#x27;2026-11-01&#x27;</span>, <span class="hljs-string">&#x27;GBP&#x27;</span>, <span class="hljs-number">100</span>, <span class="hljs-number">20</span>, <span class="hljs-number">120</span>);
+
+<span class="hljs-keyword">INSERT INTO</span> invoices (id, reference, issued_on, due_on, currency, net_cents, tax_cents, total_cents)
+<span class="hljs-keyword">VALUES</span> (<span class="hljs-number">3</span>, <span class="hljs-string">&#x27;INV-3&#x27;</span>, <span class="hljs-string">&#x27;01/11/2026&#x27;</span>, <span class="hljs-string">&#x27;2026-12-01&#x27;</span>, <span class="hljs-string">&#x27;GBP&#x27;</span>, <span class="hljs-number">100</span>, <span class="hljs-number">20</span>, <span class="hljs-number">120</span>);
+
+<span class="hljs-keyword">INSERT INTO</span> invoices (id, reference, issued_on, due_on, currency, net_cents, tax_cents, total_cents)
+<span class="hljs-keyword">VALUES</span> (<span class="hljs-number">4</span>, <span class="hljs-string">&#x27;INV-4&#x27;</span>, <span class="hljs-string">&#x27;2026-11-01&#x27;</span>, <span class="hljs-string">&#x27;2026-12-01&#x27;</span>, <span class="hljs-string">&#x27;Pounds&#x27;</span>, <span class="hljs-number">100</span>, <span class="hljs-number">20</span>, <span class="hljs-number">120</span>);
+
+<span class="hljs-keyword">INSERT INTO</span> invoices (id, reference, issued_on, due_on, currency, net_cents, tax_cents, total_cents)
+<span class="hljs-keyword">VALUES</span> (<span class="hljs-number">5</span>, <span class="hljs-string">&#x27;INV-5&#x27;</span>, <span class="hljs-string">&#x27;2026-11-01&#x27;</span>, <span class="hljs-string">&#x27;2026-12-01&#x27;</span>, <span class="hljs-string">&#x27;GBP&#x27;</span>, <span class="hljs-string">&#x27;free&#x27;</span>, <span class="hljs-number">20</span>, <span class="hljs-number">120</span>);
+
+<span class="hljs-keyword">INSERT INTO</span> invoices (id, reference, issued_on, due_on, currency, net_cents, tax_cents, total_cents)
+<span class="hljs-keyword">VALUES</span> (<span class="hljs-number">6</span>, <span class="hljs-string">&#x27;INV-6&#x27;</span>, <span class="hljs-string">&#x27;2026-11-01&#x27;</span>, <span class="hljs-string">&#x27;2026-12-01&#x27;</span>, <span class="hljs-string">&#x27;GBP&#x27;</span>, <span class="hljs-number">100</span>, <span class="hljs-number">20</span>, <span class="hljs-number">120</span>);
+
+<span class="hljs-keyword">INSERT INTO</span> invoices (id, reference, issued_on, due_on, currency, net_cents, tax_cents, total_cents)
+<span class="hljs-keyword">VALUES</span> (<span class="hljs-number">7</span>, <span class="hljs-string">&#x27;INV-6&#x27;</span>, <span class="hljs-string">&#x27;2026-11-01&#x27;</span>, <span class="hljs-string">&#x27;2026-12-01&#x27;</span>, <span class="hljs-string">&#x27;GBP&#x27;</span>, <span class="hljs-number">100</span>, <span class="hljs-number">20</span>, <span class="hljs-number">120</span>);
+
+<span class="hljs-keyword">SELECT</span> <span class="hljs-built_in">COUNT</span>(<span class="hljs-operator">*</span>) <span class="hljs-keyword">AS</span> invoices_stored <span class="hljs-keyword">FROM</span> invoices;</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>Error: CHECK constraint failed: total_cents = net_cents + tax_cents
+
+Error: CHECK constraint failed: due_on &gt;= issued_on
+
+Error: CHECK constraint failed: issued_on LIKE &#39;____-__-__&#39;
+
+Error: CHECK constraint failed: length(currency) = 3
+
+Error: cannot store TEXT value in INTEGER column invoices.net_cents
+
+Error: UNIQUE constraint failed: invoices.reference
+
+invoices_stored
+---------------
+1
+(1 row)</pre></div>
+<p>Six rejections and one row. A total that does not add up, a due date before
+the issue date, a local-format date, a currency that is not a three-letter
+code, a string where an integer belongs, and a duplicate reference — none of
+them can be stored, and none of that enforcement lives in application code.</p>
+<p>The <code>total_cents = net_cents + tax_cents</code> check is the one worth copying. A
+redundant column that can disagree with its inputs is the most common source
+of &quot;the report does not match the invoice&quot;, and one line of schema makes the
+disagreement impossible.</p>
+</details>
+<div class="callout callout--keypoints">
+<p class="callout__label">Key points</p>
+<ul>
+<li>The type is the first constraint: it decides what sorting and ranges even mean.</li>
+<li>Never store money in a float; use whole units of the smallest denomination.</li>
+<li>ISO 8601 (<code>YYYY-MM-DD</code>) is the only text date format that sorts correctly.</li>
+<li>A timestamp without a time zone is ambiguous the moment it leaves your machine.</li>
+<li>Data you filter, join or constrain on belongs in columns, not in JSON.</li>
+</ul>
+</div></div>
+<section class="faq"><h2 id="questions-people-ask">Questions people ask</h2><details class="faq__item"><summary>Why should money not be a float?</summary><p>Binary floating point cannot represent 0.1 exactly, so sums drift. Use DECIMAL/NUMERIC, or store an integer number of cents.</p></details><details class="faq__item"><summary>VARCHAR(255) or TEXT?</summary><p>On PostgreSQL and SQLite there is no performance difference, so use TEXT and a CHECK if you need a limit. On MySQL the length affects index size, so it matters more.</p></details><details class="faq__item"><summary>How should I store dates?</summary><p>In a real date or timestamp type where your database has one. SQLite has none, so use ISO-8601 text, which sorts and compares correctly.</p></details><details class="faq__item"><summary>Is SQLite really typeless?</summary><p>Almost. Column types are affinities rather than constraints, so a TEXT value can land in an INTEGER column. STRICT tables, added in 3.37, enforce types properly.</p></details></section>
+<aside class="ad ad--end ad--house" data-ad-placement="end"><span class="ad__mark">From our tools</span><a class="ad__house" href="https://higherlower.thetoolcove.com/" rel="noopener"><span class="ad__tile" aria-hidden="true">HI/LO</span><span class="ad__text"><span class="ad__title">Higher or Lower</span><span class="ad__blurb">Two numbers. Pick the bigger one. Lose anyway.</span></span><span class="ad__cta" aria-hidden="true">Open</span></a></aside>
+<div class="trust"><p class="trust__who">Written by <strong>Vasanth M</strong> · checked against SQLite 3</p><p class="trust__date">Last reviewed <time datetime="2026-12-23">23 December 2026</time></p><a class="trust__report" href="mailto:vasanthm996@gmail.com?subject=Correction%3A%20Data%20types%20%E2%80%94%20picking%20the%20right%20column">Report an error on this page</a></div>
+<nav class="pn-row" aria-label="Lesson navigation"><a class="pn pn--prev" href="/sql/create-table/"><span>← Previous</span><strong>CREATE TABLE</strong></a><a class="pn pn--next" href="/sql/primary-key/"><span>Next lesson →</span><strong>Primary keys</strong></a></nav></main>
+<aside class="rail"><div class="railbox"><h2 class="railbox__title">On this page</h2><nav class="toc"><a class="toc__link" href="#money-is-the-one-that-bites">Money is the one that bites</a><a class="toc__link" href="#integers">Integers</a><a class="toc__link" href="#text">Text</a><a class="toc__link" href="#dates-and-times">Dates and times</a><a class="toc__link" href="#booleans">Booleans</a><a class="toc__link" href="#json">JSON</a><a class="toc__link" href="#sqlite-s-type-system-is-unusual">SQLite&#39;s type system is unusual</a><a class="toc__link" href="#why-it-works">Why it works</a><a class="toc__link" href="#common-mistakes">Common mistakes</a><a class="toc__link" href="#practice">Practice</a></nav></div><aside class="ad ad--rail ad--house" data-ad-placement="rail"><span class="ad__mark">From our tools</span><a class="ad__house" href="https://social.thetoolcove.com/" rel="noopener"><span class="ad__tile" aria-hidden="true">CROP</span><span class="ad__text"><span class="ad__title">Aspect ratio and crop sizes</span><span class="ad__blurb">Every platform, current sizes, one table.</span></span><span class="ad__cta" aria-hidden="true">Open</span></a></aside></aside>
+</div>
+<footer class="site-foot">
+  <nav class="foot-links" aria-label="Site information">
+    <a href="/about/">About</a><a href="/contact/">Contact</a>
+    <a href="/privacy/">Privacy</a><a href="/terms/">Terms</a>
+  </nav>
+  <p class="foot-note">© <span data-year>2026</span> Vasanth M · English only, worldwide · every example run before publishing</p>
+</footer>
+<script src="/assets/js/year.046f87a0.js" defer></script>
+<script src="/assets/js/app.a444d18c.js" defer></script>
+<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"Person","@id":"https://programming-learning-hub.pages.dev/#publisher","name":"Vasanth M","url":"https://programming-learning-hub.pages.dev/","description":"Vasanth M writes and reviews every page on Learn Hub."},{"@type":"WebSite","@id":"https://programming-learning-hub.pages.dev/#website","name":"Learn Hub","url":"https://programming-learning-hub.pages.dev/","description":"Programming, SQL, system design, DevOps and interview practice. Every page explains why it works, runs in your browser, and shows when it was last checked.","publisher":{"@id":"https://programming-learning-hub.pages.dev/#publisher"},"inLanguage":"en"},{"@type":"ImageObject","@id":"https://programming-learning-hub.pages.dev/sql/data-types/#primaryimage","url":"https://programming-learning-hub.pages.dev/assets/og-image.png","contentUrl":"https://programming-learning-hub.pages.dev/assets/og-image.png","width":1200,"height":630,"caption":"Data types — picking the right column"},{"@type":"WebPage","@id":"https://programming-learning-hub.pages.dev/sql/data-types/#webpage","url":"https://programming-learning-hub.pages.dev/sql/data-types/","name":"Data types — picking the right column","description":"Integers, decimals and why money is never a float, text versus varchar, how dates are really stored, booleans, JSON columns, and SQLite's unusual type system.","isPartOf":{"@id":"https://programming-learning-hub.pages.dev/#website"},"primaryImageOfPage":{"@id":"https://programming-learning-hub.pages.dev/sql/data-types/#primaryimage"},"image":{"@id":"https://programming-learning-hub.pages.dev/sql/data-types/#primaryimage"},"inLanguage":"en","dateModified":"2026-12-23","breadcrumb":{"@id":"https://programming-learning-hub.pages.dev/sql/data-types/#breadcrumb"}},{"@type":"BreadcrumbList","@id":"https://programming-learning-hub.pages.dev/sql/data-types/#breadcrumb","itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":"https://programming-learning-hub.pages.dev/"},{"@type":"ListItem","position":2,"name":"Learn SQL, in order","item":"https://programming-learning-hub.pages.dev/sql/"},{"@type":"ListItem","position":3,"name":"Data types — picking the right column","item":"https://programming-learning-hub.pages.dev/sql/data-types/"}]},{"@type":"FAQPage","@id":"https://programming-learning-hub.pages.dev/sql/data-types/#faq","mainEntityOfPage":{"@id":"https://programming-learning-hub.pages.dev/sql/data-types/#webpage"},"inLanguage":"en","mainEntity":[{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/sql/data-types/#faq-1","name":"Why should money not be a float?","acceptedAnswer":{"@type":"Answer","text":"Binary floating point cannot represent 0.1 exactly, so sums drift. Use DECIMAL/NUMERIC, or store an integer number of cents."}},{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/sql/data-types/#faq-2","name":"VARCHAR(255) or TEXT?","acceptedAnswer":{"@type":"Answer","text":"On PostgreSQL and SQLite there is no performance difference, so use TEXT and a CHECK if you need a limit. On MySQL the length affects index size, so it matters more."}},{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/sql/data-types/#faq-3","name":"How should I store dates?","acceptedAnswer":{"@type":"Answer","text":"In a real date or timestamp type where your database has one. SQLite has none, so use ISO-8601 text, which sorts and compares correctly."}},{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/sql/data-types/#faq-4","name":"Is SQLite really typeless?","acceptedAnswer":{"@type":"Answer","text":"Almost. Column types are affinities rather than constraints, so a TEXT value can land in an INTEGER column. STRICT tables, added in 3.37, enforce types properly."}}]}]}</script>
+</body>
+</html>

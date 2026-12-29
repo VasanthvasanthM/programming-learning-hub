@@ -1,0 +1,467 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Find duplicates · Learn Hub</title>
+    <meta name="description" content="Finding the duplicate contacts in an imported mailing list, why an exact GROUP BY misses most of them, and how to canonicalise before you count." />
+    <link rel="canonical" href="https://programming-learning-hub.pages.dev/sql/find-duplicates/" />
+    <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1" />
+    <meta property="og:type" content="article" />
+    <meta property="og:title" content="Find duplicates" />
+    <meta property="og:description" content="Finding the duplicate contacts in an imported mailing list, why an exact GROUP BY misses most of them, and how to canonicalise before you count." />
+    <meta property="og:url" content="https://programming-learning-hub.pages.dev/sql/find-duplicates/" />
+    <meta property="og:site_name" content="Learn Hub" />
+    <meta property="og:image" content="https://programming-learning-hub.pages.dev/assets/og-image.png" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:image" content="https://programming-learning-hub.pages.dev/assets/og-image.png" />
+    <link rel="icon" href="/assets/favicon.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="/assets/icon/apple-touch-icon.png" />
+    <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#0f1216" media="(prefers-color-scheme: dark)" />
+    <link rel="stylesheet" href="/assets/css/app.ece6fca0.css" />
+    <script src="/assets/js/theme.7c9479cf.js"></script>
+</head>
+<body class="page--lesson">
+<a class="skip" href="#main">Skip to content</a>
+<header class="site-head">
+  <a class="brand" href="/"><svg class="brand__mark" viewBox="0 0 64 64" width="26" height="26" aria-hidden="true" focusable="false"><rect width="64" height="64" rx="12" fill="currentColor"/><path d="M16 20 L26 32 L16 44" fill="none" stroke="var(--paper)" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/><rect x="32" y="38" width="18" height="6" rx="3" fill="var(--paper)"/><rect x="12" y="52" width="40" height="4" rx="2" fill="var(--accent)"/></svg><span class="brand__word">learn<span>hub</span></span></a>
+  <nav class="nav" aria-label="Sections"><a class="nav__link" href="/cpp/">C++</a><a class="nav__link" href="/csharp/">C#</a><a class="nav__link" href="/css/">CSS</a><a class="nav__link" href="/devops/">DevOps</a><a class="nav__link" href="/go/">Go</a><a class="nav__link" href="/html/">HTML</a><a class="nav__link" href="/java/">Java</a><a class="nav__link" href="/javascript/">JavaScript</a><a class="nav__link" href="/k6/">K6</a><a class="nav__link" href="/lld/">LLD</a><a class="nav__link" href="/nextjs/">Next.js</a><a class="nav__link" href="/numpy/">NumPy</a><a class="nav__link" href="/python/">Python</a><a class="nav__link" href="/react/">React</a><a class="nav__link" href="/rust/">Rust</a><a class="nav__link is-current" href="/sql/" aria-current="page">SQL</a><a class="nav__link" href="/typescript/">TypeScript</a></nav>
+  <button class="theme-toggle" type="button" data-theme-toggle aria-label="Switch theme">◐</button>
+</header>
+<div class="shell">
+<aside class="side" aria-label="In this track"><a class="side__track" href="/sql/">Learn SQL, in order</a><p class="side__count" data-progress-for="sql">82 lessons</p><div class="side__bar"><i data-progress-bar="sql"></i></div><h3 class="side__block">A · Getting started</h3><ul class="side__list"><li><a href="/sql/what-a-table-is/" data-lesson="/sql/what-a-table-is/">What a table really is</a></li><li><a href="/sql/select/" data-lesson="/sql/select/">SELECT — choosing columns</a></li><li><a href="/sql/where/" data-lesson="/sql/where/">WHERE — choosing rows</a></li><li><a href="/sql/order-by/" data-lesson="/sql/order-by/">ORDER BY — putting rows in order</a></li><li><a href="/sql/limit/" data-lesson="/sql/limit/">LIMIT and OFFSET — taking a few rows</a></li><li><a href="/sql/distinct/" data-lesson="/sql/distinct/">DISTINCT — removing duplicate rows</a></li><li><a href="/sql/aliases/" data-lesson="/sql/aliases/">Aliases — naming columns and tables</a></li></ul><h3 class="side__block">B · Filtering</h3><ul class="side__list"><li><a href="/sql/comparison-operators/" data-lesson="/sql/comparison-operators/">Comparison operators</a></li><li><a href="/sql/in-operator/" data-lesson="/sql/in-operator/">IN and NOT IN</a></li><li><a href="/sql/between/" data-lesson="/sql/between/">BETWEEN — matching a range</a></li><li><a href="/sql/like-and-wildcards/" data-lesson="/sql/like-and-wildcards/">LIKE and wildcards</a></li><li><a href="/sql/null-and-is-null/" data-lesson="/sql/null-and-is-null/">NULL and IS NULL</a></li><li><a href="/sql/case-when/" data-lesson="/sql/case-when/">CASE WHEN — conditions inside a query</a></li></ul><h3 class="side__block">C · Aggregation</h3><ul class="side__list"><li><a href="/sql/aggregate-functions/" data-lesson="/sql/aggregate-functions/">COUNT, SUM, AVG, MIN and MAX</a></li><li><a href="/sql/group-by/" data-lesson="/sql/group-by/">GROUP BY — one row per group</a></li><li><a href="/sql/having/" data-lesson="/sql/having/">HAVING — filtering groups</a></li><li><a href="/sql/where-vs-having/" data-lesson="/sql/where-vs-having/">WHERE vs HAVING</a></li><li><a href="/sql/conditional-counts/" data-lesson="/sql/conditional-counts/">Counting with a condition</a></li></ul><h3 class="side__block">D · Joins</h3><ul class="side__list"><li><a href="/sql/what-a-join-is/" data-lesson="/sql/what-a-join-is/">What a join really is</a></li><li><a href="/sql/inner-join/" data-lesson="/sql/inner-join/">INNER JOIN</a></li><li><a href="/sql/left-join/" data-lesson="/sql/left-join/">LEFT JOIN</a></li><li><a href="/sql/right-and-full-outer-join/" data-lesson="/sql/right-and-full-outer-join/">RIGHT JOIN and FULL OUTER JOIN</a></li><li><a href="/sql/cross-join/" data-lesson="/sql/cross-join/">CROSS JOIN</a></li><li><a href="/sql/self-join/" data-lesson="/sql/self-join/">Self join — joining a table to itself</a></li><li><a href="/sql/joining-three-tables/" data-lesson="/sql/joining-three-tables/">Joining three or more tables</a></li><li><a href="/sql/join-vs-subquery/" data-lesson="/sql/join-vs-subquery/">Join vs subquery</a></li></ul><h3 class="side__block">E · Subqueries and CTEs</h3><ul class="side__list"><li><a href="/sql/scalar-subquery/" data-lesson="/sql/scalar-subquery/">Scalar subqueries</a></li><li><a href="/sql/subquery-in-where/" data-lesson="/sql/subquery-in-where/">Subqueries in WHERE</a></li><li><a href="/sql/correlated-subquery/" data-lesson="/sql/correlated-subquery/">Correlated subqueries</a></li><li><a href="/sql/exists-vs-in/" data-lesson="/sql/exists-vs-in/">EXISTS vs IN</a></li><li><a href="/sql/common-table-expressions/" data-lesson="/sql/common-table-expressions/">Common table expressions (WITH)</a></li><li><a href="/sql/recursive-cte/" data-lesson="/sql/recursive-cte/">Recursive CTEs</a></li></ul><h3 class="side__block">F · Window functions</h3><ul class="side__list"><li><a href="/sql/what-a-window-is/" data-lesson="/sql/what-a-window-is/">What a window function is</a></li><li><a href="/sql/row-number/" data-lesson="/sql/row-number/">ROW_NUMBER</a></li><li><a href="/sql/rank-vs-dense-rank/" data-lesson="/sql/rank-vs-dense-rank/">RANK vs DENSE_RANK</a></li><li><a href="/sql/partition-by/" data-lesson="/sql/partition-by/">PARTITION BY</a></li><li><a href="/sql/lag-and-lead/" data-lesson="/sql/lag-and-lead/">LAG and LEAD</a></li><li><a href="/sql/running-total/" data-lesson="/sql/running-total/">Running totals and the frame clause</a></li><li><a href="/sql/window-vs-group-by/" data-lesson="/sql/window-vs-group-by/">Window functions vs GROUP BY</a></li></ul><h3 class="side__block">G · Changing data</h3><ul class="side__list"><li><a href="/sql/insert/" data-lesson="/sql/insert/">INSERT — adding rows</a></li><li><a href="/sql/update/" data-lesson="/sql/update/">UPDATE — changing rows</a></li><li><a href="/sql/delete/" data-lesson="/sql/delete/">DELETE — removing rows</a></li><li><a href="/sql/upsert/" data-lesson="/sql/upsert/">UPSERT — insert or update</a></li><li><a href="/sql/transactions/" data-lesson="/sql/transactions/">Transactions — BEGIN, COMMIT, ROLLBACK</a></li><li><a href="/sql/acid/" data-lesson="/sql/acid/">ACID — what the guarantees actually mean</a></li></ul><h3 class="side__block">H · Schema and keys</h3><ul class="side__list"><li><a href="/sql/create-table/" data-lesson="/sql/create-table/">CREATE TABLE</a></li><li><a href="/sql/data-types/" data-lesson="/sql/data-types/">Data types — picking the right column</a></li><li><a href="/sql/primary-key/" data-lesson="/sql/primary-key/">Primary keys</a></li><li><a href="/sql/foreign-key/" data-lesson="/sql/foreign-key/">Foreign keys</a></li><li><a href="/sql/unique-and-not-null/" data-lesson="/sql/unique-and-not-null/">UNIQUE and NOT NULL</a></li><li><a href="/sql/indexes/" data-lesson="/sql/indexes/">Indexes</a></li><li><a href="/sql/normalisation/" data-lesson="/sql/normalisation/">Normalisation</a></li><li><a href="/sql/denormalisation/" data-lesson="/sql/denormalisation/">Denormalisation</a></li></ul><h3 class="side__block">I · Performance</h3><ul class="side__list"><li><a href="/sql/reading-explain/" data-lesson="/sql/reading-explain/">Reading EXPLAIN</a></li><li><a href="/sql/when-an-index-is-ignored/" data-lesson="/sql/when-an-index-is-ignored/">When an index is ignored</a></li><li><a href="/sql/n-plus-one/" data-lesson="/sql/n-plus-one/">The N+1 query problem</a></li><li><a href="/sql/select-star/" data-lesson="/sql/select-star/">Why SELECT * is a problem</a></li></ul><h3 class="side__block">J · Interview queries</h3><ul class="side__list"><li><a href="/sql/second-highest-salary/" data-lesson="/sql/second-highest-salary/">Second-highest salary</a></li><li><a href="/sql/nth-highest-salary/" data-lesson="/sql/nth-highest-salary/">Nth-highest salary</a></li><li class="is-current"><a href="/sql/find-duplicates/" data-lesson="/sql/find-duplicates/">Find duplicates</a></li><li><a href="/sql/delete-duplicates/" data-lesson="/sql/delete-duplicates/">Deleting duplicates</a></li><li><a href="/sql/employees-earning-more-than-manager/" data-lesson="/sql/employees-earning-more-than-manager/">Employees earning more than their manager</a></li><li><a href="/sql/department-top-earner/" data-lesson="/sql/department-top-earner/">Department top earner</a></li><li><a href="/sql/running-total-per-group/" data-lesson="/sql/running-total-per-group/">Running total per group</a></li><li><a href="/sql/month-over-month-growth/" data-lesson="/sql/month-over-month-growth/">Month-over-month growth</a></li><li><a href="/sql/gaps-and-islands/" data-lesson="/sql/gaps-and-islands/">Gaps and islands</a></li><li><a href="/sql/consecutive-login-days/" data-lesson="/sql/consecutive-login-days/">Consecutive-day streaks</a></li><li><a href="/sql/pivot-rows-to-columns/" data-lesson="/sql/pivot-rows-to-columns/">Pivoting rows into columns</a></li><li><a href="/sql/median-without-median/" data-lesson="/sql/median-without-median/">Median without a median function</a></li><li><a href="/sql/first-and-last-event/" data-lesson="/sql/first-and-last-event/">First and last event per group</a></li><li><a href="/sql/customers-with-no-orders/" data-lesson="/sql/customers-with-no-orders/">Customers with no orders</a></li><li><a href="/sql/self-join-pairs/" data-lesson="/sql/self-join-pairs/">Pairing rows with a self join</a></li><li><a href="/sql/percentage-of-total/" data-lesson="/sql/percentage-of-total/">Percentage of total</a></li><li><a href="/sql/rank-with-ties/" data-lesson="/sql/rank-with-ties/">Ranking with ties</a></li><li><a href="/sql/date-range-overlap/" data-lesson="/sql/date-range-overlap/">Finding overlapping date ranges</a></li><li><a href="/sql/cumulative-distinct-count/" data-lesson="/sql/cumulative-distinct-count/">Cumulative distinct count</a></li><li><a href="/sql/top-n-per-category/" data-lesson="/sql/top-n-per-category/">Top N per category</a></li><li><a href="/sql/dedupe-by-latest-timestamp/" data-lesson="/sql/dedupe-by-latest-timestamp/">The latest row per key</a></li><li><a href="/sql/funnel-conversion/" data-lesson="/sql/funnel-conversion/">Funnel conversion rates</a></li><li><a href="/sql/hierarchical-manager-chain/" data-lesson="/sql/hierarchical-manager-chain/">Walking a manager chain</a></li><li><a href="/sql/retention-cohort/" data-lesson="/sql/retention-cohort/">Retention cohorts</a></li><li><a href="/sql/sessionising-events-by-gap/" data-lesson="/sql/sessionising-events-by-gap/">Grouping events into sessions</a></li></ul></aside>
+<main class="main" id="main"><nav class="crumb" aria-label="Breadcrumb"><a href="/">Home</a><span class="crumb__sep" aria-hidden="true">›</span><a href="/sql/">Learn SQL, in order</a><span class="crumb__sep" aria-hidden="true">›</span><span aria-current="page">Find duplicates</span></nav><h1>Find duplicates</h1>
+<p class="meta"><span class="badge badge--ok">✓ code tested</span><span class="badge badge--ver">SQLite 3</span><span class="meta__date">Last reviewed <time datetime="2026-12-25">25 December 2026</time></span></p>
+<div class="answer"><h2 class="answer__label" id="short-answer">Short answer</h2><p>GROUP BY the columns that define sameness and keep groups with HAVING COUNT(*) &gt; 1. The hard part is choosing those columns — an exact match on a raw email column misses duplicates that differ only in case, whitespace or a plus-tag.</p></div>
+<div class="prose"><p><strong>Difficulty: Easy</strong> · Needs: <code>GROUP BY</code>, <code>HAVING</code>, string functions</p>
+<p>A welcome sequence goes out tomorrow to an imported mailing list. One rule
+from Legal: one message per person. Find the duplicates first.</p>
+<h2 id="the-problem">The problem</h2>
+<div class="table-wrap"><table><thead>
+<tr>
+<th>Rule</th>
+<th>Why it is there</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Group by whatever means &quot;the same person&quot;</td>
+<td>The import has no unique constraint, so sameness is a decision</td>
+</tr>
+<tr>
+<td>Report the group, not just a flag</td>
+<td>Somebody has to read the rows before anything is merged</td>
+</tr>
+<tr>
+<td>Count rows, not values</td>
+<td>A group of three needs two deletions, not one</td>
+</tr>
+<tr>
+<td>Unknown is not the same as equal</td>
+<td>Two blank addresses are not evidence of one person</td>
+</tr>
+</tbody>
+</table></div><h2 id="the-data">The data</h2>
+<p>Three sources were merged into one staging table: a web form, a webinar
+export, and a spreadsheet somebody mailed in.</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">SQL</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-sql"><span class="hljs-keyword">CREATE TABLE</span> signup_import (
+    id        <span class="hljs-type">INTEGER</span> <span class="hljs-keyword">PRIMARY KEY</span>,
+    email     TEXT,
+    name      TEXT <span class="hljs-keyword">NOT NULL</span>,
+    source    TEXT <span class="hljs-keyword">NOT NULL</span>,
+    signed_up TEXT <span class="hljs-keyword">NOT NULL</span>
+) STRICT;
+
+<span class="hljs-keyword">INSERT INTO</span> signup_import (id, email, name, source, signed_up) <span class="hljs-keyword">VALUES</span>
+    (<span class="hljs-number">1</span>,  <span class="hljs-string">&#x27;ada.okoye@example.com&#x27;</span>,      <span class="hljs-string">&#x27;Ada Okoye&#x27;</span>,    <span class="hljs-string">&#x27;web&#x27;</span>,      <span class="hljs-string">&#x27;2026-01-05&#x27;</span>),
+    (<span class="hljs-number">2</span>,  <span class="hljs-string">&#x27;Ada.Okoye@Example.com&#x27;</span>,      <span class="hljs-string">&#x27;Ada Okoye&#x27;</span>,    <span class="hljs-string">&#x27;webinar&#x27;</span>,  <span class="hljs-string">&#x27;2026-03-11&#x27;</span>),
+    (<span class="hljs-number">3</span>,  <span class="hljs-string">&#x27;ada.okoye+news@example.com&#x27;</span>, <span class="hljs-string">&#x27;A. Okoye&#x27;</span>,     <span class="hljs-string">&#x27;referral&#x27;</span>, <span class="hljs-string">&#x27;2026-04-02&#x27;</span>),
+    (<span class="hljs-number">4</span>,  <span class="hljs-string">&#x27;bruno@example.com&#x27;</span>,          <span class="hljs-string">&#x27;Bruno Sato&#x27;</span>,   <span class="hljs-string">&#x27;web&#x27;</span>,      <span class="hljs-string">&#x27;2026-02-20&#x27;</span>),
+    (<span class="hljs-number">5</span>,  <span class="hljs-string">&#x27;chen@example.com&#x27;</span>,           <span class="hljs-string">&#x27;Chen Yu&#x27;</span>,      <span class="hljs-string">&#x27;web&#x27;</span>,      <span class="hljs-string">&#x27;2026-05-14&#x27;</span>),
+    (<span class="hljs-number">6</span>,  <span class="hljs-string">&#x27;chen@example.com&#x27;</span>,           <span class="hljs-string">&#x27;Chen Yu&#x27;</span>,      <span class="hljs-string">&#x27;web&#x27;</span>,      <span class="hljs-string">&#x27;2026-06-01&#x27;</span>),
+    (<span class="hljs-number">7</span>,  <span class="hljs-string">&#x27;  chen@example.com  &#x27;</span>,       <span class="hljs-string">&#x27;Chen Yu&#x27;</span>,      <span class="hljs-string">&#x27;sheet&#x27;</span>,    <span class="hljs-string">&#x27;2026-06-09&#x27;</span>),
+    (<span class="hljs-number">8</span>,  <span class="hljs-keyword">NULL</span>,                         <span class="hljs-string">&#x27;Dalia Haddad&#x27;</span>, <span class="hljs-string">&#x27;event&#x27;</span>,    <span class="hljs-string">&#x27;2026-07-07&#x27;</span>),
+    (<span class="hljs-number">9</span>,  <span class="hljs-keyword">NULL</span>,                         <span class="hljs-string">&#x27;Emeka Nwosu&#x27;</span>,  <span class="hljs-string">&#x27;event&#x27;</span>,    <span class="hljs-string">&#x27;2026-08-21&#x27;</span>),
+    (<span class="hljs-number">10</span>, <span class="hljs-string">&#x27;dalia@example.com&#x27;</span>,          <span class="hljs-string">&#x27;Dalia Haddad&#x27;</span>, <span class="hljs-string">&#x27;web&#x27;</span>,      <span class="hljs-string">&#x27;2026-09-02&#x27;</span>);</code></pre></figure>
+<aside class="ad ad--mid ad--house" data-ad-placement="mid"><span class="ad__mark">From our tools</span><a class="ad__house" href="https://rental.thetoolcove.com/" rel="noopener"><span class="ad__tile" aria-hidden="true">ROI</span><span class="ad__text"><span class="ad__title">Rental yield calculator</span><span class="ad__blurb">Gross and net yield, and the break-even rent.</span></span><span class="ad__cta" aria-hidden="true">Open</span></a></aside>
+
+<figure class="code"><figcaption class="code__bar"><span class="code__name">SQL</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-sql"><span class="hljs-keyword">SELECT</span> id, <span class="hljs-string">&#x27;[&#x27;</span> <span class="hljs-operator">||</span> email <span class="hljs-operator">||</span> <span class="hljs-string">&#x27;]&#x27;</span> <span class="hljs-keyword">AS</span> email_shown, name, source
+<span class="hljs-keyword">FROM</span> signup_import <span class="hljs-keyword">ORDER</span> <span class="hljs-keyword">BY</span> id;</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>id | email_shown                  | name         | source
+---+------------------------------+--------------+---------
+1  | [ada.okoye@example.com]      | Ada Okoye    | web
+2  | [Ada.Okoye@Example.com]      | Ada Okoye    | webinar
+3  | [ada.okoye+news@example.com] | A. Okoye     | referral
+4  | [bruno@example.com]          | Bruno Sato   | web
+5  | [chen@example.com]           | Chen Yu      | web
+6  | [chen@example.com]           | Chen Yu      | web
+7  | [  chen@example.com  ]       | Chen Yu      | sheet
+8  | NULL                         | Dalia Haddad | event
+9  | NULL                         | Emeka Nwosu  | event
+10 | [dalia@example.com]          | Dalia Haddad | web
+(10 rows)</pre></div>
+<p>The brackets are there because the duplicates are invisible otherwise. Row 7
+carries two leading and two trailing spaces, and a report without delimiters
+shows it as identical to rows 5 and 6.</p>
+<div class="callout callout--syntax">
+<p class="callout__label">Syntax</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">SQL</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-sql"><span class="hljs-keyword">SELECT</span> email, <span class="hljs-built_in">COUNT</span>(<span class="hljs-operator">*</span>) <span class="hljs-keyword">AS</span> copies
+<span class="hljs-keyword">FROM</span> signup_import
+<span class="hljs-keyword">GROUP</span> <span class="hljs-keyword">BY</span> email
+<span class="hljs-keyword">HAVING</span> <span class="hljs-built_in">COUNT</span>(<span class="hljs-operator">*</span>) <span class="hljs-operator">&gt;</span> <span class="hljs-number">1</span>;</code></pre></figure>
+<p>&quot;Group by what makes two rows the same, then keep the groups bigger than one.&quot;</p>
+</div>
+<h2 id="the-answer-everybody-gives-and-what-it-misses">The answer everybody gives, and what it misses</h2>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">SQL</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-sql"><span class="hljs-keyword">SELECT</span> email, <span class="hljs-built_in">COUNT</span>(<span class="hljs-operator">*</span>) <span class="hljs-keyword">AS</span> copies
+<span class="hljs-keyword">FROM</span> signup_import
+<span class="hljs-keyword">GROUP</span> <span class="hljs-keyword">BY</span> email
+<span class="hljs-keyword">HAVING</span> <span class="hljs-built_in">COUNT</span>(<span class="hljs-operator">*</span>) <span class="hljs-operator">&gt;</span> <span class="hljs-number">1</span>
+<span class="hljs-keyword">ORDER</span> <span class="hljs-keyword">BY</span> copies <span class="hljs-keyword">DESC</span>, email;</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>email            | copies
+-----------------+-------
+NULL             | 2
+chen@example.com | 2
+(2 rows)</pre></div>
+<p>Two groups. One is real: <code>chen@example.com</code> appears twice. The other is the
+pair of <code>NULL</code> rows, which are Dalia and Emeka — two different people.</p>
+<p>Both answers are wrong in the same direction. The campaign would go out with
+duplicate messages still in it.</p>
+<p><code>HAVING</code> rather than <code>WHERE</code> is the part most answers do get right:</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">SQL</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-sql"><span class="hljs-keyword">SELECT</span> email, <span class="hljs-built_in">COUNT</span>(<span class="hljs-operator">*</span>) <span class="hljs-keyword">AS</span> copies
+<span class="hljs-keyword">FROM</span> signup_import
+<span class="hljs-keyword">WHERE</span> <span class="hljs-built_in">COUNT</span>(<span class="hljs-operator">*</span>) <span class="hljs-operator">&gt;</span> <span class="hljs-number">1</span>
+<span class="hljs-keyword">GROUP</span> <span class="hljs-keyword">BY</span> email;</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>Error: misuse of aggregate: COUNT()</pre></div>
+<p>The count does not exist until the groups do, so <code>WHERE</code> cannot see it.</p>
+<h2 id="canonicalise-then-count">Canonicalise, then count</h2>
+<p>The grouping key has to be the thing that means &quot;the same person&quot;, not the
+bytes that happen to sit in the column.</p>
+<div class="table-wrap"><table><thead>
+<tr>
+<th>Difference</th>
+<th>Rows affected</th>
+<th>Fix</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Capital letters</td>
+<td>1 and 2</td>
+<td><code>lower()</code></td>
+</tr>
+<tr>
+<td>Surrounding whitespace</td>
+<td>7</td>
+<td><code>trim()</code></td>
+</tr>
+<tr>
+<td>A plus-tag before the <code>@</code></td>
+<td>3</td>
+<td>Cut from <code>+</code> to <code>@</code></td>
+</tr>
+</tbody>
+</table></div><figure class="code"><figcaption class="code__bar"><span class="code__name">SQL</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-sql"><span class="hljs-keyword">WITH</span> tidied <span class="hljs-keyword">AS</span> (
+    <span class="hljs-keyword">SELECT</span> id, name, email, <span class="hljs-built_in">lower</span>(<span class="hljs-built_in">trim</span>(email)) <span class="hljs-keyword">AS</span> folded
+    <span class="hljs-keyword">FROM</span> signup_import
+),
+canonical <span class="hljs-keyword">AS</span> (
+    <span class="hljs-keyword">SELECT</span> id, name, email,
+           <span class="hljs-keyword">CASE</span>
+               <span class="hljs-keyword">WHEN</span> folded <span class="hljs-keyword">IS</span> <span class="hljs-keyword">NULL</span> <span class="hljs-keyword">THEN</span> <span class="hljs-keyword">NULL</span>
+               <span class="hljs-keyword">WHEN</span> instr(folded, <span class="hljs-string">&#x27;+&#x27;</span>) <span class="hljs-operator">&gt;</span> <span class="hljs-number">0</span> <span class="hljs-keyword">AND</span> instr(folded, <span class="hljs-string">&#x27;+&#x27;</span>) <span class="hljs-operator">&lt;</span> instr(folded, <span class="hljs-string">&#x27;@&#x27;</span>)
+                   <span class="hljs-keyword">THEN</span> substr(folded, <span class="hljs-number">1</span>, instr(folded, <span class="hljs-string">&#x27;+&#x27;</span>) <span class="hljs-operator">-</span> <span class="hljs-number">1</span>)
+                        <span class="hljs-operator">||</span> substr(folded, instr(folded, <span class="hljs-string">&#x27;@&#x27;</span>))
+               <span class="hljs-keyword">ELSE</span> folded
+           <span class="hljs-keyword">END</span> <span class="hljs-keyword">AS</span> key
+    <span class="hljs-keyword">FROM</span> tidied
+)
+<span class="hljs-keyword">SELECT</span> id, email, key <span class="hljs-keyword">FROM</span> canonical <span class="hljs-keyword">ORDER</span> <span class="hljs-keyword">BY</span> id;</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>id | email                      | key
+---+----------------------------+----------------------
+1  | ada.okoye@example.com      | ada.okoye@example.com
+2  | Ada.Okoye@Example.com      | ada.okoye@example.com
+3  | ada.okoye+news@example.com | ada.okoye@example.com
+4  | bruno@example.com          | bruno@example.com
+5  | chen@example.com           | chen@example.com
+6  | chen@example.com           | chen@example.com
+7  |   chen@example.com         | chen@example.com
+8  | NULL                       | NULL
+9  | NULL                       | NULL
+10 | dalia@example.com          | dalia@example.com
+(10 rows)</pre></div>
+<p>Six rows now share two keys. Rather than repeat that <code>CASE</code> in every query,
+give the rule a name:</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">SQL</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-sql"><span class="hljs-keyword">CREATE</span> <span class="hljs-keyword">VIEW</span> signup_canonical <span class="hljs-keyword">AS</span>
+<span class="hljs-keyword">SELECT</span> id, name, source, signed_up, email,
+       <span class="hljs-keyword">CASE</span>
+           <span class="hljs-keyword">WHEN</span> <span class="hljs-built_in">lower</span>(<span class="hljs-built_in">trim</span>(email)) <span class="hljs-keyword">IS</span> <span class="hljs-keyword">NULL</span> <span class="hljs-keyword">THEN</span> <span class="hljs-keyword">NULL</span>
+           <span class="hljs-keyword">WHEN</span> instr(<span class="hljs-built_in">lower</span>(<span class="hljs-built_in">trim</span>(email)), <span class="hljs-string">&#x27;+&#x27;</span>) <span class="hljs-operator">&gt;</span> <span class="hljs-number">0</span>
+            <span class="hljs-keyword">AND</span> instr(<span class="hljs-built_in">lower</span>(<span class="hljs-built_in">trim</span>(email)), <span class="hljs-string">&#x27;+&#x27;</span>) <span class="hljs-operator">&lt;</span> instr(<span class="hljs-built_in">lower</span>(<span class="hljs-built_in">trim</span>(email)), <span class="hljs-string">&#x27;@&#x27;</span>)
+               <span class="hljs-keyword">THEN</span> substr(<span class="hljs-built_in">lower</span>(<span class="hljs-built_in">trim</span>(email)), <span class="hljs-number">1</span>, instr(<span class="hljs-built_in">lower</span>(<span class="hljs-built_in">trim</span>(email)), <span class="hljs-string">&#x27;+&#x27;</span>) <span class="hljs-operator">-</span> <span class="hljs-number">1</span>)
+                    <span class="hljs-operator">||</span> substr(<span class="hljs-built_in">lower</span>(<span class="hljs-built_in">trim</span>(email)), instr(<span class="hljs-built_in">lower</span>(<span class="hljs-built_in">trim</span>(email)), <span class="hljs-string">&#x27;@&#x27;</span>))
+           <span class="hljs-keyword">ELSE</span> <span class="hljs-built_in">lower</span>(<span class="hljs-built_in">trim</span>(email))
+       <span class="hljs-keyword">END</span> <span class="hljs-keyword">AS</span> key
+<span class="hljs-keyword">FROM</span> signup_import;</code></pre></figure>
+<p>A view is the right home for a canonical rule. Every query downstream now
+groups on the same definition of sameness, and changing the rule changes them
+all at once.</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">SQL</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-sql"><span class="hljs-keyword">SELECT</span> key, <span class="hljs-built_in">COUNT</span>(<span class="hljs-operator">*</span>) <span class="hljs-keyword">AS</span> copies
+<span class="hljs-keyword">FROM</span> signup_canonical
+<span class="hljs-keyword">WHERE</span> key <span class="hljs-keyword">IS</span> <span class="hljs-keyword">NOT NULL</span>
+<span class="hljs-keyword">GROUP</span> <span class="hljs-keyword">BY</span> key
+<span class="hljs-keyword">HAVING</span> <span class="hljs-built_in">COUNT</span>(<span class="hljs-operator">*</span>) <span class="hljs-operator">&gt;</span> <span class="hljs-number">1</span>
+<span class="hljs-keyword">ORDER</span> <span class="hljs-keyword">BY</span> copies <span class="hljs-keyword">DESC</span>, key;</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>key                   | copies
+----------------------+-------
+ada.okoye@example.com | 3
+chen@example.com      | 3
+(2 rows)</pre></div>
+<p>Two real groups holding six rows, so four messages to suppress rather than
+one. <code>WHERE key IS NOT NULL</code> drops the false null group before counting
+starts.</p>
+<div class="callout callout--warning">
+<p class="callout__label">Watch out</p>
+<p>The canonical rule is a product decision, not a technical one. Treating
+<code>ada.okoye+news@</code> as Ada's address is right for a mailing list and wrong for
+a billing system, where she may have given that address deliberately.</p>
+</div>
+<h2 id="showing-the-rows-not-just-the-keys">Showing the rows, not just the keys</h2>
+<p><code>GROUP BY</code> collapses the rows it counted, so the output above cannot say
+which records to look at. A window <code>COUNT</code> counts without collapsing:</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">SQL</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-sql"><span class="hljs-keyword">SELECT</span> id, key, name, source, signed_up,
+       <span class="hljs-built_in">COUNT</span>(<span class="hljs-operator">*</span>) <span class="hljs-keyword">OVER</span> (<span class="hljs-keyword">PARTITION</span> <span class="hljs-keyword">BY</span> key) <span class="hljs-keyword">AS</span> in_group
+<span class="hljs-keyword">FROM</span> signup_canonical
+<span class="hljs-keyword">WHERE</span> key <span class="hljs-keyword">IS</span> <span class="hljs-keyword">NOT NULL</span>
+<span class="hljs-keyword">ORDER</span> <span class="hljs-keyword">BY</span> key, signed_up;</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>id | key                   | name         | source   | signed_up  | in_group
+---+-----------------------+--------------+----------+------------+---------
+1  | ada.okoye@example.com | Ada Okoye    | web      | 2026-01-05 | 3
+2  | ada.okoye@example.com | Ada Okoye    | webinar  | 2026-03-11 | 3
+3  | ada.okoye@example.com | A. Okoye     | referral | 2026-04-02 | 3
+4  | bruno@example.com     | Bruno Sato   | web      | 2026-02-20 | 1
+5  | chen@example.com      | Chen Yu      | web      | 2026-05-14 | 3
+6  | chen@example.com      | Chen Yu      | web      | 2026-06-01 | 3
+7  | chen@example.com      | Chen Yu      | sheet    | 2026-06-09 | 3
+10 | dalia@example.com     | Dalia Haddad | web      | 2026-09-02 | 1
+(8 rows)</pre></div>
+<p>Every column survives, and each row knows how big its group is. Filtering to
+<code>in_group &gt; 1</code> needs an outer query, for the usual reason: a window function
+is not available to <code>WHERE</code> in the same query.</p>
+<p>This is the form to hand to whoever does the merge. The <code>GROUP BY</code> form
+answers &quot;how many duplicates&quot;. This one answers &quot;which rows&quot;.</p>
+<h2 id="counting-rows-against-counting-values">Counting rows against counting values</h2>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">SQL</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-sql"><span class="hljs-keyword">SELECT</span> <span class="hljs-built_in">COUNT</span>(<span class="hljs-operator">*</span>)              <span class="hljs-keyword">AS</span> rows_total,
+       <span class="hljs-built_in">COUNT</span>(email)          <span class="hljs-keyword">AS</span> with_email,
+       <span class="hljs-built_in">COUNT</span>(<span class="hljs-keyword">DISTINCT</span> email) <span class="hljs-keyword">AS</span> distinct_emails
+<span class="hljs-keyword">FROM</span> signup_import;</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>rows_total | with_email | distinct_emails
+-----------+------------+----------------
+10         | 8          | 7
+(1 row)</pre></div>
+<p>Three different numbers from one table.</p>
+<div class="table-wrap"><table><thead>
+<tr>
+<th>Expression</th>
+<th>Counts</th>
+<th>Nulls</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>COUNT(*)</code></td>
+<td>Rows</td>
+<td>Included</td>
+</tr>
+<tr>
+<td><code>COUNT(email)</code></td>
+<td>Non-null values</td>
+<td>Skipped</td>
+</tr>
+<tr>
+<td><code>COUNT(DISTINCT email)</code></td>
+<td>Distinct non-null values</td>
+<td>Skipped</td>
+</tr>
+</tbody>
+</table></div><p><code>HAVING COUNT(*) &gt; 1</code> is the right one for duplicate detection, because a
+duplicate is a repeated row. <code>HAVING COUNT(email) &gt; 1</code> would quietly drop a
+group whose members all have a blank address.</p>
+<h2 id="a-summary-line">A summary line</h2>
+<p>The number a migration report leads with is not the count of groups. It is
+the count of records that have to go:</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">SQL</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-sql"><span class="hljs-keyword">WITH</span> <span class="hljs-keyword">groups</span> <span class="hljs-keyword">AS</span> (
+    <span class="hljs-keyword">SELECT</span> key, <span class="hljs-built_in">COUNT</span>(<span class="hljs-operator">*</span>) <span class="hljs-keyword">AS</span> copies
+    <span class="hljs-keyword">FROM</span> signup_canonical
+    <span class="hljs-keyword">WHERE</span> key <span class="hljs-keyword">IS</span> <span class="hljs-keyword">NOT NULL</span>
+    <span class="hljs-keyword">GROUP</span> <span class="hljs-keyword">BY</span> key <span class="hljs-keyword">HAVING</span> <span class="hljs-built_in">COUNT</span>(<span class="hljs-operator">*</span>) <span class="hljs-operator">&gt;</span> <span class="hljs-number">1</span>
+)
+<span class="hljs-keyword">SELECT</span> <span class="hljs-built_in">COUNT</span>(<span class="hljs-operator">*</span>)               <span class="hljs-keyword">AS</span> duplicate_groups,
+       <span class="hljs-built_in">SUM</span>(copies)            <span class="hljs-keyword">AS</span> rows_involved,
+       <span class="hljs-built_in">SUM</span>(copies) <span class="hljs-operator">-</span> <span class="hljs-built_in">COUNT</span>(<span class="hljs-operator">*</span>) <span class="hljs-keyword">AS</span> rows_to_remove
+<span class="hljs-keyword">FROM</span> <span class="hljs-keyword">groups</span>;</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>duplicate_groups | rows_involved | rows_to_remove
+-----------------+---------------+---------------
+2                | 6             | 4
+(1 row)</pre></div>
+<p><code>SUM(copies) - COUNT(*)</code> is the deletion count. Every group keeps one row, so
+a group of three contributes two removals. Reporting <code>COUNT(*)</code> alone
+understates the work by exactly the number of groups.</p>
+<h2 id="why-it-works">Why it works</h2>
+<p><code>GROUP BY</code> does two things at once, and separating them explains the page.</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">text</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-text">signup_import              GROUP BY key              HAVING COUNT(*) &gt; 1
+---------------            -----------------         -------------------
+id 5  chen@…        ┐
+id 6  chen@…        ├──▶   chen@…   count 3   ──▶     kept
+id 7  &#x27;  chen@…  &#x27;  ┘
+id 4  bruno@…       ───▶   bruno@…  count 1   ──▶     dropped</code></pre></figure>
+<p>First it partitions the rows by the key. Then the aggregate describes each
+partition. <code>HAVING</code> filters those descriptions, which is why it can see
+<code>COUNT(*)</code> and <code>WHERE</code> cannot — <code>WHERE</code> ran before the partitions existed.</p>
+<p>The real difficulty was never the mechanism. It is that <strong>the key is an
+assumption</strong>. <code>GROUP BY email</code> quietly asserts that two rows are the same
+person exactly when their email bytes match. That assertion is false for four
+of these ten rows. Writing the canonical form as its own column makes the
+assumption visible and reviewable.</p>
+<p>Nulls come from the same place. <code>GROUP BY</code> gathers every null into one group,
+which is a reasonable default and a poor answer to &quot;is this the same person&quot;.
+Unknown equals unknown is not a fact about people.</p>
+<h2 id="common-mistakes">Common mistakes</h2>
+<div class="table-wrap"><table><thead>
+<tr>
+<th>Mistake</th>
+<th>What happens</th>
+<th>The fix</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>WHERE COUNT(*) &gt; 1</code></td>
+<td>Error: the count does not exist yet</td>
+<td><code>HAVING</code></td>
+</tr>
+<tr>
+<td>Grouping on the raw column</td>
+<td>Under-reports — case, spaces and tags each split a group</td>
+<td>Canonicalise first</td>
+</tr>
+<tr>
+<td><code>HAVING COUNT(email) &gt; 1</code></td>
+<td>A group of blank addresses is dropped</td>
+<td><code>COUNT(*)</code></td>
+</tr>
+<tr>
+<td>Treating the <code>NULL</code> group as a duplicate</td>
+<td>Two different people merged into one</td>
+<td><code>WHERE key IS NOT NULL</code></td>
+</tr>
+<tr>
+<td>Reporting the group count as the deletion count</td>
+<td>Understated by one per group</td>
+<td><code>SUM(copies) - COUNT(*)</code></td>
+</tr>
+<tr>
+<td><code>SELECT *</code> alongside <code>GROUP BY email</code></td>
+<td>An arbitrary row per group, chosen by the engine</td>
+<td>A window <code>COUNT</code></td>
+</tr>
+</tbody>
+</table></div><h2 id="practice">Practice</h2>
+<details><summary><strong>Medium.</strong> Produce the merge worklist: one row per duplicate group, the id to keep, the ids to delete, and which sources are involved.</summary>
+<p>The keeper is a policy choice. Earliest signup is the usual one, because it
+holds the original consent date — the thing a mailing list cannot afford to
+lose.</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">SQL</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-sql"><span class="hljs-keyword">WITH</span> ranked <span class="hljs-keyword">AS</span> (
+    <span class="hljs-keyword">SELECT</span> key, id, name, source, signed_up,
+           <span class="hljs-built_in">ROW_NUMBER</span>() <span class="hljs-keyword">OVER</span> (<span class="hljs-keyword">PARTITION</span> <span class="hljs-keyword">BY</span> key <span class="hljs-keyword">ORDER</span> <span class="hljs-keyword">BY</span> signed_up, id) <span class="hljs-keyword">AS</span> seat
+    <span class="hljs-keyword">FROM</span> signup_canonical
+    <span class="hljs-keyword">WHERE</span> key <span class="hljs-keyword">IS</span> <span class="hljs-keyword">NOT NULL</span>
+)
+<span class="hljs-keyword">SELECT</span> key,
+       <span class="hljs-built_in">COUNT</span>(<span class="hljs-operator">*</span>) <span class="hljs-keyword">AS</span> copies,
+       <span class="hljs-built_in">MIN</span>(<span class="hljs-keyword">CASE</span> <span class="hljs-keyword">WHEN</span> seat <span class="hljs-operator">=</span> <span class="hljs-number">1</span> <span class="hljs-keyword">THEN</span> id <span class="hljs-keyword">END</span>) <span class="hljs-keyword">AS</span> keep_id,
+       group_concat(<span class="hljs-keyword">CASE</span> <span class="hljs-keyword">WHEN</span> seat <span class="hljs-operator">&gt;</span> <span class="hljs-number">1</span> <span class="hljs-keyword">THEN</span> id <span class="hljs-keyword">END</span>, <span class="hljs-string">&#x27;, &#x27;</span>) <span class="hljs-keyword">AS</span> delete_ids,
+       group_concat(<span class="hljs-keyword">DISTINCT</span> source) <span class="hljs-keyword">AS</span> sources
+<span class="hljs-keyword">FROM</span> ranked
+<span class="hljs-keyword">GROUP</span> <span class="hljs-keyword">BY</span> key
+<span class="hljs-keyword">HAVING</span> <span class="hljs-built_in">COUNT</span>(<span class="hljs-operator">*</span>) <span class="hljs-operator">&gt;</span> <span class="hljs-number">1</span>
+<span class="hljs-keyword">ORDER</span> <span class="hljs-keyword">BY</span> key;</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>key                   | copies | keep_id | delete_ids | sources
+----------------------+--------+---------+------------+---------------------
+ada.okoye@example.com | 3      | 1       | 2, 3       | web,webinar,referral
+chen@example.com      | 3      | 5       | 6, 7       | web,sheet
+(2 rows)</pre></div>
+<p><code>ROW_NUMBER</code> picks the survivor and the <code>CASE</code> expressions sort the rest into
+two columns. The <code>ORDER BY signed_up, id</code> ends in a unique column, so the
+keeper cannot change between runs.</p>
+<p><code>group_concat</code> is SQLite's name for this. PostgreSQL spells it
+<code>string_agg(x, ', ')</code> and MySQL <code>GROUP_CONCAT(x SEPARATOR ', ')</code>. None of the
+three promises an order unless you ask for one.</p>
+<p>Both groups are three rows wide, because the worklist reads the same
+<code>signup_canonical</code> view as the detection query. That is the point of putting
+the rule in a view: a worklist built on a different definition of sameness
+than the suppression list is how a person ends up both merged and mailed.</p>
+</details>
+<details><summary><strong>Hard.</strong> Some duplicates share no email at all. Find people who appear more than once by name, and report whether an email-based pass could have caught them.</summary>
+<p>Dalia Haddad is in the list twice: once from the event with no address, once
+from the web form with one. No query over the email column can connect those
+two rows.</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">SQL</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-sql"><span class="hljs-keyword">SELECT</span> <span class="hljs-built_in">lower</span>(<span class="hljs-built_in">trim</span>(name)) <span class="hljs-keyword">AS</span> name_key,
+       <span class="hljs-built_in">COUNT</span>(<span class="hljs-operator">*</span>)     <span class="hljs-keyword">AS</span> name_copies,
+       <span class="hljs-built_in">COUNT</span>(email) <span class="hljs-keyword">AS</span> with_email,
+       <span class="hljs-keyword">CASE</span>
+           <span class="hljs-keyword">WHEN</span> <span class="hljs-built_in">COUNT</span>(email) <span class="hljs-operator">=</span> <span class="hljs-built_in">COUNT</span>(<span class="hljs-operator">*</span>) <span class="hljs-keyword">THEN</span> <span class="hljs-string">&#x27;an email pass would catch it&#x27;</span>
+           <span class="hljs-keyword">WHEN</span> <span class="hljs-built_in">COUNT</span>(email) <span class="hljs-operator">=</span> <span class="hljs-number">0</span>        <span class="hljs-keyword">THEN</span> <span class="hljs-string">&#x27;invisible to any email query&#x27;</span>
+           <span class="hljs-keyword">ELSE</span> <span class="hljs-string">&#x27;partly invisible&#x27;</span>
+       <span class="hljs-keyword">END</span> <span class="hljs-keyword">AS</span> verdict
+<span class="hljs-keyword">FROM</span> signup_import
+<span class="hljs-keyword">GROUP</span> <span class="hljs-keyword">BY</span> <span class="hljs-built_in">lower</span>(<span class="hljs-built_in">trim</span>(name))
+<span class="hljs-keyword">HAVING</span> <span class="hljs-built_in">COUNT</span>(<span class="hljs-operator">*</span>) <span class="hljs-operator">&gt;</span> <span class="hljs-number">1</span>
+<span class="hljs-keyword">ORDER</span> <span class="hljs-keyword">BY</span> name_key;</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>name_key     | name_copies | with_email | verdict
+-------------+-------------+------------+-----------------------------
+ada okoye    | 2           | 2          | an email pass would catch it
+chen yu      | 3           | 3          | an email pass would catch it
+dalia haddad | 2           | 1          | partly invisible
+(3 rows)</pre></div>
+<p>Three groups, and the third is the hard kind. Ada and Chen were already
+caught by the email pass. Dalia has two rows and one address, so an
+email-based dedupe sees one of her and never learns the other exists.</p>
+<p><code>COUNT(email)</code> beside <code>COUNT(*)</code> over the same group measures <strong>coverage</strong> —
+how much of a group a column can speak about at all. A verdict of <code>partly invisible</code> is the signal that a second pass is needed.</p>
+<p>Name matching is a much weaker key than email, in both directions. <code>A. Okoye</code>
+and <code>Ada Okoye</code> are almost certainly one person and this query says nothing
+about them. Two unrelated people sharing a common name would be merged.</p>
+<p>A real deduplication pipeline runs several passes with different keys and
+unions the results, treating each pass as evidence rather than proof. That is
+why the merge worklist above ends on a person and not on a <code>DELETE</code>.</p>
+</details>
+<div class="callout callout--keypoints">
+<p class="callout__label">Key points</p>
+<ul>
+<li><code>GROUP BY</code> the key, then <code>HAVING COUNT(*) &gt; 1</code> keeps groups with more than one row.</li>
+<li><code>WHERE</code> runs before the groups exist, so it can never filter on a count.</li>
+<li>The grouping key is an assumption about sameness — make it a visible column.</li>
+<li><code>lower()</code> and <code>trim()</code> before comparing; invisible whitespace splits a group silently.</li>
+<li>Deletions are <code>SUM(copies) - COUNT(*)</code>, not the number of groups.</li>
+<li>A window <code>COUNT</code> reports group size without collapsing the rows you need to review.</li>
+</ul>
+</div></div>
+<section class="faq"><h2 id="questions-people-ask">Questions people ask</h2><details class="faq__item"><summary>Why HAVING rather than WHERE?</summary><p>WHERE filters rows before grouping, and the count does not exist until the groups do. HAVING filters the groups that the GROUP BY produced.</p></details><details class="faq__item"><summary>Why does my duplicate count look too low?</summary><p>Almost always because the grouping key is raw text. Lower-case it and trim it first; two rows that look identical on screen can differ by a trailing space.</p></details><details class="faq__item"><summary>Do two NULLs count as duplicates?</summary><p>GROUP BY puts all nulls in one group, so they will be reported together. Whether that is right is a judgement call — two unknown addresses are not evidence of one person.</p></details><details class="faq__item"><summary>How do I see the duplicate rows, not just the keys?</summary><p>Use a window COUNT over the same partition instead of GROUP BY. It keeps every column on every row while still telling you how large the group is.</p></details></section>
+<aside class="ad ad--end ad--house" data-ad-placement="end"><span class="ad__mark">From our tools</span><a class="ad__house" href="https://text.thetoolcove.com/" rel="noopener"><span class="ad__tile" aria-hidden="true">TXT</span><span class="ad__text"><span class="ad__title">Text and copywriting toolkit</span><span class="ad__blurb">Case, counts, slugs and cleanup in one place.</span></span><span class="ad__cta" aria-hidden="true">Open</span></a></aside>
+<div class="trust"><p class="trust__who">Written by <strong>Vasanth M</strong> · checked against SQLite 3</p><p class="trust__date">Last reviewed <time datetime="2026-12-25">25 December 2026</time></p><a class="trust__report" href="mailto:vasanthm996@gmail.com?subject=Correction%3A%20Find%20duplicates">Report an error on this page</a></div>
+<nav class="pn-row" aria-label="Lesson navigation"><a class="pn pn--prev" href="/sql/nth-highest-salary/"><span>← Previous</span><strong>Nth-highest salary</strong></a><a class="pn pn--next" href="/sql/delete-duplicates/"><span>Next lesson →</span><strong>Deleting duplicates</strong></a></nav></main>
+<aside class="rail"><div class="railbox"><h2 class="railbox__title">On this page</h2><nav class="toc"><a class="toc__link" href="#the-problem">The problem</a><a class="toc__link" href="#the-data">The data</a><a class="toc__link" href="#the-answer-everybody-gives-and-what-it-misses">The answer everybody gives, and what it misses</a><a class="toc__link" href="#canonicalise-then-count">Canonicalise, then count</a><a class="toc__link" href="#showing-the-rows-not-just-the-keys">Showing the rows, not just the keys</a><a class="toc__link" href="#counting-rows-against-counting-values">Counting rows against counting values</a><a class="toc__link" href="#a-summary-line">A summary line</a><a class="toc__link" href="#why-it-works">Why it works</a><a class="toc__link" href="#common-mistakes">Common mistakes</a><a class="toc__link" href="#practice">Practice</a></nav></div><aside class="ad ad--rail ad--house" data-ad-placement="rail"><span class="ad__mark">From our tools</span><a class="ad__house" href="https://qr.thetoolcove.com/" rel="noopener"><span class="ad__tile" aria-hidden="true">QR</span><span class="ad__text"><span class="ad__title">QR and barcode generator</span><span class="ad__blurb">Links, Wi-Fi and contact cards. PNG or SVG out.</span></span><span class="ad__cta" aria-hidden="true">Open</span></a></aside></aside>
+</div>
+<footer class="site-foot">
+  <nav class="foot-links" aria-label="Site information">
+    <a href="/about/">About</a><a href="/contact/">Contact</a>
+    <a href="/privacy/">Privacy</a><a href="/terms/">Terms</a>
+  </nav>
+  <p class="foot-note">© <span data-year>2026</span> Vasanth M · English only, worldwide · every example run before publishing</p>
+</footer>
+<script src="/assets/js/year.046f87a0.js" defer></script>
+<script src="/assets/js/app.a444d18c.js" defer></script>
+<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"Person","@id":"https://programming-learning-hub.pages.dev/#publisher","name":"Vasanth M","url":"https://programming-learning-hub.pages.dev/","description":"Vasanth M writes and reviews every page on Learn Hub."},{"@type":"WebSite","@id":"https://programming-learning-hub.pages.dev/#website","name":"Learn Hub","url":"https://programming-learning-hub.pages.dev/","description":"Programming, SQL, system design, DevOps and interview practice. Every page explains why it works, runs in your browser, and shows when it was last checked.","publisher":{"@id":"https://programming-learning-hub.pages.dev/#publisher"},"inLanguage":"en"},{"@type":"ImageObject","@id":"https://programming-learning-hub.pages.dev/sql/find-duplicates/#primaryimage","url":"https://programming-learning-hub.pages.dev/assets/og-image.png","contentUrl":"https://programming-learning-hub.pages.dev/assets/og-image.png","width":1200,"height":630,"caption":"Find duplicates"},{"@type":"WebPage","@id":"https://programming-learning-hub.pages.dev/sql/find-duplicates/#webpage","url":"https://programming-learning-hub.pages.dev/sql/find-duplicates/","name":"Find duplicates","description":"Finding the duplicate contacts in an imported mailing list, why an exact GROUP BY misses most of them, and how to canonicalise before you count.","isPartOf":{"@id":"https://programming-learning-hub.pages.dev/#website"},"primaryImageOfPage":{"@id":"https://programming-learning-hub.pages.dev/sql/find-duplicates/#primaryimage"},"image":{"@id":"https://programming-learning-hub.pages.dev/sql/find-duplicates/#primaryimage"},"inLanguage":"en","dateModified":"2026-12-25","breadcrumb":{"@id":"https://programming-learning-hub.pages.dev/sql/find-duplicates/#breadcrumb"}},{"@type":"BreadcrumbList","@id":"https://programming-learning-hub.pages.dev/sql/find-duplicates/#breadcrumb","itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":"https://programming-learning-hub.pages.dev/"},{"@type":"ListItem","position":2,"name":"Learn SQL, in order","item":"https://programming-learning-hub.pages.dev/sql/"},{"@type":"ListItem","position":3,"name":"Find duplicates","item":"https://programming-learning-hub.pages.dev/sql/find-duplicates/"}]},{"@type":"FAQPage","@id":"https://programming-learning-hub.pages.dev/sql/find-duplicates/#faq","mainEntityOfPage":{"@id":"https://programming-learning-hub.pages.dev/sql/find-duplicates/#webpage"},"inLanguage":"en","mainEntity":[{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/sql/find-duplicates/#faq-1","name":"Why HAVING rather than WHERE?","acceptedAnswer":{"@type":"Answer","text":"WHERE filters rows before grouping, and the count does not exist until the groups do. HAVING filters the groups that the GROUP BY produced."}},{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/sql/find-duplicates/#faq-2","name":"Why does my duplicate count look too low?","acceptedAnswer":{"@type":"Answer","text":"Almost always because the grouping key is raw text. Lower-case it and trim it first; two rows that look identical on screen can differ by a trailing space."}},{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/sql/find-duplicates/#faq-3","name":"Do two NULLs count as duplicates?","acceptedAnswer":{"@type":"Answer","text":"GROUP BY puts all nulls in one group, so they will be reported together. Whether that is right is a judgement call — two unknown addresses are not evidence of one person."}},{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/sql/find-duplicates/#faq-4","name":"How do I see the duplicate rows, not just the keys?","acceptedAnswer":{"@type":"Answer","text":"Use a window COUNT over the same partition instead of GROUP BY. It keeps every column on every row while still telling you how large the group is."}}]}]}</script>
+</body>
+</html>

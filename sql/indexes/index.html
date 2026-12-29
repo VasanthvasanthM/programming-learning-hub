@@ -1,0 +1,578 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Indexes · Learn Hub</title>
+    <meta name="description" content="What a B-tree index actually does, the leftmost-prefix rule, covering indexes, when an index is useless, and what each one costs on every write." />
+    <link rel="canonical" href="https://programming-learning-hub.pages.dev/sql/indexes/" />
+    <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1" />
+    <meta property="og:type" content="article" />
+    <meta property="og:title" content="Indexes" />
+    <meta property="og:description" content="What a B-tree index actually does, the leftmost-prefix rule, covering indexes, when an index is useless, and what each one costs on every write." />
+    <meta property="og:url" content="https://programming-learning-hub.pages.dev/sql/indexes/" />
+    <meta property="og:site_name" content="Learn Hub" />
+    <meta property="og:image" content="https://programming-learning-hub.pages.dev/assets/og-image.png" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:image" content="https://programming-learning-hub.pages.dev/assets/og-image.png" />
+    <link rel="icon" href="/assets/favicon.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="/assets/icon/apple-touch-icon.png" />
+    <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#0f1216" media="(prefers-color-scheme: dark)" />
+    <link rel="stylesheet" href="/assets/css/app.ece6fca0.css" />
+    <script src="/assets/js/theme.7c9479cf.js"></script>
+</head>
+<body class="page--lesson">
+<a class="skip" href="#main">Skip to content</a>
+<header class="site-head">
+  <a class="brand" href="/"><svg class="brand__mark" viewBox="0 0 64 64" width="26" height="26" aria-hidden="true" focusable="false"><rect width="64" height="64" rx="12" fill="currentColor"/><path d="M16 20 L26 32 L16 44" fill="none" stroke="var(--paper)" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/><rect x="32" y="38" width="18" height="6" rx="3" fill="var(--paper)"/><rect x="12" y="52" width="40" height="4" rx="2" fill="var(--accent)"/></svg><span class="brand__word">learn<span>hub</span></span></a>
+  <nav class="nav" aria-label="Sections"><a class="nav__link" href="/cpp/">C++</a><a class="nav__link" href="/csharp/">C#</a><a class="nav__link" href="/css/">CSS</a><a class="nav__link" href="/devops/">DevOps</a><a class="nav__link" href="/go/">Go</a><a class="nav__link" href="/html/">HTML</a><a class="nav__link" href="/java/">Java</a><a class="nav__link" href="/javascript/">JavaScript</a><a class="nav__link" href="/k6/">K6</a><a class="nav__link" href="/lld/">LLD</a><a class="nav__link" href="/nextjs/">Next.js</a><a class="nav__link" href="/numpy/">NumPy</a><a class="nav__link" href="/python/">Python</a><a class="nav__link" href="/react/">React</a><a class="nav__link" href="/rust/">Rust</a><a class="nav__link is-current" href="/sql/" aria-current="page">SQL</a><a class="nav__link" href="/typescript/">TypeScript</a></nav>
+  <button class="theme-toggle" type="button" data-theme-toggle aria-label="Switch theme">◐</button>
+</header>
+<div class="shell">
+<aside class="side" aria-label="In this track"><a class="side__track" href="/sql/">Learn SQL, in order</a><p class="side__count" data-progress-for="sql">82 lessons</p><div class="side__bar"><i data-progress-bar="sql"></i></div><h3 class="side__block">A · Getting started</h3><ul class="side__list"><li><a href="/sql/what-a-table-is/" data-lesson="/sql/what-a-table-is/">What a table really is</a></li><li><a href="/sql/select/" data-lesson="/sql/select/">SELECT — choosing columns</a></li><li><a href="/sql/where/" data-lesson="/sql/where/">WHERE — choosing rows</a></li><li><a href="/sql/order-by/" data-lesson="/sql/order-by/">ORDER BY — putting rows in order</a></li><li><a href="/sql/limit/" data-lesson="/sql/limit/">LIMIT and OFFSET — taking a few rows</a></li><li><a href="/sql/distinct/" data-lesson="/sql/distinct/">DISTINCT — removing duplicate rows</a></li><li><a href="/sql/aliases/" data-lesson="/sql/aliases/">Aliases — naming columns and tables</a></li></ul><h3 class="side__block">B · Filtering</h3><ul class="side__list"><li><a href="/sql/comparison-operators/" data-lesson="/sql/comparison-operators/">Comparison operators</a></li><li><a href="/sql/in-operator/" data-lesson="/sql/in-operator/">IN and NOT IN</a></li><li><a href="/sql/between/" data-lesson="/sql/between/">BETWEEN — matching a range</a></li><li><a href="/sql/like-and-wildcards/" data-lesson="/sql/like-and-wildcards/">LIKE and wildcards</a></li><li><a href="/sql/null-and-is-null/" data-lesson="/sql/null-and-is-null/">NULL and IS NULL</a></li><li><a href="/sql/case-when/" data-lesson="/sql/case-when/">CASE WHEN — conditions inside a query</a></li></ul><h3 class="side__block">C · Aggregation</h3><ul class="side__list"><li><a href="/sql/aggregate-functions/" data-lesson="/sql/aggregate-functions/">COUNT, SUM, AVG, MIN and MAX</a></li><li><a href="/sql/group-by/" data-lesson="/sql/group-by/">GROUP BY — one row per group</a></li><li><a href="/sql/having/" data-lesson="/sql/having/">HAVING — filtering groups</a></li><li><a href="/sql/where-vs-having/" data-lesson="/sql/where-vs-having/">WHERE vs HAVING</a></li><li><a href="/sql/conditional-counts/" data-lesson="/sql/conditional-counts/">Counting with a condition</a></li></ul><h3 class="side__block">D · Joins</h3><ul class="side__list"><li><a href="/sql/what-a-join-is/" data-lesson="/sql/what-a-join-is/">What a join really is</a></li><li><a href="/sql/inner-join/" data-lesson="/sql/inner-join/">INNER JOIN</a></li><li><a href="/sql/left-join/" data-lesson="/sql/left-join/">LEFT JOIN</a></li><li><a href="/sql/right-and-full-outer-join/" data-lesson="/sql/right-and-full-outer-join/">RIGHT JOIN and FULL OUTER JOIN</a></li><li><a href="/sql/cross-join/" data-lesson="/sql/cross-join/">CROSS JOIN</a></li><li><a href="/sql/self-join/" data-lesson="/sql/self-join/">Self join — joining a table to itself</a></li><li><a href="/sql/joining-three-tables/" data-lesson="/sql/joining-three-tables/">Joining three or more tables</a></li><li><a href="/sql/join-vs-subquery/" data-lesson="/sql/join-vs-subquery/">Join vs subquery</a></li></ul><h3 class="side__block">E · Subqueries and CTEs</h3><ul class="side__list"><li><a href="/sql/scalar-subquery/" data-lesson="/sql/scalar-subquery/">Scalar subqueries</a></li><li><a href="/sql/subquery-in-where/" data-lesson="/sql/subquery-in-where/">Subqueries in WHERE</a></li><li><a href="/sql/correlated-subquery/" data-lesson="/sql/correlated-subquery/">Correlated subqueries</a></li><li><a href="/sql/exists-vs-in/" data-lesson="/sql/exists-vs-in/">EXISTS vs IN</a></li><li><a href="/sql/common-table-expressions/" data-lesson="/sql/common-table-expressions/">Common table expressions (WITH)</a></li><li><a href="/sql/recursive-cte/" data-lesson="/sql/recursive-cte/">Recursive CTEs</a></li></ul><h3 class="side__block">F · Window functions</h3><ul class="side__list"><li><a href="/sql/what-a-window-is/" data-lesson="/sql/what-a-window-is/">What a window function is</a></li><li><a href="/sql/row-number/" data-lesson="/sql/row-number/">ROW_NUMBER</a></li><li><a href="/sql/rank-vs-dense-rank/" data-lesson="/sql/rank-vs-dense-rank/">RANK vs DENSE_RANK</a></li><li><a href="/sql/partition-by/" data-lesson="/sql/partition-by/">PARTITION BY</a></li><li><a href="/sql/lag-and-lead/" data-lesson="/sql/lag-and-lead/">LAG and LEAD</a></li><li><a href="/sql/running-total/" data-lesson="/sql/running-total/">Running totals and the frame clause</a></li><li><a href="/sql/window-vs-group-by/" data-lesson="/sql/window-vs-group-by/">Window functions vs GROUP BY</a></li></ul><h3 class="side__block">G · Changing data</h3><ul class="side__list"><li><a href="/sql/insert/" data-lesson="/sql/insert/">INSERT — adding rows</a></li><li><a href="/sql/update/" data-lesson="/sql/update/">UPDATE — changing rows</a></li><li><a href="/sql/delete/" data-lesson="/sql/delete/">DELETE — removing rows</a></li><li><a href="/sql/upsert/" data-lesson="/sql/upsert/">UPSERT — insert or update</a></li><li><a href="/sql/transactions/" data-lesson="/sql/transactions/">Transactions — BEGIN, COMMIT, ROLLBACK</a></li><li><a href="/sql/acid/" data-lesson="/sql/acid/">ACID — what the guarantees actually mean</a></li></ul><h3 class="side__block">H · Schema and keys</h3><ul class="side__list"><li><a href="/sql/create-table/" data-lesson="/sql/create-table/">CREATE TABLE</a></li><li><a href="/sql/data-types/" data-lesson="/sql/data-types/">Data types — picking the right column</a></li><li><a href="/sql/primary-key/" data-lesson="/sql/primary-key/">Primary keys</a></li><li><a href="/sql/foreign-key/" data-lesson="/sql/foreign-key/">Foreign keys</a></li><li><a href="/sql/unique-and-not-null/" data-lesson="/sql/unique-and-not-null/">UNIQUE and NOT NULL</a></li><li class="is-current"><a href="/sql/indexes/" data-lesson="/sql/indexes/">Indexes</a></li><li><a href="/sql/normalisation/" data-lesson="/sql/normalisation/">Normalisation</a></li><li><a href="/sql/denormalisation/" data-lesson="/sql/denormalisation/">Denormalisation</a></li></ul><h3 class="side__block">I · Performance</h3><ul class="side__list"><li><a href="/sql/reading-explain/" data-lesson="/sql/reading-explain/">Reading EXPLAIN</a></li><li><a href="/sql/when-an-index-is-ignored/" data-lesson="/sql/when-an-index-is-ignored/">When an index is ignored</a></li><li><a href="/sql/n-plus-one/" data-lesson="/sql/n-plus-one/">The N+1 query problem</a></li><li><a href="/sql/select-star/" data-lesson="/sql/select-star/">Why SELECT * is a problem</a></li></ul><h3 class="side__block">J · Interview queries</h3><ul class="side__list"><li><a href="/sql/second-highest-salary/" data-lesson="/sql/second-highest-salary/">Second-highest salary</a></li><li><a href="/sql/nth-highest-salary/" data-lesson="/sql/nth-highest-salary/">Nth-highest salary</a></li><li><a href="/sql/find-duplicates/" data-lesson="/sql/find-duplicates/">Find duplicates</a></li><li><a href="/sql/delete-duplicates/" data-lesson="/sql/delete-duplicates/">Deleting duplicates</a></li><li><a href="/sql/employees-earning-more-than-manager/" data-lesson="/sql/employees-earning-more-than-manager/">Employees earning more than their manager</a></li><li><a href="/sql/department-top-earner/" data-lesson="/sql/department-top-earner/">Department top earner</a></li><li><a href="/sql/running-total-per-group/" data-lesson="/sql/running-total-per-group/">Running total per group</a></li><li><a href="/sql/month-over-month-growth/" data-lesson="/sql/month-over-month-growth/">Month-over-month growth</a></li><li><a href="/sql/gaps-and-islands/" data-lesson="/sql/gaps-and-islands/">Gaps and islands</a></li><li><a href="/sql/consecutive-login-days/" data-lesson="/sql/consecutive-login-days/">Consecutive-day streaks</a></li><li><a href="/sql/pivot-rows-to-columns/" data-lesson="/sql/pivot-rows-to-columns/">Pivoting rows into columns</a></li><li><a href="/sql/median-without-median/" data-lesson="/sql/median-without-median/">Median without a median function</a></li><li><a href="/sql/first-and-last-event/" data-lesson="/sql/first-and-last-event/">First and last event per group</a></li><li><a href="/sql/customers-with-no-orders/" data-lesson="/sql/customers-with-no-orders/">Customers with no orders</a></li><li><a href="/sql/self-join-pairs/" data-lesson="/sql/self-join-pairs/">Pairing rows with a self join</a></li><li><a href="/sql/percentage-of-total/" data-lesson="/sql/percentage-of-total/">Percentage of total</a></li><li><a href="/sql/rank-with-ties/" data-lesson="/sql/rank-with-ties/">Ranking with ties</a></li><li><a href="/sql/date-range-overlap/" data-lesson="/sql/date-range-overlap/">Finding overlapping date ranges</a></li><li><a href="/sql/cumulative-distinct-count/" data-lesson="/sql/cumulative-distinct-count/">Cumulative distinct count</a></li><li><a href="/sql/top-n-per-category/" data-lesson="/sql/top-n-per-category/">Top N per category</a></li><li><a href="/sql/dedupe-by-latest-timestamp/" data-lesson="/sql/dedupe-by-latest-timestamp/">The latest row per key</a></li><li><a href="/sql/funnel-conversion/" data-lesson="/sql/funnel-conversion/">Funnel conversion rates</a></li><li><a href="/sql/hierarchical-manager-chain/" data-lesson="/sql/hierarchical-manager-chain/">Walking a manager chain</a></li><li><a href="/sql/retention-cohort/" data-lesson="/sql/retention-cohort/">Retention cohorts</a></li><li><a href="/sql/sessionising-events-by-gap/" data-lesson="/sql/sessionising-events-by-gap/">Grouping events into sessions</a></li></ul></aside>
+<main class="main" id="main"><nav class="crumb" aria-label="Breadcrumb"><a href="/">Home</a><span class="crumb__sep" aria-hidden="true">›</span><a href="/sql/">Learn SQL, in order</a><span class="crumb__sep" aria-hidden="true">›</span><span aria-current="page">Indexes</span></nav><h1>Indexes</h1>
+<p class="meta"><span class="badge badge--ok">✓ code tested</span><span class="badge badge--ver">SQLite 3</span><span class="meta__date">Last reviewed <time datetime="2026-12-23">23 December 2026</time></span></p>
+<div class="answer"><h2 class="answer__label" id="short-answer">Short answer</h2><p>An index is a sorted copy of one or more columns that lets the database find rows without scanning the table. Each one speeds up reads that match its leading columns and slows down every write to the table.</p></div>
+<div class="prose"><p>An index is a <strong>sorted copy</strong> of some columns, with a pointer back to the
+row. That is the whole idea, and everything else on this page follows from
+it.</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">SQL</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-sql"><span class="hljs-keyword">CREATE TABLE</span> people (
+    id      <span class="hljs-type">INTEGER</span> <span class="hljs-keyword">PRIMARY KEY</span>,
+    surname TEXT    <span class="hljs-keyword">NOT NULL</span>,
+    city    TEXT    <span class="hljs-keyword">NOT NULL</span>,
+    age     <span class="hljs-type">INTEGER</span> <span class="hljs-keyword">NOT NULL</span>
+) STRICT;
+
+<span class="hljs-keyword">INSERT INTO</span> people (id, surname, city, age) <span class="hljs-keyword">VALUES</span>
+    (<span class="hljs-number">1</span>, <span class="hljs-string">&#x27;Okoye&#x27;</span>,    <span class="hljs-string">&#x27;Lagos&#x27;</span>,  <span class="hljs-number">34</span>),
+    (<span class="hljs-number">2</span>, <span class="hljs-string">&#x27;Sato&#x27;</span>,     <span class="hljs-string">&#x27;Osaka&#x27;</span>,  <span class="hljs-number">41</span>),
+    (<span class="hljs-number">3</span>, <span class="hljs-string">&#x27;Lindqvist&#x27;</span>,<span class="hljs-string">&#x27;Malmo&#x27;</span>,  <span class="hljs-number">29</span>),
+    (<span class="hljs-number">4</span>, <span class="hljs-string">&#x27;Mensah&#x27;</span>,   <span class="hljs-string">&#x27;Accra&#x27;</span>,  <span class="hljs-number">52</span>),
+    (<span class="hljs-number">5</span>, <span class="hljs-string">&#x27;Rossi&#x27;</span>,    <span class="hljs-string">&#x27;Milan&#x27;</span>,  <span class="hljs-number">38</span>);
+
+EXPLAIN QUERY PLAN <span class="hljs-keyword">SELECT</span> <span class="hljs-operator">*</span> <span class="hljs-keyword">FROM</span> people <span class="hljs-keyword">WHERE</span> surname <span class="hljs-operator">=</span> <span class="hljs-string">&#x27;Sato&#x27;</span>;</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>id | parent | notused | detail
+---+--------+---------+------------
+2  | 0      | 0       | SCAN people
+(1 row)</pre></div>
+<aside class="ad ad--mid ad--house" data-ad-placement="mid"><span class="ad__mark">From our tools</span><a class="ad__house" href="https://gst.thetoolcove.com/" rel="noopener"><span class="ad__tile" aria-hidden="true">GST</span><span class="ad__text"><span class="ad__title">GST and sales-tax calculator</span><span class="ad__blurb">Add it, strip it, or work back to the margin.</span></span><span class="ad__cta" aria-hidden="true">Open</span></a></aside>
+
+<figure class="code"><figcaption class="code__bar"><span class="code__name">SQL</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-sql"><span class="hljs-keyword">CREATE TABLE</span> people (
+    id      <span class="hljs-type">INTEGER</span> <span class="hljs-keyword">PRIMARY KEY</span>,
+    surname TEXT    <span class="hljs-keyword">NOT NULL</span>,
+    city    TEXT    <span class="hljs-keyword">NOT NULL</span>,
+    age     <span class="hljs-type">INTEGER</span> <span class="hljs-keyword">NOT NULL</span>
+) STRICT;
+
+<span class="hljs-keyword">CREATE</span> INDEX idx_people_surname <span class="hljs-keyword">ON</span> people(surname);
+
+<span class="hljs-keyword">INSERT INTO</span> people (id, surname, city, age) <span class="hljs-keyword">VALUES</span>
+    (<span class="hljs-number">1</span>, <span class="hljs-string">&#x27;Okoye&#x27;</span>,    <span class="hljs-string">&#x27;Lagos&#x27;</span>,  <span class="hljs-number">34</span>),
+    (<span class="hljs-number">2</span>, <span class="hljs-string">&#x27;Sato&#x27;</span>,     <span class="hljs-string">&#x27;Osaka&#x27;</span>,  <span class="hljs-number">41</span>),
+    (<span class="hljs-number">3</span>, <span class="hljs-string">&#x27;Lindqvist&#x27;</span>,<span class="hljs-string">&#x27;Malmo&#x27;</span>,  <span class="hljs-number">29</span>),
+    (<span class="hljs-number">4</span>, <span class="hljs-string">&#x27;Mensah&#x27;</span>,   <span class="hljs-string">&#x27;Accra&#x27;</span>,  <span class="hljs-number">52</span>),
+    (<span class="hljs-number">5</span>, <span class="hljs-string">&#x27;Rossi&#x27;</span>,    <span class="hljs-string">&#x27;Milan&#x27;</span>,  <span class="hljs-number">38</span>);
+
+EXPLAIN QUERY PLAN <span class="hljs-keyword">SELECT</span> <span class="hljs-operator">*</span> <span class="hljs-keyword">FROM</span> people <span class="hljs-keyword">WHERE</span> surname <span class="hljs-operator">=</span> <span class="hljs-string">&#x27;Sato&#x27;</span>;</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>id | parent | notused | detail
+---+--------+---------+---------------------------------------------------------
+3  | 0      | 0       | SEARCH people USING INDEX idx_people_surname (surname=?)
+(1 row)</pre></div>
+<p><code>SCAN</code> became <code>SEARCH</code>. That one word is the whole difference: a scan reads
+every row, a search descends a tree.</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">text</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-text">SCAN people                          read all N rows
+SEARCH people USING INDEX ...        descend log(N) levels, read 1 row</code></pre></figure>
+<p>On five rows the scan is faster, and SQLite would often choose it. On five
+million the scan reads five million rows and the search reads about 23 nodes.</p>
+<p>An index is a sorted copy of some columns, so the database can find rows without
+reading them all. It makes reads faster and <strong>every write slower</strong>.</p>
+<div class="table-wrap"><table><thead>
+<tr>
+<th>Index on <code>(a, b)</code> serves</th>
+<th></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>WHERE a = ?</code></td>
+<td><strong>Yes</strong></td>
+</tr>
+<tr>
+<td><code>WHERE a = ? AND b = ?</code></td>
+<td><strong>Yes</strong></td>
+</tr>
+<tr>
+<td><code>WHERE b = ?</code></td>
+<td><strong>No</strong> — the leftmost column is required</td>
+</tr>
+</tbody>
+</table></div><div class="table-wrap"><table><thead>
+<tr>
+<th>Index this</th>
+<th>Not this</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Foreign keys (the child side)</td>
+<td>Every column</td>
+</tr>
+<tr>
+<td>Columns you filter and join on</td>
+<td>A boolean or two-value status</td>
+</tr>
+<tr>
+<td>Columns you sort by</td>
+<td>A column wrapped in a function</td>
+</tr>
+</tbody>
+</table></div><h2 id="the-leftmost-prefix-rule">The leftmost-prefix rule</h2>
+<p>This is the rule that decides whether an index gets used, and the one most
+often got wrong.</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">SQL</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-sql"><span class="hljs-keyword">CREATE TABLE</span> people (
+    id      <span class="hljs-type">INTEGER</span> <span class="hljs-keyword">PRIMARY KEY</span>,
+    surname TEXT <span class="hljs-keyword">NOT NULL</span>,
+    city    TEXT <span class="hljs-keyword">NOT NULL</span>,
+    age     <span class="hljs-type">INTEGER</span> <span class="hljs-keyword">NOT NULL</span>
+) STRICT;
+
+<span class="hljs-keyword">CREATE</span> INDEX idx_people_city_surname <span class="hljs-keyword">ON</span> people(city, surname);
+
+<span class="hljs-keyword">INSERT INTO</span> people (id, surname, city, age) <span class="hljs-keyword">VALUES</span>
+    (<span class="hljs-number">1</span>, <span class="hljs-string">&#x27;Okoye&#x27;</span>, <span class="hljs-string">&#x27;Lagos&#x27;</span>, <span class="hljs-number">34</span>), (<span class="hljs-number">2</span>, <span class="hljs-string">&#x27;Sato&#x27;</span>, <span class="hljs-string">&#x27;Osaka&#x27;</span>, <span class="hljs-number">41</span>), (<span class="hljs-number">3</span>, <span class="hljs-string">&#x27;Rossi&#x27;</span>, <span class="hljs-string">&#x27;Milan&#x27;</span>, <span class="hljs-number">38</span>);
+
+EXPLAIN QUERY PLAN <span class="hljs-keyword">SELECT</span> <span class="hljs-operator">*</span> <span class="hljs-keyword">FROM</span> people <span class="hljs-keyword">WHERE</span> city <span class="hljs-operator">=</span> <span class="hljs-string">&#x27;Osaka&#x27;</span>;</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>id | parent | notused | detail
+---+--------+---------+-----------------------------------------------------------
+3  | 0      | 0       | SEARCH people USING INDEX idx_people_city_surname (city=?)
+(1 row)</pre></div>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">SQL</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-sql"><span class="hljs-keyword">CREATE TABLE</span> people (
+    id <span class="hljs-type">INTEGER</span> <span class="hljs-keyword">PRIMARY KEY</span>, surname TEXT <span class="hljs-keyword">NOT NULL</span>, city TEXT <span class="hljs-keyword">NOT NULL</span>, age <span class="hljs-type">INTEGER</span> <span class="hljs-keyword">NOT NULL</span>
+) STRICT;
+<span class="hljs-keyword">CREATE</span> INDEX idx_people_city_surname <span class="hljs-keyword">ON</span> people(city, surname);
+<span class="hljs-keyword">INSERT INTO</span> people (id, surname, city, age) <span class="hljs-keyword">VALUES</span>
+    (<span class="hljs-number">1</span>, <span class="hljs-string">&#x27;Okoye&#x27;</span>, <span class="hljs-string">&#x27;Lagos&#x27;</span>, <span class="hljs-number">34</span>), (<span class="hljs-number">2</span>, <span class="hljs-string">&#x27;Sato&#x27;</span>, <span class="hljs-string">&#x27;Osaka&#x27;</span>, <span class="hljs-number">41</span>), (<span class="hljs-number">3</span>, <span class="hljs-string">&#x27;Rossi&#x27;</span>, <span class="hljs-string">&#x27;Milan&#x27;</span>, <span class="hljs-number">38</span>);
+
+EXPLAIN QUERY PLAN <span class="hljs-keyword">SELECT</span> <span class="hljs-operator">*</span> <span class="hljs-keyword">FROM</span> people <span class="hljs-keyword">WHERE</span> city <span class="hljs-operator">=</span> <span class="hljs-string">&#x27;Osaka&#x27;</span> <span class="hljs-keyword">AND</span> surname <span class="hljs-operator">=</span> <span class="hljs-string">&#x27;Sato&#x27;</span>;</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>id | parent | notused | detail
+---+--------+---------+-------------------------------------------------------------------------
+3  | 0      | 0       | SEARCH people USING INDEX idx_people_city_surname (city=? AND surname=?)
+(1 row)</pre></div>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">SQL</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-sql"><span class="hljs-keyword">CREATE TABLE</span> people (
+    id <span class="hljs-type">INTEGER</span> <span class="hljs-keyword">PRIMARY KEY</span>, surname TEXT <span class="hljs-keyword">NOT NULL</span>, city TEXT <span class="hljs-keyword">NOT NULL</span>, age <span class="hljs-type">INTEGER</span> <span class="hljs-keyword">NOT NULL</span>
+) STRICT;
+<span class="hljs-keyword">CREATE</span> INDEX idx_people_city_surname <span class="hljs-keyword">ON</span> people(city, surname);
+<span class="hljs-keyword">INSERT INTO</span> people (id, surname, city, age) <span class="hljs-keyword">VALUES</span>
+    (<span class="hljs-number">1</span>, <span class="hljs-string">&#x27;Okoye&#x27;</span>, <span class="hljs-string">&#x27;Lagos&#x27;</span>, <span class="hljs-number">34</span>), (<span class="hljs-number">2</span>, <span class="hljs-string">&#x27;Sato&#x27;</span>, <span class="hljs-string">&#x27;Osaka&#x27;</span>, <span class="hljs-number">41</span>), (<span class="hljs-number">3</span>, <span class="hljs-string">&#x27;Rossi&#x27;</span>, <span class="hljs-string">&#x27;Milan&#x27;</span>, <span class="hljs-number">38</span>);
+
+EXPLAIN QUERY PLAN <span class="hljs-keyword">SELECT</span> <span class="hljs-operator">*</span> <span class="hljs-keyword">FROM</span> people <span class="hljs-keyword">WHERE</span> surname <span class="hljs-operator">=</span> <span class="hljs-string">&#x27;Sato&#x27;</span>;</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>id | parent | notused | detail
+---+--------+---------+------------
+2  | 0      | 0       | SCAN people
+(1 row)</pre></div>
+<p>Three queries, one index:</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">text</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-text">index on (city, surname)
+
+WHERE city = ?                     uses the index   (leading column)
+WHERE city = ? AND surname = ?     uses both        (full prefix)
+WHERE surname = ?                  SCANS            (no leading column)</code></pre></figure>
+<p>The reason is the sort order. The index is sorted by <code>city</code> first, so all the
+Osaka rows are adjacent and findable. Within Osaka it is sorted by <code>surname</code>,
+so <code>Sato</code> within Osaka is findable too. But <code>Sato</code> <em>in general</em> is scattered
+across every city — there is no contiguous region to descend to.</p>
+<p>A phone book sorted by (surname, first name) is the same thing. You can find
+everyone called Okoye, and Ada Okoye specifically. You cannot find everyone
+called Ada.</p>
+<p>So an index on <code>(a, b)</code> serves <code>a</code> and <code>(a, b)</code>. It does <strong>not</strong> serve <code>b</code>.
+If you need both directions, you need two indexes — and the order you choose
+for the composite one should be the query you run most.</p>
+<h2 id="covering-indexes">Covering indexes</h2>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">SQL</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-sql"><span class="hljs-keyword">CREATE TABLE</span> people (
+    id <span class="hljs-type">INTEGER</span> <span class="hljs-keyword">PRIMARY KEY</span>, surname TEXT <span class="hljs-keyword">NOT NULL</span>, city TEXT <span class="hljs-keyword">NOT NULL</span>, age <span class="hljs-type">INTEGER</span> <span class="hljs-keyword">NOT NULL</span>
+) STRICT;
+<span class="hljs-keyword">CREATE</span> INDEX idx_people_city <span class="hljs-keyword">ON</span> people(city);
+<span class="hljs-keyword">INSERT INTO</span> people (id, surname, city, age) <span class="hljs-keyword">VALUES</span>
+    (<span class="hljs-number">1</span>, <span class="hljs-string">&#x27;Okoye&#x27;</span>, <span class="hljs-string">&#x27;Lagos&#x27;</span>, <span class="hljs-number">34</span>), (<span class="hljs-number">2</span>, <span class="hljs-string">&#x27;Sato&#x27;</span>, <span class="hljs-string">&#x27;Osaka&#x27;</span>, <span class="hljs-number">41</span>), (<span class="hljs-number">3</span>, <span class="hljs-string">&#x27;Rossi&#x27;</span>, <span class="hljs-string">&#x27;Milan&#x27;</span>, <span class="hljs-number">38</span>);
+
+EXPLAIN QUERY PLAN <span class="hljs-keyword">SELECT</span> surname <span class="hljs-keyword">FROM</span> people <span class="hljs-keyword">WHERE</span> city <span class="hljs-operator">=</span> <span class="hljs-string">&#x27;Osaka&#x27;</span>;</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>id | parent | notused | detail
+---+--------+---------+---------------------------------------------------
+3  | 0      | 0       | SEARCH people USING INDEX idx_people_city (city=?)
+(1 row)</pre></div>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">SQL</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-sql"><span class="hljs-keyword">CREATE TABLE</span> people (
+    id <span class="hljs-type">INTEGER</span> <span class="hljs-keyword">PRIMARY KEY</span>, surname TEXT <span class="hljs-keyword">NOT NULL</span>, city TEXT <span class="hljs-keyword">NOT NULL</span>, age <span class="hljs-type">INTEGER</span> <span class="hljs-keyword">NOT NULL</span>
+) STRICT;
+<span class="hljs-keyword">CREATE</span> INDEX idx_people_city_surname <span class="hljs-keyword">ON</span> people(city, surname);
+<span class="hljs-keyword">INSERT INTO</span> people (id, surname, city, age) <span class="hljs-keyword">VALUES</span>
+    (<span class="hljs-number">1</span>, <span class="hljs-string">&#x27;Okoye&#x27;</span>, <span class="hljs-string">&#x27;Lagos&#x27;</span>, <span class="hljs-number">34</span>), (<span class="hljs-number">2</span>, <span class="hljs-string">&#x27;Sato&#x27;</span>, <span class="hljs-string">&#x27;Osaka&#x27;</span>, <span class="hljs-number">41</span>), (<span class="hljs-number">3</span>, <span class="hljs-string">&#x27;Rossi&#x27;</span>, <span class="hljs-string">&#x27;Milan&#x27;</span>, <span class="hljs-number">38</span>);
+
+EXPLAIN QUERY PLAN <span class="hljs-keyword">SELECT</span> surname <span class="hljs-keyword">FROM</span> people <span class="hljs-keyword">WHERE</span> city <span class="hljs-operator">=</span> <span class="hljs-string">&#x27;Osaka&#x27;</span>;</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>id | parent | notused | detail
+---+--------+---------+--------------------------------------------------------------------
+2  | 0      | 0       | SEARCH people USING COVERING INDEX idx_people_city_surname (city=?)
+(1 row)</pre></div>
+<p><code>USING COVERING INDEX</code> is the thing to notice. The second index contains
+<code>surname</code> as well as <code>city</code>, so the query is answered <strong>entirely from the
+index</strong> — the table is never touched.</p>
+<p>That saves a second lookup per matching row. On a query returning thousands
+of rows, those lookups are usually the dominant cost, which is why adding a
+column to an index sometimes helps far more than it looks like it should.</p>
+<p>The trade is size: a covering index stores more, so it is larger and slower
+to maintain.</p>
+<h2 id="when-an-index-does-nothing">When an index does nothing</h2>
+<h3 id="a-function-on-the-column">A function on the column</h3>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">SQL</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-sql"><span class="hljs-keyword">CREATE TABLE</span> users (id <span class="hljs-type">INTEGER</span> <span class="hljs-keyword">PRIMARY KEY</span>, email TEXT <span class="hljs-keyword">NOT NULL</span>) STRICT;
+<span class="hljs-keyword">CREATE</span> INDEX idx_users_email <span class="hljs-keyword">ON</span> users(email);
+<span class="hljs-keyword">INSERT INTO</span> users (id, email) <span class="hljs-keyword">VALUES</span> (<span class="hljs-number">1</span>, <span class="hljs-string">&#x27;ada@example.com&#x27;</span>), (<span class="hljs-number">2</span>, <span class="hljs-string">&#x27;bruno@example.com&#x27;</span>);
+
+EXPLAIN QUERY PLAN <span class="hljs-keyword">SELECT</span> <span class="hljs-operator">*</span> <span class="hljs-keyword">FROM</span> users <span class="hljs-keyword">WHERE</span> <span class="hljs-built_in">lower</span>(email) <span class="hljs-operator">=</span> <span class="hljs-string">&#x27;ada@example.com&#x27;</span>;</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>id | parent | notused | detail
+---+--------+---------+-----------
+2  | 0      | 0       | SCAN users
+(1 row)</pre></div>
+<p>The index stores <code>email</code>, not <code>lower(email)</code>. Wrapping the column in any
+function hides it from the index, and the fix is to index the expression you
+actually search by:</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">SQL</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-sql"><span class="hljs-keyword">CREATE TABLE</span> users (id <span class="hljs-type">INTEGER</span> <span class="hljs-keyword">PRIMARY KEY</span>, email TEXT <span class="hljs-keyword">NOT NULL</span>) STRICT;
+<span class="hljs-keyword">CREATE</span> INDEX idx_users_email_lower <span class="hljs-keyword">ON</span> users(<span class="hljs-built_in">lower</span>(email));
+<span class="hljs-keyword">INSERT INTO</span> users (id, email) <span class="hljs-keyword">VALUES</span> (<span class="hljs-number">1</span>, <span class="hljs-string">&#x27;ada@example.com&#x27;</span>), (<span class="hljs-number">2</span>, <span class="hljs-string">&#x27;bruno@example.com&#x27;</span>);
+
+EXPLAIN QUERY PLAN <span class="hljs-keyword">SELECT</span> <span class="hljs-operator">*</span> <span class="hljs-keyword">FROM</span> users <span class="hljs-keyword">WHERE</span> <span class="hljs-built_in">lower</span>(email) <span class="hljs-operator">=</span> <span class="hljs-string">&#x27;ada@example.com&#x27;</span>;</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>id | parent | notused | detail
+---+--------+---------+----------------------------------------------------------
+3  | 0      | 0       | SEARCH users USING INDEX idx_users_email_lower (&lt;expr&gt;=?)
+(1 row)</pre></div>
+<p>The same trap has a date-shaped version: <code>WHERE strftime('%Y', created_at) = '2026'</code> cannot use an index on <code>created_at</code>, while
+<code>WHERE created_at &gt;= '2026-01-01' AND created_at &lt; '2027-01-01'</code> can.</p>
+<h3 id="a-leading-wildcard">A leading wildcard</h3>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">SQL</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-sql"><span class="hljs-keyword">CREATE TABLE</span> users (id <span class="hljs-type">INTEGER</span> <span class="hljs-keyword">PRIMARY KEY</span>, email TEXT <span class="hljs-keyword">NOT NULL</span>) STRICT;
+<span class="hljs-keyword">CREATE</span> INDEX idx_users_email <span class="hljs-keyword">ON</span> users(email);
+<span class="hljs-keyword">INSERT INTO</span> users (id, email) <span class="hljs-keyword">VALUES</span> (<span class="hljs-number">1</span>, <span class="hljs-string">&#x27;ada@example.com&#x27;</span>), (<span class="hljs-number">2</span>, <span class="hljs-string">&#x27;bruno@example.com&#x27;</span>);
+
+EXPLAIN QUERY PLAN <span class="hljs-keyword">SELECT</span> <span class="hljs-operator">*</span> <span class="hljs-keyword">FROM</span> users <span class="hljs-keyword">WHERE</span> email <span class="hljs-keyword">LIKE</span> <span class="hljs-string">&#x27;%@example.com&#x27;</span>;</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>id | parent | notused | detail
+---+--------+---------+-----------
+2  | 0      | 0       | SCAN users
+(1 row)</pre></div>
+<p>An index finds a prefix, because the sort order groups common prefixes
+together. <code>'ada%'</code> is a contiguous range; <code>'%example.com'</code> is not, and no
+amount of indexing makes it one. Suffix search needs a different structure —
+a full-text index, a trigram index, or a reversed-string column.</p>
+<h3 id="most-of-the-table-matches">Most of the table matches</h3>
+<p>If almost every row matches, using the index means an index lookup <em>and</em> a
+row fetch for nearly every row — strictly more work than reading the table in
+order. A planner that knows this switches to a scan.</p>
+<p>Whether yours knows depends on the statistics it keeps:</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">SQL</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-sql"><span class="hljs-keyword">CREATE TABLE</span> events (
+    id      <span class="hljs-type">INTEGER</span> <span class="hljs-keyword">PRIMARY KEY</span>,
+    flag    <span class="hljs-type">INTEGER</span> <span class="hljs-keyword">NOT NULL</span>,
+    payload TEXT    <span class="hljs-keyword">NOT NULL</span>
+) STRICT;
+
+<span class="hljs-keyword">CREATE</span> INDEX idx_events_flag <span class="hljs-keyword">ON</span> events(flag);
+
+<span class="hljs-keyword">INSERT INTO</span> events (id, flag, payload)
+<span class="hljs-keyword">WITH</span> <span class="hljs-keyword">RECURSIVE</span> n(i) <span class="hljs-keyword">AS</span> (<span class="hljs-keyword">SELECT</span> <span class="hljs-number">1</span> <span class="hljs-keyword">UNION</span> <span class="hljs-keyword">ALL</span> <span class="hljs-keyword">SELECT</span> i<span class="hljs-operator">+</span><span class="hljs-number">1</span> <span class="hljs-keyword">FROM</span> n <span class="hljs-keyword">WHERE</span> i <span class="hljs-operator">&lt;</span> <span class="hljs-number">5000</span>)
+<span class="hljs-keyword">SELECT</span> i, <span class="hljs-keyword">CASE</span> <span class="hljs-keyword">WHEN</span> i <span class="hljs-operator">%</span> <span class="hljs-number">1000</span> <span class="hljs-operator">=</span> <span class="hljs-number">0</span> <span class="hljs-keyword">THEN</span> <span class="hljs-number">1</span> <span class="hljs-keyword">ELSE</span> <span class="hljs-number">0</span> <span class="hljs-keyword">END</span>, <span class="hljs-string">&#x27;body&#x27;</span> <span class="hljs-keyword">FROM</span> n;
+
+ANALYZE;
+
+<span class="hljs-keyword">SELECT</span> tbl, idx, stat <span class="hljs-keyword">FROM</span> sqlite_stat1;</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>tbl    | idx             | stat
+-------+-----------------+----------
+events | idx_events_flag | 5000 2500
+(1 row)</pre></div>
+<p>That <code>stat</code> column is the entire statistic SQLite keeps: 5000 rows, and <strong>on
+average 2500 rows per distinct value</strong> of <code>flag</code>. It is an average, not a
+histogram — there is no record that <code>flag = 0</code> matches 4995 rows and
+<code>flag = 1</code> matches 5.</p>
+<p>So both queries get the same estimate and the same plan:</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">SQL</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-sql"><span class="hljs-keyword">CREATE TABLE</span> events (
+    id <span class="hljs-type">INTEGER</span> <span class="hljs-keyword">PRIMARY KEY</span>, flag <span class="hljs-type">INTEGER</span> <span class="hljs-keyword">NOT NULL</span>, payload TEXT <span class="hljs-keyword">NOT NULL</span>
+) STRICT;
+<span class="hljs-keyword">CREATE</span> INDEX idx_events_flag <span class="hljs-keyword">ON</span> events(flag);
+<span class="hljs-keyword">INSERT INTO</span> events (id, flag, payload)
+<span class="hljs-keyword">WITH</span> <span class="hljs-keyword">RECURSIVE</span> n(i) <span class="hljs-keyword">AS</span> (<span class="hljs-keyword">SELECT</span> <span class="hljs-number">1</span> <span class="hljs-keyword">UNION</span> <span class="hljs-keyword">ALL</span> <span class="hljs-keyword">SELECT</span> i<span class="hljs-operator">+</span><span class="hljs-number">1</span> <span class="hljs-keyword">FROM</span> n <span class="hljs-keyword">WHERE</span> i <span class="hljs-operator">&lt;</span> <span class="hljs-number">5000</span>)
+<span class="hljs-keyword">SELECT</span> i, <span class="hljs-keyword">CASE</span> <span class="hljs-keyword">WHEN</span> i <span class="hljs-operator">%</span> <span class="hljs-number">1000</span> <span class="hljs-operator">=</span> <span class="hljs-number">0</span> <span class="hljs-keyword">THEN</span> <span class="hljs-number">1</span> <span class="hljs-keyword">ELSE</span> <span class="hljs-number">0</span> <span class="hljs-keyword">END</span>, <span class="hljs-string">&#x27;body&#x27;</span> <span class="hljs-keyword">FROM</span> n;
+ANALYZE;
+
+EXPLAIN QUERY PLAN <span class="hljs-keyword">SELECT</span> <span class="hljs-operator">*</span> <span class="hljs-keyword">FROM</span> events <span class="hljs-keyword">WHERE</span> flag <span class="hljs-operator">=</span> <span class="hljs-number">0</span>;</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>id | parent | notused | detail
+---+--------+---------+---------------------------------------------------
+3  | 0      | 0       | SEARCH events USING INDEX idx_events_flag (flag=?)
+(1 row)</pre></div>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">SQL</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-sql"><span class="hljs-keyword">CREATE TABLE</span> events (
+    id <span class="hljs-type">INTEGER</span> <span class="hljs-keyword">PRIMARY KEY</span>, flag <span class="hljs-type">INTEGER</span> <span class="hljs-keyword">NOT NULL</span>, payload TEXT <span class="hljs-keyword">NOT NULL</span>
+) STRICT;
+<span class="hljs-keyword">CREATE</span> INDEX idx_events_flag <span class="hljs-keyword">ON</span> events(flag);
+<span class="hljs-keyword">INSERT INTO</span> events (id, flag, payload)
+<span class="hljs-keyword">WITH</span> <span class="hljs-keyword">RECURSIVE</span> n(i) <span class="hljs-keyword">AS</span> (<span class="hljs-keyword">SELECT</span> <span class="hljs-number">1</span> <span class="hljs-keyword">UNION</span> <span class="hljs-keyword">ALL</span> <span class="hljs-keyword">SELECT</span> i<span class="hljs-operator">+</span><span class="hljs-number">1</span> <span class="hljs-keyword">FROM</span> n <span class="hljs-keyword">WHERE</span> i <span class="hljs-operator">&lt;</span> <span class="hljs-number">5000</span>)
+<span class="hljs-keyword">SELECT</span> i, <span class="hljs-keyword">CASE</span> <span class="hljs-keyword">WHEN</span> i <span class="hljs-operator">%</span> <span class="hljs-number">1000</span> <span class="hljs-operator">=</span> <span class="hljs-number">0</span> <span class="hljs-keyword">THEN</span> <span class="hljs-number">1</span> <span class="hljs-keyword">ELSE</span> <span class="hljs-number">0</span> <span class="hljs-keyword">END</span>, <span class="hljs-string">&#x27;body&#x27;</span> <span class="hljs-keyword">FROM</span> n;
+ANALYZE;
+
+EXPLAIN QUERY PLAN <span class="hljs-keyword">SELECT</span> <span class="hljs-operator">*</span> <span class="hljs-keyword">FROM</span> events <span class="hljs-keyword">WHERE</span> flag <span class="hljs-operator">=</span> <span class="hljs-number">1</span>;</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>id | parent | notused | detail
+---+--------+---------+---------------------------------------------------
+3  | 0      | 0       | SEARCH events USING INDEX idx_events_flag (flag=?)
+(1 row)</pre></div>
+<p>Identical plans for a query matching 99.9% of the table and one matching
+0.1%. SQLite uses the index for both, and for the first one that is the wrong
+choice.</p>
+<p>PostgreSQL does keep a histogram — <code>pg_stats</code> holds a most-common-values
+list with frequencies — so it estimates the two cases separately and will
+switch to a sequential scan for the common value. MySQL 8.0 can do the same
+once you create an explicit histogram.</p>
+<p>Two things to take from that:</p>
+<p><strong>An index on a low-cardinality column is often not worth having.</strong> A boolean
+flag, a three-value status: most queries on it match a large fraction of the
+table, so the index is either ignored or actively harmful.</p>
+<p><strong>Know what your planner knows.</strong> The same schema and the same query get
+different plans on different engines, and the difference is not cleverness —
+it is which statistics were collected. Run <code>ANALYZE</code> so it has the ones it
+can use, and do not assume an estimate is better informed than it is.</p>
+<h2 id="indexes-serve-order-by-too">Indexes serve ORDER BY too</h2>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">SQL</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-sql"><span class="hljs-keyword">CREATE TABLE</span> posts (id <span class="hljs-type">INTEGER</span> <span class="hljs-keyword">PRIMARY KEY</span>, created_at TEXT <span class="hljs-keyword">NOT NULL</span>, title TEXT <span class="hljs-keyword">NOT NULL</span>) STRICT;
+<span class="hljs-keyword">INSERT INTO</span> posts (id, created_at, title) <span class="hljs-keyword">VALUES</span>
+    (<span class="hljs-number">1</span>, <span class="hljs-string">&#x27;2026-01-01&#x27;</span>, <span class="hljs-string">&#x27;A&#x27;</span>), (<span class="hljs-number">2</span>, <span class="hljs-string">&#x27;2026-02-01&#x27;</span>, <span class="hljs-string">&#x27;B&#x27;</span>), (<span class="hljs-number">3</span>, <span class="hljs-string">&#x27;2026-03-01&#x27;</span>, <span class="hljs-string">&#x27;C&#x27;</span>);
+
+EXPLAIN QUERY PLAN <span class="hljs-keyword">SELECT</span> <span class="hljs-operator">*</span> <span class="hljs-keyword">FROM</span> posts <span class="hljs-keyword">ORDER</span> <span class="hljs-keyword">BY</span> created_at <span class="hljs-keyword">DESC</span> LIMIT <span class="hljs-number">10</span>;</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>id | parent | notused | detail
+---+--------+---------+-----------------------------
+4  | 0      | 0       | SCAN posts
+17 | 0      | 0       | USE TEMP B-TREE FOR ORDER BY
+(2 rows)</pre></div>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">SQL</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-sql"><span class="hljs-keyword">CREATE TABLE</span> posts (id <span class="hljs-type">INTEGER</span> <span class="hljs-keyword">PRIMARY KEY</span>, created_at TEXT <span class="hljs-keyword">NOT NULL</span>, title TEXT <span class="hljs-keyword">NOT NULL</span>) STRICT;
+<span class="hljs-keyword">CREATE</span> INDEX idx_posts_created_at <span class="hljs-keyword">ON</span> posts(created_at);
+<span class="hljs-keyword">INSERT INTO</span> posts (id, created_at, title) <span class="hljs-keyword">VALUES</span>
+    (<span class="hljs-number">1</span>, <span class="hljs-string">&#x27;2026-01-01&#x27;</span>, <span class="hljs-string">&#x27;A&#x27;</span>), (<span class="hljs-number">2</span>, <span class="hljs-string">&#x27;2026-02-01&#x27;</span>, <span class="hljs-string">&#x27;B&#x27;</span>), (<span class="hljs-number">3</span>, <span class="hljs-string">&#x27;2026-03-01&#x27;</span>, <span class="hljs-string">&#x27;C&#x27;</span>);
+
+EXPLAIN QUERY PLAN <span class="hljs-keyword">SELECT</span> <span class="hljs-operator">*</span> <span class="hljs-keyword">FROM</span> posts <span class="hljs-keyword">ORDER</span> <span class="hljs-keyword">BY</span> created_at <span class="hljs-keyword">DESC</span> LIMIT <span class="hljs-number">10</span>;</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>id | parent | notused | detail
+---+--------+---------+--------------------------------------------
+5  | 0      | 0       | SCAN posts USING INDEX idx_posts_created_at
+(1 row)</pre></div>
+<p><code>USE TEMP B-TREE FOR ORDER BY</code> means the database sorted the rows itself. The
+index removes that step entirely, because the index <strong>is</strong> the sorted order —
+reading it backwards gives <code>DESC</code> for free.</p>
+<p>For a &quot;latest 20 items&quot; query this is the difference between sorting the
+whole table and reading 20 index entries. It is the most under-appreciated
+use of an index.</p>
+<h2 id="what-an-index-costs">What an index costs</h2>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">text</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-text">on every INSERT         one entry added to each index on the table
+on every DELETE         one entry removed from each index
+on every UPDATE         entries rewritten for each index covering a
+                        changed column
+on disk                 a full sorted copy of the indexed columns
+in memory               index pages compete with data pages for cache</code></pre></figure>
+<p>An index is not free and is not cheap. A table with eight indexes does nine
+writes per insert.</p>
+<p>The two rules that follow:</p>
+<p><strong>Index what you query, not what you have.</strong> Start from the slow queries and
+their plans. A speculative index on every column is a guaranteed write cost
+for a hypothetical read benefit.</p>
+<p><strong>Delete indexes nothing uses.</strong> An unused index is pure overhead. Both
+PostgreSQL (<code>pg_stat_user_indexes</code>) and MySQL (<code>sys.schema_unused_indexes</code>)
+will tell you which ones have never been read.</p>
+<h2 id="why-it-works">Why it works</h2>
+<p>A B-tree index is sorted, and sortedness is what makes searching cheap. In a
+sorted structure you can discard half the remaining candidates with one
+comparison, so finding a key among N takes about log₂(N) steps instead of N.
+For a million rows that is 20 comparisons against a million — and the gap
+widens as the table grows, which is why the index matters more over time
+rather than less.</p>
+<p>Every &quot;the index is not used&quot; case is the same case underneath: <strong>the query
+is not asking for a contiguous range of the index's sort order.</strong></p>
+<ul>
+<li><code>WHERE surname = ?</code> on an index sorted by <code>(city, surname)</code> asks for rows
+scattered through every city.</li>
+<li><code>LIKE '%example.com'</code> asks for rows scattered through the alphabet.</li>
+<li><code>lower(email) = ?</code> asks about a value the index does not contain.</li>
+</ul>
+<p>None of them can be answered by descending to a position and reading
+forwards, which is the only trick a B-tree has. The planner is not failing to
+notice the index; the index genuinely cannot answer the question.</p>
+<p>The write cost comes from the same structure. Sortedness is an invariant, so
+every insert must place its entry in the right position, and keeping the tree
+balanced sometimes means splitting a node. That work is proportional to the
+number of indexes, which is why indexing is a trade rather than an
+improvement: you are buying read speed with write speed and disk, and the
+only question is whether the queries you actually run make it a good price.</p>
+<h2 id="common-mistakes">Common mistakes</h2>
+<div class="table-wrap"><table><thead>
+<tr>
+<th>Mistake</th>
+<th>What happens</th>
+<th>The fix</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Indexing every column</td>
+<td>Write cost on every one, read benefit on few</td>
+<td>Index what you filter, join and sort on</td>
+</tr>
+<tr>
+<td>Expecting <code>(a, b)</code> to serve <code>b</code></td>
+<td>It does not — the prefix rule</td>
+<td>A separate index</td>
+</tr>
+<tr>
+<td>Wrapping an indexed column in a function</td>
+<td>The index is ignored</td>
+<td>Index the expression instead</td>
+</tr>
+<tr>
+<td><code>LIKE '%term%'</code> and hoping</td>
+<td>A B-tree cannot do suffix search</td>
+<td>Full-text or trigram</td>
+</tr>
+<tr>
+<td>Indexing a boolean or three-value status</td>
+<td>Ignored, or used when a scan was cheaper</td>
+<td>Leave it</td>
+</tr>
+<tr>
+<td>Never running <code>ANALYZE</code></td>
+<td>The planner chooses with statistics it does not have</td>
+<td>Run it</td>
+</tr>
+<tr>
+<td>The child side of a foreign key unindexed</td>
+<td>Every parent delete scans the child</td>
+<td>Index it</td>
+</tr>
+</tbody>
+</table></div><h2 id="practice">Practice</h2>
+<details><summary>Index a table for "most recent orders for one customer" and show every step of the improvement.</summary>
+<p>The query every order-history page runs:</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">SQL</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-sql"><span class="hljs-keyword">CREATE TABLE</span> orders (
+    id          <span class="hljs-type">INTEGER</span> <span class="hljs-keyword">PRIMARY KEY</span>,
+    customer_id <span class="hljs-type">INTEGER</span> <span class="hljs-keyword">NOT NULL</span>,
+    status      TEXT    <span class="hljs-keyword">NOT NULL</span>,
+    placed_at   TEXT    <span class="hljs-keyword">NOT NULL</span>,
+    total_cents <span class="hljs-type">INTEGER</span> <span class="hljs-keyword">NOT NULL</span>
+) STRICT;
+
+<span class="hljs-keyword">INSERT INTO</span> orders (id, customer_id, status, placed_at, total_cents)
+<span class="hljs-keyword">WITH</span> <span class="hljs-keyword">RECURSIVE</span> n(i) <span class="hljs-keyword">AS</span> (<span class="hljs-keyword">SELECT</span> <span class="hljs-number">1</span> <span class="hljs-keyword">UNION</span> <span class="hljs-keyword">ALL</span> <span class="hljs-keyword">SELECT</span> i<span class="hljs-operator">+</span><span class="hljs-number">1</span> <span class="hljs-keyword">FROM</span> n <span class="hljs-keyword">WHERE</span> i <span class="hljs-operator">&lt;</span> <span class="hljs-number">500</span>)
+<span class="hljs-keyword">SELECT</span> i, (i <span class="hljs-operator">%</span> <span class="hljs-number">50</span>) <span class="hljs-operator">+</span> <span class="hljs-number">1</span>, <span class="hljs-string">&#x27;shipped&#x27;</span>, <span class="hljs-string">&#x27;2026-&#x27;</span> <span class="hljs-operator">||</span> printf(<span class="hljs-string">&#x27;%02d&#x27;</span>, (i <span class="hljs-operator">%</span> <span class="hljs-number">12</span>) <span class="hljs-operator">+</span> <span class="hljs-number">1</span>) <span class="hljs-operator">||</span> <span class="hljs-string">&#x27;-01&#x27;</span>, i <span class="hljs-operator">*</span> <span class="hljs-number">100</span>
+<span class="hljs-keyword">FROM</span> n;
+
+ANALYZE;
+
+EXPLAIN QUERY PLAN
+<span class="hljs-keyword">SELECT</span> id, placed_at, total_cents <span class="hljs-keyword">FROM</span> orders
+<span class="hljs-keyword">WHERE</span> customer_id <span class="hljs-operator">=</span> <span class="hljs-number">7</span> <span class="hljs-keyword">ORDER</span> <span class="hljs-keyword">BY</span> placed_at <span class="hljs-keyword">DESC</span> LIMIT <span class="hljs-number">10</span>;</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>id | parent | notused | detail
+---+--------+---------+-----------------------------
+4  | 0      | 0       | SCAN orders
+19 | 0      | 0       | USE TEMP B-TREE FOR ORDER BY
+(2 rows)</pre></div>
+<p>A scan <strong>and</strong> a sort. Add the obvious index:</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">SQL</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-sql"><span class="hljs-keyword">CREATE TABLE</span> orders (
+    id <span class="hljs-type">INTEGER</span> <span class="hljs-keyword">PRIMARY KEY</span>, customer_id <span class="hljs-type">INTEGER</span> <span class="hljs-keyword">NOT NULL</span>, status TEXT <span class="hljs-keyword">NOT NULL</span>,
+    placed_at TEXT <span class="hljs-keyword">NOT NULL</span>, total_cents <span class="hljs-type">INTEGER</span> <span class="hljs-keyword">NOT NULL</span>
+) STRICT;
+<span class="hljs-keyword">CREATE</span> INDEX idx_orders_customer <span class="hljs-keyword">ON</span> orders(customer_id);
+
+<span class="hljs-keyword">INSERT INTO</span> orders (id, customer_id, status, placed_at, total_cents)
+<span class="hljs-keyword">WITH</span> <span class="hljs-keyword">RECURSIVE</span> n(i) <span class="hljs-keyword">AS</span> (<span class="hljs-keyword">SELECT</span> <span class="hljs-number">1</span> <span class="hljs-keyword">UNION</span> <span class="hljs-keyword">ALL</span> <span class="hljs-keyword">SELECT</span> i<span class="hljs-operator">+</span><span class="hljs-number">1</span> <span class="hljs-keyword">FROM</span> n <span class="hljs-keyword">WHERE</span> i <span class="hljs-operator">&lt;</span> <span class="hljs-number">500</span>)
+<span class="hljs-keyword">SELECT</span> i, (i <span class="hljs-operator">%</span> <span class="hljs-number">50</span>) <span class="hljs-operator">+</span> <span class="hljs-number">1</span>, <span class="hljs-string">&#x27;shipped&#x27;</span>, <span class="hljs-string">&#x27;2026-&#x27;</span> <span class="hljs-operator">||</span> printf(<span class="hljs-string">&#x27;%02d&#x27;</span>, (i <span class="hljs-operator">%</span> <span class="hljs-number">12</span>) <span class="hljs-operator">+</span> <span class="hljs-number">1</span>) <span class="hljs-operator">||</span> <span class="hljs-string">&#x27;-01&#x27;</span>, i <span class="hljs-operator">*</span> <span class="hljs-number">100</span>
+<span class="hljs-keyword">FROM</span> n;
+
+ANALYZE;
+
+EXPLAIN QUERY PLAN
+<span class="hljs-keyword">SELECT</span> id, placed_at, total_cents <span class="hljs-keyword">FROM</span> orders
+<span class="hljs-keyword">WHERE</span> customer_id <span class="hljs-operator">=</span> <span class="hljs-number">7</span> <span class="hljs-keyword">ORDER</span> <span class="hljs-keyword">BY</span> placed_at <span class="hljs-keyword">DESC</span> LIMIT <span class="hljs-number">10</span>;</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>id | parent | notused | detail
+---+--------+---------+--------------------------------------------------------------
+5  | 0      | 0       | SEARCH orders USING INDEX idx_orders_customer (customer_id=?)
+21 | 0      | 0       | USE TEMP B-TREE FOR ORDER BY
+(2 rows)</pre></div>
+<p>The scan is gone and the sort remains — the index groups one customer's rows
+together but says nothing about their order. Put the sort column in the
+index:</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">SQL</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-sql"><span class="hljs-keyword">CREATE TABLE</span> orders (
+    id <span class="hljs-type">INTEGER</span> <span class="hljs-keyword">PRIMARY KEY</span>, customer_id <span class="hljs-type">INTEGER</span> <span class="hljs-keyword">NOT NULL</span>, status TEXT <span class="hljs-keyword">NOT NULL</span>,
+    placed_at TEXT <span class="hljs-keyword">NOT NULL</span>, total_cents <span class="hljs-type">INTEGER</span> <span class="hljs-keyword">NOT NULL</span>
+) STRICT;
+<span class="hljs-keyword">CREATE</span> INDEX idx_orders_customer_placed <span class="hljs-keyword">ON</span> orders(customer_id, placed_at);
+
+<span class="hljs-keyword">INSERT INTO</span> orders (id, customer_id, status, placed_at, total_cents)
+<span class="hljs-keyword">WITH</span> <span class="hljs-keyword">RECURSIVE</span> n(i) <span class="hljs-keyword">AS</span> (<span class="hljs-keyword">SELECT</span> <span class="hljs-number">1</span> <span class="hljs-keyword">UNION</span> <span class="hljs-keyword">ALL</span> <span class="hljs-keyword">SELECT</span> i<span class="hljs-operator">+</span><span class="hljs-number">1</span> <span class="hljs-keyword">FROM</span> n <span class="hljs-keyword">WHERE</span> i <span class="hljs-operator">&lt;</span> <span class="hljs-number">500</span>)
+<span class="hljs-keyword">SELECT</span> i, (i <span class="hljs-operator">%</span> <span class="hljs-number">50</span>) <span class="hljs-operator">+</span> <span class="hljs-number">1</span>, <span class="hljs-string">&#x27;shipped&#x27;</span>, <span class="hljs-string">&#x27;2026-&#x27;</span> <span class="hljs-operator">||</span> printf(<span class="hljs-string">&#x27;%02d&#x27;</span>, (i <span class="hljs-operator">%</span> <span class="hljs-number">12</span>) <span class="hljs-operator">+</span> <span class="hljs-number">1</span>) <span class="hljs-operator">||</span> <span class="hljs-string">&#x27;-01&#x27;</span>, i <span class="hljs-operator">*</span> <span class="hljs-number">100</span>
+<span class="hljs-keyword">FROM</span> n;
+
+ANALYZE;
+
+EXPLAIN QUERY PLAN
+<span class="hljs-keyword">SELECT</span> id, placed_at, total_cents <span class="hljs-keyword">FROM</span> orders
+<span class="hljs-keyword">WHERE</span> customer_id <span class="hljs-operator">=</span> <span class="hljs-number">7</span> <span class="hljs-keyword">ORDER</span> <span class="hljs-keyword">BY</span> placed_at <span class="hljs-keyword">DESC</span> LIMIT <span class="hljs-number">10</span>;</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>id | parent | notused | detail
+---+--------+---------+---------------------------------------------------------------------
+5  | 0      | 0       | SEARCH orders USING INDEX idx_orders_customer_placed (customer_id=?)
+(1 row)</pre></div>
+<p>No scan and no sort. The index delivers one customer's rows already in date
+order, so <code>LIMIT 10</code> reads ten entries and stops.</p>
+<p>One more step — add the column the query returns:</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">SQL</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-sql"><span class="hljs-keyword">CREATE TABLE</span> orders (
+    id <span class="hljs-type">INTEGER</span> <span class="hljs-keyword">PRIMARY KEY</span>, customer_id <span class="hljs-type">INTEGER</span> <span class="hljs-keyword">NOT NULL</span>, status TEXT <span class="hljs-keyword">NOT NULL</span>,
+    placed_at TEXT <span class="hljs-keyword">NOT NULL</span>, total_cents <span class="hljs-type">INTEGER</span> <span class="hljs-keyword">NOT NULL</span>
+) STRICT;
+<span class="hljs-keyword">CREATE</span> INDEX idx_orders_customer_placed_total
+    <span class="hljs-keyword">ON</span> orders(customer_id, placed_at, total_cents);
+
+<span class="hljs-keyword">INSERT INTO</span> orders (id, customer_id, status, placed_at, total_cents)
+<span class="hljs-keyword">WITH</span> <span class="hljs-keyword">RECURSIVE</span> n(i) <span class="hljs-keyword">AS</span> (<span class="hljs-keyword">SELECT</span> <span class="hljs-number">1</span> <span class="hljs-keyword">UNION</span> <span class="hljs-keyword">ALL</span> <span class="hljs-keyword">SELECT</span> i<span class="hljs-operator">+</span><span class="hljs-number">1</span> <span class="hljs-keyword">FROM</span> n <span class="hljs-keyword">WHERE</span> i <span class="hljs-operator">&lt;</span> <span class="hljs-number">500</span>)
+<span class="hljs-keyword">SELECT</span> i, (i <span class="hljs-operator">%</span> <span class="hljs-number">50</span>) <span class="hljs-operator">+</span> <span class="hljs-number">1</span>, <span class="hljs-string">&#x27;shipped&#x27;</span>, <span class="hljs-string">&#x27;2026-&#x27;</span> <span class="hljs-operator">||</span> printf(<span class="hljs-string">&#x27;%02d&#x27;</span>, (i <span class="hljs-operator">%</span> <span class="hljs-number">12</span>) <span class="hljs-operator">+</span> <span class="hljs-number">1</span>) <span class="hljs-operator">||</span> <span class="hljs-string">&#x27;-01&#x27;</span>, i <span class="hljs-operator">*</span> <span class="hljs-number">100</span>
+<span class="hljs-keyword">FROM</span> n;
+
+ANALYZE;
+
+EXPLAIN QUERY PLAN
+<span class="hljs-keyword">SELECT</span> id, placed_at, total_cents <span class="hljs-keyword">FROM</span> orders
+<span class="hljs-keyword">WHERE</span> customer_id <span class="hljs-operator">=</span> <span class="hljs-number">7</span> <span class="hljs-keyword">ORDER</span> <span class="hljs-keyword">BY</span> placed_at <span class="hljs-keyword">DESC</span> LIMIT <span class="hljs-number">10</span>;</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>id | parent | notused | detail
+---+--------+---------+------------------------------------------------------------------------------------
+4  | 0      | 0       | SEARCH orders USING COVERING INDEX idx_orders_customer_placed_total (customer_id=?)
+(1 row)</pre></div>
+<p>Now it is a <strong>covering</strong> index: the table is not read at all.</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">text</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-text">no index                   SCAN + TEMP B-TREE FOR ORDER BY
+(customer_id)              SEARCH + TEMP B-TREE FOR ORDER BY
+(customer_id, placed_at)   SEARCH, no sort
++ total_cents              SEARCH USING COVERING INDEX, no table access</code></pre></figure>
+<p>Four versions of the same query and four different plans, with nothing
+changed but the index. That progression — remove the scan, then remove the
+sort, then remove the table lookup — is the whole method, and the plan tells
+you which step you are on.</p>
+</details>
+<div class="callout callout--keypoints">
+<p class="callout__label">Key points</p>
+<ul>
+<li>An index trades write speed and disk for read speed — never add one by reflex.</li>
+<li>A composite index serves its <strong>leftmost prefix</strong> only.</li>
+<li>A function around the column makes the index unusable; index the expression instead.</li>
+<li>Low-cardinality columns (booleans, two-value statuses) rarely benefit.</li>
+<li>Run <code>ANALYZE</code>, or the planner is choosing blind.</li>
+</ul>
+</div></div>
+<section class="faq"><h2 id="questions-people-ask">Questions people ask</h2><details class="faq__item"><summary>Which columns should I index?</summary><p>The ones you filter, join and order by. Start from the slow queries and their plans rather than indexing columns speculatively.</p></details><details class="faq__item"><summary>Does column order matter in a composite index?</summary><p>Very much. An index on (a, b) helps queries on a, and on a with b, but not queries on b alone. That is the leftmost-prefix rule.</p></details><details class="faq__item"><summary>Why is my index being ignored?</summary><p>Usually because the column is wrapped in a function, the leading column is missing, the query matches most of the table, or the types differ. Check the plan rather than guessing.</p></details><details class="faq__item"><summary>Can I have too many indexes?</summary><p>Yes. Every index is maintained on every insert, update and delete of the columns it covers, and unused indexes are pure cost with no benefit.</p></details></section>
+<aside class="ad ad--end ad--house" data-ad-placement="end"><span class="ad__mark">From our tools</span><a class="ad__house" href="https://text.thetoolcove.com/" rel="noopener"><span class="ad__tile" aria-hidden="true">TXT</span><span class="ad__text"><span class="ad__title">Text and copywriting toolkit</span><span class="ad__blurb">Case, counts, slugs and cleanup in one place.</span></span><span class="ad__cta" aria-hidden="true">Open</span></a></aside>
+<div class="trust"><p class="trust__who">Written by <strong>Vasanth M</strong> · checked against SQLite 3</p><p class="trust__date">Last reviewed <time datetime="2026-12-23">23 December 2026</time></p><a class="trust__report" href="mailto:vasanthm996@gmail.com?subject=Correction%3A%20Indexes">Report an error on this page</a></div>
+<nav class="pn-row" aria-label="Lesson navigation"><a class="pn pn--prev" href="/sql/unique-and-not-null/"><span>← Previous</span><strong>UNIQUE and NOT NULL</strong></a><a class="pn pn--next" href="/sql/normalisation/"><span>Next lesson →</span><strong>Normalisation</strong></a></nav></main>
+<aside class="rail"><div class="railbox"><h2 class="railbox__title">On this page</h2><nav class="toc"><a class="toc__link" href="#the-leftmost-prefix-rule">The leftmost-prefix rule</a><a class="toc__link" href="#covering-indexes">Covering indexes</a><a class="toc__link" href="#when-an-index-does-nothing">When an index does nothing</a><a class="toc__link" href="#indexes-serve-order-by-too">Indexes serve ORDER BY too</a><a class="toc__link" href="#what-an-index-costs">What an index costs</a><a class="toc__link" href="#why-it-works">Why it works</a><a class="toc__link" href="#common-mistakes">Common mistakes</a><a class="toc__link" href="#practice">Practice</a></nav></div><aside class="ad ad--rail ad--house" data-ad-placement="rail"><span class="ad__mark">From our tools</span><a class="ad__house" href="https://bgremover.thetoolcove.com/" rel="noopener"><span class="ad__tile" aria-hidden="true">CUT</span><span class="ad__text"><span class="ad__title">Remove a background</span><span class="ad__blurb">Runs on your machine, so the photo never leaves.</span></span><span class="ad__cta" aria-hidden="true">Open</span></a></aside></aside>
+</div>
+<footer class="site-foot">
+  <nav class="foot-links" aria-label="Site information">
+    <a href="/about/">About</a><a href="/contact/">Contact</a>
+    <a href="/privacy/">Privacy</a><a href="/terms/">Terms</a>
+  </nav>
+  <p class="foot-note">© <span data-year>2026</span> Vasanth M · English only, worldwide · every example run before publishing</p>
+</footer>
+<script src="/assets/js/year.046f87a0.js" defer></script>
+<script src="/assets/js/app.a444d18c.js" defer></script>
+<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"Person","@id":"https://programming-learning-hub.pages.dev/#publisher","name":"Vasanth M","url":"https://programming-learning-hub.pages.dev/","description":"Vasanth M writes and reviews every page on Learn Hub."},{"@type":"WebSite","@id":"https://programming-learning-hub.pages.dev/#website","name":"Learn Hub","url":"https://programming-learning-hub.pages.dev/","description":"Programming, SQL, system design, DevOps and interview practice. Every page explains why it works, runs in your browser, and shows when it was last checked.","publisher":{"@id":"https://programming-learning-hub.pages.dev/#publisher"},"inLanguage":"en"},{"@type":"ImageObject","@id":"https://programming-learning-hub.pages.dev/sql/indexes/#primaryimage","url":"https://programming-learning-hub.pages.dev/assets/og-image.png","contentUrl":"https://programming-learning-hub.pages.dev/assets/og-image.png","width":1200,"height":630,"caption":"Indexes"},{"@type":"WebPage","@id":"https://programming-learning-hub.pages.dev/sql/indexes/#webpage","url":"https://programming-learning-hub.pages.dev/sql/indexes/","name":"Indexes","description":"What a B-tree index actually does, the leftmost-prefix rule, covering indexes, when an index is useless, and what each one costs on every write.","isPartOf":{"@id":"https://programming-learning-hub.pages.dev/#website"},"primaryImageOfPage":{"@id":"https://programming-learning-hub.pages.dev/sql/indexes/#primaryimage"},"image":{"@id":"https://programming-learning-hub.pages.dev/sql/indexes/#primaryimage"},"inLanguage":"en","dateModified":"2026-12-23","breadcrumb":{"@id":"https://programming-learning-hub.pages.dev/sql/indexes/#breadcrumb"}},{"@type":"BreadcrumbList","@id":"https://programming-learning-hub.pages.dev/sql/indexes/#breadcrumb","itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":"https://programming-learning-hub.pages.dev/"},{"@type":"ListItem","position":2,"name":"Learn SQL, in order","item":"https://programming-learning-hub.pages.dev/sql/"},{"@type":"ListItem","position":3,"name":"Indexes","item":"https://programming-learning-hub.pages.dev/sql/indexes/"}]},{"@type":"FAQPage","@id":"https://programming-learning-hub.pages.dev/sql/indexes/#faq","mainEntityOfPage":{"@id":"https://programming-learning-hub.pages.dev/sql/indexes/#webpage"},"inLanguage":"en","mainEntity":[{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/sql/indexes/#faq-1","name":"Which columns should I index?","acceptedAnswer":{"@type":"Answer","text":"The ones you filter, join and order by. Start from the slow queries and their plans rather than indexing columns speculatively."}},{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/sql/indexes/#faq-2","name":"Does column order matter in a composite index?","acceptedAnswer":{"@type":"Answer","text":"Very much. An index on (a, b) helps queries on a, and on a with b, but not queries on b alone. That is the leftmost-prefix rule."}},{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/sql/indexes/#faq-3","name":"Why is my index being ignored?","acceptedAnswer":{"@type":"Answer","text":"Usually because the column is wrapped in a function, the leading column is missing, the query matches most of the table, or the types differ. Check the plan rather than guessing."}},{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/sql/indexes/#faq-4","name":"Can I have too many indexes?","acceptedAnswer":{"@type":"Answer","text":"Yes. Every index is maintained on every insert, update and delete of the columns it covers, and unused indexes are pure cost with no benefit."}}]}]}</script>
+</body>
+</html>
