@@ -22,9 +22,11 @@ faq:
 ---
 
 `display` is two settings written as one word. `display: block` is really
-"outside: block, inside: flow", and `display: flex` is "outside: block,
-inside: flex". That is why the two behave identically from the outside and
-completely differently within.
+"outside: block, inside: flow". `display: flex` is "outside: block, inside:
+flex".
+
+That is why the two behave identically from the outside and completely
+differently within.
 
 On this page you will learn:
 
@@ -41,7 +43,8 @@ On this page you will learn:
 .thing { display: inline-flex; }  /* really: inline flex       */
 ```
 
-The first word is how the box behaves among its siblings. The second is how its children are laid out.
+The first word is how the box behaves among its siblings. The second is how
+its children are laid out.
 :::
 
 | Value | Outside — among siblings | Inside — its children | Width and height apply? |
@@ -86,20 +89,23 @@ inline-block span            | rect.height | 140px
 
 All three contain the same 50 × 20px chip, so the numbers are comparable.
 
-The span's computed `width` is `300px` and its actual width is 90px — the
-50px chip plus its own 40px of horizontal padding. **Width and height do not
-apply to a non-replaced inline box**, so the declaration is kept, reported
-and ignored; the box is the size of its content either way. The block and the
-inline-block, with identical declarations, are 340 × 140px.
+The span's computed `width` is `300px` and its actual width is 90px — the 50px
+chip plus its own 40px of horizontal padding.
 
-The first row is the other half of it. The line holding that inline span is
-**24px** tall, which is exactly the line-height of the text (1.5 x 16px), even
-though the span declares 20px of vertical padding and a 100px height. Padding on an inline box is *drawn* but contributes nothing to
-the line box, which is exactly why an inline element with a background bleeds
-over the lines above and below it instead of pushing them apart.
+**Width and height do not apply to a non-replaced inline box.** The declaration
+is kept, reported and ignored. The block and the inline-block, with identical
+declarations, are 340 × 140px.
 
-One word — `inline-block` — fixes all of it, because it changes the outer
-type while leaving the inside as flow.
+The first row is the other half. The line holding that inline span is **24px**
+tall, exactly the line-height of the text (1.5 × 16px), even though the span
+declares 20px of vertical padding and a 100px height.
+
+Padding on an inline box is *drawn* but adds nothing to the line box. That is
+why an inline element with a background bleeds over the lines above and below
+instead of pushing them apart.
+
+One word — `inline-block` — fixes all of it. It changes the outer type and
+leaves the inside as flow.
 
 ## The inner type is what flex and grid change
 
@@ -136,11 +142,12 @@ grid item      | rect.width | 300px
 div            | rect.width | 300px
 ```
 
-Both containers are 600px wide and behave as blocks among their siblings —
-the outer type did not change. What changed is their children: the flex items
-shrank to their content, the grid items took half the width each, and both
-report `display: block` themselves, because an item's own display type is
-unrelated to how its parent arranges it.
+Both containers are 600px wide and behave as blocks among their siblings. The
+outer type did not change.
+
+What changed is their children. The flex items shrank to their content, the grid
+items took half the width each, and both report `display: block` themselves — an
+item's own display type is unrelated to how its parent arranges it.
 
 ## none removes the box; hidden keeps the space
 
@@ -170,15 +177,11 @@ visibility: hidden | rect.top    | 40px
 last               | rect.top    | 80px
 ```
 
-The `display: none` element has no box at all — zero width, zero height, no
-position. The `visibility: hidden` element still has its full 40px and still
-occupies its place in the flow; only the painting stopped.
+The `display: none` element has no box at all: zero width, zero height, no
+position.
 
-The practical difference: `display: none` is removed from the accessibility
-tree and cannot be focused, which makes it right for content that is genuinely
-not there. `visibility: hidden` is also hidden from screen readers but keeps
-its space, which makes it right for something that must not move when it
-appears — a loading indicator, or an error message with a reserved slot.
+The `visibility: hidden` element still has its full 40px and still occupies its
+place in flow. Only the painting stopped.
 
 **The ways to hide something, compared.**
 
@@ -190,38 +193,22 @@ appears — a loading indicator, or an error message with a reserved slot.
 | `hidden` attribute | no | no | no | no | the same as `display: none`, stated in the markup |
 | A visually-hidden class | yes, 1px clipped | effectively no | **yes** | yes | text only a screen reader should get |
 
-:::warning
-`opacity: 0` is the trap. The element is invisible but still clickable, still
-focusable and still announced — so a hidden menu built that way traps keyboard
-users in links they cannot see.
-:::
-
 ## Why it works
 
-Splitting `display` into an outer and an inner type is not a later rationalisation; it is how the
-specification now defines it, and the old single keywords are shorthands.
-`block` means `block flow`, `inline-block` means `inline flow-root`, `flex`
-means `block flex`. Once you read it that way, most of the confusing cases
-answer themselves:
+Splitting `display` into an outer and an inner type is how the specification now
+defines it. The old single keywords are shorthands: `block` is `block flow`,
+`inline-block` is `inline flow-root`, `flex` is `block flex`.
 
-- **A flex container is still a block.** Setting `display: flex` on a `<div>`
-  changes nothing about how it sits among its siblings. People expect it to
-  become inline because flex items sit in a row; the row is on the inside.
-- **A flex item's own `display` is largely irrelevant.** The parent is laying
-  it out, so `display: inline` on a flex child is *blockified* — the browser
-  treats it as a block, because an inline box has no meaning in a flex
-  container.
-- **`inline-block` is `inline flow-root`.** It behaves as an inline box
-  outside and establishes an independent formatting context inside, which is
-  exactly why it contains floats and does not collapse margins with the
-  outside.
+Read it that way and most of the confusing cases answer themselves. A flex
+container is still a block among its siblings, because the row is on the inside.
 
-The reason `width` is ignored on an inline box is the one piece that comes
-from flow layout rather than from this split. An inline box is part of a line,
-and lines are laid out by breaking text into fragments; a single inline box
-can be split across three lines, and asking what the width of such a box would
-mean has no good answer. So the specification says width and height do not
-apply, and the box takes the size of its content.
+One piece comes from flow layout rather than from this split: why `width` is
+ignored on an inline box. An inline box is part of a line, and lines are laid
+out by breaking text into fragments.
+
+A single inline box can be split across three lines. Asking what the width of
+such a box would mean has no good answer, so the specification says width and
+height do not apply.
 
 ## Common mistakes
 
@@ -262,12 +249,14 @@ the other one                   | display     | block
 the other one                   | rect.width  | 100px
 ```
 
-The computed `display` is **block**, not inline: a flex container *blockifies*
-its items, overriding the declaration entirely. And because they are now
-blocks, the `width: 100px` and `height: 40px` that an inline span would have
-ignored are both honoured. The children of a flex container stop being inline
-whatever they ask for, which is why a row of spans behaves nothing like a line
-of text.
+The computed `display` is **block**, not inline. A flex container *blockifies*
+its items, overriding the declaration entirely.
+
+And because they are blocks now, the `width: 100px` and `height: 40px` that an
+inline span would have ignored are both honoured.
+
+The children of a flex container stop being inline whatever they ask for. That
+is why a row of spans behaves nothing like a line of text.
 
 :::keypoints
 - `display` sets two things: the **outer** type (how the box sits among siblings) and the **inner** type (how its children are laid out).

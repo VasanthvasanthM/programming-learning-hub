@@ -22,7 +22,7 @@ faq:
 ---
 
 `clamp(min, preferred, max)` returns the preferred value, limited to the range.
-Which argument actually comes out is the part worth measuring, so here are all
+Which argument actually comes out is the part worth measuring. Here are all
 three cases at a pinned 1200px viewport.
 
 On this page you will learn:
@@ -40,7 +40,8 @@ font-size: clamp(1.25rem, 1rem + 2vw, 3rem);
 /*               └──────────────────────── minimum: never smaller      */
 ```
 
-`clamp(a, b, c)` is exactly `max(a, min(b, c))`. Nothing about it is specific to type.
+`clamp(a, b, c)` is exactly `max(a, min(b, c))`. Nothing about it is specific
+to type.
 :::
 
 | Which comes out | When | Example at a 1200px viewport |
@@ -74,8 +75,8 @@ At 1200px, `1vw` is 12px — below the 16px floor, so the **minimum** came out.
 `2.5vw` is 30px, inside the range, so the **preferred** value came out
 untouched. `5vw` is 60px, above the ceiling, so the **maximum** came out.
 
-That is the whole function: `clamp(a, b, c)` is `max(a, min(b, c))`. Nothing
-about it is specific to type or to viewports.
+That is the whole function. Nothing about it is specific to type or to
+viewports.
 
 ## It works on any length
 
@@ -102,10 +103,12 @@ clamp(200px, 90%, 400px) | width    | 400px
 clamp(300px, 10%, 400px) | width    | 300px
 ```
 
-Inside a 500px parent: 50% is 250px and sits in the range; 90% is 450px and is
-capped at 400; 10% is 50px and is floored at 300. A fluid `max-width` written
-this way — `clamp(45ch, 60%, 75ch)` — is the most useful application after
-type, because it keeps a line length readable without any breakpoints.
+Inside a 500px parent: 50% is 250px and sits in the range, 90% is 450px and is
+capped at 400, 10% is 50px and is floored at 300.
+
+A fluid `max-width` written this way — `clamp(45ch, 60%, 75ch)` — is the most
+useful application after type. It keeps a line length readable with no
+breakpoints.
 
 ## The version that breaks zoom, and the version that does not
 
@@ -127,57 +130,48 @@ clamp(20px, 4vw, 48px)           | font-size | 48px
 clamp(1.25rem, 1rem + 2vw, 3rem) | font-size | 40px
 ```
 
-Both land at a sensible size on this 1200px viewport — 48px and 40px — and
-only one of them is safe.
+Both land at a sensible size on this 1200px viewport, 48px and 40px, and only
+one of them is safe.
 
 A preferred value of pure `4vw` depends on the viewport alone. When a reader
-increases their browser's default font size, the viewport does not change, so
-the heading does not either: the text they asked to be larger stays exactly
-where it was. A `vw`-only font size silently ignores a reader's stated
-preference, and it is the single most common defect in fluid type.
+increases their browser's default font size the viewport does not change, so the
+heading does not either.
 
-Adding a `rem` term fixes it. `1rem + 2vw` still scales with the window
-through the `vw` part, and now also scales with the reader's font size through
-the `rem` part. The rule is simple: **the preferred value must contain a
-relative-to-font unit.** The bounds in `rem` are good practice for the same
-reason.
+The text they asked to be larger stays exactly where it was. That is the single
+most common defect in fluid type.
 
-:::tip
-Choose the bounds first. They are the part a reader notices — the smallest and
-largest the text will ever be — and the preferred value is just the gentle line
-between them. `1rem + 2vw` grows by 2px for every 100px of window; `6vw` grows
-three times as fast and hits its ceiling almost immediately on a desktop while
-being tiny on a phone.
-:::
+Adding a `rem` term fixes it. `1rem + 2vw` still scales with the window through
+the `vw` part, and now also scales with the reader's font size through the
+`rem` part.
+
+The rule is simple: **the preferred value must contain a font-relative unit.**
+The bounds in `rem` are good practice for the same reason.
 
 ## Why it works
 
-`clamp()` is a *math function*, resolved at computed-value time like `calc()`,
-and that is what makes it composable: the arguments can mix units freely
-because each is resolved before the comparison, and the result is a plain
-length that any property can use.
+`clamp()` is a *math function*, resolved at computed-value time like `calc()`.
+That is what makes it composable: each argument is resolved before the
+comparison, so they can mix units freely, and the result is a plain length any
+property can use.
 
 The reason it replaces breakpoints is geometric. A breakpoint-based type scale
-is a step function — 24px below 600px, 32px above it — so the heading jumps at
-one width and is wrong on both sides of it, being slightly too large just
-under the breakpoint and slightly too small just over. `clamp` with a `vw`
-term is a *linear* function between two bounds, so there is a correct size at
-every width and no jump anywhere. Three or four breakpoints collapse into one
-declaration that is better at all of them.
+is a step function — 24px below 600px, 32px above — so the heading jumps at one
+width and is wrong on both sides of it.
 
-The accessibility trap follows from what `vw` is. Viewport units are
-percentages of the window, and the window is not affected by the reader's font
-preference — that is the whole point of them. So any size expressed purely in
-`vw` is immune to text zoom, which fails WCAG's requirement that text can be
-resized to 200%. Mixing in a `rem` term restores the response: the function is
-now partly a function of the root font size, which *is* what the reader's
-setting controls.
+`clamp` with a `vw` term is a *linear* function between two bounds. There is a
+correct size at every width and no jump anywhere, so three or four breakpoints
+collapse into one declaration that is better at all of them.
 
-One last practical note. The slope matters more than it looks. `1rem + 2vw`
-grows by 2px for every 100px of window, which is gentle; `6vw` grows three
-times as fast and will hit its ceiling almost immediately on a desktop while
-being tiny on a phone. The bounds are the part a reader notices, so choose
-those first and let the middle term be the gentle line between them.
+The accessibility trap follows from what `vw` is. Viewport units are percentages
+of the window, and the window is not affected by the reader's font preference.
+
+So any size expressed purely in `vw` is immune to text zoom, which fails WCAG's
+requirement that text resize to 200%. A `rem` term restores the response,
+because the root font size *is* what the reader's setting controls.
+
+One practical note: the slope matters. `1rem + 2vw` grows by 2px for every 100px
+of window, which is gentle. Choose the bounds first — they are the part a reader
+notices — and let the middle term be the line between them.
 
 ## Common mistakes
 
@@ -212,14 +206,14 @@ clamp(40px, 2vw, 20px) - bounds reversed | font-size | 40px
 clamp(20px, 2vw, 40px)                   | font-size | 24px
 ```
 
-Not an error: the **minimum wins**, and the result is 40px even though the
-maximum says 20px. `clamp(a, b, c)` is defined as `max(a, min(b, c))`, so the
-inner `min` yields 20px and the outer `max` then raises it back to 40px. The
-minimum always takes precedence when the bounds are reversed.
+Not an error: the **minimum wins**. The result is 40px even though the maximum
+says 20px.
 
-This is worth knowing because reversed bounds are easy to produce with custom
-properties and the result looks deliberate. Nothing warns you; the type is
-simply always at the floor.
+`clamp(a, b, c)` is defined as `max(a, min(b, c))`, so the inner `min` yields
+20px and the outer `max` raises it back to 40px.
+
+Reversed bounds are easy to produce with custom properties, and the result looks
+deliberate. Nothing warns you; the type is simply always at the floor.
 
 :::keypoints
 - `clamp(min, preferred, max)` returns the preferred value limited to the range — it is `max(min, min(preferred, max))`.

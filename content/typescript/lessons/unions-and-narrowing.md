@@ -378,13 +378,13 @@ The next two follow from narrowing honestly. Inside a branch that can never be
 taken, no member of the union is left. So `shape` is `never` there, and `never`
 has no `width`.
 
-The fourth is the exhaustiveness check earning its keep. Because the third test
-never matches, `rect` is still unhandled at the bottom, so `shape` is not
-`never` and the assignment fails — naming the member that was missed.
+The fourth is the exhaustiveness check earning its keep. The third test never
+matches, so `rect` is still unhandled at the bottom. `shape` is therefore not
+`never`, and the assignment fails — naming the member that was missed.
 
 Now imagine the same typo with a `default` that returned `0`. The `never`
-errors would still appear, and if you "fixed" them by deleting the unreachable
-branch, the function would compile and return zero for every rectangle.
+errors would still appear. "Fix" them by deleting the unreachable branch and
+the function compiles, returning zero for every rectangle.
 
 </details>
 

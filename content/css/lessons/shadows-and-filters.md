@@ -22,7 +22,7 @@ faq:
 ---
 
 A shadow is a painted copy of a shape. Which shape depends entirely on which
-property you use, and the computed values show what each one was given.
+property you use.
 
 On this page you will learn:
 
@@ -39,7 +39,8 @@ box-shadow: inset 0 2px 4px rgba(0,0,0,.4);    /* inside the padding box */
 filter: drop-shadow(4px 4px 0 rgb(200 0 0));   /* follows the alpha channel */
 ```
 
-`box-shadow` copies the **border box**. `drop-shadow` traces the **pixels that were painted**.
+`box-shadow` copies the **border box**. `drop-shadow` traces the **pixels that
+were painted**.
 :::
 
 | | `box-shadow` | `filter: drop-shadow()` |
@@ -81,23 +82,20 @@ spread only, no blur | box-shadow  | rgb(0, 90, 200) 0px 0px 0px 3px
 
 Three things worth reading.
 
-The computed value is **normalised**: the colour moves to the front and the
-spread is written out even when it was omitted, so `0 2px 4px` becomes
-`0px 2px 4px 0px`. Comparing a computed shadow with the one you wrote will
-mislead you unless you expect that.
+The computed value is **normalised**. The colour moves to the front and the
+spread is written out even when omitted, so `0 2px 4px` becomes `0px 2px 4px
+0px`. Comparing a computed shadow with the one you wrote will mislead you.
 
 Shadows **stack**, front to back, in the order written. Two of them is the
-standard way to make a believable elevation — a tight dark one for contact and
-a wide soft one for ambient light.
+standard way to make a believable elevation: a tight dark one for contact, a
+wide soft one for ambient light.
 
 And the measured box is still 100 × 40. A `box-shadow` is painted outside the
-border box and **takes no space at all**, which is why it can overlap a
-neighbour and never produces a scrollbar.
+border box and **takes no space at all**.
 
-The last one is the useful trick: with no blur and only spread,
-`box-shadow: 0 0 0 3px` is a ring that behaves like a border without taking up
-layout space, which is why it is the usual way to draw a focus ring that does
-not shift anything.
+The last row is the useful trick. With no blur and only spread,
+`box-shadow: 0 0 0 3px` is a ring that behaves like a border without taking
+layout space — the usual way to draw a focus ring that shifts nothing.
 
 ## box-shadow is a rectangle; drop-shadow is not
 
@@ -126,20 +124,16 @@ circle with drop-shadow | filter     | drop-shadow(rgb(200, 0, 0) 4px 4px 0px)
 ```
 
 Both images contain a circle on a transparent square. The first carries a
-`box-shadow` and the second a `filter: drop-shadow`, and the measurements show
-each element holding exactly one of them.
+`box-shadow`, the second a `filter: drop-shadow`, and the measurements show each
+element holding exactly one of them.
 
-What the numbers cannot show is the result, so here it is plainly:
-`box-shadow` draws a shadow of the **border box** — a 60 × 60 square offset by
-4px, visible as a square behind a round logo. `drop-shadow` traces the
-**alpha channel** of what was actually painted, so it produces a circular
-shadow. For anything with transparency — a PNG logo, an SVG icon, an element
-with `clip-path` — `drop-shadow` is the only one that looks right.
+What the numbers cannot show is the result. `box-shadow` draws a shadow of the
+**border box**: a 60 × 60 square offset by 4px, visible as a square behind a
+round logo.
 
-This is the honest division of labour on this page: the runner can prove which
-property is applied and that neither changes the layout, and it cannot look at
-the pixels. A screenshot comparison would be the tool for that, and this
-build does not have one.
+`drop-shadow` traces the **alpha channel** of what was actually painted, so the
+shadow is circular. For anything with transparency — a PNG logo, an SVG icon, an
+element with `clip-path` — it is the only one that looks right.
 
 ## A filter affects every descendant
 
@@ -164,13 +158,14 @@ its child     | rect.width | 100px
 ```
 
 The child reports `filter: none` and is blurred anyway. A filter is not
-inherited — the child's computed value proves that — it is applied to the
-rendered result of the element **and its whole subtree**, as one image.
+inherited, and the child's computed value proves it.
 
-That is also why a filter creates a stacking context, measured in
-[stacking contexts](/css/stacking-contexts/): the subtree has to be rendered as
-a single picture before it can be processed, so nothing inside it can be
-lifted out and painted elsewhere.
+It is applied to the rendered result of the element **and its whole subtree**,
+as one image.
+
+That is also why a filter creates a stacking context, measured in [stacking
+contexts](/css/stacking-contexts/). The subtree has to be rendered as a single
+picture before it can be processed, so nothing inside can be lifted out.
 
 **The filter functions, and what each costs.**
 
@@ -183,42 +178,32 @@ lifted out and painted elsewhere.
 | `drop-shadow(x y blur colour)` | shadow from the alpha channel | no `inset`, no spread |
 | `backdrop-filter: …` | the same machinery pointed at what is **behind** the element | how frosted glass is done; the element must be partly transparent to show any of it |
 
-:::note
-The functions run **in order**, each operating on the result of the last — so
-`blur(2px) brightness(1.2)` is not the same as `brightness(1.2) blur(2px)`.
-That is also why the subtree is affected as a unit: it has to be rendered to a
-single image before anything can be done to it.
-:::
-
 ## Why it works
 
 The two properties answer different questions about the same visual idea.
 
 `box-shadow` is part of the **box decoration**, painted in the same pass as
 backgrounds and borders. It knows the border box and the border radius and
-nothing else, so it is always the shape of the box — a rectangle, or a rounded
-rectangle. It is cheap, because the shape is already known.
+nothing else, so it is always the shape of the box. It is cheap, because the
+shape is already known.
 
-`filter: drop-shadow` is an **image operation**. The element and its subtree
-are rendered to a texture, the alpha channel of that texture is blurred and
-offset, and the result is composited behind it. That is what lets it follow a
-circle, a logo with transparency or a `clip-path` — and what makes it more
-expensive, because it needs the rendered pixels before it can start.
+`filter: drop-shadow` is an **image operation**. The element and its subtree are
+rendered to a texture, the alpha channel of that texture is blurred and offset,
+and the result is composited behind it.
 
-The same reasoning explains the rest of `filter`. Every function in the chain
+That is what lets it follow a circle, a logo with transparency or a `clip-path`.
+It is also what makes it more expensive: it needs the rendered pixels before it
+can start.
+
+The same reasoning covers the rest of `filter`. Every function in the chain
 operates on the rendered result in order, which is why `blur(2px)
-brightness(1.2)` is not the same as `brightness(1.2) blur(2px)`, and why the
-subtree is affected as a unit rather than per element. `backdrop-filter` is
-the same machinery pointed the other way: it processes what is *behind* the
-element, which is how frosted glass is done, and it needs the element to be at
-least partly transparent to show any of it.
+brightness(1.2)` differs from `brightness(1.2) blur(2px)`, and why the subtree
+is affected as a unit rather than per element.
 
-One practical note on cost. Shadows and filters are paint work, not layout
-work, so they do not trigger reflow — but a large blur radius is genuinely
-expensive to paint, and animating one repaints every frame. Animating
-`opacity` or `transform` on an element that already has a shadow is cheap;
-animating the shadow itself is not. That distinction is the subject of
-[what triggers layout, paint and composite](/css/layout-paint-composite/).
+One note on cost. Shadows and filters are paint work, not layout work, so they
+never trigger reflow. But a large blur radius is expensive to paint, and
+animating one repaints every frame — the subject of [what triggers layout, paint
+and composite](/css/layout-paint-composite/).
 
 ## Common mistakes
 
@@ -257,16 +242,16 @@ element                             | property     | value
 100px box with a 60px shadow spread | rect.height  | 40px
 ```
 
-No. The shadow extends 60px in every direction — well past the 200px frame —
-and the frame reports `overflowing: no` with a `scroll.width` equal to its
-`client.width`. The element itself still measures exactly 100 × 40.
+No. The shadow extends 60px in every direction, well past the 200px frame, and
+the frame reports `overflowing: no`. The element itself still measures exactly
+100 × 40.
 
 A shadow is paint, and the scrollable overflow area is computed from **boxes**.
-So a shadow can visibly spill outside its container, be clipped by an ancestor
-with `overflow: hidden`, and never be detectable by the overflow check from
-[testing without a device](/css/testing-without-a-device/). That is usually
-what you want, and it is worth knowing before you go looking for the element
-that is making your page too wide: it will not be this one.
+So a shadow can spill visibly outside its container and never be detected by the
+overflow check from [testing without a device](/css/testing-without-a-device/).
+
+That is usually what you want. It is also worth knowing before you go hunting
+for the element making your page too wide: it will not be this one.
 
 :::keypoints
 - `box-shadow` is box decoration: it copies the border box, so it is always a rectangle or a rounded one.

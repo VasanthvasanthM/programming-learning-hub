@@ -41,7 +41,8 @@ On this page you will learn:
 }
 ```
 
-Four boxes, one inside the next. Only the outer one is not part of the element's size.
+Four boxes, one inside the next. Only the outer one is not part of the
+element's size.
 :::
 
 | What you want to know | Read | On the example below |
@@ -91,17 +92,13 @@ div.box | rect.left    | 10px
 Dark blue is the content box. Pale blue around it is the 20px padding. The
 black ring is the border, and the white strip outside that is the margin.
 
-Five widths for one element, each answering a different question:
-
-- **`width: 300px`** — the content box, which is what you declared.
-- **`client.width: 340px`** — content plus padding (300 + 20 + 20).
-- **`offset.width: 350px`** — plus the borders. This is the room it takes up.
-- **`rect.left: 10px`** — the margin sits outside all of it and pushes the
-  border box across.
+Five widths for one element. `width` is the 300px content box, `client.width`
+adds the padding, `offset.width` adds the borders, and `rect.left` of 10px is
+the margin pushing the border box across.
 
 Margin is never part of the element's size. That one fact explains why
-`width: 100%` plus a margin overflows its container, and why padding and
-border do not.
+`width: 100%` plus a margin overflows its container, and why padding and border
+do not.
 
 ## Percentage padding always uses the width
 
@@ -128,17 +125,18 @@ div.inner | padding-bottom | 40px
 div.inner | padding-left   | 40px
 ```
 
-All four are 40px — top and bottom included, and those are 10% of the
-**width**, not of any height. You can see it: the orange band above the white
-strip is as thick as the bands at the sides.
+All four are 40px, top and bottom included. Those are 10% of the **width**, not
+of any height — the orange band above the white strip is as thick as the bands
+at the sides.
 
-That is the specified behaviour, and it is what made the old
-`padding-top: 56.25%` trick produce a 16/9 box before `aspect-ratio` existed.
+That is the specified behaviour, and what made the old `padding-top: 56.25%`
+trick produce a 16/9 box before `aspect-ratio` existed.
 
-The reason is circularity. A parent's height usually depends on its children,
-so resolving a child's vertical padding against the parent's height would
-define it in terms of itself. Width is settled first in normal flow, so width
-is what gets used.
+The reason is circularity. A parent's height usually depends on its children, so
+resolving a child's vertical padding against that height would define it in
+terms of itself.
+
+Width is settled first in normal flow, so width is what gets used.
 
 ## Margins collapse, padding does not
 
@@ -160,8 +158,8 @@ first box, margin-bottom 30 | rect.bottom | 40px
 second box, margin-top 20   | rect.top    | 70px
 ```
 
-The first box ends at 40px and the second starts at 70px, so the gap is
-**30px** — the bigger of the two margins, not 50px.
+The first box ends at 40px and the second starts at 70px, so the gap is **30px**
+— the bigger of the two margins, not 50px.
 
 Touching vertical margins in normal flow collapse into one.
 
@@ -177,13 +175,6 @@ Touching vertical margins in normal flow collapse into one.
 | Inside a grid container | No | same — this is why `gap` exists |
 | An element with `overflow: hidden` or `auto` | No | a new block formatting context stops it |
 | An absolutely positioned or floated element | No | it is out of flow |
-
-:::tip
-Every "no" row is a way to stop a collapse, but the one worth reaching for is
-none of them: set child margins to zero and let the container own the spacing
-with `gap`. Space the container owns never collapses, never doubles and never
-escapes.
-:::
 
 ## A child's margin can escape its parent
 
@@ -222,10 +213,11 @@ its child                  | rect.top    | 171px
 
 Three orange parents, each with the same blue child inside.
 
-The **first** shows no orange above the child at all, and it is 40px tall —
-the child's height alone. The child's 30px top margin collapsed *through* the
-parent and became the parent's own margin, pushing the parent down instead of
-the child in.
+The **first** shows no orange above the child at all, and it is 40px tall — the
+child's height alone.
+
+The child's 30px top margin collapsed *through* the parent and became the
+parent's own margin, pushing the parent down instead of the child in.
 
 The **second** has a one-pixel strip of padding, and suddenly there is 30px of
 orange above the child. That single pixel stopped the collapse, because now
@@ -241,15 +233,17 @@ element. Padding is space *inside* the background. Border sits at the edge of
 the background. Margin is space *outside* the element, belonging to nobody.
 
 That last point is the whole of margin collapsing. A margin is not part of any
-element, so when two of them meet there is no way to say whose it is. The
-choice is between adding them — so a 30px separation becomes 60px as soon as
-both sides ask for it — or taking the bigger. Taking the bigger is what makes
-a document of headings and paragraphs look evenly spaced.
+element, so when two of them meet there is no way to say whose it is.
+
+The choice is between adding them — a 30px separation becoming 60px as soon as
+both sides ask for it — or taking the bigger. Taking the bigger is what makes a
+document of headings and paragraphs look evenly spaced.
 
 Collapsing *through* a parent is the same logic. If nothing separates the
 parent's top edge from the child's, the two edges are in the same place, and a
-margin there cannot belong to one and not the other. A pixel of padding
-separates them and the question disappears.
+margin there cannot belong to one and not the other.
+
+A pixel of padding separates them, and the question disappears.
 
 Flex and grid containers lay their children out themselves, so there is
 nothing for a margin to collapse with. That is why `gap` is such a relief: it
@@ -293,13 +287,15 @@ first box  | rect.bottom | 40px
 second box | rect.top    | 90px
 ```
 
-50px, not 30px. The margins did not collapse, because collapsing only happens
-in normal flow. Inside a flex container they add up exactly as a beginner
-would expect — and exactly unlike the same markup in flow.
+50px, not 30px. The margins did not collapse, because collapsing only happens in
+normal flow.
 
-Both results are correct. The difference is which layout mode the parent is
-in, and it is the best argument there is for using `gap` and leaving child
-margins at zero.
+Inside a flex container they add up exactly as a beginner would expect, and
+exactly unlike the same markup in flow.
+
+Both results are correct. The difference is which layout mode the parent is in,
+and it is the best argument there is for using `gap` and leaving child margins
+at zero.
 
 :::keypoints
 - Four boxes, one inside the next: content, padding, border, margin.

@@ -30,8 +30,8 @@ one that separates two declarations:
 3. **Specificity** — the three columns
 4. **Order** — the last one declared
 
-Most CSS confusion comes from expecting one of these in the wrong place. Start
-with the one that catches everyone.
+The browser stops at the first test that separates two declarations, so
+specificity is often never asked. Start with the case that catches everyone.
 
 On this page you will learn:
 
@@ -50,13 +50,8 @@ On this page you will learn:
 .box { color: green; }           /* unlayered — the strongest layer of all */
 ```
 
-The order line sets the ranking. Anything written outside a layer counts as the last one.
-:::
-
-:::note
-Test 3, specificity, is the one everybody reaches for first. It is only ever
-asked **inside** one layer of one origin — so if a layer already separates two
-rules, no selector you write will change the outcome.
+The order line sets the ranking. Anything written outside a layer counts as the
+last one.
 :::
 
 ## Unlayered CSS beats a layer
@@ -80,12 +75,13 @@ element   | property | value
 p#heading | color    | rgb(0, 150, 0)
 ```
 
-Green wins. The layered rule uses an **id** (1-0-0) and the unlayered rule
-only a tag name (0-0-1) — but specificity is never even looked at, because
-the layer test comes first and anything outside a layer counts as the last,
-strongest layer.
+Green wins. The layered rule uses an **id** (1-0-0) and the unlayered rule only
+a tag name (0-0-1).
 
-That is the whole point of `@layer`: it puts low-priority CSS somewhere it
+Specificity is never looked at. The layer test comes first, and anything outside
+a layer counts as the last, strongest layer.
+
+That is the whole point of `@layer`. It puts low-priority CSS somewhere it
 cannot win, however its selectors are written.
 
 ## Layers rank where they are declared
@@ -134,12 +130,11 @@ element         | property | value
 p.box.unlayered | color    | rgb(0, 0, 200)
 ```
 
-The **weakest** layer won, beating both a stronger layer and an unlayered
-rule.
+The **weakest** layer won, beating both a stronger layer and an unlayered rule.
 
-`!important` does not raise a declaration inside the normal ranking. It moves
-it to a separate set of origins whose order runs backwards, so the first layer
-becomes the strongest — the exact opposite of the example above.
+`!important` does not raise a declaration inside the normal ranking. It moves it
+to a separate set of origins whose order runs backwards, so the first layer
+becomes the strongest.
 
 **The full origin order, strongest first.** `!important` does not move a
 declaration up this list by one step; it moves it to the other half of it, where
@@ -154,12 +149,6 @@ the order runs backwards.
 | 5 | Author normal | your stylesheets, layers ranked in declared order |
 | 6 | Reader normal | the reader's own stylesheet |
 | 7 | Browser default | `p { margin-block: 1em }` and friends |
-
-:::warning
-Inline styles are fourth from the top, not first. One `!important` in an author
-stylesheet beats an inline style — which is the only reason overriding a
-third-party widget is ever possible.
-:::
 
 ## With no rules at all, a property still has a value
 
@@ -181,9 +170,11 @@ span with no rules at all | border-top-width | 0px
 span with no rules at all | display          | inline
 ```
 
-Nothing styles the span, and every property still has a value. `color` came
-from the parent. `border-top-width` is `0px` — not because its initial value
-is zero (it is `medium`) but because a border with no style has no width.
+Nothing styles the span, and every property still has a value. `color` came from
+the parent.
+
+`border-top-width` is `0px` — not because its initial value is zero (it is
+`medium`) but because a border with no style has no width.
 
 Both of those are covered in [inheritance](/css/inheritance/).
 
@@ -198,21 +189,24 @@ is a suggestion, and one plain author rule has to be able to replace it.
 
 **Layer** is next because it is your own statement about priority inside your
 own CSS. Specificity used to be the only tool for that, which pushed everyone
-into writing selectors for their weight rather than for what they matched —
-that is where `.page .card .title.title` came from. A layer separates "how
+into writing selectors for their weight rather than for what they matched.
+
+That is where `.page .card .title.title` came from. A layer separates "how
 strongly does this apply" from "what does this match".
 
 **Specificity** is third, and only inside one layer of one origin.
 
 **Order** is last, because it is the only test that can never tie.
 
-The `!important` inversion makes sense once you ask what it is for. A base
-layer saying "this must apply" has to mean something an override layer cannot
-undo. If important declarations followed the normal ranking, `!important` in a
-low layer would be worthless. Reversing them lets a foundation declare
-something genuinely non-negotiable — and it is the same reason a reader's
-`!important` beats an author's: somebody who needs 24px text must win over a
-designer who wants 12px.
+The `!important` inversion makes sense once you ask what it is for. A base layer
+saying "this must apply" has to mean something an override layer cannot undo.
+
+If important declarations followed the normal ranking, `!important` in a low
+layer would be worthless. Reversing them lets a foundation declare something
+genuinely non-negotiable.
+
+It is the same reason a reader's `!important` beats an author's. Somebody who
+needs 24px text must win over a designer who wants 12px.
 
 ## Common mistakes
 
@@ -247,14 +241,11 @@ inline against important | color    | rgb(0, 150, 0)
 inline against a class   | color    | rgb(200, 0, 0)
 ```
 
-No. An inline style sits above every normal author rule, which is why the
-second one is red. But an `!important` declaration is in a stronger origin
-than any normal rule, inline included, so the first one is green.
+No. An inline style sits above every normal author rule, which is why the second
+one is red.
 
-The full order, strongest first: the browser's `!important`, the reader's
-`!important`, the author's `!important`, normal author rules with inline
-styles at the top of them, normal reader styles, then the browser's defaults.
-Inline is fourth from the top, not first.
+But an `!important` declaration is in a stronger origin than any normal rule,
+inline included, so the first one is green.
 
 :::keypoints
 - The cascade is four comparisons in a fixed order: origin, layer, specificity, then order of appearance.

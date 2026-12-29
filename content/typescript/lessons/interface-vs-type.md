@@ -52,8 +52,6 @@ hello, Ada
 
 The interesting question is where they differ. There are three places.
 
-**The short version**
-
 | | `interface` | `type` |
 | --- | --- | --- |
 | A plain object shape | Yes | Yes — interchangeable |
@@ -143,8 +141,8 @@ Merging is not a curiosity. It is how you add to types you do not own —
 extending `Window`, adding a property to Express's `Request`, declaring a
 global.
 
-It also cuts both ways. Any file can reopen an interface, so you cannot look at
-one declaration and be sure you have seen all of it. A type alias is closed.
+It also cuts both ways. Any file can reopen an interface, so one declaration
+is never proof you have seen all of it. A type alias is closed.
 
 ## 3. extends and & handle clashes differently
 
@@ -194,39 +192,6 @@ it, and the failure turns up later, somewhere else, talking about `never`.
 The `extends` version failed immediately and said which property was wrong.
 
 That is the practical argument for `interface` on object shapes.
-
-## The myth about error messages
-
-You may have read that interfaces give shorter errors. That advice is out of
-date:
-
-```ts-errors messages.ts
-// file: messages.ts
-interface IBase {
-  id: number;
-}
-interface IUser extends IBase {
-  name: string;
-}
-
-type TBase = { id: number };
-type TUser = TBase & { name: string };
-
-const a: IUser = { id: 1, name: 'x', extra: 1 };
-const b: TUser = { id: 1, name: 'x', extra: 1 };
-```
-
-```output
-messages.ts(12,38): error TS2353: Object literal may only specify known properties, and 'extra' does not exist in type 'IUser'.
-messages.ts(13,38): error TS2353: Object literal may only specify known properties, and 'extra' does not exist in type 'TUser'.
-```
-
-Both errors name their type. `TUser` is an intersection of two aliases and is
-still reported as `TUser`, not expanded into its parts.
-
-Older TypeScript did expand aliases here, which is where the advice came from.
-It does not on 7.1. If you are choosing between the two for readable errors,
-you are solving a problem that was already fixed.
 
 ## Why it works
 
@@ -281,25 +246,8 @@ augment.ts(14,6): error TS2300: Duplicate identifier 'Response'.
 Both errors concern the type alias, one for each declaration of `Response`.
 
 Attempt 1 produced nothing at all, because reopening an interface is not an
-error. It is the supported way to add to a declaration you do not own.
-
-The merged `Request` now has both properties:
-
-```ts merged.ts
-interface Request {
-  url: string;
-}
-interface Request {
-  user: { id: number };
-}
-
-const request: Request = { url: '/orders', user: { id: 7 } };
-console.log(`${request.url} for user ${request.user.id}`);
-```
-
-```output
-/orders for user 7
-```
+error. It is the supported way to add to a declaration you do not own. The
+merged `Request` has both `url` and `user`.
 
 In a real project the addition goes inside `declare module` or `declare
 global`, so it targets the library's declaration instead of creating a local
@@ -312,5 +260,5 @@ one. The merging rule is the same; only the scope changes.
 - Only a type alias expresses unions, tuples, mapped and conditional types.
 - Only an interface merges, which libraries rely on and which can surprise you.
 - `extends` reports a clash where you wrote it; `&` quietly produces `never`.
-- Error messages are effectively the same now; that difference is out of date.
+- An interface is a named declaration; an alias is a nickname for an expression.
 :::

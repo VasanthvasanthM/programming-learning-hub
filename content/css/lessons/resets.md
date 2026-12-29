@@ -22,7 +22,7 @@ faq:
 ---
 
 A reset is not a ritual. Every line in a good one removes a default you can
-point at. Here are those defaults, with nothing done about them yet.
+point at, and here are those defaults with nothing done about them yet.
 
 On this page you will learn:
 
@@ -74,8 +74,8 @@ img     | max-width            | none
 button  | font-size            | 13.3333px
 ```
 
-Six defaults, each a real nuisance: an 8px margin round the body, heading
-margins that collapse out of their container, a 40px list indent made of
+Six defaults, each a real nuisance. An 8px margin round the body. Heading
+margins that collapse out of their container. A 40px list indent made of
 padding, `content-box` sizing, an image that is inline and unbounded, and a
 button that ignores the page font.
 
@@ -119,10 +119,11 @@ button  | font-size            | 16px
 Nine declarations, and every number above is now predictable. Two of them
 need a word.
 
-`ul[role="list"]` instead of plain `ul` is deliberate. Taking the markers off
-a list makes Safari stop announcing it as a list, so the convention is to
-restate the role in the markup and only strip lists that have said so. A reset
-that quietly removes list semantics from every list is doing harm.
+`ul[role="list"]` instead of plain `ul` is deliberate. Taking the markers off a
+list makes Safari stop announcing it as a list, so the convention is to restate
+the role in the markup and strip only the lists that said so.
+
+A reset that quietly removes list semantics from every list is doing harm.
 
 `display: block` on images removes the baseline gap — the few pixels of
 descender space under an inline image, the same gap measured in
@@ -139,13 +140,6 @@ descender space under an inline image, the same gap measured in
 | `display: block; max-width: 100%` on media | `inline`, unbounded | removes the baseline gap under an image and stops it overflowing its column |
 | `font: inherit` on form controls | the browser's own 13.33px font | form controls never inherit the page font, because an explicit value beats an inherited one |
 | `overflow-wrap: break-word` on text | `normal` | a long unbroken URL stops widening the whole layout |
-
-:::warning
-`ul[role="list"]` rather than plain `ul` is deliberate. Removing the markers
-makes Safari stop announcing it as a list, so the convention is to restate the
-role in the markup and strip only the lists that said so. A reset that silently
-removes list semantics from every list is doing harm.
-:::
 
 ## What a reset must never do
 
@@ -178,16 +172,17 @@ replaced ring, focused   | outline-color | rgb(0, 90, 200)
 All three are measured **while focused**, the only state where the question
 means anything.
 
-The browser's own ring is `auto` — drawn by the platform, not by CSS. The
-second button removed it and put nothing back, and look at the row that
-matters: it is still `focusable: yes`. The control is still in the tab order,
-a keyboard user can still land on it, and now nobody can see that they have.
+The browser's own ring is `auto`, drawn by the platform rather than by CSS.
+
+The second button removed it and put nothing back. Look at the row that matters:
+it is still `focusable: yes`. The control is in the tab order, a keyboard user
+can land on it, and nobody can see that they have.
+
 Nothing reports a problem, because whoever wrote it was using a mouse.
 
-The third one replaces the ring instead of deleting it, and uses
-`:focus-visible` rather than `:focus`. That pseudo-class applies when the
-browser thinks a ring is warranted — keyboard focus, not a mouse click — so
-keyboard users get an indicator and a clicked button does not sprout a box.
+The third replaces the ring instead of deleting it, and uses `:focus-visible`
+rather than `:focus`. That pseudo-class applies when the browser thinks a ring
+is warranted — keyboard focus, not a mouse click.
 
 ## Put it in the first layer
 
@@ -212,41 +207,31 @@ h1.title | margin-top | 24px
 h1.title | font-size  | 48px
 ```
 
-The component wins on both properties with no specificity contest at all: one
-class beat an element selector because the layer was compared first.
+The component wins on both properties with no specificity contest at all. One
+class beat an element selector, because the layer was compared first.
 
-That is what a reset in the first layer buys. It can never accidentally
-override a component, however its selectors are written.
+That is what a reset in the first layer buys. It can never accidentally override
+a component, however its selectors are written.
 
 ## Why it works
 
-Browser defaults were designed for a document with no CSS, and they are good
-at that job. An HTML file with no stylesheet is readable: headings are big,
-paragraphs are separated, lists are indented, links stand out. A reset that
-deletes all of that leaves the page *less* readable until you rebuild every
-default by hand, which is why the total resets of the 2000s fell out of use.
+Browser defaults were designed for a document with no CSS, and they are good at
+that job. An HTML file with no stylesheet is readable: headings are big,
+paragraphs separated, lists indented, links obvious.
+
+A reset that deletes all of that leaves the page *less* readable until you
+rebuild every default by hand. That is why the total resets of the 2000s fell
+out of use.
 
 What is still worth removing is the handful of defaults that fight modern
-layout:
+layout, and the table above is the whole list.
 
-- **`box-sizing: border-box`** makes `width` mean the width you see. By
-  default, padding and border are added outside it, so a 300px box with 20px
-  of padding is 340px wide. There is a whole page on
-  [box-sizing](/css/box-sizing/).
-- **Margins on text elements** come from an era when a page was one column. In
-  flex or grid the container handles spacing with `gap`, and a heading margin
-  fights it — then collapses out of the top of the container.
-- **The image baseline gap** exists because an image is inline and sits on a
-  text baseline. When the image is a block of its own, that gap is just a
-  mysterious few pixels.
-- **Form control fonts** are set by the browser, so they never inherit. This is
-  the most-reported "why is my CSS not applying" case there is.
+The layer placement is the newest part of the advice, and the part most resets
+still get wrong. Before `@layer`, keeping a reset weak meant writing it with the
+lowest specificity you could manage and hoping.
 
-The layer placement is the newest part of the advice and the part most resets
-still get wrong. Before `@layer`, keeping a reset weak meant writing it with
-the lowest specificity you could manage and hoping. Now it is settled
-structurally — and leaving it *unlayered* does the exact opposite, because
-unlayered CSS is the strongest layer of all.
+Now it is settled structurally. Leaving the reset *unlayered* does the exact
+opposite, because unlayered CSS is the strongest layer of all.
 
 ## Common mistakes
 
@@ -305,12 +290,12 @@ pseudo listed     | overflowing  | no
 Both blue boxes are `border-box` and both are 120px wide, because `*` matches
 elements and each `.probe` is an element.
 
-What `*` does not match is `::before` and `::after`. In the first box the
-orange strip is 100px of content *plus* 20px of padding, so it bursts out of
-its parent — `overflowing: yes`, and the scroll width is wider than the box.
-In the second, `::before` is listed, 100px means 100px, and the strip fits.
+What `*` does not match is `::before` and `::after`. In the first box the orange
+strip is 100px of content *plus* 20px of padding, so it bursts out of its
+parent: `overflowing: yes`.
 
-That is the whole reason resets name all three selectors.
+In the second, `::before` is listed, 100px means 100px, and the strip fits. That
+is the whole reason resets name all three selectors.
 
 :::keypoints
 - A modern reset is about ten declarations, and each one answers a default you can measure.

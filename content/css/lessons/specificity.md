@@ -68,9 +68,10 @@ element                | property | value
 p#intro.text.highlight | color    | rgb(40, 40, 40)
 ```
 
-The id rule won. `p.text.highlight` counts 0-2-1 and `#intro` counts 1-0-0,
-and column A is compared first — so two classes and a tag name are worth
-nothing against it.
+The id rule won. `p.text.highlight` counts 0-2-1 and `#intro` counts 1-0-0.
+
+Column A is compared first, so two classes and a tag name are worth nothing
+against it.
 
 **No number of classes adds up to one id.**
 
@@ -139,8 +140,8 @@ element                             | property | value
 class with !important against an id | color    | rgb(200, 0, 0)
 ```
 
-The class won. `!important` does not add specificity — it moves the
-declaration into a **separate layer** that is checked before the normal one.
+The class won. `!important` does not add specificity. It moves the declaration
+into a **separate layer** that is checked before the normal one.
 
 Specificity then only settles ties inside that layer. That is why two
 competing `!important` rules go back to counting columns, and why the
@@ -166,9 +167,10 @@ element | property | value
 p       | color    | rgb(0, 150, 0)
 ```
 
-That first selector would normally count 1-1-1 and win easily. Inside
-`:where()` it counts **0-0-1** — only the `p` outside the brackets — so the
-plain `p` rule after it wins on order.
+That first selector would normally count 1-1-1 and win easily.
+
+Inside `:where()` it counts **0-0-1** — only the `p` outside the brackets — so
+the plain `p` rule after it wins on order.
 
 This is how a framework ships defaults that your own rules can override
 without a fight.
@@ -181,21 +183,16 @@ because it names a single element.
 
 Comparing the columns in order, instead of adding them up, is what keeps that
 true. If they were summed, eleven classes would outrank an id, and a long
-selector written for some nested component would start overriding rules aimed
-at one element on purpose.
+selector written for some nested component would start overriding rules aimed at
+one element on purpose.
 
-So when your rule is losing, do not escalate — *count the columns*. Almost
-every specificity problem in a real codebase is one of three things: an id in
-the winning selector, an inline style, or an `!important` higher up the file.
-Raising your own selector works once and makes the next person's job worse.
-That is how a stylesheet ends up containing `#app .page .card .title.title`.
+So when your rule is losing, do not escalate. Count the columns.
 
-The full order of origins is worth knowing, strongest first: the browser's own
-`!important` rules, the reader's `!important` styles, the author's
-`!important`, normal author rules (with inline styles above the rest), normal
-reader styles, then the browser's defaults. The important ones run in the
-**opposite** order to the normal ones, deliberately: a reader who needs bigger
-text has to be able to beat a designer who wants 12px.
+Almost every specificity problem in a real codebase is one of three things: an id
+in the winning selector, an inline style, or an `!important` higher up the file.
+
+Raising your own selector works once and makes the next person's job worse. That
+is how a stylesheet ends up containing `#app .page .card .title.title`.
 
 ## Common mistakes
 
@@ -229,12 +226,11 @@ element | property | value
 p.panel | color    | rgb(200, 0, 0)
 ```
 
-`p[data-state]` wins at 0-1-1. An attribute selector counts in column B
-exactly like a class, and the tag name adds a point in column C that the
-other two do not have. The first two both count 0-1-0.
+`p[data-state]` wins at 0-1-1. An attribute selector counts in column B exactly
+like a class, and the tag name adds a point in column C.
 
-Attribute selectors are not a weaker kind of selector. They are classes by
-another name.
+The first two both count 0-1-0. Attribute selectors are not a weaker kind of
+selector; they are classes by another name.
 
 :::keypoints
 - Specificity is three counts — ids, then classes/attributes/pseudo-classes, then element names — compared from the left.

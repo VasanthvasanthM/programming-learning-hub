@@ -22,7 +22,7 @@ faq:
 ---
 
 Four properties place things in a flex container, and three of them are
-routinely confused with each other. The positions make the difference plain.
+routinely confused. The positions make the difference plain.
 
 On this page you will learn:
 
@@ -42,7 +42,8 @@ On this page you will learn:
 }
 ```
 
-Three alignment properties, each answering a different question. `gap` answers none of them.
+Three alignment properties, each answering a different question. `gap` answers
+none of them.
 :::
 
 | Property | Applies to | Axis | Does nothing when |
@@ -88,21 +89,15 @@ space-evenly: first   | rect.left | 93.328px
 space-evenly: second  | rect.left | 246.656px
 ```
 
-Two 60px items in a 400px row leave 280px to distribute, and the three
-keywords do it differently:
+Two 60px items in a 400px row leave 280px to distribute, and the three keywords
+spend it differently.
 
-- **space-between** puts all 280px in the middle. First item at 0, second at
-  340 — flush against both edges.
-- **space-around** gives each item an equal share *around* it, so the outer
-  gaps are half the inner one: 70px outside each end, 140px in the middle.
-- **space-evenly** makes all three gaps equal: the first item starts at
-  93.328px and the second at 246.656px, so each gap is 280 ÷ 3. Chrome lays
-  out on a 1/64px grid, which is why it reports 93.328 rather than a
-  recurring 93.333 — the leftover sixteenth of a pixel ends up in the last
-  gap.
+Chrome lays out on a 1/64px grid, which is why `space-evenly` reports 93.328
+rather than a recurring 93.333. The leftover sixteenth of a pixel ends up in the
+last gap.
 
 `space-around` is the one that looks wrong in a design and is hard to name. If
-you want even spacing, `space-evenly` is the keyword.
+you want even spacing, the keyword is `space-evenly`.
 
 **The distribution keywords, with two 60px items in a 400px row.**
 
@@ -114,11 +109,6 @@ you want even spacing, `space-evenly` is the keyword.
 | `space-between` | 0px | 340px | all of it in the middle, flush at both edges |
 | `space-around` | 70px | 270px | outer gaps are **half** the inner one |
 | `space-evenly` | 93.3px | 246.7px | every gap identical — 280 ÷ 3 |
-
-:::tip
-`space-around` is the one that looks subtly wrong in a design and is hard to
-name afterwards. If you want even spacing, the keyword is `space-evenly`.
-:::
 
 ## align-content does nothing until the container wraps
 
@@ -153,15 +143,18 @@ B: item 3             | rect.top | 300px
 ```
 
 Every position here is measured from the top of the page, so subtract each
-container's own top to read them. Container A starts at 0 and its items are
-at 0 — `align-content: center` had **no effect at all**. A non-wrapping flex
-container has exactly one line, and distributing one line along the cross axis
-is meaningless.
+container's own top.
+
+Container A starts at 0 and its items are at 0. `align-content: center` had **no
+effect at all**. A non-wrapping flex container has exactly one line, and
+distributing one line along the cross axis is meaningless.
 
 Container B starts at 200 and holds two lines of 30px. Its first two items are
-at 270 and its third at 300, which is 70px and 100px inside it: the two lines
-together are 60px tall, and (200 − 60) ÷ 2 is exactly that 70px offset. The
-same declaration that did nothing above now centres the lines as a group.
+at 270 and its third at 300 — 70px and 100px inside it.
+
+The two lines together are 60px tall, and (200 − 60) ÷ 2 is exactly that 70px
+offset. The same declaration that did nothing above now centres the lines as a
+group.
 
 This is the most common "why is this property broken" in flexbox, and the
 answer is always `flex-wrap`.
@@ -203,15 +196,18 @@ margin: third  | rect.right   | 220px
 margin: third  | margin-right | 20px
 ```
 
-Both rows place their items in exactly the same positions — 0, 80, 160, each
-ending at 220px. The difference is the last row of each half of the table: the
-gap version reports `margin-right: 0px` on its final item, and the margin
-version reports **20px**.
+Both rows place their items in exactly the same positions: 0, 80, 160, each
+ending at 220px.
 
-That 20px is invisible in this example and is not invisible in a real layout.
-It pushes whatever comes after the row, it adds to the scrollable width of the
-container, and removing it needs a `:last-child` rule somebody has to remember.
-`gap` applies only between items, which is why it exists and why the
+The difference is the last row of each half. The gap version reports
+`margin-right: 0px` on its final item; the margin version reports **20px**.
+
+That 20px is invisible here and is not invisible in a real layout. It pushes
+whatever comes after the row and adds to the scrollable width.
+
+Removing it needs a `:last-child` rule somebody has to remember.
+
+`gap` applies only between items. That is why it exists, and why the
 `> * + * { margin-left: ... }` pattern can be retired.
 
 ## An auto margin eats the free space first
@@ -239,44 +235,51 @@ pushed to the end | rect.left   | 340px
 pushed to the end | margin-left | 220px
 ```
 
-One declaration on one item, and the layout splits in two: the first two
-items stay at the left, the third is at 340px, and its `margin-left` resolved
-to 220px. An `auto` margin absorbs all the free space on that side *before*
-`justify-content` is consulted, which makes it the simplest way to separate a
+One declaration on one item, and the layout splits in two. The first two items
+stay at the left, the third is at 340px, and its `margin-left` resolved to
+220px.
+
+An `auto` margin absorbs all the free space on that side *before*
+`justify-content` is consulted. That makes it the simplest way to separate a
 navigation bar's last item from the rest.
 
 ## Why it works
 
-Flexbox distributes space in a fixed order, and knowing the order explains
-every result above.
+Flexbox distributes space in a fixed order, and the order explains every result
+above.
 
-First, item sizes are resolved — grow and shrink, covered in
-[flex-grow, flex-shrink and flex-basis](/css/flex-grow-shrink-basis/). Only
-then is there a definite amount of free space.
+First, item sizes are resolved — grow and shrink, covered in [flex-grow,
+flex-shrink and flex-basis](/css/flex-grow-shrink-basis/). Only then is there a
+definite amount of free space.
 
 Second, `auto` margins take what they want. They were given priority
-deliberately, because "push this one thing to the far end" is a layout request
-that `justify-content` cannot express — `justify-content` applies to all items
-at once, and `margin-left: auto` applies to one.
+deliberately.
 
-Third, `justify-content` distributes whatever is left along the main axis.
-This is why it does nothing when the items already fill the line: there is no
-free space, and `space-between` on a full row looks identical to `flex-start`.
+"Push this one thing to the far end" is a request `justify-content` cannot
+express, because it applies to all items at once.
+
+Third, `justify-content` distributes whatever is left. This is why it does
+nothing when the items already fill the line.
+
+With no free space, `space-between` on a full row looks identical to
+`flex-start`.
 
 Across the other axis there are two properties because there are two things to
 align. `align-items` positions each item **within its line**, which is why it
 has `stretch` and `baseline` but no `space-between`. `align-content` positions
-**the lines within the container**, which is why it has `space-between` and
-does nothing when there is only one line. A single-line flex container
-genuinely has nothing for `align-content` to do, and the fix is never a
-different value — it is `flex-wrap: wrap`.
+**the lines within the container**, which is why it has `space-between`.
 
-`gap` was added late, and the reason it matters is that margins answer a
-slightly different question. A margin is space the *item* requests around
-itself, so the first and last items request it too, at the edges where nobody
-wanted it. `gap` is space the *container* puts between its children, which is
-what a designer means by "20px between the cards". It does not collapse, it
-does not appear at the ends, and it needs no exception for the last child.
+A single-line container genuinely has nothing for `align-content` to do. The fix
+is never a different value; it is `flex-wrap: wrap`.
+
+`gap` was added late, and it matters because margins answer a slightly different
+question. A margin is space the *item* requests around itself.
+
+So the first and last items request it too, at the edges where nobody wanted it.
+
+`gap` is space the *container* puts between its children, which is what a
+designer means by "20px between the cards". It does not collapse, it does not
+appear at the ends, and it needs no exception for the last child.
 
 ## Common mistakes
 
@@ -316,12 +319,15 @@ element   | property    | value
 20px item | rect.bottom | 60px
 ```
 
-Both items have their **bottoms** at 60px: with no text inside them, a flex
-item's baseline is its bottom margin edge, so baseline alignment lines up their
-bottom edges and leaves their tops ragged. Put text in them and the baselines
-become the text baselines instead, which is what the value is really for —
-aligning the first line of a label with the first line of a paragraph beside
-it, however tall their boxes are.
+Both items have their **bottoms** at 60px. With no text inside them, a flex
+item's baseline is its bottom margin edge.
+
+Baseline alignment therefore lines up their bottom edges and leaves their tops
+ragged.
+
+Put text in them and the baselines become the text baselines instead. That is
+what the value is really for: aligning a label's first line with the first line
+of the paragraph beside it.
 
 :::keypoints
 - `justify-content` distributes leftover space along the main axis, and does nothing when the items already fill the line.

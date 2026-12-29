@@ -41,7 +41,8 @@ On this page you will learn:
 @container card (min-width: 400px) { .card { … } }  /* that named one */
 ```
 
-The container must be an **ancestor**. A query can never match the element it styles.
+The container must be an **ancestor**. A query can never match the element it
+styles.
 :::
 
 | | Media query | Container query |
@@ -82,14 +83,13 @@ the same card, narrow | grid-template-columns | 242px
 the same card, narrow | padding-top           | 4px
 ```
 
-One `.card` rule, two completely different layouts: a two-column card with
-16px padding inside the 500px holder, a single stacked column with 4px padding
-inside the 250px one.
+One `.card` rule, two completely different layouts. A two-column card with 16px
+padding inside the 500px holder; a single stacked column with 4px padding inside
+the 250px one.
 
 Nothing here knows the window's width, and nothing needs to. That is why this
-page can measure the behaviour and the [media queries](/css/media-queries/)
-page cannot — the condition is a container this example controls, not a
-viewport the runner has pinned.
+page can measure the behaviour and [media queries](/css/media-queries/) cannot:
+the condition is a container the example controls.
 
 ## The parent has to opt in
 
@@ -119,14 +119,15 @@ its card                        | padding-top    | 4px
 ```
 
 Same width, same rule, two answers. The second ancestor has
-`container-type: normal` — the default — so it is not a query container, the
-`@container` block finds nothing to measure against, and the card keeps its
-4px.
+`container-type: normal` — the default — so it is not a query container. The
+`@container` block finds nothing to measure against, and the card keeps its 4px.
 
 This is the one piece of setup container queries require, and the usual reason
-they appear not to work. A query can only ever match an **ancestor**, never
-the element it styles, so a component that wants to respond to its own width
-needs a wrapper whose only job is to be the container.
+they appear not to work.
+
+A query can only ever match an **ancestor**, never the element it styles. So a
+component that responds to its own width needs a wrapper whose only job is to be
+the container.
 
 ## Named containers pick which ancestor to ask
 
@@ -157,10 +158,11 @@ The widget has two containers above it. The query named `layout` asked the
 900px page and matched, giving 24px of padding. The query named `panel` asked
 the 300px panel and did not match, so the outline stayed 1px.
 
-Without names, `@container` always addresses the **nearest** eligible
-ancestor, which here would be the panel. Naming is how a component reaches
-past its immediate wrapper to the page-level container, and it is worth doing
-as soon as containers nest.
+Without names, `@container` always addresses the **nearest** eligible ancestor,
+which here would be the panel.
+
+Naming is how a component reaches past its immediate wrapper to the page-level
+container. It is worth doing as soon as containers nest.
 
 ## Container units
 
@@ -186,11 +188,12 @@ padding: 5cqi                     | padding-top | 20px
 
 `50cqi` is half the container's inline size: 200px of 400px. `5cqi` is 20px.
 
-These are the units `vw` was always being used to fake. A heading sized in
-`vw` inside a sidebar is sized by the window and comes out absurd; the same
-heading in `cqi` is sized by the sidebar. The family is `cqw`, `cqh`, `cqi`,
-`cqb`, `cqmin` and `cqmax`, and `cqi` — inline size — is the one to reach for
-by default, because it follows the writing direction.
+These are the units `vw` was always being used to fake. A heading sized in `vw`
+inside a sidebar is sized by the window and comes out absurd; the same heading in
+`cqi` is sized by the sidebar.
+
+`cqi` — inline size — is the one to reach for by default, because it follows the
+writing direction.
 
 **`container-type` and the container units.**
 
@@ -207,35 +210,29 @@ by default, because it follows the writing direction.
 | `cqw` / `cqh` | width / height | physical, so they do not follow writing mode |
 | `cqmin` / `cqmax` | smaller / larger of `cqi` and `cqb` | square things inside a container |
 
-:::tip
-A heading sized in `vw` inside a sidebar is sized by the *window* and comes out
-absurd. The same heading in `cqi` is sized by the sidebar. That substitution
-alone is worth the opt-in.
-:::
-
 ## Why it works
 
 A container query needs a guarantee that a media query does not: that the
-container's size can be known **before** its contents are laid out. Otherwise
-the reasoning is circular — the children's styles depend on the container's
-width, which depends on the children.
+container's size can be known **before** its contents are laid out.
+
+Otherwise the reasoning is circular. The children's styles depend on the
+container's width, which depends on the children.
 
 `container-type: inline-size` provides that guarantee by applying size
 containment on the inline axis. The element's width is now determined entirely
-from the outside, and its contents cannot influence it. That is precisely why
-the opt-in exists and cannot be made the default: it would change the sizing
-of every shrink-to-fit box on the web.
+from outside, and its contents cannot influence it.
+
+That is why the opt-in exists and cannot be made the default. Making it the
+default would change the sizing of every shrink-to-fit box on the web.
 
 The same reasoning explains why a query can never match the element it styles.
-If `.card` could query itself, its own styles would feed back into its own
-size. Requiring an ancestor breaks the loop, and the wrapper-plus-component
-pattern is the shape that falls out of it.
+If `.card` could query itself, its own styles would feed back into its own size.
+Requiring an ancestor breaks the loop.
 
 The practical consequence is the big one. A component written with container
-queries is genuinely portable: it behaves correctly in a sidebar, a modal, a
-grid cell and a full-width page, with no knowledge of where it was placed and
-no breakpoints agreed with anybody. That is a real change in how component CSS
-is written, and it removes most of the reason breakpoint conventions existed.
+queries is genuinely portable: it behaves correctly in a sidebar, a modal, a grid
+cell and a full-width page, with no knowledge of where it was placed and no
+breakpoints agreed with anybody.
 
 ## Common mistakes
 
@@ -275,14 +272,11 @@ the queried element | padding-top | 4px
 ```
 
 The **nearest** one. The padding stayed at 4px, because the unnamed query
-resolved against the 200px inner container and 200 is not at least 500 — the
+resolved against the 200px inner container, and 200 is not at least 500. The
 900px outer container was never consulted.
 
-That default is the safe one for a component, since the nearest container is
-the space it actually occupies. It is also why an unnamed query can start
-behaving differently when somebody adds a `container-type` to an element
-between your component and the container you had in mind, and why naming
-containers is cheap insurance.
+That default is the safe one for a component, since the nearest container is the
+space it actually occupies.
 
 :::keypoints
 - A container query styles an element according to the size of an **ancestor** that opted in with `container-type`.

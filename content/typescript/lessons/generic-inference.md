@@ -69,8 +69,6 @@ console.log(a.value);
 The reason to care is that inference has **rules**, and sometimes they give you
 a wider type than you wanted.
 
-**How inference decides**
-
 | | |
 | --- | --- |
 | Where it looks | The **arguments**, left to right, for the first that settles the type |
@@ -140,8 +138,8 @@ console.log('also kept it:', status);
 also kept it: on
 ```
 
-Third, writing the type argument yourself — which works and is the least
-pleasant, because you repeat it at every call.
+Third, writing the type argument yourself. It works, and it is the least
+pleasant: you repeat it at every call.
 
 ## Two arguments, one type parameter
 
@@ -166,9 +164,8 @@ pair(1, 'two');
 candidates.ts(11,9): error TS2345: Argument of type 'string' is not assignable to parameter of type 'number'.
 ```
 
-One error, and read which one it is: `'two'` is rejected as *not a number*. `T`
-was settled as `number` by the first argument, and the second was checked
-against it.
+One error, and read which one it is: `'two'` is rejected as *not a number*. The
+first argument settled `T` as `number`, and the second was checked against it.
 
 So `<T>(a: T, b: T)` already enforces "both the same type". If you have read
 that it needs `NoInfer<T>` to behave, that is not what 7.1 does.
@@ -219,65 +216,33 @@ uncontextual.ts(12,7): error TS2322: Type 'string[]' is not assignable to type '
   Type 'string' is not assignable to type 'Level'.
 ```
 
-Same function, same argument, two different types — decided entirely by whether
+Same function, same argument, two different types. What decided it was whether
 anything was expected at the call site.
 
 That is why an inference problem so often disappears when you annotate the
-variable, and why moving a call into a `return` can change its type.
-
-## A myth about ordering
-
-You may have been told TypeScript infers strictly left to right, so a callback
-must come after the data. Both orders work:
-
-```ts order.ts
-function mapAfter<T, U>(items: T[], transform: (item: T) => U): U[] {
-  return items.map(transform);
-}
-function mapBefore<T, U>(transform: (item: T) => U, items: T[]): U[] {
-  return items.map(transform);
-}
-
-// Data first — `item` is inferred as number.
-console.log(mapAfter([1, 22, 333], (item) => String(item).length));
-
-// Callback first — `item` is STILL inferred as number.
-console.log(mapBefore((item) => String(item).length, [1, 22, 333]));
-```
-
-```output
-[ 1, 2, 3 ]
-[ 1, 2, 3 ]
-```
-
-Both compile, and in both the callback's parameter needed no annotation.
-Callbacks are checked in a **later pass**, after the other arguments have
-settled the type parameters, so their position does not matter.
-
-Data-first is still the better convention. It reads better and it matches every
-array method. But on 7.1 it is a style choice, not a requirement.
+variable. It is also why moving a call into a `return` can change its type.
 
 ## Why it works
 
 Inference runs in passes, and the order explains everything above.
 
 **First**, TypeScript settles each type parameter from the arguments that can
-determine it. It takes the first one that mentions the parameter, infers from
-it, then *checks* later arguments against the result instead of reopening the
-question. That is why `pair(1, 'two')` complains about the second argument.
+determine it. It takes the first one that mentions the parameter and infers
+from it. Later arguments are then *checked* against that result, not allowed to
+reopen it. That is why `pair(1, 'two')` complains about the second argument.
 
 **Then**, an expected type is applied if there is one. The type wanted at the
 call site is pushed *into* the inference, and it can keep literal types that
 would otherwise widen.
 
 **Last**, callbacks are checked. A function whose parameters have no
-annotations cannot be checked until the type parameters are known, so it waits
-regardless of where it sits.
+annotations cannot be checked until the type parameters are known. So it waits,
+wherever it sits in the argument list.
 
 Widening is the default when none of that applies. A plain `'on'` carries a
-literal type marked as "may widen", and nothing in `function wrap<T>(value: T)`
-says the precise type is wanted. A constraint of `extends string` is the signal
-that says otherwise; `as const` removes the marking at the source.
+literal type marked "may widen". Nothing in `function wrap<T>(value: T)` says
+the precise type is wanted. A constraint of `extends string` is the signal that
+says otherwise; `as const` removes the marking at the source.
 
 So all three steering tools do one of two things: give the solver an expected
 type, or stop a literal from widening.
@@ -323,36 +288,12 @@ Call 1 has an expected type. `Level[]` is pushed into the inference, `T` becomes
 not in the output.
 
 Call 2 is the identical expression with nothing expecting anything. The
-literals widen, `T` becomes `string`, and `stored` is `string[]`. The error then
-appears a line later, on a line with no generic call in it at all.
+literals widen, `T` becomes `string`, and `stored` is `string[]`. The error
+surfaces a line later, where there is no generic call at all.
 
 That is the practical lesson: **the error is often not where the inference
 happened.** When a generic infers something surprising, look at what the call
 site expected, not just at what you passed.
-
-```ts fixed.ts
-type Level = 'debug' | 'info';
-
-function tag<T>(values: T[]): T[] {
-  return values;
-}
-
-const stored: Level[] = tag(['debug', 'info']);
-console.log(stored.join(', '));
-
-// Or constrain the parameter, so every call keeps its literals.
-function tagNarrow<T extends string>(values: T[]): T[] {
-  return values;
-}
-const narrowed = tagNarrow(['debug', 'info']);
-const assigned: Level[] = narrowed;
-console.log(assigned.join(', '));
-```
-
-```output
-debug, info
-debug, info
-```
 
 </details>
 

@@ -21,8 +21,8 @@ faq:
     answer: Then its styles belong inside the min-width query entirely, rather than being declared in the base and hidden again later.
 ---
 
-Mobile-first is a claim about *where the base styles go*, not about phones.
-The narrow layout is the base, and every query adds to it.
+Mobile-first is a claim about *where the base styles go*, not about phones. The
+narrow layout is the base, and every query adds to it.
 
 On this page you will learn:
 
@@ -41,7 +41,8 @@ On this page you will learn:
 }
 ```
 
-The styles outside any query describe the simplest layout. Every query refines it.
+The styles outside any query describe the simplest layout. Every query refines
+it.
 :::
 
 | | Mobile-first (`min-width`) | Desktop-first (`max-width`) |
@@ -77,8 +78,8 @@ card at the pinned 1200px viewport | padding-top           | 24px
 ```
 
 Four declarations in the base, three overridden by one query. Nothing is
-switched off and nothing is restored: the wide layout is the narrow layout
-plus more space and a second column.
+switched off and nothing is restored. The wide layout is the narrow layout plus
+more space and a second column.
 
 ## The same layout written the other way round
 
@@ -112,15 +113,14 @@ desktop-first card at 1200px | gap                   | 24px
 desktop-first card at 1200px | align-items           | stretch
 ```
 
-The same result at this width, reached by a worse route. Count the
-declarations: the base sets three, the narrow query undoes all three, and
-`align-items` now needs saying **twice** — once for each side — because
-neither value is a sensible default.
+The same result at this width, reached by a worse route.
 
-That is the cost. Every property touched by a `max-width` query needs a value
-in both branches, so the stylesheet grows two declarations per property per
-breakpoint rather than one, and reading it means tracking what has been
-undone.
+Count the declarations. The base sets three, the narrow query undoes all three,
+and `align-items` now needs saying **twice** — once for each side.
+
+Neither value is a sensible default, and that is the cost. The stylesheet grows
+two declarations per property per breakpoint rather than one, and reading it
+means tracking what has been undone.
 
 ## Adding rather than undoing, across three sizes
 
@@ -145,54 +145,39 @@ three breakpoints, measured at 1200px | grid-template-columns | 384px 384px 384p
 three breakpoints, measured at 1200px | gap                   | 24px
 ```
 
-Three queries, each stating one thing. At 1200px every one of them matches, and
-the result is the last value declared for each property: three columns from the
-900px query and a 24px gap from the 1100px one.
+Three queries, each stating one thing. At 1200px every one matches.
 
-Note that the 600px query's two columns were replaced rather than undone. A
-`min-width` cascade is a series of *refinements*, so reading the stylesheet top
-to bottom tells you the layout at any width — take every block whose condition
-is true and apply them in order.
+The result is the last value declared for each property: three columns from the
+900px query, a 24px gap from the 1100px one.
 
-:::tip
-Choose a breakpoint by narrowing the window until the layout looks wrong, and put
-it there. A width named after a device is a guess about hardware that changes
-every year; the width at which *this* layout stops working is a fact about this
-layout, and it is rarely 768px.
-:::
+The 600px query's two columns were replaced rather than undone. A `min-width`
+cascade is a series of *refinements*.
+
+So reading the stylesheet top to bottom tells you the layout at any width. Take
+every block whose condition is true and apply them in order.
 
 ## Why it works
 
 The reason is the cascade rather than the devices. Media queries contribute no
-specificity, so matching blocks are resolved by document order, and a
-`min-width` sequence is therefore read as a progression: the base, then each
+specificity, so matching blocks are resolved by document order.
+
+A `min-width` sequence is therefore read as a progression: the base, then each
 refinement, in the order the widths increase.
 
 A `max-width` sequence inverts that. The base is the most elaborate case and
-each query removes something, so the declarations in the file no longer
-describe a progression — they describe a thing and its exceptions. The
-practical problem is not elegance, it is that **an undo has to be complete**.
-A `min-width` query that forgets a property leaves the base value, which was
-chosen for the simpler layout and is usually fine. A `max-width` query that
-forgets a property leaves the *desktop* value in a narrow layout, which is
-usually a horizontal scrollbar.
+each query removes something.
 
-The asymmetry shows up in what you have to remember. With a mobile-first
-sheet, forgetting something degrades to the simple case. With a desktop-first
-sheet, forgetting something degrades to the complicated case, on the device
-least able to display it.
+The file then describes a thing and its exceptions rather than a progression.
 
-There is a second-order benefit worth naming, because it is often overstated:
-mobile-first does *not* make a phone download less CSS — the whole stylesheet
-arrives either way. What it does is let a phone apply the base rules and stop,
-rather than applying the desktop rules and then a set of overrides. The effect
-is small, and it is real.
+The practical problem is not elegance. It is that **an undo has to be
+complete**. A `min-width` query that forgets a property leaves the base value,
+chosen for the simpler layout. A `max-width` query that forgets one leaves the
+*desktop* value in a narrow layout, which is usually a horizontal scrollbar.
 
-The honest limit of this page is the same as on [media
-queries](/css/media-queries/): the runner renders at a fixed 1200px viewport,
-so what is measured is which branch applied at a known width. The argument for
-the ordering is about how the stylesheet reads and how it fails, which is a
-property of the file rather than of any one width.
+One claim worth deflating. Mobile-first does *not* make a phone download less
+CSS, because the whole stylesheet arrives either way. It lets a phone apply the
+base rules and stop, rather than applying the desktop rules and then overriding
+them.
 
 ## Common mistakes
 
@@ -233,14 +218,17 @@ desktop-first panel at 1200px | padding-top    | 40px
 ```
 
 At this width the query does not match, so the base applies in full: a row,
-with 40px of gap and 40px of padding. The interesting case is the one the
-runner cannot show — below 700px the query sets the direction and the gap and
-says nothing about `padding`, so a narrow phone keeps **40px of padding on
-every side**, eating 80px of a 360px screen.
+40px of gap, 40px of padding.
 
-That is the failure mode in one example. The missing declaration is invisible
-at the width you are developing at, and the device it breaks on is the one you
-are least likely to be holding.
+The interesting case is the one the runner cannot show. Below 700px the query
+sets the direction and the gap and says nothing about `padding`.
+
+A narrow phone therefore keeps **40px of padding on every side** — 80px of a
+360px screen.
+
+That is the failure mode in one example. The missing declaration is invisible at
+the width you develop at, and it breaks on the device you are least likely to be
+holding.
 
 :::keypoints
 - Mobile-first is a claim about where the base styles go, not about phones: the simplest layout is the base, and each query adds to it.

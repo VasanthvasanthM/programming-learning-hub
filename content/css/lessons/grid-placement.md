@@ -23,7 +23,7 @@ faq:
 
 The numbers in `grid-column` and `grid-row` are **lines**, not cells. Three
 columns produce four lines, numbered from 1, and an item is the region between
-the line it starts at and the line it ends at.
+two of them.
 
 On this page you will learn:
 
@@ -41,7 +41,8 @@ On this page you will learn:
 .item { grid-area: 1 / 2 / 3 / 4; } /* row-start / col-start / row-end / col-end */
 ```
 
-Three columns produce **four** lines, numbered from 1. An item is the region between two of them.
+Three columns produce **four** lines, numbered from 1. An item is the region
+between two of them.
 :::
 
 | Written | Means | Note |
@@ -86,9 +87,10 @@ so it fills exactly the first 200px track. `grid-column: 2 / 4` runs from line
 2 to line 4 and is **400px**, two tracks wide.
 
 The third item asked for line 3 while the second already occupies lines 2 to 4.
-They overlap: both begin at 400px. Grid allows that, and nothing warns you,
-which is why a placement mistake looks like a missing item rather than an
-error.
+They overlap: both begin at 400px.
+
+Grid allows that and nothing warns you, which is why a placement mistake looks
+like a missing item rather than an error.
 
 ## Negative lines count from the end
 
@@ -118,9 +120,9 @@ grid-column: -2 / -1 | rect.width | 150px
 `1 / -1` spans the whole explicit grid — 600px — without knowing that there
 are four columns. `-2 / -1` is the last track alone, starting at 450px.
 
-This is the reason negative lines exist. A full-width banner inside a grid
-whose column count comes from `repeat(auto-fit, ...)` cannot name a positive
-end line, because nobody knows what it will be. `-1` is always the end.
+This is the reason negative lines exist. A full-width banner inside a
+`repeat(auto-fit, ...)` grid cannot name a positive end line, because nobody
+knows what it will be. `-1` is always the end.
 
 ## span says how many, not where
 
@@ -151,13 +153,13 @@ auto-placed, third  | rect.top   | 24px
 ```
 
 The first item takes track one. The `span 2` item needs two adjacent tracks and
-only tracks two and three are left, so it takes them. The third item has no
-room on that row at all and moves to a new one — its `rect.top` is 24px, below
-the others.
+only tracks two and three are left, so it takes them.
 
-`span` is a width, not a position. Combined with auto-placement it is how a
-grid lays out mixed-size cards without anybody computing which row each one
-lands on.
+The third item has no room on that row and moves to a new one. Its `rect.top` is
+24px, below the others.
+
+`span` is a width, not a position. With auto-placement it is how a grid lays out
+mixed-size cards without anybody computing which row each one lands on.
 
 ## dense packing fills the holes, and reorders
 
@@ -206,16 +208,15 @@ Three items in three columns, and the first two each want two adjacent tracks.
 A takes tracks 1 and 2. B cannot fit in the single track left, so it starts a
 second row — and **track 3 of the first row is now a hole**.
 
-In the default flow, C is placed after B: same row as B, third track, 24px
-below its grid. The hole stays empty, because auto-placement only ever moves
-forward.
+In the default flow, C is placed after B: same row, third track. The hole stays
+empty, because auto-placement only ever moves forward.
 
 In the dense grid, C is on the **first** row instead, in the track A and B left
 empty. It is drawn above and before the item it follows in the markup.
 
 That is the trade. `dense` guarantees no holes and breaks the correspondence
-between document order and visual order, so a keyboard user tabs through the
-grid in an order that does not match what they see. Fine for a photo wall,
+between document order and visual order. A keyboard user then tabs through the
+grid in an order that does not match what they see — fine for a photo wall,
 wrong for anything focusable.
 
 ## Why it works
@@ -223,28 +224,18 @@ wrong for anything focusable.
 Grid places items in two passes, and knowing the passes removes most of the
 mystery.
 
-First, every item with a **definite position** is placed: anything naming a
-line, like `grid-column: 2 / 4`. These are honoured exactly, which is why two
-of them can land on top of each other — the specification does not treat
-overlap as an error, because overlap is a feature that layered designs rely on.
+Lines rather than cells is the other design decision worth understanding. If the
+numbers named cells, spanning would need a separate syntax and a full-width
+element would have to know the column count.
 
-Second, the remaining items are **auto-placed** in document order, each into
-the first position where it fits, moving forward only. "Forward only" is the
-default `grid-auto-flow: row`, and it is what keeps document order and visual
-order in step: an item never moves backwards past one that came before it, so a
-hole stays a hole. `dense` lifts exactly that restriction, which is why it
-fills holes and why it desynchronises the two orders.
+Numbering the lines makes `1 / -1` possible and makes `span` a simple count, at
+the cost of one off-by-one everybody meets once: three columns, four lines.
 
-Lines rather than cells is the other design decision worth understanding. If
-the numbers named cells, spanning would need a separate syntax and a full-width
-element would have to know the column count. Numbering the lines makes
-`1 / -1` possible and makes `span` a simple count, at the cost of one
-off-by-one everybody meets once: three columns, four lines.
+Negative numbering completes it. Lines run 1 to n+1 from the start and −1 to
+−(n+1) from the end, so an item can be anchored to whichever edge is known.
 
-Negative numbering completes it. Lines are numbered 1 to n+1 from the start and
-−1 to −(n+1) from the end, so an item can be anchored to whichever edge is
-known. Note the one limit: negative lines count from the end of the **explicit**
-grid, so they do not reach rows created implicitly by overflow.
+Note the one limit. Negative lines count from the end of the **explicit** grid,
+so they do not reach rows created implicitly by overflow.
 
 **How items get placed.**
 
@@ -258,12 +249,6 @@ grid, so they do not reach rows created implicitly by overflow.
 | `row` (default) | no | **yes** | anything with links, buttons or inputs in it |
 | `column` | no | yes, down each column | a layout that reads top to bottom first |
 | `dense` | **yes** | **no** — items move backwards past earlier ones | a photo wall, and nothing focusable |
-
-:::warning
-`dense` guarantees no holes and breaks the correspondence between document order
-and visual order, so a keyboard user tabs through the grid in an order that does
-not match what they see. Fine for a gallery, wrong for anything interactive.
-:::
 
 ## Common mistakes
 
@@ -304,18 +289,19 @@ placed at line 4 / 5 | rect.left             | 600px
 placed at line 4 / 5 | rect.width            | 0px
 ```
 
-The grid grew. Read the track list carefully: it reports **four** tracks,
-`300px 300px 0px 0px`. The first two are the ones that were declared; the last
-two are **implicit** columns the browser created so that a line 5 could exist
-at all. Implicit tracks are sized `auto`, so each is only as wide as its
-content — nothing, here.
+The grid grew. Read the track list: it reports **four** tracks, `300px 300px
+0px 0px`.
 
-Two things are worth taking from that. Placing an item past the end of the
-explicit grid is neither an error nor clamped: the grid extends to reach it.
-And the computed value of `grid-template-columns` reports the implicit tracks
-alongside the explicit ones, so a track list longer than the one you wrote is
-itself the signal that something was placed outside the grid — which is how a
-mistyped line number produces an item of zero width instead of a warning.
+The first two are the ones that were declared. The last two are **implicit**
+columns the browser created so that a line 5 could exist at all. Implicit tracks
+are sized `auto`, so each is only as wide as its content — nothing, here.
+
+Placing an item past the end of the explicit grid is neither an error nor
+clamped. The grid extends to reach it.
+
+And `grid-template-columns` reports the implicit tracks alongside the explicit
+ones. A track list longer than the one you wrote is itself the signal that
+something was placed outside the grid.
 
 :::keypoints
 - The numbers in `grid-column` and `grid-row` are lines, not cells: three columns produce four lines.

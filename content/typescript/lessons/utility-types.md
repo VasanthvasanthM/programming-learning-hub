@@ -28,25 +28,7 @@ A utility type takes a type you already have and builds a new one from it.
 You could write the new type by hand. The problem is that a hand-written copy
 goes stale the moment someone edits the original.
 
-On this page you will learn:
-
-- what each of the common utility types does
-- why `Omit` accepts a key that does not exist
-- why `Partial` is right for an update and wrong for a result
-- how to build your own from `keyof` and a mapped type
-
-:::syntax
-```typescript
-Partial<T>          every property optional
-Required<T>         every property required
-Readonly<T>         every property readonly
-Pick<T, 'a' | 'b'>  keep only these properties
-Omit<T, 'a'>        keep everything except these
-Record<K, V>         an object with keys K and values V
-```
-
 Each one returns a **new** type. The original is untouched.
-:::
 
 ## The common five
 
@@ -169,8 +151,8 @@ pick-typo.ts(9,27): error TS2344: Type '"emial"' does not satisfy the constraint
 ```
 
 `Pick` is constrained to `keyof T`, so a bad key is rejected. `Omit` takes any
-string at all, by design, so that it can be used on types whose keys are not
-known in advance.
+string at all, by design. That lets it work on types whose keys are not known
+in advance.
 
 :::warning
 A misspelled key in `Omit` is silent. If you rely on `Omit` to remove
@@ -204,8 +186,8 @@ console.log(JSON.stringify(applyUpdate(ada, {})));
 {"id":1,"name":"Ada","email":"ada@example.com"}
 ```
 
-It is wrong as a return type, because every property becoming optional means
-the caller must check all of them — and usually will not.
+It is wrong as a return type. Every property becomes optional, so the caller
+must check all of them — and usually will not.
 
 ```ts partial-return.ts
 interface User {
@@ -305,28 +287,21 @@ optional, which is `Partial`. Add `readonly` and you have `Readonly`.
 
 So `Pick` is a mapped type over a narrower union, and `Omit` is a mapped type
 over `keyof T` with some names excluded. That is also why `Omit` cannot check
-its keys: it is defined with `Exclude`, which works on any union of strings and
-simply removes nothing when the name is absent.
+its keys. It is defined with `Exclude`, which works on any union of strings and
+removes nothing when the name is absent.
 
 None of this exists at runtime. These are instructions to the checker, and they
 are gone before your code runs.
 
 ## Common mistakes
 
-- **Writing the second type by hand.** It drifts. Derive it.
-- **Trusting `Omit` with a misspelled key.** It compiles and removes nothing.
-- **Returning `Partial<T>`.** Use `T | undefined`, or a result union.
-- **Reaching for `Partial` to avoid filling in a test fixture.** The fixture is
-  then not a valid value, and the test proves less than it looks.
-- **Nesting them deeply.** `Partial<Omit<Pick<T, 'a' | 'b'>, 'a'>>` is correct
-  and unreadable. Name the intermediate type.
-
-:::keypoints
-- Utility types derive a new type, so it updates when the original does.
-- `Pick` checks its keys. `Omit` does not.
-- `Partial` is for input. A union is for output.
-- They are all mapped types over `keyof`, and all erased at runtime.
-:::
+| Mistake | What it costs | The fix |
+| --- | --- | --- |
+| Writing the second type by hand | It drifts as the original changes | Derive it |
+| Trusting `Omit` with a misspelled key | It compiles and removes nothing | Constrain the key to `keyof T` |
+| Returning `Partial<T>` | The caller must check every property | `T \| undefined`, or a result union |
+| `Partial` to avoid filling in a test fixture | The fixture is not a valid value, so the test proves less | Build the whole value |
+| Nesting them deeply | `Partial<Omit<Pick<T, 'a' \| 'b'>, 'a'>>` is correct and unreadable | Name the intermediate type |
 
 ## Practice
 
@@ -386,3 +361,10 @@ Now the same typo is a compile error: the key does not satisfy `keyof User`. A
 one-line helper turns a silent leak into a build failure.
 
 </details>
+
+:::keypoints
+- Utility types derive a new type, so it updates when the original does.
+- `Pick` checks its keys. `Omit` does not.
+- `Partial` is for input. A union is for output.
+- They are all mapped types over `keyof`, and all erased at runtime.
+:::

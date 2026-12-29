@@ -206,6 +206,7 @@ A `static` local is initialised on first use, and since C++11 that initialisatio
 is thread-safe — two threads arriving at once cannot both run it. It is the
 standard way to write a lazily created singleton.
 :::
+
 ## Globals, and why to avoid them
 
 ```cpp main.cpp

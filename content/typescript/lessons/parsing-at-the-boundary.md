@@ -28,24 +28,7 @@ TypeScript checks your code. It cannot check your data.
 By the time an API response arrives, the types are gone. Nothing is comparing
 the response to your interface — so the interface is a hope, not a guarantee.
 
-On this page you will learn:
-
-- why `as` is a promise and not a check
-- how to write a function that really does prove a shape
-- what a type predicate buys you
-- where the boundary is in a real program
-
-:::syntax
-```typescript
-function parseUser(value: unknown): User {
-  // check every field you rely on
-  // throw if anything is wrong
-  // return it typed
-}
-```
-
 Take `unknown`, check it, return the real type. That is the whole pattern.
-:::
 
 ## The problem
 
@@ -76,9 +59,8 @@ Three wrong results and no diagnostic. `user.id + 1` concatenated strings,
 `name` was `undefined`, and `"UNDEFINED"` reached the output.
 
 :::warning
-`as` is the problem, not the fix. It means "stop checking this", so every
-guarantee after it is void. Any time you write `as` on data from outside, you
-have turned a compile error into a production one.
+Write `as` on data from outside and you have turned a compile error into a
+production one.
 :::
 
 ## A real check
@@ -179,13 +161,8 @@ not a user: null
 Inside the `if`, `value` is a `User`. Without the `value is User` return type
 it would still be `unknown` and nothing would be allowed.
 
-:::warning
-A predicate is only as honest as its body. TypeScript takes your word for it —
-write `value is User` and return `true` unconditionally and you have built an
-`as` with extra steps.
-:::
-
-Here is that failure, which compiles perfectly:
+A predicate is only as honest as its body. TypeScript takes your word for it,
+so here is that failure — and it compiles perfectly:
 
 ```ts dishonest.ts
 interface User {
@@ -286,35 +263,24 @@ What survives compilation is ordinary JavaScript. So a check has to be ordinary
 JavaScript — `typeof`, `in`, `Array.isArray`, a comparison. Those run, and
 TypeScript understands them well enough to narrow the type as a result.
 
-That is the trade. You write the check once, by hand, and in exchange the
-checker trusts the narrowing everywhere downstream. The boundary function is
-the single place where you take responsibility; after it, the guarantee is
-real.
+That is the trade. You write the check once, by hand. In exchange the checker
+trusts the narrowing everywhere downstream. The boundary function is the one
+place where you take responsibility; after it, the guarantee is real.
 
-Which is exactly why `as` is the wrong tool. It makes the same claim without
-doing any of the work, so the guarantee downstream is only as good as the
-assumption — and the failure appears far from the assertion that caused it.
+Which is exactly why `as` is the wrong tool. It makes the same claim and does
+none of the work. The failure then appears far from the assertion that caused
+it.
 
 ## Common mistakes
 
-- **`as` on anything from outside.** Network, file, env, storage, form. Every
-  one of them needs a real check.
-- **Checking only the fields you use today.** The next change uses another one
-  and nothing warns you.
-- **Forgetting `value === null`.** `typeof null` is `'object'`.
-- **A predicate that does not check.** It compiles, narrows, and proves
-  nothing.
-- **Validating in several places.** Parse once at the edge. Functions further
-  in should take the real type and assume it.
-- **Trusting your own API.** Your server is still a network, a deployment
-  behind, with a nullable column somebody added.
-
-:::keypoints
-- The types are gone at runtime. Incoming data is unchecked.
-- `as` is a promise; a parse function is a check.
-- `value is User` gives narrowing, and is only as true as its body.
-- Validate once, where data enters. Trust it after that.
-:::
+| Mistake | What it costs | The fix |
+| --- | --- | --- |
+| `as` on anything from outside | A compile error becomes a production one | A real check — network, file, env, storage, form |
+| Checking only the fields you use today | The next change reads another and nothing warns you | Check the whole shape you declared |
+| Forgetting `value === null` | `typeof null` is `'object'`, so the branch lets null in | Test for null explicitly |
+| A predicate that does not check | It compiles, narrows, and proves nothing | Make the body prove every field |
+| Validating in several places | The checks drift apart | Parse once at the edge; take the real type after |
+| Trusting your own API | It is still a network, a deployment behind | Validate it like any other boundary |
 
 ## Practice
 
@@ -415,13 +381,20 @@ rejected: items must all be strings
 accepted: {"id":1,"items":["a"],"total":10}
 ```
 
-Note the `as string[]` on the return. Here it is honest: the line above proved
+Note the `as string[]` on the return. Here it is honest. The line above proved
 every element is a string, and TypeScript cannot carry that proof out of
-`every`. An assertion backed by a check on the previous line is a different
-thing from an assertion instead of one.
+`every`. An assertion backed by a check is a different thing from an assertion
+instead of one.
 
 This is also the point at which a validation library starts paying for itself.
 Everything above is what one does — and now you can tell whether it is doing
 it.
 
 </details>
+
+:::keypoints
+- The types are gone at runtime. Incoming data is unchecked.
+- `as` is a promise; a parse function is a check.
+- `value is User` gives narrowing, and is only as true as its body.
+- Validate once, where data enters. Trust it after that.
+:::

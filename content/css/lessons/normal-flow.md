@@ -21,9 +21,8 @@ faq:
     answer: It makes an element establish a new block formatting context without any other side effect, so it contains floats and does not collapse margins with its children.
 ---
 
-Flexbox and grid get the attention, and normal flow still lays out nearly every
-paragraph on the web. It has one rule worth internalising, and it is an
-asymmetry.
+Flexbox and grid get the attention. Normal flow still lays out nearly every
+paragraph on the web, and it has one rule worth internalising: an asymmetry.
 
 On this page you will learn:
 
@@ -40,7 +39,8 @@ On this page you will learn:
 .parent { display: flow-root; }  /* contain floats, collapse no margins */
 ```
 
-One axis expands, the other contracts. Almost all of normal flow follows from that asymmetry.
+One axis expands, the other contracts. Almost all of normal flow follows from
+that.
 :::
 
 | In normal flow | `auto` means | Because |
@@ -73,8 +73,10 @@ width auto, height auto | rect.height | 20px
 ```
 
 The block is **500px wide and 20px tall**. Width `auto` means *fill the
-container*; height `auto` means *fit the content*. One axis expands, the other
-contracts, and almost everything else in flow follows from that.
+container*; height `auto` means *fit the content*.
+
+One axis expands, the other contracts. Almost everything else in flow follows
+from that.
 
 ## Which is why margin auto centres only one way
 
@@ -103,12 +105,14 @@ div.centred | rect.top     | 0px
 150px each side, placing the box in the middle. The top margin resolved to
 `0px` and the box is flush with the top.
 
-An `auto` margin absorbs leftover space. There is leftover *width*, because
-the container is 500px and the box asked for 200px. There is no leftover
-*height*, because in flow a container's height is whatever its content needed —
-so there is nothing for a vertical `auto` to absorb. This is the entire reason
-vertical centring was difficult for fifteen years, and why it stopped being
-difficult the moment flexbox gave containers a definite height to share out.
+An `auto` margin absorbs leftover space. There is leftover *width*, because the
+container is 500px and the box asked for 200px.
+
+There is no leftover *height*. In flow a container's height is whatever its
+content needed, so nothing is left for a vertical `auto` to absorb.
+
+That is the entire reason vertical centring was hard for fifteen years. It
+stopped being hard when flexbox gave containers a definite height to share out.
 
 ## A floated child contributes no height
 
@@ -140,18 +144,11 @@ The middle container has an 80px child and is **0px tall**. A float is taken
 out of flow, so it contributes nothing to its parent's height, and the parent
 collapses exactly as though it were empty.
 
-`display: flow-root` fixes it in one declaration: the container establishes a
-new block formatting context and a float inside one cannot escape it. This
-replaces the clearfix — the `::after { content: ""; display: table; clear:
-both }` hack that every stylesheet carried for a decade.
+`display: flow-root` fixes it in one declaration. The container establishes a
+new block formatting context, and a float inside one cannot escape it.
 
-:::note
-`display: flow-root` is the single declaration that retired the clearfix. It
-makes an element establish a new block formatting context and does nothing else —
-so it contains floats, it does not collapse margins with its children, and it
-brings none of the side effects that `overflow: hidden` or `display: inline-block`
-used to drag along when they were pressed into the same job.
-:::
+That is what replaced the clearfix — the `::after { content: ""; display: table;
+clear: both }` hack every stylesheet carried for a decade.
 
 ## Inline boxes sit on a baseline
 
@@ -182,52 +179,45 @@ vertical-align: top line | rect.height | 60px
 20px box, top            | rect.top    | 60px
 ```
 
-In the first line the two boxes have *different* top positions — 0px and 40px,
-a difference of exactly 60 − 20 — because their **bottoms** are aligned to the
-same text baseline. That is why a row of inline-blocks of differing heights
-looks ragged along the top and tidy along the bottom. With
-`vertical-align: top` both start at the same y and the raggedness moves to the
-bottom instead.
+In the first line the two boxes have *different* top positions, 0px and 40px —
+a difference of exactly 60 − 20. Their **bottoms** are aligned to the same text
+baseline.
 
-Note `line-height: 0` on the container. It is there so these numbers are the
-same on every machine: with a normal line height the line box also reserves
-room below the baseline for the font’s descenders, and how much room depends
-on the installed font rather than on CSS. That reserved space is the famous
-few pixels underneath an image — real, worth knowing about, and not something
-this page can honestly put a number on. `line-height: 0` on the wrapper is
-also one of the two standard ways to remove it; `display: block` on the child
-is the other.
+That is why a row of inline-blocks of differing heights looks ragged along the
+top and tidy along the bottom. With `vertical-align: top` both start at the same
+y, and the raggedness moves to the bottom.
+
+The container sets `line-height: 0` so these numbers hold on every machine. A
+normal line height also reserves room below the baseline for descenders, and how
+much depends on the installed font. That reserved space is the famous few pixels
+under an image.
 
 ## Why it works
 
-Normal flow is designed for a *document*: a sequence of paragraphs read top to
-bottom, in a column whose width is known and whose length is whatever it turns
-out to be. Every behaviour above is a consequence of that one assumption.
+Normal flow is designed for a *document*: a column of paragraphs read top to
+bottom, whose width is known and whose length is whatever it turns out to be.
+Every behaviour above follows from that one assumption.
 
-The width is known because it comes from the viewport, narrowing down through
-each container. So `width: auto` can mean "take what is available" — there is
-a definite number to take.
+The width is known, because it comes down from the viewport through each
+container. So `width: auto` can mean "take what is available" — there is a
+definite number to take.
 
-The height is not known, because it depends on how much text there is, which
-depends on the width, which is why width has to be resolved first. So
-`height: auto` can only mean "as much as the content needs". A container
-cannot hand out vertical space it does not have, and that is why `auto`
-margins, percentage heights and vertical centring were all awkward in flow and
-are all straightforward in flexbox and grid, which give the container a
-definite size along both axes.
+The height is not known. It depends on how much text there is, which depends on
+the width, which is why width is resolved first. So `height: auto` can only mean
+"as much as the content needs".
+
+A container cannot hand out vertical space it does not have. That is why `auto`
+margins, percentage heights and vertical centring were all awkward in flow, and
+all straightforward in flexbox and grid.
 
 Floats come from the same document model: they exist so text can wrap around a
-picture. Taking the float out of flow is what makes the wrapping possible —
-the following paragraphs lay out as though it were not there, and only their
-line boxes are shortened. Using them to build columns was always a
-misappropriation, and the collapsed-parent problem is simply that behaviour
-working as specified.
+picture. Taking the float out of flow is what makes the wrapping possible. The
+following paragraphs lay out as though it were not there, and only their line
+boxes shorten.
 
-The baseline is the last piece. Inline layout exists to put glyphs on a line,
-and glyphs sit on a baseline, so every inline-level box is aligned to one by
-default — including an `<img>` or an `inline-block` that contains no text at
-all. That default is the cause of the mysterious few pixels under an image,
-and `vertical-align: top` or `display: block` are the two ways out of it.
+Inline layout exists to put glyphs on a line, and glyphs sit on a baseline. So
+every inline-level box is aligned to one by default — an `<img>` or an
+`inline-block` containing no text at all included.
 
 ## Common mistakes
 
@@ -267,12 +257,14 @@ floated, no width | rect.width | 60px
 in flow, no width | rect.width | 500px
 ```
 
-The floated element is **60px** — the width of its content — while the
-identical in-flow block beside it is 500px. Floating changes `width: auto`
-from "fill the container" to "shrink to fit", because an element that text
-wraps around must have a width the text can wrap around. The same
-shrink-to-fit rule applies to absolutely positioned boxes, inline-blocks and
-flex items, which is most of the cases where `auto` surprises people.
+The floated element is **60px**, the width of its content. The identical in-flow
+block beside it is 500px.
+
+Floating changes `width: auto` from "fill the container" to "shrink to fit". An
+element that text wraps around must have a width for the text to wrap around.
+
+The same shrink-to-fit rule covers absolutely positioned boxes, inline-blocks
+and flex items. That is most of the cases where `auto` surprises people.
 
 :::keypoints
 - `width: auto` fills the container; `height: auto` fits the content. That asymmetry is the whole model.

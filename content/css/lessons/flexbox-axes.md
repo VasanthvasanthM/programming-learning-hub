@@ -22,8 +22,8 @@ faq:
 ---
 
 Flexbox has exactly two axes and one property that decides which is which.
-Everything else refers to them by name, so once the axes are clear the rest of
-flexbox is bookkeeping.
+Everything else refers to them by name, so once the axes are clear the rest is
+bookkeeping.
 
 On this page you will learn:
 
@@ -43,7 +43,8 @@ On this page you will learn:
 }
 ```
 
-`flex-direction` decides which axis is which. Every other property refers to them by name.
+`flex-direction` decides which axis is which. Every other property refers to
+them by name.
 :::
 
 | `flex-direction` | Main axis | Cross axis | `justify-content` moves things | `align-items` moves things |
@@ -52,13 +53,6 @@ On this page you will learn:
 | `row-reverse` | right to left | top to bottom | left and right, from the right | up and down |
 | `column` | top to bottom | left to right | **up and down** | **left and right** |
 | `column-reverse` | bottom to top | left to right | up and down, from the bottom | left and right |
-
-:::warning
-`justify-content` is not "horizontal alignment" and `align-items` is not
-"vertical alignment". They are main-axis and cross-axis alignment, and in a
-column they refer to the opposite screen directions. This single confusion
-accounts for most of the time people spend fighting flexbox.
-:::
 
 ```html index.html
 <style>
@@ -90,7 +84,8 @@ column: second item | rect.left | 0px
 column: second item | rect.top  | 150px
 ```
 
-In the row the second item moved **across**; in the column it moved **down**.
+In the row the second item moved **across**. In the column it moved **down**.
+
 The items are identical and only `flex-direction` changed. That is the main
 axis: the direction items are placed along.
 
@@ -121,13 +116,14 @@ centred in a column | rect.left | 0px
 centred in a column | rect.top  | 165px
 ```
 
-One declaration, `justify-content: center`, and two different results. In the
-row it centred horizontally — left is 170px, which is (400 − 60) ÷ 2. In the
-column it centred *vertically* and left the item flush against the left edge.
+One declaration, `justify-content: center`, and two different results.
 
-`justify-content` is not "horizontal alignment". It is **main-axis
-alignment**, and `flex-direction` decides where the main axis points. This one
-confusion accounts for most of the time people spend fighting flexbox.
+In the row it centred horizontally: left is 170px, which is (400 − 60) ÷ 2. In
+the column it centred *vertically* and left the item flush against the left edge.
+
+`justify-content` is not "horizontal alignment". It is **main-axis alignment**,
+and `flex-direction` decides where the main axis points. This one confusion
+accounts for most of the time people spend fighting flexbox.
 
 ## Stretch is the default on the cross axis
 
@@ -157,13 +153,13 @@ item with height 30 | rect.height | 30px
 item with no height | rect.height | 0px
 ```
 
-An item with no height filled the container's full 120px, because
-`align-items` defaults to `stretch`. The item that declared `height: 30px`
-kept it — stretch only applies when the cross size is `auto`.
+An item with no height filled the container's full 120px, because `align-items`
+defaults to `stretch`. The item that declared `height: 30px` kept it — stretch
+only applies when the cross size is `auto`.
 
-This default is why a flex row of cards all end up the same height without
-anybody asking for it, which is usually welcome, and why a single icon beside
-some text suddenly becomes 100px tall, which is not.
+This default is why a flex row of cards all end up the same height with nobody
+asking. That is usually welcome. It is also why a single icon beside some text
+suddenly becomes 100px tall, which is not.
 
 ## Reversing an axis moves the start, not the order
 
@@ -193,14 +189,16 @@ reversed: first in the DOM  | rect.left | 340px
 reversed: second in the DOM | rect.left | 280px
 ```
 
-With `row-reverse` the first item in the DOM is drawn at 340px — the far right
-— and the second at 280px. The main-axis *start* moved to the right-hand edge,
-so items are placed from there.
+With `row-reverse` the first item in the DOM is drawn at 340px, the far right,
+and the second at 280px. The main-axis *start* moved to the right-hand edge, so
+items are placed from there.
 
 What did **not** change is the document. Keyboard focus still visits the first
-item in the DOM first, so a reversed row is tabbed through in the opposite
-order to the one it reads in. Use reversal for genuinely mirrored layouts, not
-to reorder content — if the order matters, change the markup.
+item in the DOM first, so a reversed row is tabbed through in the opposite order
+to the one it reads in.
+
+Use reversal for genuinely mirrored layouts, not to reorder content. If the
+order matters, change the markup.
 
 **Which property to reach for.**
 
@@ -214,13 +212,6 @@ to reorder content — if the order matters, change the markup.
 | Push one item to the far end | `margin-left: auto` in a row | an auto margin still absorbs leftover main-axis space, exactly as in flow |
 | Space between items | `gap` | space the container owns, so it never collapses or doubles |
 
-:::note
-`align-items` has no `space-between`, and that is not an oversight: the cross
-axis of a single-line container holds exactly one line, and distributing space
-between one thing is meaningless. `align-content` is the one that does it, and
-only once the container wraps.
-:::
-
 ## Why it works
 
 The axes exist so that one set of properties can describe layout in any
@@ -228,20 +219,21 @@ direction. Before flexbox, every alignment property was tied to a physical
 direction — `text-align: left`, `vertical-align: middle` — and a component
 built for a row had to be rewritten for a column.
 
-Naming the axes logically instead solves two problems at once. The obvious one
-is `flex-direction`: `justify-content: space-between` means the same thing in
-a row and a column without a second property. The less obvious one is writing
-mode. In a right-to-left language the main-axis start of a `row` is the right
-edge, automatically, with no change to the stylesheet. That is why the
-properties are called justify and align rather than horizontal and vertical,
-and it is why the newer `inline-size` and `block-size` properties follow the
-same convention.
+Naming the axes logically solves two problems at once.
 
-The `stretch` default has a reason too. A flex container is laying items out
-along one axis, so it has nothing to say about how big they should be on the
-other one — and the most useful guess, nearly always, is "the same as each
-other", which stretch achieves by filling the line. Matching card heights is
-the common case and comes free.
+The obvious one is `flex-direction`. `justify-content: space-between` means the
+same thing in a row and a column, with no second property.
+
+The less obvious one is writing mode. In a right-to-left language the main-axis
+start of a `row` is the right edge, automatically. That is why the properties
+are called justify and align rather than horizontal and vertical.
+
+The `stretch` default has a reason too. A flex container lays items out along
+one axis, so it has nothing to say about their size on the other one.
+
+The most useful guess is nearly always "the same as each other", which stretch
+achieves by filling the line. Matching card heights is the common case and comes
+free.
 
 The last piece is why `align-items` has no `space-between`: the cross axis of
 a single-line flex container contains exactly one line, and distributing space

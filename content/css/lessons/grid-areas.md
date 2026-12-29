@@ -45,7 +45,8 @@ On this page you will learn:
 .head { grid-area: head; }
 ```
 
-One string per row, one word per column. Every row must name the same number of cells.
+One string per row, one word per column. Every row must name the same number
+of cells.
 :::
 
 | In the picture | Means |
@@ -100,12 +101,12 @@ footer  | rect.top    | 260px
 ```
 
 Every region landed where the picture says. The header and footer span both
-columns because their names appear twice on those rows; the sidebar is the
-150px track and `main` takes the remaining 450px.
+columns because their names appear twice on those rows. The sidebar is the 150px
+track, and `main` takes the remaining 450px.
 
 The value of this is not the first write, it is the second. Moving the sidebar
 to the right is one edit to the picture — `"main side"` — with no line numbers
-to recount and nothing else in the file to change.
+to recount.
 
 ## A dot is a deliberately empty cell
 
@@ -148,9 +149,8 @@ area c  | rect.top   | 30px
 starts at 400px rather than 200px. The dot reserved that cell and nothing was
 auto-placed into it.
 
-Note that `"a . b"` needs the dots separated by spaces to count as cells. A run
-like `"a ... b"` is still **one** empty cell, not three — a quirk worth knowing
-before you try to draw a wide gap with dots.
+The dots need spaces between them to count as cells. A run like `"a ... b"` is
+still **one** empty cell, not three.
 
 ## A mismatched row makes the whole thing invalid
 
@@ -187,22 +187,17 @@ the first names three, so the declaration is invalid and was discarded
 entirely.
 
 Then watch what became of the item. With no area called `side` in existence,
-`grid-area: side` was read as a *line name* instead, and since no line of that
-name exists either, the browser invented one past the end of the grid: the
-track list grew to `200px 200px 200px 0px 0px` and the item sits at 600px with
-a width of **0px**. It did not fall back into the first cell. It left the
+`grid-area: side` was read as a *line name* instead. No line of that name exists
+either, so the browser invented one past the end of the grid.
+
+The track list grew to `200px 200px 200px 0px 0px`, and the item sits at 600px
+with a width of **0px**. It did not fall back into the first cell. It left the
 layout altogether and became invisible.
 
-This is the most common failure with named areas and it is completely silent.
-If a named layout "does nothing", measure `grid-template-areas` first: `none`
-means a mismatched row or a non-rectangular area rather than a misspelled name.
-
-:::warning
-When a named layout appears to do nothing, measure `grid-template-areas` before
-anything else. A computed value of `none` means the declaration was thrown away
-whole — a row of the wrong length, or an area that is not a rectangle — which is
-a structural error rather than a misspelled name, and nothing anywhere reports it.
-:::
+This is the most common failure with named areas, and it is completely silent.
+When a named layout "does nothing", measure `grid-template-areas` first. A value
+of `none` means a mismatched row or a non-rectangular area, not a misspelled
+name.
 
 ## Named areas create named lines
 
@@ -242,36 +237,29 @@ exists — and lands exactly on the main region's 400px.
 
 Every named area silently defines four lines: `name-start` and `name-end` on
 each axis. That is what lets one item occupy an area and another be positioned
-relative to it without repeating any numbers.
+relative to it, with no numbers repeated.
 
 ## Why it works
 
-The picture is not decoration; it is parsed into exactly the same line-based
-placement described in [grid placement](/css/grid-placement/). Each string is a
-row, each word is a column, and a name occupying a rectangle of cells becomes
-an item placed between the lines bounding that rectangle. `grid-area: head` is
+The picture is not decoration. It is parsed into exactly the line-based
+placement described in [grid placement](/css/grid-placement/).
+
+Each string is a row, each word is a column, and a name occupying a rectangle of
+cells becomes an item placed between the lines bounding it. `grid-area: head` is
 shorthand for the four line numbers the picture implies.
 
-Two of the rules follow directly from that translation.
+Two of the rules follow from that translation.
 
-**Rows must be the same length** because the strings together define the column
-count. Two rows of different widths describe no coherent grid, and there is no
-sensible repair — guessing would mean inventing a column the author never
-wrote. So the declaration is invalid, and an invalid declaration is dropped,
-which is why the symptom is silence rather than an error.
+**Rows must be the same length**, because the strings together define the column
+count. Rows of different widths describe no coherent grid, and guessing would
+mean inventing a column nobody wrote. So the declaration is invalid, and an
+invalid declaration is dropped — which is why the symptom is silence.
 
-**Areas must be rectangles** for the same reason: an area becomes a start line
-and an end line on each axis, and an L-shape cannot be described by four lines.
+**Areas must be rectangles** for the same reason. An area becomes a start line
+and an end line on each axis, and four lines cannot describe an L.
 
-The dot behaviour is the one piece of pure syntax. A dot is a *null cell
-token*, and a sequence of dots with no whitespace is one token, so `...` is one
-cell. It reads like three and is one, which is the sort of detail that is
-obvious once stated and invisible until measured.
-
-The real argument for named areas is maintenance. Line numbers encode the
-layout as arithmetic spread across every item; the picture puts it in one place,
-in a form a reader can check by eye. When the layout changes — and a page
-layout always changes — the picture is edited once and the items are untouched.
+The dot is the one piece of pure syntax. A dot is a *null cell token*, and a run
+of dots with no whitespace is one token, so `...` is one cell.
 
 ## Common mistakes
 
@@ -317,17 +305,16 @@ grid-area: right   | rect.left  | 400px
 grid-area: right   | rect.width | 200px
 ```
 
-Neither hidden nor clamped nor auto-placed: it is at **600px with a width of
-0px**, outside the three declared columns entirely. `grid-area: nowhere` is
-read as a *line name* rather than rejected, and since no line called
-`nowhere-start` exists, the browser creates implicit tracks beyond the grid and
-puts the item there, where it has no width and nothing to show.
+Neither hidden nor clamped nor auto-placed. It is at **600px with a width of
+0px**, outside the three declared columns entirely.
 
-So a misspelled area name does not produce a visibly broken layout — it
-produces a **missing element**, with every other item still exactly where it
-belongs, as the second row shows. That is what makes it hard to find: the part
-of the grid you are looking at is correct, and the evidence is in the track
-list rather than on the screen.
+`grid-area: nowhere` is read as a *line name* rather than rejected. Since no
+line called `nowhere-start` exists, the browser creates implicit tracks beyond
+the grid and puts the item there, where it has no width and nothing to show.
+
+So a misspelled area name produces a **missing element**, not a visibly broken
+layout. Every other item is exactly where it belongs, as the second row shows,
+and the evidence is in the track list rather than on the screen.
 
 :::keypoints
 - `grid-template-areas` draws the layout as text, and each item names the region it belongs to.

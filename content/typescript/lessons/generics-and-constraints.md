@@ -86,13 +86,10 @@ results.ts(16,7): error TS2322: Type 'number | undefined' is not assignable to t
   Type 'undefined' is not assignable to type 'string'.
 ```
 
-One error, on the generic version. The `any` version happily compiled a string
-into a `number` variable and a `.toUpperCase()` call that throws.
+One error, on the generic version. The `any` version compiled happily — a
+string into a `number` variable, and a `.toUpperCase()` call that throws.
 
 That is the whole argument for generics over `any`.
-
-A **generic** is a type the caller supplies, so a function can connect its input
-type to its output type instead of throwing both away.
 
 | Written | Means |
 | --- | --- |
@@ -100,11 +97,6 @@ type to its output type instead of throwing both away.
 | `<T extends object>` | A constraint — `T` must fit this |
 | `<K extends keyof T>` | `K` must be one of `T`'s property names |
 | `T extends any` | Constrains **nothing** |
-
-:::warning
-Inside the function body, `T` is only its constraint. The body never sees the
-caller's actual type.
-:::
 
 ## Constraints
 
@@ -223,13 +215,12 @@ A type parameter is a **variable in the type language**, and `extends` is its
 annotation.
 
 That comparison is exact. In ordinary code, `n: number` tells the body what it
-can do with `n` and tells callers what they may pass — one annotation, two
-audiences. `T extends { length: number }` does the same job one level up.
+can do and tells callers what they may pass. One annotation, two audiences.
+`T extends { length: number }` does the same job one level up.
 
 Which explains the bit that confuses people. The body sees `T` as *at most* the
-constraint, because it has to work for every possible argument. The caller sees
-`T` as *exactly* what they passed, because at the call site the argument is
-known.
+constraint, because it must work for every possible argument. The caller sees
+`T` as *exactly* what they passed, because there the argument is known.
 
 One type parameter, two views, both correct.
 
@@ -268,8 +259,8 @@ The compiler produced **no errors at all**, and the program then died on the
 first line that used the result.
 
 That gap is the point. The caller wrote `parse<{ id: number }>` and the
-signature dutifully returned it — because the caller asked, not because anything
-checked. The JSON contained `wrong`, not `id`.
+signature returned it, because the caller asked. Nothing checked. The JSON
+contained `wrong`, not `id`.
 
 A type parameter that appears only in the return position is `as` with extra
 steps. Return `unknown` and make the caller check.
@@ -311,8 +302,8 @@ The error is the small problem: `'three'` is not a `number`.
 
 The real problem is in the `??`, and no type can catch it.
 
-`retries` is `0`, which is present and perfectly valid. And `??` only falls back
-on `null` and `undefined`, so the call correctly returns `0`. Had the author
+`retries` is `0`, which is present and perfectly valid. `??` falls back only on
+`null` and `undefined`, so the call correctly returns `0`. Had the author
 written `||`, it would have returned `3`, because `0` is falsy.
 
 The types are identical either way:

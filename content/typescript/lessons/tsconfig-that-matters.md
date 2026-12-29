@@ -162,8 +162,8 @@ Both errors are the same mistake: a value that might be missing, used as
 though it is there.
 
 Under `strict: false` neither error exists. That is why `strictNullChecks`
-finds real bugs in old code, and why it produces the most errors on the day you
-switch it on.
+finds real bugs in old code. It is also why it produces the most errors on the
+day you switch it on.
 
 ## The useful one strict leaves off
 

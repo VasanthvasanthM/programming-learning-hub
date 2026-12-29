@@ -22,8 +22,8 @@ faq:
 ---
 
 Inheritance is why you can set a font once on `<body>` and the whole page
-follows. It applies to some properties and not others, and the split makes
-sense once you see it.
+follows. It applies to some properties and not others, and the split makes sense
+once you see it.
 
 On this page you will learn:
 
@@ -42,7 +42,8 @@ On this page you will learn:
 }
 ```
 
-Any property can be forced either way. The usual behaviour is only what happens when you say nothing.
+Any property can be forced either way. The usual behaviour is only what happens
+when you say nothing.
 :::
 
 **What inherits, and what does not.**
@@ -88,12 +89,12 @@ child with no rules at all | padding-top      | 0px
 child with no rules at all | background-color | rgba(0, 0, 0, 0)
 ```
 
-Look at the picture first: the child is italic, the same teal, right-aligned
-and spaced out just like its parent — but it draws no border of its own, adds
-no padding, and has no background. The grey behind it belongs to the parent.
+The child is italic, the same teal, right-aligned and spaced out just like its
+parent. But it draws no border of its own, adds no padding, and has no
+background — the grey behind it belongs to the parent.
 
-Four of the parent's declarations reached it and three did not. The rule is
-easy to remember: **text properties inherit, box properties do not.**
+Four of the parent's declarations reached it and three did not. The rule is easy
+to remember: **text properties inherit, box properties do not.**
 
 ## The four keywords
 
@@ -124,15 +125,12 @@ color: unset   | color    | rgb(0, 100, 150)
 color: revert  | color    | rgb(0, 0, 238)
 ```
 
-Four links, four different colours, one property:
+Four links, four different colours, one property. `inherit` took the parent's
+teal. `initial` took black. `unset` acted as `inherit`, because `color` is an
+inherited property. `revert` went back to link-blue.
 
-- **`inherit`** takes the parent value, whatever it is.
-- **`initial`** takes the property's own default — for `color` that is black,
-  and *not* "whatever the browser stylesheet says".
-- **`unset`** means `inherit` on an inherited property and `initial` on the
-  rest. Here it acts as `inherit`.
-- **`revert`** rolls back to the previous origin, which from your stylesheet
-  means the browser default — so that link goes back to link-blue.
+Note what `initial` is not. For `color` it is black, *not* "whatever the browser
+stylesheet says".
 
 `revert` is the one worth remembering. It is the only one that means "undo my
 rule" instead of "replace it with a fixed value".
@@ -145,12 +143,6 @@ rule" instead of "replace it with a fixed value".
 | `initial` | the specification's default (`color` → black) | the specification's default (`display` → `inline`) | you want the specified default and know what it is |
 | `unset` | same as `inherit` | same as `initial` | writing `all: unset` on a component you are rebuilding from scratch |
 | `revert` | the previous origin's value — from your stylesheet, the browser's | the previous origin's value | you want to **undo your own rule**, not replace it with a fixed value |
-
-:::tip
-`revert` is the one worth remembering. The other three replace your declaration
-with a value; `revert` removes it from the contest and lets whatever was
-underneath apply.
-:::
 
 ## unset on a box property is not zero
 
@@ -178,18 +170,19 @@ inherit                        | border-top-width | 7px
 unset, with border-style: none | border-top-width | 0px
 ```
 
-Three results from one property, and the first surprises everybody. `unset`
-on a border width gave **3px**, not zero. Borders do not inherit, so `unset`
-means `initial`, and the initial value of `border-width` is the keyword
-`medium` — which is 3px. Zero was never the default.
+Three results from one property, and the first surprises everybody. `unset` on a
+border width gave **3px**, not zero.
 
-`inherit` pushed the parent's 7px through a property that would never have
-taken it by itself. Any property can be made to inherit; the usual behaviour
-is just what happens when you say nothing.
+Borders do not inherit, so `unset` means `initial`, and the initial value of
+`border-width` is the keyword `medium` — which is 3px. Zero was never the
+default.
 
-The last row is where the familiar zero comes from: a border width computes to
-`0px` whenever `border-style` is `none`. A border you never declared has no
-width because it has no style — a different mechanism entirely.
+`inherit` pushed the parent's 7px through a property that would never have taken
+it by itself. Any property can be made to inherit.
+
+The last row is where the familiar zero comes from. A border width computes to
+`0px` whenever `border-style` is `none`, so a border you never declared has no
+width because it has no style.
 
 ## What inherits is the computed value
 
@@ -220,9 +213,11 @@ This is the most useful fact about `line-height`. The parent says
 `line-height: 1.5`, and the child's line height is 1.5 × **its own** 40px, not
 the parent's 30px.
 
-A **unitless** line height inherits as a number, and each element multiplies
-by its own font size. Had the parent written `line-height: 30px`, the child
-would have inherited 30px exactly and its 40px text would have collided.
+A **unitless** line height inherits as a number, and each element multiplies by
+its own font size.
+
+Had the parent written `line-height: 30px`, the child would have inherited 30px
+exactly and its 40px text would have collided.
 
 ## Why it works
 
@@ -230,15 +225,16 @@ Text is a hierarchy. Boxes are not.
 
 A paragraph inside a section inside an article is, to a reader, one continuous
 piece of prose. The font, colour, spacing and alignment belong to *the prose*,
-so they have to flow down through every element that wraps a part of it. The
-alternative is writing `color: inherit` on every `<em>` and `<span>` you ever
-use.
+so they flow down through every element that wraps a part of it.
+
+The alternative is writing `color: inherit` on every `<em>` and `<span>` you
+ever use.
 
 A box is the opposite. If `padding: 20px` inherited, four levels of nesting
-would indent 80px from each edge, and `width: 300px` would make every
-descendant 300px wide. Box properties describe *that* box.
+would indent 80px from each edge, and `width: 300px` would make every descendant
+300px wide.
 
-So the test is simple: does the property describe the text flowing through the
+So the test is simple. Does the property describe the text flowing through the
 element, or the frame around it?
 
 Two consequences explain most of the surprises.
@@ -246,13 +242,11 @@ Two consequences explain most of the surprises.
 **Inheritance is the last step, not part of the cascade.** A property only
 inherits when no declaration applies at all. That is why a `<button>` ignores
 your page font: the browser's stylesheet sets a font on it, and an explicit
-value beats an inherited one. `font: inherit` settles it.
+value beats an inherited one.
 
-**What travels is the computed value**, after relative units are resolved —
-with the deliberate exception of a unitless `line-height`, which stays a
-number so nested text at different sizes still gets proportional spacing. That
-exception is why you write `line-height: 1.5` and almost never
-`line-height: 24px`.
+**What travels is the computed value**, after relative units are resolved. The
+deliberate exception is a unitless `line-height`, which stays a number so nested
+text at different sizes still gets proportional spacing.
 
 ## Common mistakes
 
@@ -298,9 +292,11 @@ element                | property  | value
 child of that, no rule | font-size | 12.8px
 ```
 
-Each `80%` resolves against its own parent, so the sizes compound: 20, then
-16, then 12.8. The innermost box has no rule and inherits 12.8px as a
-**length**, not as another 80%.
+Each `80%` resolves against its own parent, so the sizes compound: 20, then 16,
+then 12.8.
+
+The innermost box has no rule and inherits 12.8px as a **length**, not as
+another 80%.
 
 Percentages are worked out where they are written. That is why three nested
 components, each shrinking text by a fifth, end up with text nobody can read.

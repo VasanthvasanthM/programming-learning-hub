@@ -142,10 +142,11 @@ element                        | property | value
 em, parent list contains an id | color    | rgb(0, 0, 200)
 ```
 
-Blue wins, and there is no id anywhere in the markup. `&` stands for
-`:is(.thing, #heavy)`, which takes its strongest argument — so `& em` counts
-1-0-1 and beats `.thing em` at 0-1-1, even though the element matched through
-the `.thing` half.
+Blue wins, and there is no id anywhere in the markup.
+
+`&` stands for `:is(.thing, #heavy)`, which takes its strongest argument. So
+`& em` counts 1-0-1 and beats `.thing em` at 0-1-1, even though the element
+matched through the `.thing` half.
 
 **An id anywhere in the outer list raises everything nested inside it.** Keep
 ids out of the outer selector, not out of the nested one.
@@ -174,12 +175,11 @@ written in full | color    | rgb(0, 150, 0)
 ```
 
 This works because the class name is written out. `&-title` and `&__title` do
-**not** work: `&` points at a selector, it is not text you can glue a word
-onto.
+**not** work. `&` points at a selector; it is not text you can glue a word onto.
 
 A preprocessor rewrote your source before the browser ever saw it. Nesting
-happens in the browser, where there is no such step, so naming schemes built
-by joining strings have to be spelled out.
+happens in the browser, where there is no such step, so naming schemes built by
+joining strings have to be spelled out.
 
 ## Nesting and layers together
 
@@ -209,34 +209,28 @@ p       | color      | rgb(0, 150, 0)
 p       | margin-top | 0px
 ```
 
-`components` wins because it is declared after `base`, and nesting inside a
-layer behaves exactly like nesting outside one. The two features do not
-interact.
+`components` wins because it is declared after `base`. Nesting inside a layer
+behaves exactly like nesting outside one, and the two features do not interact.
 
-That is the combination worth adopting: layers decide *priority*, nesting
-decides *shape*, and neither has to be faked with specificity any more.
+That is the combination worth adopting. Layers decide *priority*, nesting decides
+*shape*, and neither has to be faked with specificity any more.
 
 ## Why it works
 
 The browser turns a nested rule into an ordinary one at parse time, by putting
-the outer selector where `&` is. Everything else about the cascade is
-unchanged — which is why nesting cannot create scoping and cannot invent a
-class name.
+the outer selector where `&` is. Everything else about the cascade is unchanged,
+which is why nesting cannot create scoping and cannot invent a class name.
 
-The one place it is more than a swap is `&`, and it has to be. An outer rule
-can select several things at once — `.thing, #heavy` — but the nested rule
-becomes a *single* rule, and a rule can only have one weight. The
-specification settles it by defining `&` as `:is(<the outer list>)`, which
-takes the strongest branch. Anything else would need one rule to have two
-weights at once.
+The one place it is more than a swap is `&`, and it has to be. An outer rule can
+select several things at once — `.thing, #heavy` — but the nested rule becomes a
+*single* rule, and a rule can only have one weight.
 
-Notice which way round that goes: the *outer* list is collapsed, not the
-nested one. That is the opposite of what is usually claimed.
+The specification settles it by defining `&` as `:is(<the outer list>)`, which
+takes the strongest branch. Anything else would need one rule to have two weights
+at once.
 
-The depth advice is the same idea. Every level adds a combinator and usually a
-class, so three levels deep produces `.a .b .c .target` at 0-3-1 — a selector
-nothing but another long selector can beat. Stay at one level and reach for a
-layer when something needs to win.
+Notice which way round that goes. The *outer* list is collapsed, not the nested
+one, which is the opposite of what is usually claimed.
 
 ## Common mistakes
 
@@ -247,12 +241,6 @@ layer when something needs to win.
 | Nesting three or four levels deep | Produces `.a .b .c .target` at 0-3-1, which nothing but another long selector can beat | Stay at one level, two at the most, and use a layer when something needs to win |
 | Expecting nesting to scope styles | `& p` is a descendant selector, so it reaches into every nested widget | Use `& > p` where you meant a child; nesting creates combinators, not boundaries |
 | Leaving a reset unlayered | Unlayered CSS is the strongest layer, so the reset beats the components it was meant to support | `@layer reset { ... }`, with `reset` first in the order line |
-
-:::note
-The collapsing goes the way round most articles get wrong: the **outer** list
-is what `:is()` wraps, not the nested one. A nested list such as
-`& p, & #title { }` splits into independent branches, each counted on its own.
-:::
 
 ## Practice
 
@@ -290,8 +278,8 @@ p         | color    | rgb(0, 0, 200)
 The media query nests inside the rule and `&` still means `.panel`, so at this
 1200px viewport both nested declarations apply.
 
-This is the shape worth copying: the breakpoint lives next to the thing it
-changes, instead of in a block at the bottom of the file that everyone forgets
+This is the shape worth copying. The breakpoint lives next to the thing it
+changes, rather than in a block at the bottom of the file that everyone forgets
 to update.
 
 :::keypoints

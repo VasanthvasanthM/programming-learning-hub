@@ -40,7 +40,8 @@ On this page you will learn:
 @media print { }
 ```
 
-A yes-or-no question about the window or the device, guarding a block of rules.
+A yes-or-no question about the window or the device, guarding a block of
+rules.
 :::
 
 | Feature | Asks | Reach for it when |
@@ -72,15 +73,13 @@ element                           | property    | value
 box at the pinned 1200px viewport | padding-top | 40px
 ```
 
-Three queries, one result. This page is rendered at a **fixed 1200px
-viewport**, so both `>= 600px` and `>= 1000px` matched and the later one won on
-document order, while `< 600px` never applied at all.
+Three queries, one result. This page is rendered at a **fixed 1200px viewport**,
+so both `>= 600px` and `>= 1000px` matched. The later one won on document order,
+and `< 600px` never applied.
 
-That pinning is worth stating plainly, because it is the honest limit of these
-measurements: the runner cannot resize the window, so what a page can show is
-*which branch applied at a known width*, not the behaviour across widths. The
-[container queries](/css/container-queries/) page has no such limit, which is
-one more reason to prefer them.
+The runner cannot resize the window. So these pages can show which branch applied
+at a known width, not the behaviour across widths —
+[container queries](/css/container-queries/) have no such limit.
 
 ## The range syntax says what it means
 
@@ -103,20 +102,12 @@ min-width and max-width | padding-top | 20px
 600px <= width < 1400px | padding-top | 20px
 ```
 
-Identical results from two spellings of one band. The range form is shorter,
-reads in the direction the numbers run, and removes the off-by-one that the
-old form invites: `max-width: 1399px` is written that way because
-`max-width: 1400px` would overlap a `min-width: 1400px` query at exactly
-1400px. `< 1400px` has no such problem, because it says what it means.
+Identical results from two spellings of one band. The range form is shorter and
+reads in the direction the numbers run.
 
-:::warning
-The viewport meta tag has to come first, and it is HTML rather than CSS. Without
-it a mobile browser lays the page out in a *virtual* viewport around 980px wide
-and scales the result down — so every `min-width: 768px` query matches on a
-390px screen, the desktop layout is rendered and shrunk, and the text is
-unreadably small. No amount of CSS compensates for a missing
-`<meta name="viewport" content="width=device-width, initial-scale=1">`.
-:::
+It also removes an off-by-one. `max-width: 1399px` is written that way because
+`max-width: 1400px` would overlap a `min-width: 1400px` query at exactly 1400px.
+`< 1400px` has no such problem.
 
 ## Features other than width
 
@@ -139,26 +130,21 @@ probe under a mouse-like pointer | outline-style | dashed
 ```
 
 Headless Chrome reports a fine pointer and hover capability, so both of those
-matched and the print block did not. These are the features worth reaching for
-beyond width:
+matched and the print block did not.
 
-- **`pointer`** and **`any-hover`** describe the input, which is the honest
-  way to ask "is this a touch device" — a question `max-width` only
-  approximates, and wrongly, since a touchscreen laptop is wide *and* coarse.
-- **`prefers-reduced-motion`** is a stated accessibility preference and the
-  only correct gate for an animation. It appears again in
-  [keyframe animations](/css/animations/).
-- **`prefers-color-scheme`** is how a dark theme follows the system.
-- **`print`** is a different medium entirely, and a stylesheet that has never
-  been printed usually prints badly.
+`pointer` and `any-hover` describe the input. That is the honest way to ask "is
+this a touch device", a question `max-width` only approximates — a touchscreen
+laptop is wide *and* coarse.
 
 ## Why it works
 
 A media query is evaluated against the **viewport and the device**, and the
-result is a straight yes or no that decides whether a block of rules
-participates in the cascade at all. It is not a selector: it adds no
-specificity, so two matching queries are separated by document order like any
-other equal-specificity rules — which is exactly what the first example shows.
+answer is a straight yes or no. It decides whether a block of rules joins the
+cascade at all.
+
+It is not a selector. It adds no specificity, so two matching queries are
+separated by document order like any other equal-specificity rules — which is
+what the first example shows.
 
 The viewport meta tag is the piece that has to come first, and it is HTML
 rather than CSS:
@@ -167,22 +153,21 @@ rather than CSS:
 <meta name="viewport" content="width=device-width, initial-scale=1">
 ```
 
-Without it, a mobile browser lays the page out in a *virtual* viewport around
-980px wide and then scales the result down, because that is what makes
-desktop-era pages readable on a phone. Every `min-width: 768px` query then
-matches on a 390px screen, the desktop layout is rendered and shrunk, and the
-text is unreadably small. This single missing line is the most common cause of
-"my responsive CSS does not work on my phone", and no amount of CSS can
-compensate for it.
+Without it a mobile browser lays the page out in a *virtual* viewport around
+980px wide and scales the result down. That is what makes desktop-era pages
+readable on a phone.
 
-The deeper limitation is the one this whole block is about. A media query
-describes the *window*, and a component lives in whatever space its parent
-gave it — a sidebar, a modal, a grid cell. The window width is a proxy for
-that space and frequently a bad one: the same card at 300px wide needs the same
-narrow layout whether the window is 400px or 1600px. Media queries could not
-express that for twenty years, which is why the ecosystem filled up with
-breakpoint conventions that were really guesses about where components would
-be placed.
+Every `min-width: 768px` query then matches on a 390px screen, the desktop
+layout is rendered and shrunk, and the text is unreadably small. No amount of
+CSS compensates for it.
+
+The deeper limitation is what this whole block is about. A media query describes
+the *window*, and a component lives in whatever space its parent gave it: a
+sidebar, a modal, a grid cell.
+
+The window width is a proxy for that space, and often a bad one. The same card
+at 300px wide needs the same narrow layout whether the window is 400px or
+1600px.
 
 ## Common mistakes
 
@@ -215,13 +200,12 @@ element                                    | property    | value
 id in the first query, class in the second | padding-top | 10px
 ```
 
-10px — the **id** rule won, even though the class rule is in a later block and
-its query also matched. A media query contributes no specificity of its own, so
-once both blocks apply their rules compete exactly as if the queries were not
-there: 1-0-0 against 0-1-0, and the id takes it.
+10px — the **id** rule won, even though the class rule sits in a later block
+whose query also matched.
 
-This is the useful mental model. Media queries decide *whether* rules are in
-the cascade; they take no part in deciding which one wins.
+A media query contributes no specificity of its own. Once both blocks apply,
+their rules compete as if the queries were not there: 1-0-0 against 0-1-0, and
+the id takes it.
 
 :::keypoints
 - A media query asks about the viewport or the device, and the answer decides whether a block of rules joins the cascade at all.

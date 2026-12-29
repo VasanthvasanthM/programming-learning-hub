@@ -22,8 +22,8 @@ faq:
 ---
 
 A selector is a question, and the answer is a set of elements. To predict that
-set, read it **from the right**. The last part names the element being styled.
-Everything before it is a condition.
+set, read it **from the right**: the last part names the element being styled,
+and everything before it is a condition.
 
 On this page you will learn:
 
@@ -40,7 +40,8 @@ a + b { }                 /* the very next sibling */
 a ~ b { }                 /* any later sibling */
 ```
 
-The rightmost part names the element being styled. Everything to its left is a condition on what surrounds it.
+The rightmost part names the element being styled. Everything to its left is a
+condition on what surrounds it.
 :::
 
 ```html index.html
@@ -82,12 +83,6 @@ breaks later, when somebody wraps the component in another element.
 | `.card > p` | child | a `p` whose direct parent is `.card` | somebody wraps the paragraphs in a `<div>` |
 | `h2 + p` | next sibling | the one `p` immediately after an `h2` | an element is inserted between them |
 | `h2 ~ p` | later sibling | every `p` after an `h2`, same parent | you expected it to reach earlier siblings |
-
-:::tip
-Reach for `>` by default and loosen to a space only when you genuinely mean "at
-any depth". A child combinator says what you meant, and it keeps saying it after
-someone adds a wrapper.
-:::
 
 ## Siblings only look forwards
 
@@ -147,10 +142,11 @@ card with no image       | border-top-style | dashed
 ```
 
 `:has()` asks about what is inside an element and styles the element itself.
-One card gets a solid blue border because it contains an image; the other gets
-a dashed grey one because it does not.
 
-This used to need a class added by JavaScript. Now it does not.
+One card gets a solid blue border because it contains an image. The other gets a
+dashed grey one because it does not.
+
+This used to need a class added by JavaScript.
 
 ## :where() matches the same elements and weighs nothing
 
@@ -174,8 +170,8 @@ a       | color    | rgb(200, 0, 100)
 The link is pink, so `.content a` won. `:where(.theme) a` counts as just `a`,
 because anything inside `:where()` adds no weight.
 
-Use `:where()` for defaults you expect people to override. Use `:is()` when
-you want the weight to count.
+Use `:where()` for defaults you expect people to override, and `:is()` when you
+want the weight to count.
 
 ### The functional pseudo-classes compared
 
@@ -198,21 +194,22 @@ Browsers match selectors **right to left**, and that one fact explains most of
 their behaviour.
 
 Take `.card > p`. Going left to right, the engine would have to find every
-`.card` and walk its children. Instead it starts at the `<p>` it is styling
-and asks "is my parent a `.card`?". If not, it stops there. The rightmost part
-does the rejecting, and the rest is only checked for the few elements that got
-past it.
+`.card` and walk its children.
 
-So a long descendant selector is rarely the performance problem people fear,
-and the rightmost part is the one worth making specific.
+Instead it starts at the `<p>` it is styling and asks "is my parent a `.card`?".
+If not, it stops there. The rightmost part does the rejecting, and the rest is
+only checked for the few elements that got past it.
 
-It also explains why siblings only point forwards. Matching backwards would
-mean that adding an element could restyle the elements already laid out above
-it, and the engine would have to re-check all of them.
+So a long descendant selector is rarely the performance problem people fear, and
+the rightmost part is the one worth making specific.
 
-`:has()` breaks that rule on purpose, which is why it took so long to ship.
-The browser has to re-check an ancestor whenever a descendant changes. Use it
-freely — just know it is the one selector that genuinely costs something.
+It also explains why siblings only point forwards. Matching backwards would mean
+that adding an element could restyle the elements already laid out above it.
+
+`:has()` breaks that rule on purpose, which is why it took so long to ship. The
+browser must re-check an ancestor whenever a descendant changes, so use it where
+it saves you a class toggle in JavaScript rather than as a general-purpose
+combinator.
 
 ## Common mistakes
 
@@ -223,12 +220,6 @@ freely — just know it is the one selector that genuinely costs something.
 | Reaching for `!important` when a rule seems ignored | The next person has to escalate too, and the real cause is still there | Read the selector right to left; usually the rightmost part never matched |
 | `:is(#app)` when you wanted no weight | Carries a whole id (1-0-0) into every rule it appears in | `:where(#app)`, which carries nothing |
 | `p:first-child` for "the first paragraph" | Matches nothing when a heading comes first | `p:first-of-type` counts per tag |
-
-:::warning
-`:has()` is the one selector that genuinely costs something: the browser must
-re-check an ancestor whenever a descendant changes. Use it where it saves you a
-class toggle in JavaScript, not as a general-purpose combinator.
-:::
 
 ## Practice
 
@@ -261,12 +252,12 @@ the second p        | color       | rgb(0, 0, 0)
 the second p        | font-weight | 400
 ```
 
-`:first-child` matched the `<h3>`, because the heading is the first child —
-not the first paragraph. `:first-of-type` is the one that counts per tag, and
-it matched the first `<p>`.
+`:first-child` matched the `<h3>`, because the heading is the first child, not
+the first paragraph.
 
-Writing `p:first-child` here would have matched nothing, which is the most
-common selector surprise in CSS.
+`:first-of-type` is the one that counts per tag, and it matched the first `<p>`.
+Writing `p:first-child` here would have matched nothing, which is the most common
+selector surprise in CSS.
 
 :::keypoints
 - Read a selector from the right. The last part names the element; everything left of it is a condition.

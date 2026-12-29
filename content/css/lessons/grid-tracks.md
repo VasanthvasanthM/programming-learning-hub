@@ -21,9 +21,9 @@ faq:
     answer: No. Gaps are taken out of the container first and the tracks share what is left, which is why adding a gap makes every fr track narrower.
 ---
 
-A grid is declared, not discovered: you say what the columns and rows are, and
-items are placed into them. The declaration is in `fr` units more often than
-anything else, and `fr` is the part worth measuring.
+A grid is declared, not discovered. You say what the columns and rows are, and
+items are placed into them. The declaration is usually in `fr` units, and `fr`
+is the part worth measuring.
 
 On this page you will learn:
 
@@ -43,7 +43,8 @@ On this page you will learn:
 }
 ```
 
-An `fr` is a share of what remains after every gap and every fixed track is taken out.
+An `fr` is a share of what remains after every gap and every fixed track is
+taken out.
 :::
 
 | Track size | Means | Use it for |
@@ -77,12 +78,13 @@ element         | property              | value
 ```
 
 The computed value of `grid-template-columns` is the **resolved track list in
-pixels**, which makes a grid the easiest layout in CSS to check: 1:2:1 of
-600px is 150, 300, 150.
+pixels**, which makes a grid the easiest layout in CSS to check. 1:2:1 of 600px
+is 150, 300, 150.
 
-The second row is what `fr` really means. The fixed tracks take 200px and
-100px first, and the single `1fr` gets the 300px that is left. An `fr` is
-*share of the remainder*, not a fraction of the container.
+The second row is what `fr` really means. The fixed tracks take 200px and 100px
+first, and the single `1fr` gets the 300px that is left.
+
+An `fr` is a *share of the remainder*, not a fraction of the container.
 
 ## gap comes out before the tracks are sized
 
@@ -103,14 +105,14 @@ three 1fr, no gap   | grid-template-columns | 200px 200px 200px
 three 1fr, 20px gap | grid-template-columns | 186.656px 186.672px 186.672px
 ```
 
-Without a gap each track is 200px. With a 20px gap each is about 186.67px,
-because the two gaps are subtracted from the 600px first and the tracks divide
-the remaining 560px.
+Without a gap each track is 200px. With a 20px gap each is about 186.67px.
+
+The two gaps come out of the 600px first, and the tracks divide the remaining
+560px.
 
 This is the practical difference between `fr` and `%`. Three tracks of `33.33%`
-plus two 20px gaps come to 640px and overflow; three tracks of `1fr` always
-fit, whatever the gap. It is the single best reason to stop writing percentage
-widths in grid.
+plus two 20px gaps come to 640px and overflow. Three tracks of `1fr` always fit,
+whatever the gap.
 
 ## Items beyond the template land in implicit tracks
 
@@ -143,13 +145,15 @@ item 1                       | rect.height        | 50px
 item 3, second row           | rect.height        | 30px
 ```
 
-One row was declared and two exist. `grid-template-rows` reports `50px 30px` —
-the explicit 50px row and one **implicit** row created to hold the overflow,
+One row was declared and two exist. `grid-template-rows` reports `50px 30px`:
+the explicit 50px row, and one **implicit** row created to hold the overflow and
 sized by `grid-auto-rows`.
 
-Implicit tracks are why a grid never drops content: there is always another
-row. Without `grid-auto-rows` they are sized `auto`, which means they fit
-their content and are frequently the reason a grid's rows are uneven.
+Implicit tracks are why a grid never drops content — there is always another
+row.
+
+Without `grid-auto-rows` they are sized `auto`. They then fit their content,
+which is frequently why a grid's rows come out uneven.
 
 **The order tracks are sized in.** Every result on this page follows from it.
 
@@ -161,12 +165,6 @@ their content and are frequently the reason a grid's rows are uneven.
 | 4 | **Content-sized tracks** (`auto`, `min-content`, `max-content`) are measured | they behave like fixed tracks whose size you did not have to know |
 | 5 | Whatever is left is the free space | — |
 | 6 | **`fr` tracks** divide it in proportion to their factors | the sum is always right by construction |
-
-:::tip
-This ordering is why `fr` is reliable where `%` is not. Three `33.33%` tracks
-plus two 20px gaps come to 640px in a 600px container and overflow. Three `1fr`
-tracks always fit, whatever the gap.
-:::
 
 ## An fr track has a content floor
 
@@ -195,41 +193,43 @@ minmax(0, 1fr) instead     | grid-template-columns | 150px 150px
 ```
 
 Two equal tracks in a 300px grid should be 150px each. The first grid gives
-**250px and 50px**, because `1fr` is shorthand for `minmax(auto, 1fr)` and that
-`auto` minimum refuses to go below the content.
+**250px and 50px**.
 
-`minmax(0, 1fr)` removes the floor and the tracks are 150px each, with the
-child overflowing. This is the exact grid counterpart of `min-width: 0` on a
-flex item, and it is the fix for every "my grid column is wider than I asked
-for" report.
+`1fr` is shorthand for `minmax(auto, 1fr)`, and that `auto` minimum refuses to
+go below the content.
+
+`minmax(0, 1fr)` removes the floor and the tracks are 150px each, with the child
+overflowing.
+
+This is the grid counterpart of `min-width: 0` on a flex item. It fixes every
+"my grid column is wider than I asked for" report.
 
 ## Why it works
 
-Grid sizes tracks in a defined order, and every result above follows from it.
+The ordering in the table above is what makes `fr` reliable where `%` is not.
 
-First the container's size is known. Then **gaps are removed** — they are
-fixed and nothing can negotiate them away. Then **fixed tracks** take their
-declared sizes. Then **content-sized tracks** (`auto`, `min-content`,
-`max-content`) are measured. Only then is there a free space, and the `fr`
-tracks divide it in proportion to their factors.
+A percentage is resolved against the container without knowing what else is in
+the track list. Making the sum work out is then the author's job, and it stops
+working the moment a gap or a fixed track is added.
 
-That ordering is what makes `fr` reliable where `%` is not. A percentage is
-resolved against the container without knowing what else is in the track list,
-so it is the author's job to make the sum work out — and it stops working the
-moment a gap or a fixed track is added. An `fr` is resolved last, against
-whatever is genuinely spare, so the sum is always right by construction.
+An `fr` is resolved last, against whatever is genuinely spare, so the sum is
+always right by construction.
 
-The content floor is the one piece that surprises people, and it comes from the
-same instinct as flexbox's `min-width: auto`: the specification would rather a
-track be too wide than its content be clipped by default. `1fr` expanding to
-`minmax(auto, 1fr)` is that preference written down. Once you know the
-expansion, `minmax(0, 1fr)` is obviously the opt-out rather than a trick.
+The content floor is the one piece that surprises people. It comes from the same
+instinct as flexbox's `min-width: auto`. The specification would rather a track
+be too wide than its content be clipped.
+
+`1fr` expanding to `minmax(auto, 1fr)` is that preference written down. Once you
+know the expansion, `minmax(0, 1fr)` is the obvious opt-out rather than a trick.
 
 The last idea is the implicit grid. The tracks you declare are the *explicit*
-grid; anything placed outside it extends the grid rather than overflowing it.
-This is why grid is forgiving with unknown amounts of content — a gallery of
-eleven photos needs no media query to get a fourth row — and why
-`grid-auto-rows` is worth setting whenever the rows should be even.
+grid, and anything placed outside it extends the grid rather than overflowing.
+
+That is why grid is forgiving with unknown amounts of content. A gallery of
+eleven photos needs no media query for a fourth row.
+
+It is also why `grid-auto-rows` is worth setting whenever the rows should be
+even.
 
 ## Common mistakes
 
@@ -267,11 +267,13 @@ element             | property              | value
 ```
 
 The `max-content` track took exactly its content's 120px, and the two `fr`
-tracks split the remaining 380px — 190px each. Content-sized tracks are
-measured *before* the free space is calculated, so they behave like fixed
-tracks whose size you did not have to know in advance. That is the useful case
-for `max-content`: a label column that is exactly as wide as its longest label
-and no wider.
+tracks split the remaining 380px — 190px each.
+
+Content-sized tracks are measured *before* the free space is calculated. They
+behave like fixed tracks whose size you did not have to know in advance.
+
+That is the useful case for `max-content`: a label column exactly as wide as its
+longest label and no wider.
 
 :::keypoints
 - A grid is declared in advance: you say what the tracks are, and items are placed into them.

@@ -1,0 +1,29 @@
+# Python dependencies for the verified examples on the numpy and pandas tracks.
+#
+#   python -m pip install -r requirements.txt
+#
+# EXACT versions, never ranges. This is not ordinary dependency hygiene, it is
+# the thing that keeps those two tracks honest.
+#
+# NumPy and pandas both decide how an array or a frame PRINTS, and this site
+# prints them. Every example on both tracks is executed by
+# scripts/verify-examples.js and compared byte-for-byte against the output
+# written on the page. So a float repr that gains a digit, a NaN that starts
+# printing as <NA>, or a changed column separator is not cosmetic here: it
+# breaks every page of the track at once, with no content change to blame and
+# nothing in the diff to point at.
+#
+# That is why the range syntax pip allows is unusable. `numpy>=2.5` would let
+# a later `pip install -r` resolve a different printer than the one that
+# produced the captured output, and the build would start failing on a machine
+# nobody had changed. Pinned exactly, the same discipline as react 19.3.1 in
+# package.json rather than ^19.
+#
+# Measured on Python 3.13.2 (Windows). The interpreter itself is pinned by
+# PYTHON_BIN in scripts/verify-examples.js, not from here.
+numpy==2.5.4
+
+# pandas is NOT listed yet, on purpose. It is not installed on this machine,
+# and pinning a version that has never run here would be a guess written in
+# the one file whose entire job is to not guess. The pin gets added in the
+# same commit that installs it and captures the first pandas output.

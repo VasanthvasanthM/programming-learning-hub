@@ -42,7 +42,8 @@ On this page you will learn:
 }
 ```
 
-Every unit but `px` is a question about context. The rest of this page is the answers.
+Every unit but `px` is a question about context. The rest of this page is the
+answers.
 :::
 
 | Unit | Resolves against | Same everywhere? | Reach for it for |
@@ -90,15 +91,15 @@ element                     | property    | value
 10vh of an 800px viewport   | height      | 80px
 ```
 
-Five units, five different answers, from one stylesheet:
+Five units, five different answers from one stylesheet.
 
-- **`em`** is the element's own `font-size`, inherited here as 20px, so
-  `10em` is 200px and `1em` of padding is 20px.
-- **`rem`** ignores all of that and uses the root's 16px: `10rem` is 160px.
-- **`%`** is a fraction of the containing block's width for `width` — 200px
-  of the 400px frame.
-- **`vw`** and **`vh`** are hundredths of the viewport, pinned here to
-  1200 × 800, so `10vw` is 120px and `10vh` is 80px.
+**`em`** is the element's own `font-size`, inherited here as 20px, so `10em` is
+200px and `1em` of padding is 20px. **`rem`** ignores all of that and uses the
+root's 16px, so `10rem` is 160px.
+
+**`%`** is a fraction of the containing block's width for `width`: 200px of the
+400px frame. **`vw`** and **`vh`** are hundredths of the viewport, pinned here
+to 1200 × 800.
 
 ## em compounds and rem does not
 
@@ -131,10 +132,11 @@ rem, two levels   | font-size | 14.4px
 rem, three levels | font-size | 14.4px
 ```
 
-The `em` column falls away — 14.4, then 12.96, then 11.664 — because each
+The `em` column falls away: 14.4, then 12.96, then 11.664. Each
 `font-size: 0.9em` resolves against its *parent's* font size, so three nested
-copies multiply to 0.729. The `rem` column is 14.4px at every depth, because
-the root never changes.
+copies multiply to 0.729.
+
+The `rem` column is 14.4px at every depth, because the root never changes.
 
 This is the whole case for `rem` in a type scale. A component that sets
 `font-size: 0.9em` works perfectly until somebody nests it in another one.
@@ -170,19 +172,18 @@ div.child | font-size   | 10px
 div.child | line-height | 5px
 ```
 
-Six percentages, four different reference values:
+Six percentages, four different reference values.
 
-- `width` and `margin-left` use the containing block's **width**: 200px, 40px.
-- `height` uses the containing block's **height**: 100px.
-- `padding-top` uses the **width** as well, not the height — the rule from
-  [the box model](/css/the-box-model/).
-- `font-size` uses the **parent's font size**: 10px.
-- `line-height` uses the **element's own** font size, after that 50% was
-  applied: 5px, which is why a percentage line height is almost always a
-  mistake.
+`width` and `margin-left` take the containing block's **width**: 200px and 40px.
+`height` takes its **height**: 100px. `padding-top` takes the **width** as well,
+not the height — the rule from [the box model](/css/the-box-model/).
+
+`font-size` takes the **parent's** font size: 10px. `line-height` takes the
+element's **own** font size, after that 50% was applied: 5px, which is why a
+percentage line height is almost always a mistake.
 
 "Percentage" is not one unit. It is a different question per property, and
-guessing is how layouts end up with a vertical padding six times too large.
+guessing is how a layout ends up with a vertical padding six times too large.
 
 **A percentage, per property.**
 
@@ -197,60 +198,55 @@ guessing is how layouts end up with a vertical padding six times too large.
 | `background-position` | the positioning area minus the image size | why `50%` centres instead of offsetting by half |
 | `border-width` | — | no meaning; percentages are not accepted |
 
-:::warning
-"Percentage" is not one unit. It is a different question per property, and
-guessing is how a layout ends up with a vertical padding six times too large.
-:::
+## Where ch and ex come from
 
-## Where ch and ex come from, and why no number is printed here
+`1ch` is the advance width of the character `0` in the element's own font. `1ex`
+is roughly the height of a lowercase `x`.
 
-`1ch` is the advance width of the character `0` in the element's own font;
-`1ex` is roughly the height of a lowercase `x`. They are genuinely useful —
-`max-width: 65ch` is the most honest way to express a comfortable line length,
-because it tracks the font rather than guessing a pixel width.
+Both are genuinely useful. `max-width: 65ch` is the most honest way to express a
+comfortable line length, because it tracks the font rather than guessing a pixel
+width.
 
-What this page deliberately does not do is print what `10ch` measured, because
-that number is a property of the installed font and not of CSS. On the machine
-that built this page, Courier New at 16px gives an advance of about 9.6px; a
-machine substituting a different mono face would give something else, and a
-"measured" number that moves between machines is exactly the kind of claim
-this site exists not to publish. Use `ch` for line lengths and form field
-widths; just do not expect a fixed pixel figure.
+No number is printed here, because that number is a property of the installed
+font rather than of CSS. Use `ch` for line lengths and form field widths, but do
+not expect a fixed pixel figure.
 
 ## Why it works
 
 The units split into three kinds, and the distinction is what to carry around.
 
-**Absolute** — `px`. Not actually a physical pixel since about 2010; it is a
-*reference pixel*, defined so that 96px is an inch at a normal viewing
-distance, and the device scales it. This is why `1px` is a hairline on a phone
-at 3× density rather than a third of a millimetre. It is right for borders and
-small offsets, and wrong for type, because a reader who has raised their
-default font size gets nothing from a page written in px.
+**Absolute** — `px`. Not a physical pixel since about 2010. It is a *reference
+pixel*, defined so that 96px is an inch at a normal viewing distance, and the
+device scales it. That is why `1px` is a hairline on a 3× phone rather than a
+third of a millimetre.
+
+It is right for borders and small offsets, and wrong for type. A reader who has
+raised their default font size gets nothing from a page written in px.
 
 **Font-relative** — `em`, `rem`, `ch`, `ex`, `lh`. These exist so a design
-scales with text rather than fighting it. The difference between `em` and
-`rem` is only *whose* font size: `em` is the element's own, which makes it
-compound through nesting, and `rem` is the root's, which makes it stable. The
-practical division is to use `rem` for anything belonging to the page — type
-scale, spacing — and `em` for anything that should track the text of the
-component it sits in, which in practice means padding inside buttons and
-badges.
+scales with text rather than fighting it. The difference between `em` and `rem`
+is only *whose* font size.
 
-**Viewport-relative** — `vw`, `vh`, `vmin`, `vmax`, and the newer `svh`,
-`lvh` and `dvh`. Hundredths of the window, which makes them the only units
-that know about the screen without a media query. The newer three exist
-because a mobile browser's address bar retracts on scroll: `vh` was defined
-against the *large* viewport, so `height: 100vh` was taller than the visible
-area and the bottom of a full-height section sat under the bar. `svh` is the
-small viewport, `lvh` the large one, and `dvh` whatever it is right now — and
-`dvh` is the one that stops the clipping, at the cost of reflowing as the bar
-moves.
+Use `rem` for anything belonging to the page, such as the type scale and
+spacing. Use `em` for anything that should track the text of the component it
+sits in, which in practice means padding inside buttons and badges.
+
+**Viewport-relative** — `vw`, `vh`, `vmin`, `vmax`, and the newer `svh`, `lvh`
+and `dvh`. Hundredths of the window, and so the only units that know about the
+screen without a media query.
+
+The newer three exist because a mobile browser's address bar retracts on scroll.
+`vh` was defined against the *large* viewport, so `height: 100vh` was taller
+than the visible area and the bottom of a section sat under the bar.
+
+`svh` is the small viewport, `lvh` the large one, and `dvh` whatever it is right
+now. `dvh` is the one that stops the clipping, at the cost of reflowing as the
+bar moves.
 
 The percentage is not really a unit at all. It is a reference to something the
-property chooses, and the choice is in each property's definition. That is
-also why it has no meaning on properties with nothing obvious to refer to,
-such as `border-width`.
+property chooses, and the choice is in each property's definition. That is also
+why it has no meaning on a property with nothing obvious to refer to, such as
+`border-width`.
 
 ## Common mistakes
 
@@ -288,12 +284,14 @@ inner, 2em  | font-size   | 40px
 inner, 2em  | line-height | 60px
 ```
 
-The inner element is 40px — `2em` of its parent's 20px — and its line height
-is **60px**, which is 1.5 × its own 40px rather than the parent's 30px. A
-unitless `line-height` inherits as a *number* and each element multiplies by
-its own font size, which is exactly why it is the only sane way to write it.
-Had the parent said `line-height: 30px`, the inner element would have
-inherited 30px against 40px text, and the lines would overlap.
+The inner element is 40px, `2em` of its parent's 20px. Its line height is
+**60px**, which is 1.5 × its own 40px rather than the parent's 30px.
+
+A unitless `line-height` inherits as a *number*, and each element multiplies by
+its own font size. That is why it is the only sane way to write it.
+
+Had the parent said `line-height: 30px`, the inner element would have inherited
+30px against 40px text, and the lines would overlap.
 
 :::keypoints
 - `em` is the element's own font size, `rem` is the root's. Only `rem` and `px` mean the same thing everywhere.

@@ -39,7 +39,8 @@ On this page you will learn:
 }
 ```
 
-As many columns as will hold 150px, sharing the rest equally — and never wider than the container.
+As many columns as will hold 150px, sharing the rest equally — and never wider
+than the container.
 :::
 
 | | `auto-fill` | `auto-fit` |
@@ -57,8 +58,10 @@ grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
 
 Read it inside out. `minmax(150px, 1fr)` is a track at least 150px wide that
 otherwise takes an equal share. `repeat(auto-fit, ...)` means "as many of those
-as fit". The result responds to the container, which is what a breakpoint was
-usually trying to approximate.
+as fit".
+
+The result responds to the container, which is what a breakpoint was usually
+trying to approximate.
 
 ```html index.html
 <style>
@@ -89,8 +92,8 @@ given.
 
 ## The difference between auto-fit and auto-fill
 
-Every article on this subject says auto-fit "collapses empty tracks". Here is
-what that means in numbers.
+Every article says `auto-fit` "collapses empty tracks". Here is what that means
+in numbers.
 
 ```html index.html
 <style>
@@ -120,17 +123,17 @@ auto-fill, four items | grid-template-columns | 150px 150px 150px 150px
 ```
 
 With **one** item the two differ completely. `auto-fit` reports
-`600px 0px 0px 0px`: it created four tracks, found three of them empty, and
-collapsed those to zero, so the single item stretched across the whole
-container. `auto-fill` reports `150px 150px 150px 150px` and keeps all four,
-leaving the item at 150px with three empty tracks beside it.
+`600px 0px 0px 0px`: it created four tracks, found three empty, and collapsed
+those to zero, so the single item stretched across the container.
+
+`auto-fill` reports `150px 150px 150px 150px` and keeps all four, leaving the
+item at 150px with three empty tracks beside it.
 
 With **four** items the two are identical. No track is empty, so there is
 nothing to collapse.
 
-That is the entire difference, and it only shows up when there are fewer items
-than tracks. Choose by what should happen to a short last row: `auto-fit` to
-stretch it, `auto-fill` to keep every card the same size as the rows above.
+That is the entire difference, and it shows up only when there are fewer items
+than tracks. Choose by what should happen to a short last row.
 
 ## The minimum is a hard floor
 
@@ -160,21 +163,15 @@ minmax(min(300px, 100%), 1fr) | grid-template-columns | 250px
 minmax(min(300px, 100%), 1fr) | overflowing           | no
 ```
 
-A 300px minimum inside a 250px container produces a 300px track and an
-overflow — `minmax` means what it says, and the minimum is not negotiable.
+A 300px minimum inside a 250px container produces a 300px track and an overflow.
+`minmax` means what it says, and the minimum is not negotiable.
+
 This is the one failure mode of the pattern, and it appears exactly where it
 hurts most: on the narrowest phones.
 
 `min(300px, 100%)` as the minimum fixes it. The track wants 300px but never
 more than the container, so it drops to the container's width and nothing
 overflows.
-
-:::note
-Gaps are part of the fitting calculation, not an afterthought. Three 150px tracks
-need two gaps — 3 × 150 + 2 × 20 = 490px, which fits in 500px — while four would
-need 660px. So adding a gap can remove a column, and that is arithmetic rather
-than a rounding artefact.
-:::
 
 ## Why it works
 
@@ -189,9 +186,10 @@ above the minimums, which is why the columns come out even rather than ragged.
 
 `auto-fill` stops there. `auto-fit` adds one step: any track in the repeated
 range with no item in it is collapsed to zero, and the remaining tracks
-re-divide the space. The two names are unhelpful — both of them fill, and both
-of them fit — and the behaviour is precise, which is why the measurement above
-is worth more than the vocabulary.
+re-divide the space.
+
+The two names are unhelpful — both of them fill, and both of them fit. The
+behaviour is precise even though the vocabulary is not.
 
 The hard minimum follows from `minmax` being a constraint rather than a
 preference. A track whose minimum cannot be satisfied overflows, because the
@@ -200,10 +198,9 @@ alternative is silently ignoring something the author stated.
 author saying "300px, unless that is more than I have", which is what they
 meant in the first place.
 
-This pattern is the strongest argument that container-relative layout beats
-window-relative layout. A card grid written this way behaves correctly inside a
-sidebar, inside a modal and on a phone, with one declaration and no knowledge
-of where it was placed.
+This pattern is the strongest argument for container-relative layout. A card
+grid written this way behaves correctly inside a sidebar, inside a modal and on
+a phone, with no knowledge of where it was placed.
 
 ## Common mistakes
 
@@ -241,12 +238,14 @@ element         | property              | value
 500px, 20px gap | grid-template-columns | 153.328px 153.328px 153.328px
 ```
 
-Three tracks, not four and not two of 150px. The browser fits as many 150px
-minimums as it can *including* the gaps between them: three tracks need two
-gaps, so 3 × 150 + 2 × 20 = 490px, which fits inside 500px, while four would
-need 660px. Whatever is left over is then shared by the three `1fr` maximums.
-Gaps are part of the fitting calculation, which is why adding a gap can remove
-a column.
+Three tracks, not four and not two of 150px.
+
+The browser fits as many 150px minimums as it can *including* the gaps between
+them. Three tracks need two gaps, so 3 × 150 + 2 × 20 = 490px, which fits inside
+500px. Four would need 660px.
+
+Whatever is left over is then shared by the three `1fr` maximums. Gaps are part
+of the fitting calculation, which is why adding one can remove a column.
 
 :::keypoints
 - `repeat(auto-fit, minmax(150px, 1fr))` fits as many 150px columns as it can and shares the rest between them.

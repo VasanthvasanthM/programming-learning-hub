@@ -40,7 +40,8 @@ On this page you will learn:
 .tight { --space: 4px; }               /* override for a subtree     */
 ```
 
-It inherits, it cascades and it resolves per element. That is the whole feature.
+It inherits, it cascades and it resolves per element. That is the whole
+feature.
 :::
 
 | | Sass variable | CSS custom property |
@@ -79,13 +80,15 @@ card inheriting a smaller --space | padding-top | 4px
 ```
 
 Three results from one `.card` rule. The second element redefined `--space` on
-itself; the third **inherited** the redefinition from its parent, with no rule
+itself. The third **inherited** the redefinition from its parent, with no rule
 of its own touching it.
 
-That inheritance is the feature. A Sass variable could never do this, because
-it is substituted before the browser sees the file — there is no element for
-it to be relative to. A custom property is resolved per element, so one
-declaration on an ancestor retunes everything beneath it.
+That inheritance is the feature. A Sass variable could never do it, because it
+is substituted before the browser sees the file — there is no element for it to
+be relative to.
+
+A custom property resolves per element, so one declaration on an ancestor
+retunes everything beneath it.
 
 ## The fallback, and the thing that is not a fallback
 
@@ -112,10 +115,11 @@ The first two behave as expected. The third is the one to learn.
 
 `margin-left: 50px` is declared, then overridden by `margin-left: var(--nothing)`
 with no fallback. An ordinary invalid declaration — `margin-left: banana` —
-would have been thrown away at parse time and the 50px would have stood. This
-one was *syntactically fine* when parsed, and only failed later when `var()`
-was substituted. At that point it is too late to discard it, so the property
-becomes **unset**, and the earlier 50px is gone.
+would have been thrown away at parse time, and the 50px would have stood.
+
+This one was *syntactically fine* when parsed and only failed later, when
+`var()` was substituted. By then it is too late to discard it, so the property
+becomes **unset** and the earlier 50px is gone.
 
 ## What an invalid substituted value does
 
@@ -143,20 +147,20 @@ width from a valid one                | width    | 200px
 colour from an invalid one            | color    | rgb(0, 120, 60)
 ```
 
-The first element asked for `width: 200px` and then for `width: var(--w)`
-where `--w` is `banana`. The result is not 200px and not zero: `width` became
-`unset`, which for a non-inherited property means `initial`, which for `width`
-is `auto` — so the element filled its 500px container.
+The first element asked for `width: 200px`, then for `width: var(--w)` where
+`--w` is `banana`. The result is neither 200px nor zero.
+
+`width` became `unset`, which for a non-inherited property means `initial`,
+which for `width` is `auto`. So the element filled its 500px container.
 
 The last row shows the other half of `unset`. `color` *is* inherited, so the
 invalid substitution did not reset it to black — it took the green from the
-container, which is what `unset` means for an inherited property. The red
-declared on the line above was discarded exactly as the 200px was.
+container. The red declared on the line above was discarded exactly as the 200px
+was.
 
-This is the single most surprising behaviour of custom properties, and the
-rule worth memorising is short: **a broken `var()` does not fall back to your
-previous rule, it unsets the property.** Write a fallback in the `var()`
-itself if a sensible default matters.
+The rule worth memorising is short: **a broken `var()` does not fall back to
+your previous rule, it unsets the property.** Write a fallback inside the
+`var()` if a sensible default matters.
 
 **What `var()` does when things go wrong.**
 
@@ -172,13 +176,6 @@ itself if a sensible default matters.
 `unset` then means *inherited* for an inherited property such as `color`, and
 *initial* for everything else — so `width` becomes `auto` and
 `background-color` becomes transparent.
-
-:::warning
-This is the single most surprising behaviour of custom properties, and the rule
-is short: **a broken `var()` does not fall back to your previous rule, it unsets
-the property.** `width: 200px; width: var(--broken);` leaves you with `auto`,
-not 200px.
-:::
 
 ## A registered property has a type
 
@@ -205,56 +202,51 @@ registered as a colour, invalid value | --shade          | rgb(100, 100, 100)
 registered as a colour, invalid value | background-color | rgb(100, 100, 100)
 ```
 
-The unregistered property happily holds the text `nonsense` — any custom
-property will, because to the parser it is just a token stream. Its
-`background-color` came out **transparent**, and that is the sharpest detail
-on this page: the `var(--tint, rgb(240, 240, 240))` fallback was *not* used.
-A fallback applies when the property has no value at all, not when its value
-turns out to be unusable — and `--tint` had a value, namely `nonsense`. So
-the declaration failed at computed-value time and became `unset`, which for
-`background-color` is transparent.
+The unregistered property happily holds the text `nonsense`. Any custom property
+will, because to the parser it is just a token stream.
+
+Its `background-color` came out **transparent**, which is the sharpest detail on
+this page: the `rgb(240, 240, 240)` fallback was *not* used. `--tint` had a
+value, namely `nonsense`, so the declaration failed at computed-value time and
+became `unset`.
 
 The **registered** property is the fix. `--shade` reports the `initial-value`
-declared in `@property`, because a value that does not match the declared
-`syntax` is rejected there and then, and the initial value is used instead.
+from `@property`, because a value that does not match the declared `syntax` is
+rejected there and then.
 
-Registering a property buys three things: a type, a real initial value, and —
-the reason most people reach for it — the ability to animate, because the
-browser now knows how to interpolate between two values instead of treating
-them as opaque text.
+Registering buys three things: a type, a real initial value, and the ability to
+animate. The browser now knows how to interpolate between two values instead of
+treating them as opaque text.
 
 ## Why it works
 
 The name "custom property" is more accurate than "CSS variable", and taking it
 literally explains everything above.
 
-A custom property participates in the cascade exactly like `color` or
-`margin`: it is declared in rules, selected by specificity, inherited unless
-told otherwise, and computed per element. That is what makes
-`.dark-theme { --bg: black }` work — it is not a variable being reassigned, it
-is a property being set on a subtree.
+A custom property participates in the cascade exactly like `color` or `margin`.
+It is declared in rules, selected by specificity, inherited unless told
+otherwise, and computed per element.
 
-The failure behaviour follows from *when* `var()` is substituted. CSS parsing
-happens first and knows nothing about custom property values; the grammar for
-a custom property is "almost any sequence of tokens", so `--w: banana` is a
-perfectly valid declaration. Substitution happens later, at computed-value
-time, and by then the cascade has already finished choosing a winner. The
-losing `width: 200px` was discarded when it lost, not kept as a spare. So when
-the winner turns out to be nonsense, there is nothing to fall back *to*, and
-the specification's answer is to treat the property as `unset`.
+That is what makes `.dark-theme { --bg: black }` work. It is not a variable
+being reassigned; it is a property being set on a subtree.
 
-This is sometimes called a design flaw and it is really a consequence of
-letting custom properties hold arbitrary text, which is also what makes them
-useful — you can store `1px solid red`, a whole `grid-template`, or a
-fragment of a shorthand. Allowing that and also validating at parse time are
-mutually exclusive. `@property` is the opt-in that restores validation for the
-cases that want it.
+The failure behaviour follows from *when* `var()` is substituted. Parsing
+happens first and knows nothing about custom property values. The grammar is
+"almost any sequence of tokens", so `--w: banana` is a valid declaration.
+
+Substitution happens later, at computed-value time, and by then the cascade has
+already chosen a winner. The losing `width: 200px` was discarded when it lost,
+not kept as a spare. So when the winner turns out to be nonsense, there is
+nothing to fall back *to*.
+
+This is sometimes called a design flaw. It is really the price of letting custom
+properties hold arbitrary text, which is also what makes them useful: `1px solid
+red`, a whole `grid-template`, a fragment of a shorthand. Allowing that and
+validating at parse time are mutually exclusive.
 
 The one genuine limitation is media queries. `@media (min-width: var(--bp))`
-does not work and cannot: a media query is evaluated to decide which rules
-apply, which happens before any element has computed values, and a custom
-property has no value except on an element. Container style queries are the
-modern answer for branching on a value.
+cannot work, because a media query is evaluated before any element has computed
+values and a custom property has no value except on an element.
 
 ## Common mistakes
 
@@ -294,10 +286,11 @@ redefines it, ignoring the parent | padding-top | 24px
 ```
 
 Yes. A custom property set on an element is in scope for that element's own
-declarations, not only for its descendants — the value is computed before the
-properties that reference it. The second element proves the other half: its
-own `--pad: 24px` beats the 8px it would otherwise have inherited, because
-inheritance is the last resort and an explicit declaration always wins.
+declarations, not only for its descendants. The value is computed before the
+properties that reference it.
+
+The second element proves the other half. Its own `--pad: 24px` beats the 8px it
+would otherwise have inherited, because inheritance is the last resort.
 
 :::keypoints
 - A custom property is a real inherited property whose value is almost any text, substituted by `var()`.

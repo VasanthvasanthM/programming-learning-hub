@@ -21,9 +21,9 @@ faq:
     answer: The direction the gradient travels, with 0deg pointing up and angles going clockwise. So 90deg runs left to right, and to bottom is 180deg.
 ---
 
-A gradient is a *generated image*. That one fact decides everything about how
-it is used: it goes in `background-image`, it is sized by `background-size`,
-and it can be layered with other backgrounds.
+A gradient is a *generated image*. That one fact decides how it is used: it goes
+in `background-image`, it is sized by `background-size`, and it can be layered
+with other backgrounds.
 
 On this page you will learn:
 
@@ -41,7 +41,8 @@ background-image: conic-gradient(blue 0 25%, #e6e6e6 25% 100%); /* a pie slice *
 background-image: repeating-linear-gradient(45deg, #f0f0f0 0 10px, #dcdcdc 10px 20px);
 ```
 
-A gradient is a **generated image**, so it is sized, repeated and layered like any other background.
+A gradient is a **generated image**, so it is sized, repeated and layered like
+any other background.
 :::
 
 | Function | Runs | Shaped for |
@@ -86,19 +87,20 @@ three stops, no positions | background-image | linear-gradient(to right, rgb(255
 
 Four things the computed values tell you.
 
-The default direction is **to bottom** — the first gradient has no direction and
-Chrome reports it unchanged, which is the specification's default. `90deg` and
-`to right` are the same direction written two ways: 0deg points up and angles
-run clockwise, so 90deg is left-to-right.
+The default direction is **to bottom**. The first gradient has no direction and
+Chrome reports it unchanged.
+
+`90deg` and `to right` are the same direction written two ways: 0deg points up
+and angles run clockwise, so 90deg is left-to-right.
 
 `background-color` is still transparent on all of them. The gradient is in
-`background-image`, and the two are independent layers — which is exactly why a
+`background-image`, and the two are independent layers — which is why a
 `background-color` fallback underneath a gradient is free.
 
 And the three-stop gradient keeps its stops unpositioned. When positions are
 omitted the browser spreads them evenly: red at 0%, yellow at 50%, green at
-100%. Nothing in the computed value says so, because the spreading happens when
-the image is painted rather than when the value is computed.
+100%. Nothing in the computed value says so, because the spreading happens at
+paint time.
 
 ## Two stops at one position make a hard edge
 
@@ -130,14 +132,14 @@ repeating, two-position stops | background-image | repeating-linear-gradient(45d
 ```
 
 The middle one is the technique worth knowing. Both stops are at `50%`, so the
-transition between them occupies **zero pixels** and the colour changes
-abruptly. That is how every two-tone background, stripe and progress bar in CSS
-is made — there is no separate syntax for a hard edge, just two stops in the
-same place.
+transition between them occupies **zero pixels** and the colour changes abruptly.
 
-The third shows the modern double-position syntax: `colour 0 10px` is
-shorthand for a stop at 0 and another at 10px, which halves the length of a
-stripe pattern. `repeating-linear-gradient` then tiles the whole stop list.
+That is how every two-tone background, stripe and progress bar in CSS is made.
+There is no separate syntax for a hard edge.
+
+The third shows the double-position syntax. `colour 0 10px` is shorthand for a
+stop at 0 and another at 10px, which halves the length of a stripe pattern.
+`repeating-linear-gradient` then tiles the whole stop list.
 
 **Where the colour stops go.**
 
@@ -148,19 +150,6 @@ stripe pattern. `repeating-linear-gradient` then tiles the whole stop list.
 | `blue 50%, teal 50%` | **a hard edge** — the transition is zero pixels wide |
 | `#f0f0f0 0 10px` | double-position shorthand: a stop at 0 *and* one at 10px |
 | a stop before an earlier one | clamped up to the earlier position, producing a hard edge |
-
-:::tip
-There is no separate syntax for a hard edge. Two stops at the same position is
-the whole technique, and it is how every two-tone background, stripe, progress
-bar and pie slice in CSS is made.
-:::
-
-:::note
-The stops are positions along a **gradient line**, whose length depends on the
-direction and the box. For `to right` it is the width; for an angle it is longer,
-computed so the gradient covers the box diagonally. That is why the same
-percentage stops look different at different angles.
-:::
 
 ## Radial and conic answer different shapes
 
@@ -189,40 +178,43 @@ conic as a 25% pie slice | background-image | conic-gradient(rgb(0, 90, 200) 0de
 ```
 
 `radial-gradient` runs outwards from a point, and the shape and position are
-both settable. `conic-gradient` runs *around* a point, which is the one that
-makes pie charts and colour wheels possible in pure CSS — the last example is a
-25% slice, made with the same two-stops-at-one-position trick.
+both settable.
 
-Note that Chrome has normalised the `0turn`/`1turn` conic to degrees in the
-computed value. That is the usual pattern with gradients: the function is kept,
-and the arguments inside it are resolved.
+`conic-gradient` runs *around* a point, which is what makes pie charts and
+colour wheels possible in pure CSS. The last example is a 25% slice, made with
+the same two-stops-at-one-position trick.
+
+Chrome has normalised the `0turn`/`1turn` conic to degrees. That is the usual
+pattern: the function is kept, and the arguments inside it are resolved.
 
 ## Why it works
 
 A gradient is defined as an *image*, produced by a function rather than loaded
-from a file, and everything follows from that classification.
+from a file. Everything follows from that classification.
 
 It goes in `background-image` because that is where images go. It can be sized
 with `background-size`, repeated with `background-repeat`, and layered with
-commas like any other background — a gradient over a photograph over a colour
-is three layers in one declaration. It can also be used anywhere else an image
-is accepted: `border-image`, `mask-image`, `list-style-image`.
+commas like any other background.
 
-The colour stops are positions along a *gradient line*, and the line's length
-depends on the direction and the box. For `to right` it is the width; for an
-angle it is longer, computed so that the gradient covers the whole box
-diagonally. This is why the same percentage stops look different at different
-angles, and why `to bottom right` on a non-square box is not a 45-degree
-gradient.
+It can also be used anywhere else an image is accepted: `border-image`,
+`mask-image`, `list-style-image`.
 
-Banding is the one visual defect worth planning for. A long, subtle ramp — a
-dark blue to a slightly different dark blue across 1200px — asks for more
-distinct colours than 8-bit sRGB has, so the browser draws visible steps.
-Three things help: interpolating in a perceptual space with
-`linear-gradient(in oklab, ...)`, which spaces the steps where the eye notices
-them least; adding an intermediate stop so each segment is shorter; and
-overlaying a very faint noise image, which is what design tools do. The
-[colours](/css/colours/) page covers why `oklab` interpolation is different
+The colour stops are positions along a *gradient line*, whose length depends on
+the direction and the box. For `to right` it is the width. For an angle it is
+longer, computed so the gradient covers the whole box diagonally.
+
+That is why the same percentage stops look different at different angles, and
+why `to bottom right` on a non-square box is not a 45-degree gradient.
+
+Banding is the one visual defect worth planning for. A long, subtle ramp asks
+for more distinct colours than 8-bit sRGB has, so the browser draws visible
+steps. Three things help:
+
+- interpolate in a perceptual space, with `linear-gradient(in oklab, ...)`
+- add an intermediate stop, so each segment is shorter
+- overlay a very faint noise image, which is what design tools do
+
+The [colours](/css/colours/) page covers why `oklab` interpolation is different
 rather than just newer.
 
 ## Common mistakes
@@ -262,13 +254,13 @@ gradient on a 40px box        | rect.height      | 40px
 
 The declaration is intact and the element is **0px tall**, so there is nothing
 to paint it on. The computed value is identical to the one on the box that
-works, which is the point: a gradient that fails to appear is almost never a
-problem with the gradient.
+works.
 
-This is the most common gradient support question there is, and the answer is
-nearly always that the element has no size — an empty `<div>`, a container
-whose children are all floated or absolutely positioned, or a `<span>` that is
-still inline. Measure the box before debugging the colours.
+That is the point. A gradient that fails to appear is almost never a problem
+with the gradient — it is an empty `<div>`, a container whose children are all
+floated, or a `<span>` that is still inline.
+
+Measure the box before debugging the colours.
 
 :::keypoints
 - A gradient is an image generated by a function, which is why it goes in `background-image` and can be sized, repeated and layered.

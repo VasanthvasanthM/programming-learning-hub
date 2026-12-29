@@ -39,7 +39,8 @@ On this page you will learn:
 .box { translate: 50px; rotate: 45deg; scale: 1.2; }  /* as separate properties */
 ```
 
-Functions run left to right, each tilting the axes for the next. The separate properties always apply translate, then rotate, then scale.
+Functions run left to right, each tilting the axes for the next. The separate
+properties always apply translate, then rotate, then scale.
 :::
 
 | Function | Does | Note |
@@ -86,15 +87,15 @@ scale(2)         | transform  | matrix(2, 0, 0, 2, 0, 0)
 scale(2)         | rect.width | 200px
 ```
 
-Four boxes, same size, same margin. The green one is 50px further right. The
-orange one is tilted. The purple one is drawn twice as big.
+Four boxes, same size, same margin. The green one is 50px further right, the
+orange one is tilted, the purple one is drawn twice as big.
 
-Two things to notice in the numbers:
+Two things to notice. The browser rewrites every transform as
+`matrix(a, b, c, d, e, f)`: the first and fourth numbers scale, the middle two
+rotate and skew, the last two move.
 
-- The browser rewrites every transform as `matrix(a, b, c, d, e, f)`. The first
-  and fourth numbers scale, the middle two rotate and skew, the last two move.
-- The purple box is 200px wide on screen while its `width` is still 100px. The
-  transform changed the painting, not the layout.
+And the purple box is 200px wide on screen while its `width` is still 100px. The
+transform changed the painting, not the layout.
 
 ## Order changes the result
 
@@ -128,9 +129,10 @@ rotate(45deg) translateX(50px) | rect.left | 115.858px
 
 Same two functions, swapped, and the boxes end up in different places.
 
-Functions run left to right, and each one tilts the axes for the next. Move
-first and the box slides 50px right, then spins where it is. Rotate first and
-the 50px now runs along the tilted axis, so the box drifts down and right
+Functions run left to right, and each one tilts the axes for the next.
+
+Move first and the box slides 50px right, then spins where it is. Rotate first
+and the 50px runs along the tilted axis, so the box drifts down and right
 instead of straight across.
 
 ## transform-origin picks the pivot
@@ -164,8 +166,8 @@ rotate 90, origin top left | rect.left        | 80px
 ```
 
 Both boxes turn 90 degrees. The blue one spins on the spot, because the pivot
-starts at the centre. The orange one swings around its top-left corner and
-lands somewhere else entirely.
+starts at the centre. The orange one swings around its top-left corner and lands
+somewhere else.
 
 The matrix is identical in both. The origin is not part of it — the browser
 shifts to the pivot, applies the matrix, and shifts back.
@@ -203,37 +205,33 @@ rotate then translate, as properties | rotate    | 45deg
 rotate then translate, as properties | rect.left | 90.503px
 ```
 
-`translate`, `rotate` and `scale` are also properties on their own. Here the
-two boxes declare them in opposite orders and land in exactly the same place,
-because these always apply as translate, then rotate, then scale.
+`translate`, `rotate` and `scale` are also properties on their own. The two
+boxes declare them in opposite orders and land in exactly the same place, because
+these always apply as translate, then rotate, then scale.
 
-Notice `transform` reports `none`. These are separate properties, so they do
-not show up there. The payoff is that a hover rule can change the rotation
-without repeating the translation.
+Notice that `transform` reports `none`. These are separate properties, so they
+do not show up there.
+
+The payoff is that a hover rule can change the rotation without repeating the
+translation.
 
 ## Why it works
 
 Layout runs first and decides where every box sits. The transform is applied
-afterwards, to the pixels. That split is the whole idea: because the box keeps
-its place, the browser can redraw it without measuring the page again, which
-is what makes transforms cheap to animate — see
-[what triggers layout, paint and composite](/css/layout-paint-composite/).
+afterwards, to the pixels.
+
+That split is the whole idea. Because the box keeps its place, the browser can
+redraw it without measuring the page again, which is what makes transforms cheap
+to animate — see [what triggers layout, paint and
+composite](/css/layout-paint-composite/).
 
 Several functions become one `matrix`. Each function is a matrix, the list is
-multiplied together, and the result is applied once. Multiplying is also why
-order counts: the second function works inside the coordinates the first one
-left behind.
+multiplied together, and the result is applied once.
 
-Transforms have a price, paid in two places on this track. A transformed
-element starts a **stacking context**, so `z-index` inside it is sealed off —
-see [stacking contexts](/css/stacking-contexts/). It also becomes the
-reference box for `fixed` and `absolute` children, so a `position: fixed`
-header inside it stops sticking to the viewport — see
-[positioning](/css/positioning/).
+Multiplying is also why order counts. The second function works inside the
+coordinates the first one left behind.
 
-That is why `transform: translateZ(0)` as a speed trick is a bad habit. It
-does promote the element, and it also re-layers the page and re-parents every
-fixed child, usually from a file nobody opens again.
+A transform also has a price, paid in two places on this track.
 
 **What else a transform does.** Neither of these is reported anywhere:
 
@@ -290,14 +288,15 @@ translate: 100px and transform: translateX(50px) | transform | matrix(1, 0, 0, 1
 translate: 100px and transform: translateX(50px) | rect.left | 150px
 ```
 
-They add up. `translate` keeps its 100px, `transform` keeps its own 50px
-matrix, and the box lands 150px across.
+They add up. `translate` keeps its 100px, `transform` keeps its own 50px matrix,
+and the box lands 150px across.
 
 The order is fixed: `translate`, then `rotate`, then `scale`, then `transform`
-last. So the separate properties are not another way of writing `transform` —
-they are extra properties applied before it. Useful now and then, and the
-usual reason a box has moved twice as far as anyone meant it to.
+last.
 
+So the separate properties are not another way of writing `transform`. They are
+extra properties applied before it, and the usual reason a box has moved twice as
+far as anyone meant it to.
 :::keypoints
 - A transform is applied after layout, to the pixels, so the box keeps its original space and nothing around it moves.
 - That split is what makes transforms cheap to animate: the browser redraws without measuring the page again.

@@ -21,8 +21,8 @@ faq:
     answer: Yes, in exactly the same way. A declared height with border-box includes vertical padding and borders.
 ---
 
-One declaration changes what the word `width` means. Here are both meanings
-on identical boxes.
+One declaration changes what the word `width` means. Here are both meanings on
+identical boxes.
 
 On this page you will learn:
 
@@ -123,15 +123,8 @@ The teal pair is `border-box`: each is exactly 300px and they sit side by
 side, with the padding taken from the inside where it belongs.
 
 This is the whole argument. As soon as a width is a percentage and the element
-has padding, `content-box` demands arithmetic you cannot do, because you would
-need the parent's pixel width to subtract from.
-
-:::warning
-Read the computed `width` on the examples above carefully: it says **300px** in
-both models. `getComputedStyle` reports the width in the element's *own* model,
-so under `border-box` that number is the border box. The shrunken content area
-only shows up in `clientWidth`.
-:::
+has padding, `content-box` demands arithmetic you cannot do — you would need the
+parent's pixel width to subtract from.
 
 ## What border-box does not fix
 
@@ -152,10 +145,10 @@ filled by html-fill.js
 ```
 
 The orange box is exactly 600px wide inside a 600px parent, and its right edge
-is at 610px — ten pixels outside, which you can see it doing.
+is at 610px. Ten pixels outside, which you can see it doing.
 
-`border-box` pulled the padding and border inside the declared width. The
-margin is outside the element entirely and nothing can pull it in.
+`border-box` pulled the padding and border inside the declared width. The margin
+is outside the element entirely, and nothing can pull it in.
 
 The fix is never a calculation. Put the padding on the parent and let the
 child be `width: auto`, which is what normal flow does correctly by itself.
@@ -194,25 +187,21 @@ explicitly. That is the whole point of the pattern.
 
 ## Why it works
 
-`content-box` is not a mistake, it is the original definition: `width` was the
+`content-box` is not a mistake. It is the original definition: `width` was the
 width of the content, with padding and border described as things around it.
+
 For a page of flowing text that is perfectly reasonable, because nothing is
 being fitted into anything.
 
-It became wrong when layout arrived. The moment two elements share a
-container, their widths get written as fractions of it, and `content-box`
-makes the fraction you wrote not the fraction you get. The arithmetic needed
-to correct it cannot even be expressed without `calc()` and knowledge of the
-parent's units.
+It became wrong when layout arrived. The moment two elements share a container,
+their widths get written as fractions of it, and `content-box` makes the fraction
+you wrote not the fraction you get.
 
-Internet Explorer implemented the border-box behaviour instead, and for years
-that was called a bug. The consensus later reversed: the "wrong" model was the
-useful one, and `box-sizing` was added so authors could pick it. Every modern
-reset picks it.
+The arithmetic needed to correct that cannot even be expressed without `calc()`
+and knowledge of the parent's units.
 
 The default cannot be changed now — it would reflow every page written in the
-last twenty-five years — so those two lines in a reset are permanent
-furniture.
+last twenty-five years — so those two lines in a reset are permanent furniture.
 
 ## Common mistakes
 
@@ -249,16 +238,13 @@ filled by html-fill.js
 ```
 
 It is **90px** wide, not 50px: 80px of padding plus 10px of border, with the
-content box squeezed to nothing. The white strip inside has no width left at
-all.
+content box squeezed to nothing. The white strip inside has no width left at all.
 
-`border-box` cannot fit padding and border inside a width smaller than they
-are, so once the content has been squeezed out the declared width stops being
-honoured.
+`border-box` cannot fit padding and border inside a width smaller than they are.
+Once the content has been squeezed out, the declared width stops being honoured.
 
-Notice the computed `width` reports 90px too — the used value, not the 50px
-you asked for. `border-box` is a floor, not a contract, which is worth
-knowing before you put 2rem of padding on a narrow sidebar.
+Notice that the computed `width` reports 90px too — the used value, not the 50px
+you asked for. `border-box` is a floor, not a contract.
 
 :::keypoints
 - `content-box` means `width` sizes the content only, so padding and border are added outside it.

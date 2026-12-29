@@ -26,14 +26,6 @@ faq:
 These three sit at the edges of the type system. The difference between the
 first two is the single most useful habit on this track.
 
-```text
-any       accepts everything, allows everything   (the checker stops looking)
-unknown   accepts everything, allows nothing      (until you check)
-never     accepts nothing                         (no value has this type)
-```
-
-**The three, side by side**
-
 | | `unknown` | `any` | `never` |
 | --- | --- | --- | --- |
 | Accepts any value | Yes | Yes | **No value at all** |
@@ -60,8 +52,7 @@ unknown.ts(7,13): error TS18046: 'value' is of type 'unknown'.
 unknown.ts(8,7): error TS2322: Type 'unknown' is not assignable to type 'string'.
 ```
 
-Three errors for three reasonable-looking lines. Nothing is allowed on an
-`unknown` value, not even the things that would work.
+Three errors for three reasonable-looking lines.
 
 Check it first and all three become available:
 
@@ -223,13 +214,12 @@ everything else follows.
 
 `unknown` is the **top**: everything can go into it, and it can go into nothing
 except itself. That is exactly what you want for a value from outside your
-program. It can hold anything, and you can do nothing until you have found out
-what it is.
+program. It holds anything, and permits nothing until you find out what it is.
 
 `never` is the **bottom**: it can go into everything, and nothing can go into
-it. A function returning `never` can be called anywhere. And the forgotten-case
-trick works because `never` is the only type that accepts nothing, so the
-assignment succeeds only when the compiler agrees nothing is left.
+it. A function returning `never` can be called anywhere. The forgotten-case
+trick works because `never` is the only type that accepts nothing. The
+assignment succeeds only once the compiler agrees nothing is left.
 
 `any` is neither, and that is the trick: it goes **both** ways. Everything goes
 into it and it goes into everything. That is not a position in the order at all.

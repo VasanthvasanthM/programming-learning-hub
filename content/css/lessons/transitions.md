@@ -21,9 +21,11 @@ faq:
     answer: transform and opacity, because they can be handled by the compositor without laying out or painting the page again.
 ---
 
-A transition says: when this property changes, do not jump — take this long,
-on this curve. The shorthand packs four things into one line, and the
-longhands show exactly what it unpacked to.
+A transition says: when this property changes, do not jump — take this long, on
+this curve.
+
+The shorthand packs four things into one line, and the longhands show exactly
+what it unpacked to.
 
 On this page you will learn:
 
@@ -43,7 +45,8 @@ On this page you will learn:
 }
 ```
 
-Declare it on the **base** rule, not on `:hover`. The duration defaults to `0s`, which is a jump.
+Declare it on the **base** rule, not on `:hover`. The duration defaults to
+`0s`, which is a jump.
 :::
 
 | Longhand | Default | Note |
@@ -53,13 +56,6 @@ Declare it on the **base** rule, not on `:hover`. The duration defaults to `0s`,
 | `transition-timing-function` | `ease` | `linear`, `ease-in/out`, `cubic-bezier()`, `steps()` |
 | `transition-delay` | `0s` | a negative delay starts partway through |
 | `transition-behavior` | `normal` | `allow-discrete` lets `display` and `visibility` take part |
-
-:::note
-The longhands line up **positionally** with the property list, and shorter lists
-repeat cyclically. Four properties and two durations means the third property
-quietly gets the first duration — which is how a line comes to say something
-other than what it looks like it says.
-:::
 
 ```html index.html
 <style>
@@ -80,14 +76,13 @@ transition: opacity 300ms ease-in 100ms, transform 500ms | transition-timing-fun
 transition: opacity 300ms ease-in 100ms, transform 500ms | transition-delay           | 0.1s, 0s
 ```
 
-Two properties, each with its own duration, curve and delay, and the longhands
-line up positionally: `opacity` takes the 0.3s, the `ease-in` and the 0.1s
-delay; `transform` takes 0.5s and falls back to the defaults, `ease` and no
-delay.
+Two properties, each with its own duration, curve and delay. The longhands line
+up positionally: `opacity` takes the 0.3s, the `ease-in` and the 0.1s delay.
+`transform` takes 0.5s and falls back to `ease` and no delay.
 
-That positional pairing is worth knowing, because it is how a list of four
-properties and two durations goes wrong — the durations repeat cyclically, so
-the third property quietly gets the first duration.
+That pairing is how a list of four properties and two durations goes wrong.
+Shorter lists repeat cyclically, so the third property quietly gets the first
+duration.
 
 ## Both ends have to be definite
 
@@ -118,19 +113,22 @@ height: 120px, transition declared | height              | 120px
 height: 120px, transition declared | transition-property | height
 ```
 
-Both elements end up 120px tall and both declare a transition on `height`.
-Only the second can ever animate, and the measurement cannot show that
-difference — which is the honest limit here, because a transition is a thing
-that happens *over time* in response to a change, and nothing on this page
-changes.
+Both elements end up 120px tall and both declare a transition on `height`. Only
+the second can ever animate.
 
-What the measurement does give you is the two end states, and that is where
-the problem lives: `auto` is not a number. The browser cannot interpolate
-between `0` and `auto`, because `auto` has no value until layout runs. The
-practical answers are to transition a definite height, to animate
-`grid-template-rows` from `0fr` to `1fr` — which *is* interpolable — or to use
-`max-height` with a value you know is large enough and accept the uneven
-timing it produces.
+The measurement cannot show that difference, which is the honest limit here. A
+transition needs a change, and nothing on this page changes.
+
+What it does give you is the two end states, and that is where the problem
+lives. `auto` is not a number. The browser cannot interpolate between `0` and
+`auto`, because `auto` has no value until layout runs.
+
+There are three practical answers:
+
+- transition a definite height
+- animate `grid-template-rows` from `0fr` to `1fr`, which *is* interpolable
+- use `max-height` with a value you know is large enough, and accept the uneven
+  timing
 
 ## What a transition cannot start from
 
@@ -156,15 +154,16 @@ display: none, allow-discrete   | transition-property | opacity, display
 display: none, allow-discrete   | transition-behavior | normal, allow-discrete
 ```
 
-The second element declares `transition-behavior: allow-discrete`, which is
-what makes a discrete property such as `display` participate in a transition at
-all: the browser flips `display` at the appropriate end of the duration instead
-of ignoring it, so the opacity has something to fade over.
+The second element declares `transition-behavior: allow-discrete`. That is what
+lets a discrete property such as `display` take part at all.
 
-Paired with `@starting-style`, which supplies the value to start *from* for an
-element that has just appeared, this is what finally makes "fade in a newly
-shown element" possible in CSS alone. Before it, the only reliable approach
-was two frames of JavaScript.
+The browser flips it at the appropriate end of the duration instead of ignoring
+it, so the opacity has something to fade over.
+
+Pair it with `@starting-style`, which supplies the value to start *from* for an
+element that has just appeared. Together they make "fade in a newly shown
+element" possible in CSS alone. Before them, the only reliable approach was two
+frames of JavaScript.
 
 **What can and cannot be interpolated.**
 
@@ -183,32 +182,34 @@ was two frames of JavaScript.
 
 ## Why it works
 
-A transition is a response to a *change*, which means the browser needs three
-things: an old value, a new value, and a rule for the values in between.
-Every behaviour on this page follows from one of those being missing.
+A transition responds to a *change*, so the browser needs three things:
+
+- an old value
+- a new value
+- a rule for the values in between
+
+Every behaviour on this page is one of those going missing.
 
 **No old value** is the `display: none` case. An element with no box has no
 computed `opacity` to start from, so there is nothing to interpolate. That is
 what `@starting-style` provides.
 
-**No rule for in-between values** is the `height: auto` case, and also every
-discrete property — `display`, `visibility`, `position`. Interpolation needs
-the values to be points on a line, and `auto` and `block` are not. Hence
-`allow-discrete`, which does not interpolate them but does schedule the flip.
+**No rule for in-between values** is the `height: auto` case, and every discrete
+property too. Interpolation needs the values to be points on a line, and `auto`
+and `block` are not. Hence `allow-discrete`, which schedules the flip rather
+than interpolating it.
 
-**No change** is the commonest of all, and the dullest: a transition declared
-on an element whose property is set once never runs, because nothing ever
-changed. A transition declared on the `:hover` rule rather than the base rule
-is the usual version — the transition then exists only while hovering, so the
-element eases in and snaps back.
+**No change** is the commonest and the dullest. A transition declared on an
+element whose property is set once never runs.
 
-The cost side is worth stating plainly. `transition: all` animates every
-property that changes, including properties changed by unrelated classes added
-later, and including expensive ones. Naming the properties is both faster and
-more predictable. And of the properties worth animating, `transform` and
-`opacity` are in a different class from the rest, because they can be done by
-the compositor without laying out or repainting — which is the subject of
-[what triggers layout, paint and composite](/css/layout-paint-composite/).
+The usual version declares it on the `:hover` rule instead of the base rule. The
+transition then exists only while hovering, so the element eases in and snaps
+back.
+
+Of the properties worth animating, `transform` and `opacity` are in a different
+class. The compositor handles them without laying out or repainting. That is the
+subject of [what triggers layout, paint and
+composite](/css/layout-paint-composite/).
 
 ## Common mistakes
 
@@ -251,10 +252,9 @@ The duration defaults to **0s**, and a transition of zero seconds is a jump.
 The property is named, the transition is technically configured, and nothing
 will ever appear to animate.
 
-This is why the shorthand is the safer way to write it: `transition: opacity
-300ms` cannot forget the duration, while the longhands can and will, usually
-when somebody adds `transition-property` to a rule that had the duration
-somewhere else.
+This is why the shorthand is safer. `transition: opacity 300ms` cannot forget
+the duration. The longhands can, usually when somebody adds
+`transition-property` to a rule whose duration lived elsewhere.
 
 :::keypoints
 - A transition needs three things: an old value, a new value, and a rule for the values in between. Every failure is one of those missing.
