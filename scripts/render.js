@@ -43,6 +43,27 @@ import { asset } from './asset-url.js';
 /** The year stamped into the markup for crawlers and for no-JS readers. */
 export const BUILD_YEAR = new Date().getUTCFullYear();
 
+/**
+ * The wordmark's tile, inline.
+ *
+ * The SAME geometry as the favicon in scripts/generate-assets.js — a terminal
+ * prompt and an accent underline. It is repeated rather than imported because
+ * that file emits a standalone 64px SVG document with its own palette baked
+ * in, and the header needs a 1em glyph that follows the reader's theme.
+ * Inline rather than an <img> so it costs no request and takes `currentColor`;
+ * the underline keeps the accent so the mark is not flat at 26px.
+ *
+ * If the favicon's shape ever changes, change this with it. They are one mark.
+ */
+const BRAND_MARK = [
+  '<svg class="brand__mark" viewBox="0 0 64 64" width="26" height="26" aria-hidden="true" focusable="false">',
+  '<rect width="64" height="64" rx="12" fill="currentColor"/>',
+  '<path d="M16 20 L26 32 L16 44" fill="none" stroke="var(--paper)" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>',
+  '<rect x="32" y="38" width="18" height="6" rx="3" fill="var(--paper)"/>',
+  '<rect x="12" y="52" width="40" height="4" rx="2" fill="var(--accent)"/>',
+  '</svg>',
+].join('');
+
 export function escapeHtml(value) {
   return String(value)
     .replace(/&/g, '&amp;')
@@ -378,7 +399,7 @@ export function renderMarkdown(body) {
  * The wrapper reserves its height in CSS so a filled, blocked or unfilled slot
  * all occupy the same space and the text never moves.
  */
-export function adSlot(placement, { ads = true } = {}) {
+export function adSlot(placement, { ads = true, seed = '' } = {}) {
   if (!ads) return '';
 
   const unit = ADSENSE_SLOTS[placement];
@@ -397,17 +418,54 @@ export function adSlot(placement, { ads = true } = {}) {
     ].join('');
   }
 
-  const house = HOUSE_ADS[0];
+  const house = pickHouseAd(`${seed}|${placement}`);
   if (house) {
+    // Artwork when an entry has it, markup otherwise. Markup is the default
+    // because it stays sharp at every pixel density, follows the reader's
+    // theme, and needs no image pipeline for 18 sites x 2 sizes.
+    const inner = house.image
+      ? `<img src="${escapeHtml(house.image)}" alt="${escapeHtml(house.alt || house.title)}" width="728" height="90" loading="lazy" />`
+      : [
+          `<span class="ad__tile" aria-hidden="true">${escapeHtml(house.label)}</span>`,
+          '<span class="ad__text">',
+          `<span class="ad__title">${escapeHtml(house.title)}</span>`,
+          `<span class="ad__blurb">${escapeHtml(house.blurb)}</span>`,
+          '</span>',
+          '<span class="ad__cta" aria-hidden="true">Open</span>',
+        ].join('');
+
     return [
       `<aside class="ad ad--${placement} ad--house" data-ad-placement="${placement}">`,
+      `<span class="ad__mark">From our tools</span>`,
       `<a class="ad__house" href="${escapeHtml(house.href)}" rel="noopener">`,
-      `<img src="${escapeHtml(house.image)}" alt="${escapeHtml(house.alt)}" width="728" height="90" loading="lazy" />`,
+      inner,
       '</a></aside>',
     ].join('');
   }
 
   return '';
+}
+
+/**
+ * Which house ad this slot shows.
+ *
+ * Deliberately NOT random. A random pick would make two builds of the same
+ * commit differ, which breaks the reproducibility this repo checks for
+ * everywhere else. Instead the choice is a hash of the page and placement, so
+ * it is stable for a given page across every build, and different from one
+ * page and slot to the next — which is the only property rotation actually
+ * needs. Over 683 pages x 3 slots that spreads all 18 sites evenly enough.
+ *
+ * FNV-1a, because it is four lines and has no dependency.
+ */
+function pickHouseAd(key) {
+  if (!HOUSE_ADS.length) return null;
+  let hash = 0x811c9dc5;
+  for (let i = 0; i < key.length; i += 1) {
+    hash ^= key.charCodeAt(i);
+    hash = Math.imul(hash, 0x01000193) >>> 0;
+  }
+  return HOUSE_ADS[hash % HOUSE_ADS.length];
 }
 
 /**
@@ -450,8 +508,8 @@ function pastOutputPane(html, at) {
  * second section when a page has no code block, and renders nothing when the
  * page is too short to have earned a slot.
  */
-export function injectMidSlot(html, { ads }) {
-  const slot = adSlot('mid', { ads });
+export function injectMidSlot(html, { ads, seed = '' }) {
+  const slot = adSlot('mid', { ads, seed });
   if (!slot) return html;
 
   const afterFigure = firstTopLevelExampleEnd(html);
@@ -620,7 +678,7 @@ export function shell({ page, trail, main, rail = '', sidebar = '', bodyClass = 
   const header = [
     '<a class="skip" href="#main">Skip to content</a>',
     '<header class="site-head">',
-    '  <a class="brand" href="/">learn<span>hub</span></a>',
+    `  <a class="brand" href="/">${BRAND_MARK}<span class="brand__word">learn<span>hub</span></span></a>`,
     `  <nav class="nav" aria-label="Sections">${navMarkup(page.url)}</nav>`,
     '  <button class="theme-toggle" type="button" data-theme-toggle aria-label="Switch theme">◐</button>',
     '</header>',

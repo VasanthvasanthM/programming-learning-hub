@@ -127,13 +127,25 @@ img { max-width: 100%; }
 }
 
 .brand {
+  display: flex;
+  align-items: center;
+  gap: 9px;
   font-weight: 800;
   font-size: 17px;
   letter-spacing: -0.3px;
   text-decoration: none;
   color: var(--ink);
+  flex: none;
 }
-.brand span { color: var(--accent); }
+/* The tile takes currentColor from .brand, so it follows the theme. */
+.brand__mark { display: block; flex: none; }
+.brand__word span { color: var(--accent); }
+
+/* On a narrow phone the wordmark costs more than it earns; the mark alone is
+   still a recognisable, tappable home link. */
+@media (max-width: 420px) {
+  .brand__word { display: none; }
+}
 
 .nav {
   display: flex;
@@ -576,9 +588,93 @@ h1 {
 .ad--mid,
 .ad--end { min-height: 100px; }
 .ad--rail { min-height: 600px; margin-top: 16px; }
-.ad--house { border-style: solid; }
-.ad__house { display: block; }
 .ad .adsbygoogle { display: block; min-height: inherit; }
+
+/*
+ * House ad — a first-party link to one of the publisher's own tool sites.
+ *
+ * Rendered as markup rather than artwork, so it is sharp at every pixel
+ * density, follows the reader's theme, and costs no image request. It is the
+ * fallback whenever AdSense returns nothing, which on a developer audience is
+ * most impressions.
+ *
+ * It must not look like a Google unit. The solid border, the accent tile and
+ * the "From our tools" marker all say first-party, because a reader who feels
+ * tricked by a house ad is worse than an empty box.
+ */
+.ad--house {
+  position: relative;
+  border-style: solid;
+  border-color: var(--accent-line);
+  background: var(--accent-soft);
+}
+.ad__mark {
+  position: absolute;
+  top: 0;
+  right: 0;
+  z-index: 1;
+  font-size: 10px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--accent);
+  background: var(--paper);
+  border-left: 1px solid var(--accent-line);
+  border-bottom: 1px solid var(--accent-line);
+  border-bottom-left-radius: var(--radius);
+  padding: 3px 8px;
+}
+.ad__house {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  min-height: inherit;
+  padding: 14px 16px;
+  text-decoration: none;
+  color: inherit;
+}
+.ad__tile {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 52px;
+  height: 52px;
+  border-radius: var(--radius);
+  background: var(--accent);
+  color: #fff;
+  font-weight: 700;
+  font-size: 13px;
+  letter-spacing: 0.02em;
+}
+.ad__text { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
+.ad__title { font-weight: 600; color: var(--ink); line-height: 1.25; }
+.ad__blurb { font-size: 14px; color: var(--muted); line-height: 1.35; }
+.ad__cta {
+  flex: none;
+  margin-left: auto;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--accent);
+  border: 1px solid var(--accent-line);
+  border-radius: var(--radius);
+  padding: 7px 14px;
+}
+.ad__house:hover .ad__cta,
+.ad__house:focus-visible .ad__cta { background: var(--accent); color: #fff; }
+
+/* The rail is a tall narrow column, so the same parts stack instead. */
+.ad--rail .ad__house { flex-direction: column; text-align: center; gap: 12px; }
+.ad--rail .ad__tile { width: 100%; height: 72px; font-size: 18px; }
+.ad--rail .ad__cta { margin-left: 0; }
+
+@media (max-width: 560px) {
+  .ad__house { gap: 11px; padding: 12px 13px; }
+  .ad__tile { width: 42px; height: 42px; font-size: 11px; }
+  .ad__blurb { font-size: 13px; }
+  /* The button would push the text to two lines on a narrow phone; the whole
+     banner is already the link, so the label is decoration there. */
+  .ad--mid .ad__cta,
+  .ad--end .ad__cta { display: none; }
+}
 
 @media (max-width: 1100px) {
   .ad--rail { min-height: 280px; }
@@ -726,6 +822,62 @@ h1 {
 
 .hero--home { text-align: center; padding: 16px 0 6px; }
 .hero--home .lede { margin-inline: auto; }
+.hero--home h1 { max-width: 20ch; margin-inline: auto; text-wrap: balance; }
+
+/*
+ * The numbers under the hero.
+ *
+ * Counted from the content at build time, not written by hand — a figure on a
+ * page whose whole claim is verification has to be verifiable itself. The
+ * first one is the claim; the rest are scale, so only the first is sized up.
+ */
+.stats {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 1px;
+  background: var(--line);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  overflow: hidden;
+  margin: 26px 0 8px;
+}
+.stat {
+  background: var(--paper);
+  padding: 15px 12px;
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+.stat b {
+  font-size: 23px;
+  line-height: 1.1;
+  letter-spacing: -0.5px;
+  font-variant-numeric: tabular-nums;
+}
+.stat span { font-size: 12.5px; color: var(--muted); line-height: 1.3; }
+.stat:first-child { background: var(--accent-soft); }
+.stat:first-child b { color: var(--accent); }
+
+@media (max-width: 680px) {
+  .stats { grid-template-columns: repeat(2, 1fr); }
+  .stat b { font-size: 20px; }
+}
+
+/* The pitch sits above the track menu, so it needs a reading measure. */
+.prose--pitch { max-width: 68ch; margin: 30px auto 0; }
+
+/* Tracks, grouped by what the reader came to do. */
+.group { margin-top: 26px; }
+.group__name {
+  font-size: 12.5px;
+  letter-spacing: 0.09em;
+  text-transform: uppercase;
+  color: var(--muted);
+  margin: 0 0 10px;
+  padding-bottom: 7px;
+  border-bottom: 1px solid var(--line);
+}
 .promises {
   list-style: none;
   display: flex;

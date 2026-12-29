@@ -125,7 +125,81 @@ export const ADS_ENABLED = ADSENSE_ID !== '';
  *
  * Empty list = render nothing rather than an empty grey box.
  */
-export const HOUSE_ADS = Object.freeze([]);
+/**
+ * Where the tool sites live.
+ *
+ * Each one is a subdomain of one apex, per toolcove-ops handbook 3. The base
+ * is a variable rather than a literal because THE DOMAIN IS NOT BOUGHT YET —
+ * on 2026-12-28 `thetoolcove.com` did not resolve and HTTP to it returned
+ * nothing. So every link below is dead until that purchase happens, and this
+ * one constant is the only thing that has to change when it does.
+ */
+export const TOOLS_BASE = (process.env.TOOLS_BASE || 'https://thetoolcove.com').replace(
+  /\/+$/,
+  '',
+);
+
+/**
+ * `https://thetoolcove.com` + `qr` -> `https://qr.thetoolcove.com/`
+ *
+ * Built with the URL parser rather than a string replace, so an http base, a
+ * port, or a base that already carries a path cannot produce a silently
+ * malformed link. Throws on a base that is not a URL at all, because a broken
+ * link on 683 pages should stop the build rather than ship.
+ */
+function toolUrl(slug) {
+  const base = new URL(TOOLS_BASE);
+  base.hostname = `${slug}.${base.hostname}`;
+  base.pathname = '/';
+  return base.toString();
+}
+
+/**
+ * House ads — the publisher's own tool sites.
+ *
+ * The third render mode of the ad slot (BUILD-PLAN.md §7.6), and the one that
+ * earns on the ~72% of this audience running a blocker: a first-party link
+ * cannot be blocked, because there is no third-party script in it.
+ *
+ * The list is the canonical 18 from `toolcove-ops/scripts/pdfkit.py` SITES,
+ * with its subdomain slug. `face-blur-redaction-studio` and `pdf-editor` are
+ * deliberately absent: neither has a repo or a reserved subdomain yet, so
+ * there is nowhere to point at.
+ *
+ * `label` is the square tile, kept to four characters or fewer so it does not
+ * wrap. `title` is the promise and `blurb` is the detail — both are read by a
+ * programmer taking a break, so they say what the tool does rather than
+ * selling it.
+ *
+ * No `image` key: the banner is rendered as markup rather than artwork, so it
+ * stays sharp at every density, follows the reader's theme, and needs no
+ * image pipeline. An entry MAY carry `image` instead, and the slot will use
+ * it — that path is kept for when real artwork exists.
+ */
+export const HOUSE_ADS = Object.freeze(
+  [
+    ['qr', 'QR', 'QR and barcode generator', 'Links, Wi-Fi and contact cards. PNG or SVG out.'],
+    ['pdf', 'PDF', 'Compress and merge PDFs', 'Runs in your browser. Nothing is uploaded.'],
+    ['image', 'IMG', 'Convert HEIC, WebP and PNG', 'Drag a photo in, pick a format, download it.'],
+    ['media', 'AV', 'Audio and video studio', 'Trim, convert and compress without an upload.'],
+    ['bgremover', 'CUT', 'Remove a background', 'Runs on your machine, so the photo never leaves.'],
+    ['text', 'TXT', 'Text and copywriting toolkit', 'Case, counts, slugs and cleanup in one place.'],
+    ['time', 'TIME', 'Time, date and age tools', 'Differences, timezones and working days.'],
+    ['emi', 'EMI', 'Loan and EMI planner', 'See what an extra payment actually saves.'],
+    ['gst', 'GST', 'GST and sales-tax calculator', 'Add it, strip it, or work back to the margin.'],
+    ['fba', 'FBA', 'Marketplace margin calculator', 'Fees, shipping and the number you keep.'],
+    ['rental', 'ROI', 'Rental yield calculator', 'Gross and net yield, and the break-even rent.'],
+    ['legal', 'DOC', 'Privacy policy generator', 'Answer the questions, get the page.'],
+    ['social', 'CROP', 'Aspect ratio and crop sizes', 'Every platform, current sizes, one table.'],
+    ['waves', 'SVG', 'CSS wave and blob generator', 'Copy the SVG or the CSS. No account.'],
+    ['walink', 'CHAT', 'WhatsApp link builder', 'A click-to-chat link with the message ready.'],
+    ['runner', 'RUN', 'Endless runner', 'One button. Ten seconds. Back to work.'],
+    ['guess', 'PRICE', 'Price Guessr', 'Guess the price. Harder than it sounds.'],
+    ['higherlower', 'HI/LO', 'Higher or Lower', 'Two numbers. Pick the bigger one. Lose anyway.'],
+  ].map(([slug, label, title, blurb]) =>
+    Object.freeze({ slug, label, title, blurb, href: toolUrl(slug) }),
+  ),
+);
 
 /** Where generated pages are written, relative to the repo root. */
 export const OUT_DIR = '.';

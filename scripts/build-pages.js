@@ -176,7 +176,7 @@ function relatedMarkup(page, pages, heading = 'Errors people hit right after thi
 function lessonLayout(page, pages) {
   const { html, headings } = renderMarkdown(page.body);
   const ads = page.ads !== 'off';
-  const body = injectMidSlot(html, { ads });
+  const body = injectMidSlot(html, { ads, seed: page.url });
 
   const main = [
     `<h1>${escapeHtml(page.title)}</h1>`,
@@ -184,12 +184,12 @@ function lessonLayout(page, pages) {
     answerBox(page),
     `<div class="prose">${body}</div>`,
     faqMarkup(page.faq),
-    adSlot('end', { ads }),
+    adSlot('end', { ads, seed: page.url }),
     trustMarkup(page),
     prevNextMarkup(page, pages),
   ].join('\n');
 
-  const rail = [tocMarkup(headings), adSlot('rail', { ads })].filter(Boolean).join('');
+  const rail = [tocMarkup(headings), adSlot('rail', { ads, seed: page.url })].filter(Boolean).join('');
 
   return shell({
     page,
@@ -204,7 +204,7 @@ function lessonLayout(page, pages) {
 function errorLayout(page, pages) {
   const { html, headings } = renderMarkdown(page.body);
   const ads = page.ads !== 'off';
-  const body = injectMidSlot(html, { ads });
+  const body = injectMidSlot(html, { ads, seed: page.url });
 
   const main = [
     `<h1 class="h1--mono">${escapeHtml(page.title)}</h1>`,
@@ -213,11 +213,11 @@ function errorLayout(page, pages) {
     `<div class="prose">${body}</div>`,
     faqMarkup(page.faq),
     relatedMarkup(page, pages),
-    adSlot('end', { ads }),
+    adSlot('end', { ads, seed: page.url }),
     trustMarkup(page),
   ].join('\n');
 
-  const rail = [tocMarkup(headings), adSlot('rail', { ads })].filter(Boolean).join('');
+  const rail = [tocMarkup(headings), adSlot('rail', { ads, seed: page.url })].filter(Boolean).join('');
 
   return shell({
     page,
@@ -239,7 +239,7 @@ function errorLayout(page, pages) {
 function conceptLayout(page, pages) {
   const { html, headings } = renderMarkdown(page.body);
   const ads = page.ads !== 'off';
-  const body = injectMidSlot(html, { ads });
+  const body = injectMidSlot(html, { ads, seed: page.url });
 
   const main = [
     `<h1>${escapeHtml(page.title)}</h1>`,
@@ -248,11 +248,11 @@ function conceptLayout(page, pages) {
     `<div class="prose">${body}</div>`,
     faqMarkup(page.faq),
     relatedMarkup(page, pages, 'Read next'),
-    adSlot('end', { ads }),
+    adSlot('end', { ads, seed: page.url }),
     trustMarkup(page),
   ].join('\n');
 
-  const rail = [tocMarkup(headings), adSlot('rail', { ads })].filter(Boolean).join('');
+  const rail = [tocMarkup(headings), adSlot('rail', { ads, seed: page.url })].filter(Boolean).join('');
 
   return shell({
     page,
@@ -346,7 +346,7 @@ function trackLayout(page, pages) {
     '</div>',
     '</div>',
     `<div class="prose">${html}</div>`,
-    adSlot('mid', { ads: page.ads !== 'off' }),
+    adSlot('mid', { ads: page.ads !== 'off', seed: page.url }),
     '<h2 id="the-path">The path</h2>',
     '<p class="hint">Finish one block before the next — the lessons assume you did.</p>',
     `<div class="blocks">${cards}</div>`,
@@ -362,33 +362,85 @@ function trackLayout(page, pages) {
     page,
     trail: trailFor(page, pages),
     main,
-    rail: adSlot('rail', { ads: page.ads !== 'off' }),
+    rail: adSlot('rail', { ads: page.ads !== 'off', seed: page.url }),
     bodyClass: 'page--track',
   });
 }
 
+/**
+ * Seventeen equal cards is a wall, not a menu.
+ *
+ * Grouping them is the difference between "pick one of seventeen" and "I came
+ * for a language, so I look at the first group". The groups are by what the
+ * reader came to do, not by how the repo is laid out — which is why SQL sits
+ * with NumPy under data rather than beside the languages.
+ *
+ * A track missing from this map still renders, under "More", so adding a
+ * track never silently drops it from the home page.
+ */
+const TRACK_GROUPS = [
+  ['Languages', ['python', 'javascript', 'typescript', 'java', 'cpp', 'csharp', 'go', 'rust']],
+  ['The web', ['html', 'css', 'react', 'nextjs']],
+  ['Data', ['sql', 'numpy']],
+  ['Systems and practice', ['devops', 'lld', 'k6']],
+];
+
 function homeLayout(page, pages) {
   const { html } = renderMarkdown(page.body);
   const tracks = pagesOfKind(pages, 'track');
+  const lessons = pagesOfKind(pages, 'lesson');
+  const errors = pagesOfKind(pages, 'error');
 
-  const cards = tracks
-    .map((track) => {
-      const lessons = pagesOfKind(pages, 'lesson').filter((p) => p.track === track.slug).length;
-      const errors = pagesOfKind(pages, 'error').filter((p) => p.track === track.slug).length;
-      const counts = [
-        lessons ? `${lessons} lessons` : '',
-        errors ? `${errors} error pages` : '',
-      ]
-        .filter(Boolean)
-        .join(' · ');
-      return [
-        `<a class="tk" href="${track.url}">`,
-        `<h3>${escapeHtml(track.title)}</h3>`,
-        `<p>${escapeHtml(track.description)}</p>`,
-        counts ? `<p class="tk__count">${counts}</p>` : '',
-        '</a>',
-      ].join('');
-    })
+  const card = (track) => {
+    const lessonCount = lessons.filter((p) => p.track === track.slug).length;
+    const errorCount = errors.filter((p) => p.track === track.slug).length;
+    const counts = [
+      lessonCount ? `${lessonCount} lessons` : '',
+      errorCount ? `${errorCount} error pages` : '',
+    ]
+      .filter(Boolean)
+      .join(' · ');
+    return [
+      `<a class="tk" href="${track.url}">`,
+      `<h3>${escapeHtml(track.title)}</h3>`,
+      `<p>${escapeHtml(track.description)}</p>`,
+      counts ? `<p class="tk__count">${counts}</p>` : '',
+      '</a>',
+    ].join('');
+  };
+
+  const placed = new Set(TRACK_GROUPS.flatMap(([, slugs]) => slugs));
+  const groups = [
+    ...TRACK_GROUPS.map(([name, slugs]) => [
+      name,
+      slugs.map((slug) => tracks.find((t) => t.slug === slug)).filter(Boolean),
+    ]),
+    ['More', tracks.filter((t) => !placed.has(t.slug))],
+  ]
+    .filter(([, list]) => list.length)
+    .map(
+      ([name, list]) =>
+        `<section class="group"><h3 class="group__name">${escapeHtml(name)}</h3>` +
+        `<div class="tracks">${list.map(card).join('')}</div></section>`,
+    )
+    .join('');
+
+  // Counted from the content at build time, never typed. A number on a home
+  // page that claims verification has to be verifiable itself.
+  const executed = pages.reduce(
+    (total, p) => total + (p.body.match(/^```output/gm) || []).length,
+    0,
+  );
+  const stats = [
+    [executed.toLocaleString('en-GB'), 'examples executed, every build'],
+    [lessons.length, 'lessons'],
+    [errors.length, 'error pages'],
+    [tracks.length, 'tracks'],
+  ]
+    .map(
+      ([value, label]) =>
+        `<div class="stat"><b>${escapeHtml(String(value))}</b><span>${escapeHtml(label)}</span></div>`,
+    )
     .join('');
 
   const main = [
@@ -399,10 +451,14 @@ function homeLayout(page, pages) {
     '<li>no sign-up</li><li>nothing to install</li><li>every example tested</li><li>works on a slow connection</li>',
     '</ul>',
     '</div>',
+    `<div class="stats">${stats}</div>`,
+    // The proof comes before the menu. A reader who scrolls past the hero has
+    // seen a real captured output before being asked to choose anything.
+    `<div class="prose prose--pitch">${html}</div>`,
+    adSlot('mid', { ads: page.ads !== 'off', seed: page.url }),
     '<h2 id="pick-a-path">Pick a path</h2>',
-    `<div class="tracks">${cards}</div>`,
-    adSlot('mid', { ads: page.ads !== 'off' }),
-    `<div class="prose">${html}</div>`,
+    '<p class="hint">Each track is an ordered path. Start at lesson one, or jump to the error you are staring at.</p>',
+    groups,
   ].join('\n');
 
   return shell({ page, trail: [{ name: 'Home', path: '/' }], main, bodyClass: 'page--home' });
