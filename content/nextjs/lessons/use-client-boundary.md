@@ -1,6 +1,6 @@
 ---
 title: The 'use client' boundary
-description: Why Next.js rejects useState in a server component, what the 'use client' directive really marks, and how to keep one client wrapper from swallowing your whole app.
+description: Why Next.js rejects useState in a server component, what the use client directive really marks, and how to stop one client wrapper swallowing your whole app.
 kind: lesson
 track: nextjs
 block: B · Components
