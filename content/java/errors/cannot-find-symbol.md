@@ -12,6 +12,8 @@ answer: The compiler met a name it cannot resolve. Read the "symbol" line for th
 related:
   - incompatible-types
   - non-static-context
+  - constructor-cannot-be-applied
+  - unreported-exception
 faq:
   - question: Why does it say symbol and location?
     answer: The symbol is the name it could not resolve and the location is the class or method it searched. Together they usually identify the mistake without any further reading.

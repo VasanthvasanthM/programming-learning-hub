@@ -12,6 +12,7 @@ answer: Integer.parseInt was given text it cannot read as a whole number. The me
 related:
   - incompatible-types
   - nullpointerexception
+  - divide-by-zero
 faq:
   - question: Why does parseInt reject "12.5"?
     answer: Because that is not a whole number. Integer.parseInt accepts digits and an optional sign only; use Double.parseDouble for a decimal.

@@ -134,6 +134,26 @@ print(a, b)
 it. Numbers, strings and tuples all behave this way — which is why this lesson is
 really about lists, dicts, sets and your own classes.
 
+:::quiz
+`dict(config)` makes a shallow copy. What does this print?
+
+```python
+config = {"ports": [80], "name": "web"}
+backup = dict(config)
+
+backup["ports"].append(443)
+backup["name"] = "api"
+
+print(config)
+```
+
+- [ ] `{'ports': [80, 443], 'name': 'api'}`
+- [x] `{'ports': [80, 443], 'name': 'web'}`
+- [ ] `{'ports': [80], 'name': 'web'}`
+- [ ] `{'ports': [80], 'name': 'api'}`
+> Two writes go through `backup` and only one of them reaches `config`. Assigning `backup["name"]` replaces an entry in the copied *outer* dict, which `config` does not share. Appending to `backup["ports"]` changes the list object itself — and both dicts hold a reference to that same list, because only the outer dict was duplicated.
+:::
+
 ## The mutable default argument
 
 ```python
@@ -176,6 +196,24 @@ print(add("b"))
 ['b']
 ```
 
+:::quiz
+What does this print?
+
+```python
+def tally(word, seen={}):
+    seen[word] = seen.get(word, 0) + 1
+    return len(seen)
+
+print(tally("a"), tally("b"), tally("a"))
+```
+
+- [ ] `1 1 1`
+- [ ] `1 2 3`
+- [x] `1 2 2`
+- [ ] `1 1 2`
+> The `{}` default is built once, when the `def` runs, so all three calls share one dict — which rules out `1 1 1`. But the function returns `len(seen)`, the number of distinct keys, and the third call increments the count already stored under `"a"` instead of adding a key. Three calls, two keys.
+:::
+
 ## Passing to a function
 
 ```python
@@ -204,6 +242,24 @@ Python passes the **reference**. So inside a function:
 | --- | --- |
 | `items.append(x)`, `items.clear()`, `items[0] = x` | Yes |
 | `items = []`, `items = other` | No — only the local name moves |
+
+:::quiz
+A helper has to empty the list its caller passed in. Only one of these does.
+
+```python
+def empty_a(items):
+    items = []
+
+def empty_b(items):
+    items[:] = []
+```
+
+- [ ] `empty_a`, because the parameter already is the caller's list
+- [x] `empty_b`, because assigning to a slice writes into the existing list
+- [ ] Both, because a list is always passed by reference
+- [ ] Neither, because a function cannot change its caller's list
+> `items = []` points the local name at a new list and leaves the caller's alone. `items[:] = []` assigns *into* the object that is already there, exactly like `items[0] = x` — a mutation, which the caller sees. Worth noticing that `a[:]` on the right of an `=` copies a list, while `a[:]` on the left writes into one.
+:::
 
 ## Common mistakes
 

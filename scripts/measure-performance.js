@@ -72,8 +72,15 @@ function main() {
   // must not be counted as what every page defers. The SQL playground's
   // vendored SQLite is 734 KB — folding that into the site-wide figure would
   // make this table report a payload no ordinary page has ever downloaded.
+  // The search index is the same kind of exclusion, and a louder one: it is
+  // 186 KB of JSON that NO page fetches on load. Counting it as "deferred JS"
+  // would report a download no reader has ever made on a page view, which is
+  // the exact number this table exists to keep honest.
   const perPage = (key) =>
-    key.startsWith('vendor/') || key.includes('playground') || key.includes('sql-worker');
+    key.startsWith('vendor/') ||
+    key.startsWith('search/') ||
+    key.includes('playground') ||
+    key.includes('sql-worker');
 
   const entries = Object.entries(manifest);
   const deferred = entries.filter(
@@ -87,8 +94,18 @@ function main() {
     const optionalBytes = optional.reduce((total, [, url]) => total + brotli(read(url)), 0);
     console.log(
       `  per-page, on demand   ${optionalBytes} bytes brotli across ${optional.length} files ` +
-        '(SQL playground only)',
+        '(SQL playground, and the search index on first focus)',
     );
+    // Broken out, because it is the one on-demand asset EVERY page can ask for
+    // and the one whose size decides whether search was worth shipping.
+    const index = entries.find(([key]) => key.startsWith('search/'));
+    if (index) {
+      const json = read(index[1]);
+      console.log(
+        `  search index          ${brotli(json)} bytes brotli (${json.length} raw) ` +
+          '— fetched on first focus or keypress, never on load',
+      );
+    }
   }
 
   const pages = allPages();

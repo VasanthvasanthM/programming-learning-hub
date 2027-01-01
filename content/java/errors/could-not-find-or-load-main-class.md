@@ -12,6 +12,7 @@ answer: The java command takes a class name, not a file name. This error means i
 related:
   - non-static-context
   - cannot-find-symbol
+  - public-class-filename
 faq:
   - question: Why can I not pass the file name?
     answer: Because java loads a compiled class by name, turning the name into a path itself. The only exception is single-file source mode, where java Main.java compiles and runs in one step.

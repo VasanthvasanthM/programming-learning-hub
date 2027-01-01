@@ -417,11 +417,14 @@ Ads are the entire revenue plan, and the number that drives ad revenue is
 **pages viewed per session**. Three of the five items below raise it directly,
 and they are the cheapest things on this list.
 
-**1. Prev / next lesson navigation. Nothing has it.**
-Every lesson already carries `track`, `block` and `order` in its frontmatter,
-so the ordering is known and this is almost free to generate. A reader who
-lands on lesson 7 from search currently has no way to reach lesson 8. This is
-the single highest return per hour of work on the whole backlog.
+**1. Prev / next lesson navigation. ~~Nothing has it.~~ Mostly built.**
+Re-measured 29 December 2026: `prevNextMarkup` in scripts/build-pages.js
+renders it on all 638 lessons. It is missing on the **149 error pages and 69
+explained pages**, which have no onward link at all.
+
+Note that error pages are not an ordered path, so prev/next is the wrong
+mechanism for them — what they need is item 2. See
+`tutorial-fmt/FEATURE-PROMPTS.md` session J.
 
 **2. A "related pages" block. Nothing has it.**
 Same data, same cost. It raises pages per session and it is a major internal

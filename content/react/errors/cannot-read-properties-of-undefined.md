@@ -11,6 +11,7 @@ reviewed: 2026-12-26
 answer: Something you read a property from is `undefined`. In a component that is nearly always data that has not arrived yet, an array index that missed, or a prop nobody passed. Render a loading state, or default the value.
 related:
   - objects-are-not-valid-as-a-react-child
+  - hydration-mismatch
 faq:
   - question: Why does it work on the second render?
     answer: Because the data arrived. The first render happens before the fetch resolves, so the component must handle the empty case too.

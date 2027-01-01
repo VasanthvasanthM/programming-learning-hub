@@ -8,6 +8,9 @@ version: Next.js 16.5.3
 tested: yes
 reviewed: 2026-12-27
 answer: "A client component calling useSearchParams cannot be prerendered, because the query string is not known at build time. Next needs something to put in its place, so the component must sit inside a Suspense boundary with a fallback."
+related:
+  - route-couldnt-be-rendered-statically
+  - hydration-mismatch
 faq:
   - question: Why does Next need a boundary?
     answer: It prerenders the page without a query string. The component that reads the query cannot be part of that HTML, so Next needs a fallback to render there instead.

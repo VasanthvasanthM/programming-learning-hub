@@ -12,6 +12,7 @@ answer: You asked a dictionary for a key it does not have. The name in the messa
 related:
   - nonetype-not-subscriptable
   - unhashable-type-list
+  - attributeerror-nonetype
 faq:
   - question: Should I use get or a try block?
     answer: Use .get() when a missing key is normal and you have a sensible default. Use try/except KeyError when a missing key means something is wrong and you want to handle that case deliberately. Use square brackets when a missing key is a bug.

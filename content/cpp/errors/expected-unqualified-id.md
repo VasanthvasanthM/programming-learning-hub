@@ -13,6 +13,7 @@ related:
   - expected-semicolon
   - does-not-name-a-type
   - not-declared-in-this-scope
+  - crosses-initialization
 faq:
   - question: What is an unqualified-id?
     answer: A plain name — a variable, function or type, without a namespace or class prefix. The error means a name was required at that position.

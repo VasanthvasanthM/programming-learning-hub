@@ -12,6 +12,7 @@ answer: You asked for a position that does not exist. Valid positions run from 0
 related:
   - keyerror
   - nonetype-not-subscriptable
+  - zerodivisionerror
 faq:
   - question: Why is the last index len minus one?
     answer: Because counting starts at zero. A list of three items has positions 0, 1 and 2, so items[3] is past the end. Use items[-1] for the last one and avoid the arithmetic entirely.

@@ -13,6 +13,7 @@ related:
   - passing-const-discards-qualifiers
   - narrowing-conversion
   - no-matching-function
+  - no-match-for-operator
 faq:
   - question: Why can I not assign a string literal to a char*?
     answer: Because a literal lives in read-only memory and its type is const char[N]. Writing through a char* to it would be undefined behaviour, so C++ refuses the conversion.

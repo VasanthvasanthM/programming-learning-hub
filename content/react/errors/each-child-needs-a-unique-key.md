@@ -11,6 +11,7 @@ reviewed: 2026-12-26
 answer: A list rendered with `map` needs a `key` on each item so React can match items between renders. Use a stable id from your data. The array index works until the list reorders, and then state attaches to the wrong row.
 related:
   - too-many-re-renders
+  - controlled-to-uncontrolled
 faq:
   - question: What is a key actually for?
     answer: Matching. Between renders React pairs old items with new ones by key, so it can move a row rather than rebuild it, and keep its state with it.

@@ -12,6 +12,7 @@ answer: You reached through a pointer that was nil — a field, a method with a 
 related:
   - nil-map-assignment
   - index-out-of-range
+  - interface-conversion
 faq:
   - question: Why can I call some methods on a nil pointer without crashing?
     answer: Because a method with a pointer receiver only crashes if it actually reads a field. A method that ignores its receiver runs fine on nil, which is how some types offer usable nil values.

@@ -11,6 +11,7 @@ reviewed: 2026-12-26
 answer: Something in your JSX is a plain object, not text or an element. Usually `{user}` where you meant `{user.name}`, a `Date`, or a promise from an async component. Render a string, a number, or an element.
 related:
   - too-many-re-renders
+  - functions-are-not-valid-as-a-react-child
 faq:
   - question: What can React render?
     answer: Strings, numbers, elements, arrays of those, and the values it skips — null, undefined, false. Not plain objects, Maps, Sets, Dates or promises.

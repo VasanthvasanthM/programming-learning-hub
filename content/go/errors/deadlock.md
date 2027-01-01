@@ -12,6 +12,7 @@ answer: Every goroutine is blocked, so nothing can ever wake anything else. Usua
 related:
   - send-on-closed-channel
   - nil-map-assignment
+  - concurrent-map-writes
 faq:
   - question: Does this mean my program has a bug in the channel itself?
     answer: No, it means something is waiting for an event that cannot happen. The detector only reports it; the cause is always a send, receive or Wait with nothing on the other side.

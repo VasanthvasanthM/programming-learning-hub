@@ -12,6 +12,7 @@ answer: You printed the promise rather than its result. An async function always
 related:
   - unhandled-promise-rejection
   - undefined-is-not-iterable
+  - maximum-call-stack-size-exceeded
 faq:
   - question: Can I get the value out without await?
     answer: No. The value does not exist yet, so nothing can return it. Either await it, or do the work inside then — those are the only two options the language offers.

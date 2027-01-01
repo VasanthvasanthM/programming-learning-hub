@@ -8,6 +8,9 @@ version: Next.js 16.5.3
 tested: yes
 reviewed: 2026-12-28
 answer: "A server component passed a function as a prop to a client component. Props crossing that boundary are serialised and a function cannot be, so the build fails while prerendering. Define the handler inside the client component, or pass a server action."
+related:
+  - node-module-in-a-client-component
+  - server-actions-must-be-async
 faq:
   - question: Why does this compile and then fail?
     answer: TypeScript is happy because the types match. The props object only exists when the page renders, so the failure happens during prerendering, after the TypeScript step.

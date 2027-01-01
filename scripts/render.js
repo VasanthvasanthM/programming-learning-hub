@@ -373,10 +373,195 @@ function expandCallouts(body) {
   return expanded;
 }
 
+// ---------------------------------------------------------------------------
+// `:::quiz` — one self-check question
+// ---------------------------------------------------------------------------
+
+/**
+ * Why a `:::` container rather than front matter.
+ *
+ * A question belongs NEXT TO the mechanism it tests. In front matter it sits
+ * two hundred lines from the paragraph it came from, so when the paragraph is
+ * rewritten the question is not — the same drift that leaves an FAQ answering
+ * something the body no longer says. Inline, an author editing the "mutable
+ * default argument" section has its question in the same screenful and fixes
+ * both or neither.
+ *
+ * That costs the one thing front matter gives free: a machine-readable list
+ * without parsing the body. check-content.js counts the BUILT boxes instead,
+ * which is the better check anyway — it sees what shipped.
+ *
+ * The grammar is GitHub's task list, because it is the one list syntax an
+ * author already knows in which the marked item is visible at a glance:
+ *
+ *     :::quiz
+ *     What does `print(a)` show?
+ *     - [ ] `[1, 2, 3]`
+ *     - [x] `[1, 2, 3, 4]`
+ *     - [ ] `[[1, 2, 3], 4]`
+ *     > `b = a` named one list twice, so the append shows through both names.
+ *     :::
+ *
+ * Everything before the first option is the question and may contain a fence.
+ * `[x]` marks the answer, of which there must be exactly one. The `>` lines are
+ * the explanation, and are NOT optional: a reader who guessed right learns
+ * nothing, and a reader who was wrong for an interesting reason learns less.
+ */
+
+/** Options that are answerable by elimination rather than by the mechanism. */
+const QUIZ_BANNED = [/all of the above/i, /none of the above/i, /both of the above/i];
+
+/**
+ * Three options, minimum.
+ *
+ * Two is a coin toss, and the author only had to think of one wrong answer.
+ * Three forces two distinct misconceptions onto the page, which is where most
+ * of the teaching in one of these boxes actually happens.
+ */
+const QUIZ_MIN_OPTIONS = 3;
+
+/** An explanation shorter than this is a restatement of the answer. */
+const QUIZ_MIN_WHY = 40;
+
+function parseQuiz(inner) {
+  const lines = inner.replace(/\r\n/g, '\n').split('\n');
+  const question = [];
+  const options = [];
+  const why = [];
+  let fenced = false;
+  let phase = 'question';
+
+  for (const line of lines) {
+    // A fence in the question can legitimately contain a line that looks like
+    // an option — a bullet list inside an example — so the option scan has to
+    // know where the code is.
+    if (/^\s*```/.test(line)) fenced = !fenced;
+
+    const option = !fenced && /^- \[([ xX])\][ \t]+(.+)$/.exec(line);
+    const explain = !fenced && /^>[ \t]*(.*)$/.exec(line);
+
+    if (option) {
+      phase = 'options';
+      options.push({ right: option[1].toLowerCase() === 'x', text: option[2].trim() });
+      continue;
+    }
+    if (explain && phase !== 'question') {
+      phase = 'why';
+      why.push(explain[1]);
+      continue;
+    }
+    if (phase === 'question') question.push(line);
+    else if (phase === 'why' && line.trim()) why.push(line);
+    else if (line.trim()) {
+      throw new Error(`:::quiz has stray text after the options: "${line.trim()}"`);
+    }
+  }
+
+  return { question: question.join('\n').trim(), options, why: why.join('\n').trim() };
+}
+
+function renderQuiz(inner, id) {
+  const { question, options, why } = parseQuiz(inner);
+  const where = question.split('\n')[0].slice(0, 60) || '(no question)';
+
+  if (!question) throw new Error(':::quiz has no question');
+  // A heading inside the box would join the page's heading sequence and can
+  // make check-content.js's h-level run jump, on a page that looks fine.
+  if (/^#{1,6} /m.test(question)) throw new Error(`:::quiz "${where}" contains a heading`);
+  // An ```output fence is the site's verified-capture chrome. A quiz answer is
+  // an author's claim that nothing has executed, so it must never borrow the
+  // badge that means it has.
+  if (/^```output/m.test(question)) {
+    throw new Error(`:::quiz "${where}" contains an \`\`\`output fence, which means "this was run"`);
+  }
+  if (options.length < QUIZ_MIN_OPTIONS) {
+    throw new Error(`:::quiz "${where}" has ${options.length} options, want at least ${QUIZ_MIN_OPTIONS}`);
+  }
+  const right = options.filter((option) => option.right);
+  if (right.length !== 1) {
+    throw new Error(`:::quiz "${where}" marks ${right.length} answers with [x], want exactly 1`);
+  }
+  if (why.length < QUIZ_MIN_WHY) {
+    throw new Error(`:::quiz "${where}" explains the answer in ${why.length} characters, want ${QUIZ_MIN_WHY}`);
+  }
+  for (const option of options) {
+    for (const banned of QUIZ_BANNED) {
+      if (banned.test(option.text)) {
+        throw new Error(`:::quiz "${where}" has an option answerable by elimination: "${option.text}"`);
+      }
+    }
+  }
+  const seen = new Set();
+  for (const option of options) {
+    if (seen.has(option.text)) throw new Error(`:::quiz "${where}" repeats the option "${option.text}"`);
+    seen.add(option.text);
+  }
+
+  const choices = options
+    .map(
+      (option, index) =>
+        [
+          `<label class="quiz__opt" for="${id}-${index}">`,
+          `<input class="quiz__radio" type="radio" id="${id}-${index}" name="${id}"`,
+          ` value="${index}"${option.right ? ' data-right' : ''} />`,
+          `<span class="quiz__text">${md.renderInline(option.text)}</span>`,
+          '</label>',
+        ].join(''),
+    )
+    .join('');
+
+  return [
+    // `role="group"` and not `radiogroup`: the question can contain a figure
+    // and a <pre>, which are not permitted inside a radiogroup, and the native
+    // inputs bring their own arrow-key behaviour either way.
+    `<div class="quiz" data-quiz role="group" aria-labelledby="${id}-q">`,
+    '<p class="quiz__kicker">Check yourself</p>',
+    `<div class="quiz__q" id="${id}-q">${md.render(question)}</div>`,
+    `<div class="quiz__opts">${choices}</div>`,
+    // Present at load, never display:none — a live region inserted or revealed
+    // in the same tick as its text is announced by roughly nothing.
+    '<p class="quiz__result" data-quiz-result role="status" aria-live="polite"></p>',
+    `<details class="quiz__why"><summary>Why</summary>${md.render(why)}</details>`,
+    '</div>',
+  ].join('');
+}
+
+/**
+ * Lift every quiz out of the body, leaving a one-word placeholder.
+ *
+ * The box is rendered to final HTML here instead of being handed to markdown-it
+ * as a raw block, because a fence inside the question contains blank lines and
+ * a blank line ENDS an html_block: the `<pre>` would close early and the rest
+ * of the box would be re-parsed as markdown. The callouts get away with the
+ * raw-block trick precisely because their contents are meant to be parsed.
+ * A quiz's are not.
+ *
+ * This runs BEFORE expandCallouts, which would otherwise reject `:::quiz` as an
+ * unknown callout name.
+ */
+function extractQuizzes(body) {
+  const boxes = [];
+  const stripped = body.replace(
+    /^:::quiz[ \t]*\r?\n([\s\S]*?)^:::[ \t]*$/gm,
+    (whole, inner) => {
+      boxes.push(renderQuiz(inner, `quiz-${boxes.length + 1}`));
+      return `xquizslot${boxes.length - 1}x`;
+    },
+  );
+  return { body: stripped, boxes };
+}
+
 /** Render a body, and report the h2s it contained. */
 export function renderMarkdown(body) {
   const env = {};
-  const html = md.render(expandCallouts(body), env);
+  const { body: withSlots, boxes } = extractQuizzes(body);
+  let html = md.render(expandCallouts(withSlots), env);
+  // The placeholder is a bare word, so markdown-it hands it back as its own
+  // paragraph. Replacing the paragraph and not just the word keeps the box
+  // from being wrapped in a <p> it is not allowed to be inside.
+  boxes.forEach((box, index) => {
+    html = html.replace(`<p>xquizslot${index}x</p>`, box);
+  });
   return { html: substituteAssets(html), headings: env.headings || [] };
 }
 
@@ -568,6 +753,45 @@ function navMarkup(currentUrl) {
 }
 
 /**
+ * The header search box.
+ *
+ * NOT A FORM, and not a link to a results page. With no backend there is
+ * nowhere for a submit to go: a static `/search/?q=` page could only answer by
+ * running the same script that would have to have failed for the submit to
+ * happen. So the box is hidden in CSS and revealed only under `html.js`, which
+ * `theme.js` sets before first paint — a reader without JavaScript sees no box
+ * instead of a dead input, and nobody sees the header reflow.
+ *
+ * THE INDEX URL IS AN ATTRIBUTE, NOT A FETCH. The whole point of this feature
+ * is that the 883-page index does not load until the reader intends to search,
+ * so there is deliberately no `<link rel="preload">` and no `rel="prefetch"`
+ * here. Carrying the hashed URL in `data-search-index` costs ~50 bytes of
+ * markup on a page that is served `max-age=0, must-revalidate`, so it is
+ * always current — while the index itself sits under /assets/ and keeps the
+ * immutable year-long cache its content hash earns.
+ *
+ * `asset()` resolves it, like every other reference on the site, which means a
+ * build that forgot `build:search` fails here rather than 404ing at a reader
+ * who has already started typing.
+ */
+function searchMarkup() {
+  const count = allPages().length;
+  return [
+    '  <div class="search" role="search" data-search>',
+    '    <label class="search__label" for="site-search">Search this site</label>',
+    '    <input class="search__input" id="site-search" type="search"' +
+      ` placeholder="Search ${count} pages"` +
+      ' autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false"' +
+      ' role="combobox" aria-expanded="false" aria-controls="search-results"' +
+      ' aria-autocomplete="list" aria-haspopup="listbox"' +
+      ` data-search-input data-search-index="${asset('search/index.json')}" />`,
+    '    <div class="search__panel" id="search-results" role="listbox"' +
+      ' aria-label="Search results" data-search-panel hidden></div>',
+    '  </div>',
+  ].join('\n');
+}
+
+/**
  * A breadcrumb segment is a link only when the page behind it is built.
  *
  * `/python/errors/keyerror/` has a `/python/errors/` segment that is a folder
@@ -680,6 +904,7 @@ export function shell({ page, trail, main, rail = '', sidebar = '', bodyClass = 
     '<header class="site-head">',
     `  <a class="brand" href="/">${BRAND_MARK}<span class="brand__word">learn<span>hub</span></span></a>`,
     `  <nav class="nav" aria-label="Sections">${navMarkup(page.url)}</nav>`,
+    searchMarkup(),
     '  <button class="theme-toggle" type="button" data-theme-toggle aria-label="Switch theme">◐</button>',
     '</header>',
   ].join('\n');
@@ -696,6 +921,17 @@ export function shell({ page, trail, main, rail = '', sidebar = '', bodyClass = 
     '</footer>',
     `<script src="${asset('js/year.js')}" defer></script>`,
     `<script src="${asset('js/app.js')}" defer></script>`,
+    // Deferred, like everything else down here. This file wires the header box
+    // and nothing more — it does NOT fetch the index, which is why adding
+    // search to the site costs a page its parse of ~2 KB and not a byte of
+    // network until the reader focuses the box or types in it.
+    `<script src="${asset('js/search.js')}" defer></script>`,
+    // Only the pages that have a question pay for the checker. Detected from
+    // the assembled body rather than from a front-matter flag, so a quiz can
+    // never ship on a page whose script was not switched on — which is the
+    // shape of "plumbed but never read" this estate keeps rediscovering.
+    // app.js FIRST: it listens for the completion event this dispatches.
+    /\bdata-quiz\b/.test(main) ? `<script src="${asset('js/quiz.js')}" defer></script>` : '',
     // Per-page scripts (front matter `scripts:`), as modules so they can
     // import and so they are deferred by default.
     ...(page.scripts || []).map(
@@ -709,7 +945,9 @@ export function shell({ page, trail, main, rail = '', sidebar = '', bodyClass = 
     `<script type="application/ld+json">${jsonLd(page, trail)}</script>`,
     '</body>',
     '</html>',
-  ].join('\n');
+  ]
+    .filter((line) => line !== '')
+    .join('\n');
 
   // The shell is a three-column grid. A page with no sidebar and no rail must
   // say so, or its <main> lands in the 250px first track and the whole page

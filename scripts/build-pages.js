@@ -82,10 +82,39 @@ function metaRow(page) {
   return `<p class="meta">${bits.join('')}</p>`;
 }
 
-/** Previous and next inside a track, by `order`. */
-function prevNextMarkup(page, pages) {
+/**
+ * Previous and next within one track, walking the sequence that track's index
+ * page publishes.
+ *
+ * The sequence comes from `pagesOfKind`, which sorts by `order` NUMERICALLY
+ * and falls back to the URL only to break a tie. That matters: a string sort
+ * puts lesson 10 before lesson 2 and links the reader backwards. All 638
+ * lessons carry a unique `order` per track, so the fallback never decides a
+ * lesson pair — `scripts/check.js` asserts both facts against the built HTML.
+ *
+ * `kind` is an argument rather than a constant because the sequence a page
+ * belongs to is the sequence of pages of ITS OWN kind. Two consequences are
+ * deliberate:
+ *
+ *   - A reference page renders through lessonLayout, so it reaches this
+ *     function, and must come out with no cards: a cheat sheet is something
+ *     you keep open beside the path, not a stop on it. The `page.kind` guard
+ *     below makes that a stated rule. It used to be a side effect of a
+ *     reference page not appearing in the lesson list and findIndex returning
+ *     -1 — true, but true by accident, and silently undone by anyone who
+ *     widened the filter.
+ *   - An error page is NOT given a sequence at all. Error pages carry a track
+ *     but no `order`, so every pair would be decided by the URL tiebreak:
+ *     `KeyError` next to `ImportError` because I sorts after E. That is an
+ *     arbitrary pair wearing the clothes of a curated one, which is worse for
+ *     the reader than the absence of a link. Their onward route is the related
+ *     block (BUILD-PLAN §7.6) plus a link back to the track's error index.
+ */
+function prevNextMarkup(page, pages, { kind = 'lesson', nextLabel = 'Next lesson →', navLabel = 'Lesson navigation' } = {}) {
   if (!page.track) return '';
-  const siblings = pagesOfKind(pages, 'lesson').filter((p) => p.track === page.track);
+  if (page.kind !== kind) return '';
+
+  const siblings = pagesOfKind(pages, kind).filter((p) => p.track === page.track);
   const index = siblings.findIndex((p) => p.url === page.url);
   if (index === -1) return '';
 
@@ -103,12 +132,56 @@ function prevNextMarkup(page, pages) {
   }
   if (next) {
     cards.push(
-      `<a class="pn pn--next" href="${next.url}"><span>Next lesson →</span><strong>${escapeHtml(
+      `<a class="pn pn--next" href="${next.url}"><span>${escapeHtml(nextLabel)}</span><strong>${escapeHtml(
         next.title,
       )}</strong></a>`,
     );
   }
-  return `<nav class="pn-row" aria-label="Lesson navigation">${cards.join('')}</nav>`;
+  return `<nav class="pn-row" aria-label="${escapeHtml(navLabel)}">${cards.join('')}</nav>`;
+}
+
+/**
+ * One link back to the track's error index.
+ *
+ * What an error page needs and a lesson does not. A reader lands here from a
+ * search for the message, fixes the thing, and then has nowhere to go: the
+ * sidebar lists the LESSONS, the breadcrumb goes to the track index as a
+ * whole, and the related chips (BUILD-PLAN §7.6) only reach the three or four
+ * errors someone judged adjacent. None of them answers "what else breaks in
+ * this language", which is the question a reader who just debugged one thing
+ * actually has.
+ *
+ * Deliberately NOT prev/next. Error pages carry a track but no `order`, so a
+ * sequence over them would be decided by the URL tiebreak and would pair
+ * `ImportError` with `IndexError` because of their second letter. One honest
+ * link up beats two dishonest ones sideways, so this renders a single card and
+ * marks it `pn--back` rather than `pn--prev`: the class says "up and out", not
+ * "one step back along a path", and keeps the distinction assertable.
+ *
+ * The href targets `#error-pages`, the heading trackLayout emits for its error
+ * chips — which it only emits when the track HAS errors, hence the guard. An
+ * unresolved fragment is silent: the browser just lands at the top of the
+ * track page and nothing reports it, so check.js resolves the anchor too.
+ */
+function backToErrorsMarkup(page, pages) {
+  if (!page.track) return '';
+  const siblings = pagesOfKind(pages, 'error').filter((p) => p.track === page.track);
+  if (siblings.length < 2) return '';
+
+  const track = pages.find((p) => p.kind === 'track' && p.slug === page.track);
+  // `nav` is the track's own label for itself — "C++", "C#", "Next.js" — and
+  // exists because titleCase(slug) gets those three wrong. Its title is no use
+  // here: "Learn Python, in order" does not fit "All 20 … errors".
+  const label = track?.nav || titleCase(page.track);
+
+  return [
+    '<nav class="pn-row" aria-label="Error index">',
+    `<a class="pn pn--back" href="/${page.track}/#error-pages">`,
+    '<span>← Back to</span>',
+    `<strong>All ${siblings.length} ${escapeHtml(label)} errors</strong>`,
+    '</a>',
+    '</nav>',
+  ].join('');
 }
 
 /** The track's lesson list, grouped by block, with progress marks. */
@@ -186,7 +259,7 @@ function lessonLayout(page, pages) {
     faqMarkup(page.faq),
     adSlot('end', { ads, seed: page.url }),
     trustMarkup(page),
-    prevNextMarkup(page, pages),
+    prevNextMarkup(page, pages, { kind: 'lesson' }),
   ].join('\n');
 
   const rail = [tocMarkup(headings), adSlot('rail', { ads, seed: page.url })].filter(Boolean).join('');
@@ -215,6 +288,7 @@ function errorLayout(page, pages) {
     relatedMarkup(page, pages),
     adSlot('end', { ads, seed: page.url }),
     trustMarkup(page),
+    backToErrorsMarkup(page, pages),
   ].join('\n');
 
   const rail = [tocMarkup(headings), adSlot('rail', { ads, seed: page.url })].filter(Boolean).join('');
@@ -233,8 +307,16 @@ function errorLayout(page, pages) {
  * A "why X" or "X vs Y" page.
  *
  * Same contract as an error page -- answer first, worked example, FAQ -- but
- * it sits outside the numbered path, so there is no prev/next and the related
- * chips point at sibling concepts rather than at errors.
+ * these pages form a sequence of their own, so they carry prev/next as well as
+ * related chips, and the chips point at sibling concepts rather than at errors.
+ *
+ * The sequence is the one the track index already publishes under "Why it works
+ * the way it does": both come from the same `pagesOfKind(pages, 'concept')`
+ * call, so a reader who scanned that list walks it in the same direction here.
+ * No explained page carries `order` today, which means that shared sequence is
+ * decided by the URL tiebreak -- alphabetical. It is self-consistent and stable
+ * rather than curated; adding `order` to the 69 files would make it deliberate,
+ * and prev/next would follow without another change here.
  */
 function conceptLayout(page, pages) {
   const { html, headings } = renderMarkdown(page.body);
@@ -250,6 +332,11 @@ function conceptLayout(page, pages) {
     relatedMarkup(page, pages, 'Read next'),
     adSlot('end', { ads, seed: page.url }),
     trustMarkup(page),
+    prevNextMarkup(page, pages, {
+      kind: 'concept',
+      nextLabel: 'Next explainer →',
+      navLabel: 'Explainer navigation',
+    }),
   ].join('\n');
 
   const rail = [tocMarkup(headings), adSlot('rail', { ads, seed: page.url })].filter(Boolean).join('');

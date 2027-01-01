@@ -12,6 +12,7 @@ answer: You gave something of one type where another was required — as an argu
 related:
   - mismatched-types
   - too-many-arguments
+  - cannot-call-pointer-method
 faq:
   - question: How is this different from "mismatched types"?
     answer: Mismatched types is two operands of one expression disagreeing with each other. This one is a single value disagreeing with a declared type — a parameter, a return, a field or a variable.

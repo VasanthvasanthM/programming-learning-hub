@@ -8,6 +8,9 @@ version: Next.js 16.5.3
 tested: yes
 reviewed: 2026-12-28
 answer: "Every export of a file marked 'use server' becomes a network endpoint, so every one of them must be async. The build names the file, the line and the function. Adding async to the declaration is the whole fix."
+related:
+  - event-handlers-cannot-be-passed
+  - node-module-in-a-client-component
 faq:
   - question: Why must it be async when my function does nothing slow?
     answer: Because the call always crosses the network. The browser gets a reference, invoking it makes a request, and a request is always a promise.

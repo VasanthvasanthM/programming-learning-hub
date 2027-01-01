@@ -13,6 +13,7 @@ related:
   - index-out-of-range-exception
   - key-not-found-exception
   - null-reference-exception
+  - object-disposed-exception
 faq:
   - question: Why is modifying during iteration not allowed?
     answer: Because the enumerator holds a position, and inserting or removing invalidates it. Rather than silently skipping or repeating items, the collection tracks a version number and throws when it changes.

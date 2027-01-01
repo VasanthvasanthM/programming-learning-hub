@@ -8,6 +8,9 @@ version: Next.js 16.5.3
 tested: yes
 reviewed: 2026-12-28
 answer: "A client component imported a Node built-in such as node:fs. There is no filesystem in a browser, so the bundler cannot produce a chunk for it. Move the work to a server component, a server action, or a route handler."
+related:
+  - event-handlers-cannot-be-passed
+  - server-actions-must-be-async
 faq:
   - question: Why is the error about a chunk rather than about my import?
     answer: Because the failure happens while generating the browser bundle. The import trace at the bottom names your file, which is the part to read first.

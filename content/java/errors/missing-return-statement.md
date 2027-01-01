@@ -12,6 +12,8 @@ answer: Some path through the method reaches the end without returning a value. 
 related:
   - cannot-find-symbol
   - incompatible-types
+  - stackoverflowerror
+  - variable-not-initialized
 faq:
   - question: Why does the caret point at the closing brace?
     answer: Because the fault is the absence of something. The brace is where a path falls out of the method without returning, so that is the position reported.

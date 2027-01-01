@@ -12,6 +12,7 @@ answer: Something was undefined and you read a property of it. The line that fai
 related:
   - x-is-not-a-function
   - cannot-access-before-initialization
+  - cannot-set-properties-of-null
 faq:
   - question: Why does the error name the property rather than my variable?
     answer: Because the engine knows what you asked for, not what you expected. "reading 'city'" means the thing before .city was undefined — so look at that expression, not at city.

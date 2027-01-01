@@ -12,6 +12,7 @@ answer: You tried to loop over, unpack or expand something that cannot produce i
 related:
   - nonetype-not-subscriptable
   - indexerror-list-index-out-of-range
+  - recursionerror
 faq:
   - question: What makes an object iterable?
     answer: Having an __iter__ method, or being a sequence with __getitem__. Lists, strings, dicts, sets, files and generators all qualify; numbers and None do not.

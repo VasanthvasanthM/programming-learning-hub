@@ -12,6 +12,7 @@ answer: You combined two different types in one expression. Go never converts fo
 related:
   - cannot-use-as-value
   - undefined
+  - struct-cannot-be-compared
 faq:
   - question: Why will int and int64 not mix, when both are 64 bits?
     answer: Because Go compares types, not sizes. They are distinct named types, so an explicit conversion is required even where no bits would change.

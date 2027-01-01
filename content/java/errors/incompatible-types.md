@@ -12,6 +12,7 @@ answer: You gave the compiler a value whose type does not match where it is goin
 related:
   - possible-lossy-conversion
   - cannot-find-symbol
+  - semicolon-expected
 faq:
   - question: What do required and found mean?
     answer: Required is the type the position expects, and found is the type of the value you gave. Read them in that order and the fix is usually obvious.

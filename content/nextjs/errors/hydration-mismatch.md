@@ -8,6 +8,9 @@ version: Next.js 16.5.3
 tested: yes
 reviewed: 2026-12-28
 answer: "The HTML the server sent and the first browser render disagree. The usual causes are a clock, a random value, a locale-dependent format, or reading localStorage during render. Fix the cause; suppressHydrationWarning only hides the warning."
+related:
+  - usesearchparams-suspense-boundary
+  - event-handlers-cannot-be-passed
 faq:
   - question: Why does it only happen in the browser?
     answer: Because it is a comparison. The server render succeeded and the browser render succeeded; hydration found they differ. Nothing is wrong with either one alone.

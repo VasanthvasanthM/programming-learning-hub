@@ -13,6 +13,7 @@ related:
   - format-exception
   - index-out-of-range-exception
   - cs0029-cannot-implicitly-convert
+  - overflow-exception
 faq:
   - question: Why does 1.0 / 0 not throw?
     answer: Because IEEE 754, which governs double and float, defines the result as Infinity. Integers have no such value, so there is nothing to return and the hardware raises an error instead.

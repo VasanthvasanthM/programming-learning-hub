@@ -39,6 +39,21 @@
 
   apply(read());
 
+  /**
+   * Mark the document as scripted, before first paint.
+   *
+   * The search box in the header is hidden in CSS and revealed only under
+   * `html.js`, because with no backend there is no honest `/search/?q=` page
+   * for it to submit to — a reader without JavaScript must see no box at all
+   * rather than an input that can never answer.
+   *
+   * This line rides along in the one render-BLOCKING script on the site
+   * instead of going in the deferred `search.js` for the same reason the theme
+   * attribute does: set after first paint, it is a header that visibly
+   * reflows on every navigation.
+   */
+  root.classList.add('js');
+
   function currentlyDark() {
     var explicit = root.getAttribute('data-theme');
     if (explicit) return explicit === 'dark';

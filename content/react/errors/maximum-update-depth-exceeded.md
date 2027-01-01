@@ -11,6 +11,7 @@ reviewed: 2026-12-26
 answer: An update is triggering another update, forever. Almost always an effect that sets state listed in its own dependency array, or a dependency that is a new object on every render. Remove the dependency, or stop setting it.
 related:
   - too-many-re-renders
+  - stale-closure
 faq:
   - question: How is this different from "Too many re-renders"?
     answer: That one is set during the render itself. This one is a loop through an effect — the component renders, the effect runs, it sets state, and round again.

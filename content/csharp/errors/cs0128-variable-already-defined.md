@@ -12,6 +12,7 @@ answer: The name is declared twice in the same block. Drop the second var to ass
 related:
   - cs0103-name-does-not-exist
   - cs0165-unassigned-local-variable
+  - cs8803-top-level-statements-must-precede
 faq:
   - question: Why can a nested block not reuse an outer name?
     answer: Because C# forbids shadowing a local. It is CS0136 rather than CS0128, and the reason is readability — two different variables with one name in overlapping scopes is a reliable source of bugs.

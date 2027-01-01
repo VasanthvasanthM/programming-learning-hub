@@ -12,6 +12,7 @@ answer: A relative path is resolved against the working directory, which is wher
 related:
   - modulenotfounderror
   - nameerror
+  - unicodedecodeerror
 faq:
   - question: Why does it work in my editor but not in the terminal?
     answer: Because they launch the program from different working directories. The editor usually uses the project root, your terminal uses wherever you happen to be.

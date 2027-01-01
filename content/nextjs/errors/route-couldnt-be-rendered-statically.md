@@ -8,6 +8,9 @@ version: Next.js 16.5.3
 tested: yes
 reviewed: 2026-12-27
 answer: "The route exports dynamic = 'error', which asks Next to fail rather than fall back to per-request rendering. Something in it then used a request API such as cookies(), so the build stops and names both the route and the API."
+related:
+  - usesearchparams-suspense-boundary
+  - hydration-mismatch
 faq:
   - question: Does this error appear without dynamic = 'error'?
     answer: No. Without it, Next quietly marks the route dynamic instead and the build succeeds. The export is what turns the fallback into a failure.

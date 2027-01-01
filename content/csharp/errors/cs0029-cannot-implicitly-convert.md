@@ -12,6 +12,8 @@ answer: The two types are unrelated, so no conversion exists at all. If an expli
 related:
   - cs1061-no-definition-for
   - cs0246-type-or-namespace-not-found
+  - cs0019-operator-cannot-be-applied
+  - invalid-cast-exception
 faq:
   - question: What is the difference between CS0029 and CS0266?
     answer: CS0029 means no conversion exists. CS0266 means one exists but loses information, so the compiler wants you to request it with a cast and take responsibility for the loss.

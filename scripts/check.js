@@ -12,10 +12,13 @@
  *   - an asset referenced by a path that is not on disk
  *   - an inline script, which would need a CSP hash and therefore make the
  *     output depend on the checkout's line endings
+ *   - a prev/next link that stopped generating, or points backwards
  */
 
 import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs';
 import { join } from 'node:path';
+
+import { loadPages, pagesOfKind } from './content.js';
 
 let checks = 0;
 const failures = [];
@@ -171,6 +174,229 @@ for (const path of pages) {
         }
       }
     }
+  }
+}
+
+// ------------------------------------------------- prev/next navigation
+
+/**
+ * Assert the onward path is actually on the page.
+ *
+ * Prev/next is generated markup with no visible failure mode: if the call is
+ * dropped from a layout, or the sequence collapses to one entry, every page
+ * still renders, every other check stays green, and the reader simply runs out
+ * of road. 149 error pages and 69 explained pages shipped with no prev/next at
+ * all and nothing here noticed.
+ *
+ * Three separate claims, because they fail separately:
+ *
+ *   1. ORDER IS NUMERIC. `pagesOfKind` sorts by `order` as a NUMBER. Sorted as
+ *      a string, lesson 10 lands between 1 and 2 and the "next" card walks the
+ *      reader backwards — correct-looking markup pointing the wrong way. This
+ *      asserts the built sequence rises, which a string sort cannot satisfy for
+ *      any track that reaches 10.
+ *   2. THE CARDS EXIST. Every page in a sequence of two or more carries a prev
+ *      or a next, and only the ends are allowed to carry just one.
+ *   3. THE CARDS POINT AT THE NEIGHBOUR. A prev/next that exists but names the
+ *      wrong page is worse than one that is missing.
+ *
+ * The expected sequence is read from `content/`, and the links from the built
+ * HTML on disk. A disagreement between them IS the failure.
+ *
+ * Error pages are absent from this list on purpose: they carry a track but no
+ * `order`, so they have no sequence to be the middle of. Reference pages are
+ * here to assert the opposite — that they carry none.
+ */
+const SEQUENCED_KINDS = [
+  { kind: 'lesson', nextLabel: 'Next lesson →' },
+  { kind: 'concept', nextLabel: 'Next explainer →' },
+];
+
+/** `/python/dictionaries/` → `python/dictionaries/index.html`, as build-pages writes it. */
+const builtPathFor = (url) => {
+  const clean = url.replace(/^\/+|\/+$/g, '');
+  return clean === '' ? 'index.html' : join(clean, 'index.html');
+};
+
+/** The prev/next hrefs a built page actually carries. */
+function navLinks(html) {
+  const row = html.match(/<nav class="pn-row"[^>]*>([\s\S]*?)<\/nav>/);
+  if (!row) return { prev: null, next: null, nextLabel: null, rows: 0 };
+  return {
+    prev: (row[1].match(/class="pn pn--prev" href="([^"]+)"/) || [])[1] || null,
+    next: (row[1].match(/class="pn pn--next" href="([^"]+)"/) || [])[1] || null,
+    nextLabel: (row[1].match(/class="pn pn--next"[^>]*><span>([^<]*)<\/span>/) || [])[1] || null,
+    rows: (html.match(/<nav class="pn-row"/g) || []).length,
+  };
+}
+
+const contentPages = loadPages();
+const tracksWithNav = new Set();
+
+for (const { kind, nextLabel } of SEQUENCED_KINDS) {
+  const ofKind = pagesOfKind(contentPages, kind);
+  const trackSlugs = [...new Set(ofKind.map((p) => p.track).filter(Boolean))].sort();
+
+  for (const slug of trackSlugs) {
+    const sequence = ofKind.filter((p) => p.track === slug);
+
+    // (1) The sequence must rise. Only assert it where `order` is the thing
+    // doing the sorting — a kind whose pages carry no `order` is ordered by the
+    // URL tiebreak, and there is no number to be ascending.
+    const orders = sequence.map((p) => p.order).filter((o) => o !== undefined);
+    if (orders.length === sequence.length && orders.length > 1) {
+      const numbers = orders.map(Number);
+      const rising = numbers.every((n, i) => i === 0 || n > numbers[i - 1]);
+      ok(
+        rising,
+        `${kind}s in /${slug}/ are not in ascending order (${numbers.join(
+          ', ',
+        )}) — a string sort would put 10 before 2 and link readers backwards`,
+      );
+    }
+
+    if (sequence.length < 2) continue;
+    tracksWithNav.add(`${kind}:${slug}`);
+
+    sequence.forEach((page, i) => {
+      const path = builtPathFor(page.url);
+      if (!existsSync(path)) {
+        failures.push(`${path}: ${kind} in /${slug}/ is in content but not on disk`);
+        checks += 1;
+        return;
+      }
+      const found = navLinks(readFileSync(path, 'utf8'));
+      const expectPrev = i > 0 ? sequence[i - 1].url : null;
+      const expectNext = i < sequence.length - 1 ? sequence[i + 1].url : null;
+
+      // (2) Something onward must be there. The first and last of a track are
+      // the only pages allowed to carry one card instead of two.
+      ok(
+        found.prev !== null || found.next !== null,
+        `${path}: ${kind} ${i + 1} of ${sequence.length} in /${slug}/ carries no prev or next link`,
+      );
+      ok(found.rows <= 1, `${path}: has ${found.rows} prev/next rows, expected at most 1`);
+
+      // (3) …and point where the sequence says.
+      ok(
+        found.prev === expectPrev,
+        `${path}: prev is ${found.prev ?? 'absent'}, expected ${expectPrev ?? 'absent'}`,
+      );
+      ok(
+        found.next === expectNext,
+        `${path}: next is ${found.next ?? 'absent'}, expected ${expectNext ?? 'absent'}`,
+      );
+      // Only when a next card is actually present. Asserting the label of a
+      // row that is missing entirely restates the failure above as
+      // `labelled "null"`, which reads like a second, different bug.
+      if (expectNext && found.next !== null) {
+        ok(
+          found.nextLabel === nextLabel,
+          `${path}: next card is labelled "${found.nextLabel}", expected "${nextLabel}"`,
+        );
+      }
+    });
+  }
+}
+
+ok(
+  tracksWithNav.size > 0,
+  'no track has a prev/next sequence at all — prevNextMarkup has stopped generating',
+);
+
+// A cheat sheet renders through lessonLayout and so reaches prevNextMarkup. It
+// must come out with no cards: it sits beside the path, not on it. Widening the
+// sibling filter is the change that would silently put it in the sequence.
+for (const page of contentPages.filter((p) => p.kind === 'reference')) {
+  const path = builtPathFor(page.url);
+  if (!existsSync(path)) continue;
+  // Whole page, for the same reason as the error pages below: navLinks() stops
+  // at the first `pn-row`, so anything in a second one goes unseen.
+  const html = readFileSync(path, 'utf8');
+  ok(
+    !/class="pn pn--(?:prev|next)"/.test(html),
+    `${path}: a reference page carries prev/next, but a cheat sheet is not a stop on the path`,
+  );
+}
+
+// ------------------------------------------------ error pages: one link up
+
+/**
+ * Error pages: one link up, and no sequence.
+ *
+ * The two halves are asserted separately because they are separate claims,
+ * and the second one is the one that rots. An error page carries a track but
+ * no `order`, so anyone who later widens prev/next to "any page with a track"
+ * gets 149 pages of plausible-looking pairs — `ImportError` beside
+ * `IndexError` because of their second letter — and no test to say otherwise.
+ * `pn--back` vs `pn--prev` is what makes "up and out" distinguishable from
+ * "one step back along a path" after the markup is generated.
+ *
+ * The anchor is resolved, not assumed. `/python/#error-pages` with no such id
+ * on the track page is the quietest possible broken link: the browser serves
+ * the page, lands at the top, and reports nothing. trackLayout only emits that
+ * heading when the track has errors, so the two conditions have to agree.
+ */
+const errorsByTrack = new Map();
+for (const page of pagesOfKind(contentPages, 'error')) {
+  if (!page.track) continue;
+  if (!errorsByTrack.has(page.track)) errorsByTrack.set(page.track, []);
+  errorsByTrack.get(page.track).push(page);
+}
+
+ok(errorsByTrack.size > 0, 'no track has any error pages — the error layout is unreachable');
+
+for (const [slug, errorPages] of [...errorsByTrack.entries()].sort()) {
+  // The link names a count and a label, so assert the rendered text rather
+  // than just the href: "All 19 Python errors" on a track with 20 is a link
+  // that works and lies, and only the text reveals it.
+  const trackPage = contentPages.find((p) => p.kind === 'track' && p.slug === slug);
+  const label = trackPage?.nav || slug.replace(/-/g, ' ').replace(/\b[a-z]/g, (c) => c.toUpperCase());
+  const expectHref = `/${slug}/#error-pages`;
+  const expectText = `All ${errorPages.length} ${label} errors`;
+
+  // The fragment must exist on the track page it points at.
+  const trackPath = builtPathFor(`/${slug}/`);
+  if (existsSync(trackPath)) {
+    ok(
+      /id="error-pages"/.test(readFileSync(trackPath, 'utf8')),
+      `${trackPath}: ${errorPages.length} error pages link to ${expectHref}, but the track page has no id="error-pages"`,
+    );
+  }
+
+  for (const page of errorPages) {
+    const path = builtPathFor(page.url);
+    if (!existsSync(path)) {
+      failures.push(`${path}: error page is in content but not on disk`);
+      checks += 1;
+      continue;
+    }
+    const html = readFileSync(path, 'utf8');
+
+    const back = html.match(/<a class="pn pn--back" href="([^"]+)">([\s\S]*?)<\/a>/);
+    ok(back !== null, `${path}: error page carries no link back to the track's error index`);
+    if (back) {
+      ok(back[1] === expectHref, `${path}: back link points at ${back[1]}, expected ${expectHref}`);
+      const text = back[2].replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim();
+      ok(
+        text.includes(expectText),
+        `${path}: back link reads "${text}", expected it to name "${expectText}"`,
+      );
+    }
+
+    // And no sequence. An error page is not a step on a path.
+    //
+    // Scanned over the WHOLE page, not through navLinks(), which reads only the
+    // FIRST `pn-row` — on an error page that is the back-link row, so a second
+    // row holding a real prev/next pair sat behind it completely unexamined.
+    // Caught by injecting exactly that and watching this assertion stay green.
+    const strays = [...html.matchAll(/class="pn pn--(prev|next)" href="([^"]+)"/g)];
+    ok(
+      strays.length === 0,
+      `${path}: error page carries ${strays
+        .map((m) => `${m[1]}=${m[2]}`)
+        .join(', ')}, but error pages have no \`order\` and so no sequence to be in the middle of`,
+    );
   }
 }
 

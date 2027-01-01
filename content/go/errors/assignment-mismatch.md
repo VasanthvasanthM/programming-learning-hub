@@ -12,6 +12,7 @@ answer: The number of variables on the left does not match the number of values 
 related:
   - no-new-variables
   - cannot-use-as-value
+  - missing-return
 faq:
   - question: Why will Go not let me ignore the extra value?
     answer: Because the extra value is usually an error, and silently dropping it is the failure the whole convention exists to prevent. Ignoring it must be something you wrote.

@@ -76,9 +76,22 @@
     function mark() {
       if (done) return;
       done = true;
+      // Read the clock HERE, not when the script loaded. A date captured at
+      // boot serves yesterday to anyone who left the tab open overnight.
       progress[current] = new Date().toISOString().slice(0, 10);
       writeProgress(progress);
       paint();
+    }
+
+    // A lesson WITH self-check questions is finished when they are answered,
+    // not when the reader reached the bottom. Arming the scroll and timer
+    // signals as well would hand out the tick for scrolling past the questions,
+    // which is the one thing the questions exist to stop — so on these pages
+    // quiz.js owns the mark, and on every page without questions the original
+    // two signals stand unchanged.
+    if (document.querySelector('[data-quiz]')) {
+      document.addEventListener('learnhub:lesson-complete', mark);
+      return;
     }
 
     var faq = document.querySelector('.faq');

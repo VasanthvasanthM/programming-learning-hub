@@ -117,6 +117,59 @@ for (const page of pages) {
     }
   }
 
+  // --- self-check questions ------------------------------------------------
+  //
+  // Counted on the BUILT page, not on the `:::quiz` blocks in the source. The
+  // source is where the author writes them; this is where the reader gets
+  // them, and the two have already diverged once on this site when `html:
+  // false` escaped 170 pages of <details> into visible angle brackets.
+  const quizzes = (html.match(/class="quiz"/g) || []).length;
+  if (quizzes) {
+    ok(
+      quizzes >= 3,
+      `${where}: has ${quizzes} self-check question(s) — a lesson has none or at least 3`,
+    );
+    // The answer is marked in the markup, so this is checkable where it
+    // matters: one `data-right` per box, or the reader is told they are wrong
+    // for picking the only right answer.
+    const marked = (html.match(/\sdata-right\b/g) || []).length;
+    ok(
+      marked === quizzes,
+      `${where}: ${quizzes} question(s) but ${marked} marked answer(s)`,
+    );
+    // The box without its checker is inert: real radios that do nothing, and a
+    // reader who answers and is told nothing at all.
+    ok(
+      /<script src="\/assets\/js\/quiz\.[0-9a-f]{8}\.js"/.test(html),
+      `${where}: renders ${quizzes} question(s) but loads no quiz script`,
+    );
+    // A quiz answer is the one output on this site nobody executed, so it must
+    // not be dressed as one.
+    const quizBlocks = html.match(/<div class="quiz"[\s\S]*?<\/details><\/div>/g) || [];
+    for (const block of quizBlocks) {
+      ok(
+        !block.includes('code-output'),
+        `${where}: a self-check question contains an Output pane, which claims it was run`,
+      );
+    }
+  }
+  if (page.kind === 'lesson') {
+    // verify-examples.js pairs a runnable fence with the NEXT fence in the
+    // file when that one is tagged `output`. It does not know about `:::`, so
+    // a quiz whose last fence is followed by a later example's captured output
+    // would be run against it and fail a build for a mismatch between two
+    // blocks that have nothing to do with each other.
+    const quizEnds = [...page.body.matchAll(/^:::quiz[ \t]*$[\s\S]*?^:::[ \t]*$/gm)];
+    for (const match of quizEnds) {
+      const after = page.body.slice(match.index + match[0].length);
+      const nextFence = /^```(\S*)/m.exec(after);
+      ok(
+        !nextFence || nextFence[1] !== 'output',
+        `${where}: an \`\`\`output fence follows a :::quiz, so verify-examples.js would pair them`,
+      );
+    }
+  }
+
   // --- trust ---------------------------------------------------------------
   // The home page is a signpost, not a document: it carries no claim of its
   // own that a review date or a correction link would apply to.
@@ -251,6 +304,41 @@ for (const hop of firstHop) {
 for (const page of pages) {
   if (page.url === '/') continue;
   ok(secondHop.has(page.url), `${page.url}: not reachable from the home page in two clicks`);
+}
+
+// --- self-check coverage ---------------------------------------------------
+
+/**
+ * Report coverage per track rather than asserting it.
+ *
+ * Questions arrive a track at a time — 638 lessons is a content job measured in
+ * weeks, not a build step — so a threshold here would either be set low enough
+ * to assert nothing or fail every build until the last track lands. What is
+ * worth having in the meantime is the number, printed where it cannot be
+ * mistaken for done.
+ */
+const coverage = new Map();
+for (const lesson of pagesOfKind(pages, 'lesson')) {
+  const row = coverage.get(lesson.track) || { total: 0, withQuiz: 0, questions: 0 };
+  row.total += 1;
+  const count = (lesson.body.match(/^:::quiz[ \t]*$/gm) || []).length;
+  if (count) {
+    row.withQuiz += 1;
+    row.questions += count;
+  }
+  coverage.set(lesson.track, row);
+}
+
+const covered = [...coverage.values()].reduce((sum, row) => sum + row.withQuiz, 0);
+const lessonTotal = [...coverage.values()].reduce((sum, row) => sum + row.total, 0);
+const questionTotal = [...coverage.values()].reduce((sum, row) => sum + row.questions, 0);
+
+console.log(
+  `check:content — self-check coverage ${covered}/${lessonTotal} lessons, ${questionTotal} questions`,
+);
+for (const [track, row] of [...coverage.entries()].sort()) {
+  if (!row.withQuiz) continue;
+  console.log(`  ${track}: ${row.withQuiz}/${row.total} lessons, ${row.questions} questions`);
 }
 
 // --- report ----------------------------------------------------------------

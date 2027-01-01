@@ -12,6 +12,7 @@ answer: The name is not in scope at the point you used it. Either it is misspell
 related:
   - cs0165-unassigned-local-variable
   - cs0161-not-all-code-paths-return-a-value
+  - cs0200-property-cannot-be-assigned
 faq:
   - question: Why does the compiler say it does not exist when I can see it?
     answer: Because scope is decided by braces, not by the order of lines. A name declared inside an if or a loop body stops existing when that block closes, even though it is visibly above your line.

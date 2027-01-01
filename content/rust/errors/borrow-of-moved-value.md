@@ -9,6 +9,9 @@ version: Rust 1.101.0
 tested: yes
 reviewed: 2026-12-27
 answer: You used a variable after its value was given away. Assigning a String to another variable does not copy it, it MOVES it, and the old name stops working. Borrow it with an ampersand if you only need to read it, or call .clone() if you genuinely need a second copy.
+related:
+  - cannot-move-out-of-borrowed-content
+  - mismatched-types
 faq:
   - question: What is the difference between "borrow of moved value" and "use of moved value"?
     answer: Only how you touched it afterwards. Printing or taking a reference is a borrow; passing it on by value is a use. Both are E0382 and both have the same cause, so the fixes are identical.

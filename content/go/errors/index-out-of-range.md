@@ -12,6 +12,7 @@ answer: You read or wrote a position that does not exist. The message gives the 
 related:
   - slice-bounds-out-of-range
   - nil-map-assignment
+  - integer-divide-by-zero
 faq:
   - question: What do the two numbers mean?
     answer: The first is the index you asked for and the second is the length of the slice. index out of range [3] with length 3 means valid indexes were 0, 1 and 2.

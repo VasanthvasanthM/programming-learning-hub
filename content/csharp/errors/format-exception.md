@@ -13,6 +13,7 @@ related:
   - cs0029-cannot-implicitly-convert
   - null-reference-exception
   - index-out-of-range-exception
+  - argument-null-exception
 faq:
   - question: Parse or TryParse?
     answer: TryParse for input from a file, a user, a network or an environment variable. Parse only for text you control, such as a literal, where failure means your own code is wrong.
