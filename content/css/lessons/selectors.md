@@ -1,269 +1,296 @@
 ---
-title: Selectors, and what they really match
-description: Read a selector from the right and it stops being a guess. Combinators, :has and :where, each one rendered and measured in the page.
+title: Selectors, from tag name to :has()
+description: Start at p and finish at :has(). Every selector kind in a short example, rendered in Chrome, with the values the browser computed printed underneath.
 kind: lesson
 track: css
-block: A · Selectors and the cascade
-order: 1
+block: B · Selectors and the cascade
+order: 6
 runtime: css
 version: Chrome 159
 tested: yes
-reviewed: 2026-12-21
-answer: A selector describes an element by its own features and by what is around it. The last part names the element being styled, and everything to the left is a condition on its ancestors or siblings, so reading a selector backwards is the quickest way to see what it will hit.
+reviewed: 2027-01-01
+answer: The selector is the part before the curly braces, and it names the elements the declarations apply to. A tag name matches every element of that type, a dot matches a class, a hash matches one id, and a comma joins several selectors into one rule. Read any selector from the right — the last part is the element that gets styled.
 faq:
   - question: What is the difference between a space and a greater-than sign?
     answer: A space matches a descendant at any depth. The greater-than sign matches only a direct child, which is stricter and usually what you meant.
-  - question: Does :is() behave like :where()?
-    answer: They match the same elements. :is() takes the weight of its strongest argument, :where() always counts as zero, which makes :where() the right choice for defaults.
-  - question: Can a selector look at a parent?
+  - question: Should I style by class or by id?
+    answer: By class. An id can only match one element and every later rule has to beat it. A class can be reused and is easy to override.
+  - question: Can a selector look at a parent element?
     answer: Yes, with :has(). It works in every current browser, and it is the only way to style an element because of what is inside it.
-  - question: Is a long selector slower?
-    answer: Hardly ever enough to notice. Browsers match right to left and drop a non-matching element on the first part. Write for clarity; the real cost is in layout.
+  - question: Why does my rule do nothing?
+    answer: Read it from the right. Usually the last part never matched, or there is a space where you meant a greater-than sign.
 ---
 
-A selector is a question, and the answer is a set of elements. To predict that
-set, read it **from the right**: the last part names the element being styled,
-and everything before it is a condition.
-
-On this page you will learn:
-
-- what each combinator matches, and which one breaks when markup is wrapped
-- how to style an element because of what is *inside* it, with `:has()`
-- why `:where()` matches the same elements as `:is()` but never wins a fight
-- why reading right to left predicts the result every time
+A CSS rule has two parts. The **selector** says which elements. The
+**declarations** inside the braces say what to change.
 
 :::syntax
 ```css
-ancestor descendant { }   /* a descendant at any depth */
-parent > child { }        /* a direct child only */
-a + b { }                 /* the very next sibling */
-a ~ b { }                 /* any later sibling */
+selector {
+  property: value;
+  property: value;
+}
 ```
-
-The rightmost part names the element being styled. Everything to its left is a
-condition on what surrounds it.
 :::
+
+## Pick by tag name
 
 ```html index.html
 <style>
-  body { margin: 0; font-family: Arial, Helvetica, sans-serif; }
-  .card { padding: 14px; background-color: #e8eef6; }
-  blockquote { margin: 12px 0 0; padding: 12px; background-color: #ffffff; }
+  p { color: rgb(0, 90, 200); }
+</style>
+<p data-measure="color">Every paragraph turns blue.</p>
+<p data-measure="color">This one too.</p>
+<div data-measure="color">This div is not a paragraph, so it is untouched.</div>
+```
+
+```output
+element | property | value
+--------+----------+----------------
+p       | color    | rgb(0, 90, 200)
+p       | color    | rgb(0, 90, 200)
+div     | color    | rgb(0, 0, 0)
+```
+
+A tag name matches every element of that type. Both paragraphs came back blue.
+
+The `div` stayed black. It is not a `p`.
+
+## Pick by class
+
+A dot means "has this class".
+
+```html index.html
+<style>
+  .note { background-color: rgb(255, 235, 160); }
+</style>
+<p class="note" data-measure="background-color">This paragraph carries the note class.</p>
+<p data-measure="background-color">This one carries no class.</p>
+```
+
+```output
+element | property         | value
+--------+------------------+-------------------
+p.note  | background-color | rgb(255, 235, 160)
+p       | background-color | rgba(0, 0, 0, 0)
+```
+
+One paragraph has `class="note"`, so it got the yellow background. The other
+reports `rgba(0, 0, 0, 0)`, which is how a browser spells "no background".
+
+A class is the selector you will use most. Put one on anything you style more
+than once.
+
+## Pick by id
+
+A hash means "has this id".
+
+```html index.html
+<style>
+  #total { font-weight: 700; }
+</style>
+<p id="total" data-measure="font-weight">Total: 42</p>
+<p data-measure="font-weight">Subtotal: 40</p>
+```
+
+```output
+element | property    | value
+--------+-------------+------
+p#total | font-weight | 700
+p       | font-weight | 400
+```
+
+`#total` matched one paragraph and made it bold. The other stayed at 400, which
+is normal weight.
+
+An id is unique in a page, so this selector can never match two elements. Prefer
+a class anyway: an id is hard to override later, as
+[Specificity](/css/specificity/) shows.
+
+## One rule, several selectors
+
+A comma joins selectors. The declarations apply to all of them.
+
+```html index.html
+<style>
+  h2, .lead, #price { color: rgb(0, 110, 90); }
+</style>
+<h2 data-measure="color">A heading</h2>
+<p class="lead" data-measure="color">A lead paragraph</p>
+<p id="price" data-measure="color">12.00</p>
+<p data-measure="color">An ordinary paragraph</p>
+```
+
+```output
+element | property | value
+--------+----------+----------------
+h2      | color    | rgb(0, 110, 90)
+p.lead  | color    | rgb(0, 110, 90)
+p#price | color    | rgb(0, 110, 90)
+p       | color    | rgb(0, 0, 0)
+```
+
+A tag, a class and an id in one rule. The last paragraph matches none of them
+and stays black.
+
+:::note
+`*` matches every element on the page. It is used almost only in resets — see
+[Resets](/css/resets/).
+:::
+
+## A space means "anywhere inside"
+
+```html index.html
+<style>
   .card p { color: rgb(200, 0, 0); }
   .card > p { font-weight: 700; }
 </style>
 <div class="card">
-  <p data-label="direct child p" data-measure="color,font-weight">A — a direct child of the card</p>
+  <p data-label="direct child" data-measure="color,font-weight">A paragraph in the card</p>
   <blockquote>
-    <p data-label="grandchild p" data-measure="color,font-weight">B — one level deeper</p>
+    <p data-label="one level deeper" data-measure="color,font-weight">A paragraph inside a quote</p>
   </blockquote>
 </div>
 ```
 
 ```output
-element        | property    | value
----------------+-------------+---------------
-direct child p | color       | rgb(200, 0, 0)
-direct child p | font-weight | 700
-grandchild p   | color       | rgb(200, 0, 0)
-grandchild p   | font-weight | 400
+element          | property    | value
+-----------------+-------------+---------------
+direct child     | color       | rgb(200, 0, 0)
+direct child     | font-weight | 700
+one level deeper | color       | rgb(200, 0, 0)
+one level deeper | font-weight | 400
 ```
 
-Both paragraphs are red, because `.card p` matches a descendant at any depth.
-Only the first is bold, because `.card > p` wants a *direct child*.
+Both paragraphs are red. `.card p` matches a `p` at any depth below the card.
 
-One character is the whole difference. The deeper paragraph is the one that
-breaks later, when somebody wraps the component in another element.
+Only the first is bold. `.card > p` wants a **direct child**, and the second
+paragraph has a `blockquote` in between.
 
-**The combinators, side by side.**
-
-| Written | Name | Matches | Fails when |
-| --- | --- | --- | --- |
-| `.card p` | descendant | any `p` below `.card`, at any depth | a `p` appears in a nested widget you did not mean to style |
-| `.card > p` | child | a `p` whose direct parent is `.card` | somebody wraps the paragraphs in a `<div>` |
-| `h2 + p` | next sibling | the one `p` immediately after an `h2` | an element is inserted between them |
-| `h2 ~ p` | later sibling | every `p` after an `h2`, same parent | you expected it to reach earlier siblings |
+One character is the whole difference. Write `>` when you mean it, or the rule
+reaches into whatever somebody nests inside your component later.
 
 ## Siblings only look forwards
 
 ```html index.html
 <style>
-  body { margin: 0; font-family: Arial, Helvetica, sans-serif; }
-  p { margin: 0 0 6px; padding: 8px; background-color: #eef1f5; }
-  h2 { margin: 0 0 6px; padding: 8px; background-color: #37474f; color: #ffffff; font-size: 15px; }
   h2 + p { color: rgb(0, 120, 0); }
   h2 ~ p { font-style: italic; }
 </style>
-<p data-label="p before the heading" data-measure="color,font-style">Before the heading</p>
+<p data-label="before the heading" data-measure="color,font-style">Before</p>
 <h2>A heading</h2>
-<p data-label="p immediately after" data-measure="color,font-style">Right after it</p>
-<p data-label="later p" data-measure="color,font-style">Further down</p>
+<p data-label="straight after" data-measure="color,font-style">Straight after</p>
+<p data-label="further down" data-measure="color,font-style">Further down</p>
 ```
 
 ```output
-element              | property   | value
----------------------+------------+---------------
-p before the heading | color      | rgb(0, 0, 0)
-p before the heading | font-style | normal
-p immediately after  | color      | rgb(0, 120, 0)
-p immediately after  | font-style | italic
-later p              | color      | rgb(0, 0, 0)
-later p              | font-style | italic
+element            | property   | value
+-------------------+------------+---------------
+before the heading | color      | rgb(0, 0, 0)
+before the heading | font-style | normal
+straight after     | color      | rgb(0, 120, 0)
+straight after     | font-style | italic
+further down       | color      | rgb(0, 0, 0)
+further down       | font-style | italic
 ```
 
-`+` means the very next sibling. `~` means any sibling after it. Neither looks
-backwards, so the paragraph above the heading matches nothing at all.
+`+` is the very next sibling, so only one paragraph turned green. `~` is every
+later sibling, so two turned italic.
 
-## :has() is the one that looks the other way
+Neither looks backwards. The paragraph above the heading matched nothing, and
+there is no previous-sibling combinator in CSS.
+
+## :has() looks inside
 
 ```html index.html
 <style>
-  body { margin: 0; font-family: Arial, Helvetica, sans-serif; }
-  .card { width: 220px; margin-bottom: 14px; padding: 12px; border: 3px solid rgb(120, 120, 120); font-size: 13px; }
-  .card:has(img) { border-color: rgb(0, 90, 200); }
-  .card:not(:has(img)) { border-style: dashed; }
+  label { display: block; padding: 4px; }
+  label:has(input:required) { background-color: rgb(255, 220, 220); }
 </style>
-<div class="card" data-label="card containing an image" data-measure="border-top-color,border-top-style">
-  <img src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='60' height='40'%3E%3Crect width='60' height='40' fill='%231565c0'/%3E%3C/svg%3E" alt="" width="60" height="40">
-  <div>This card has an image</div>
-</div>
-<div class="card" data-label="card with no image" data-measure="border-top-color,border-top-style">
-  <div>This one is text only</div>
-</div>
+<label data-label="row with a required field" data-measure="background-color">Email <input type="email" required></label>
+<label data-label="row without one" data-measure="background-color">Nickname <input type="text"></label>
 ```
 
 ```output
-element                  | property         | value
--------------------------+------------------+-------------------
-card containing an image | border-top-color | rgb(0, 90, 200)
-card containing an image | border-top-style | solid
-card with no image       | border-top-color | rgb(120, 120, 120)
-card with no image       | border-top-style | dashed
+element                   | property         | value
+--------------------------+------------------+-------------------
+row with a required field | background-color | rgb(255, 220, 220)
+row without one           | background-color | rgba(0, 0, 0, 0)
 ```
 
-`:has()` asks about what is inside an element and styles the element itself.
+`:has()` asks what an element contains, then styles that element. The row
+holding a required input turned pink. The other has no background.
 
-One card gets a solid blue border because it contains an image. The other gets a
-dashed grey one because it does not.
-
-This used to need a class added by JavaScript.
-
-## :where() matches the same elements and weighs nothing
-
-```html index.html
-<style>
-  body { margin: 0; font-family: Arial, Helvetica, sans-serif; padding: 14px; }
-  :where(.theme) a { color: rgb(0, 0, 200); }
-  .content a { color: rgb(200, 0, 100); }
-</style>
-<div class="theme content">
-  <a href="/css/specificity/" data-measure="color">Which rule won?</a>
-</div>
-```
-
-```output
-element | property | value
---------+----------+-----------------
-a       | color    | rgb(200, 0, 100)
-```
-
-The link is pink, so `.content a` won. `:where(.theme) a` counts as just `a`,
-because anything inside `:where()` adds no weight.
-
-Use `:where()` for defaults you expect people to override, and `:is()` when you
-want the weight to count.
-
-### The functional pseudo-classes compared
-
-| Selector | Matches | Specificity it contributes | Use it when |
-| --- | --- | --- | --- |
-| `:is(a, b)` | anything matching `a` or `b` | that of its **strongest** argument | shortening a long list of selectors and you want the weight |
-| `:where(a, b)` | the same elements as `:is()` | **always zero** | shipping defaults other people must be able to override |
-| `:not(a)` | everything that is not `a` | that of its strongest argument | excluding a case from a broader rule |
-| `:has(a)` | an element that **contains** `a` | that of its strongest argument | styling a parent because of its contents |
-
-:::note
-`:is()` and `:where()` also forgive invalid arguments: one unknown selector in
-the list does not throw the whole rule away, which is not true of a plain comma
-separated list.
-:::
+Every other selector here looks down or sideways. This is the one that looks in,
+and it replaces a class you used to add with JavaScript.
 
 ## Why it works
 
-Browsers match selectors **right to left**, and that one fact explains most of
-their behaviour.
+The browser never goes looking for your selector. It takes one element at a
+time and asks whether the selector describes it, starting from the **rightmost**
+part.
 
-Take `.card > p`. Going left to right, the engine would have to find every
-`.card` and walk its children.
+For `.card > p` it starts at a `<p>` and asks "is my parent a `.card`?" If the
+answer is no, it stops there and never reads the left-hand side at all.
 
-Instead it starts at the `<p>` it is styling and asks "is my parent a `.card`?".
-If not, it stops there. The rightmost part does the rejecting, and the rest is
-only checked for the few elements that got past it.
+So reading a selector from the right predicts the result. The last part names
+the element being styled; everything to its left is a condition on what
+surrounds it.
 
-So a long descendant selector is rarely the performance problem people fear, and
-the rightmost part is the one worth making specific.
-
-It also explains why siblings only point forwards. Matching backwards would mean
-that adding an element could restyle the elements already laid out above it.
-
-`:has()` breaks that rule on purpose, which is why it took so long to ship. The
-browser must re-check an ancestor whenever a descendant changes, so use it where
-it saves you a class toggle in JavaScript rather than as a general-purpose
-combinator.
+It also explains the forward-only siblings. Matching backwards would let a new
+element restyle the ones already laid out above it. `:has()` breaks that rule on
+purpose.
 
 ## Common mistakes
 
 | Mistake | What happens | The fix |
 | --- | --- | --- |
-| A space where you meant a child — `.nav a` | Reaches into a dropdown three levels down and restyles it | `.nav > ul > li > a`, which says what you meant |
-| Expecting `+` or `~` to look backwards | Nothing matches; the element above is never selected | There is no previous-sibling combinator — use `:has()` or change the markup |
-| Reaching for `!important` when a rule seems ignored | The next person has to escalate too, and the real cause is still there | Read the selector right to left; usually the rightmost part never matched |
-| `:is(#app)` when you wanted no weight | Carries a whole id (1-0-0) into every rule it appears in | `:where(#app)`, which carries nothing |
-| `p:first-child` for "the first paragraph" | Matches nothing when a heading comes first | `p:first-of-type` counts per tag |
+| A space where you meant `>`, as in `.nav a` | Reaches into a dropdown three levels down and restyles it | `.nav > li > a`, which says what you meant |
+| Expecting `+` or `~` to look backwards | Nothing matches, and the element above is never selected | Use `:has()`, or change the markup |
+| Styling by id out of habit | Every rule written afterwards has to beat it | Use a class |
+| Two classes written `.btn .primary` | That reads as "a `.primary` inside a `.btn`" | `.btn.primary`, with no space |
 
 ## Practice
 
-**Which element does `.card > :first-child` match?** Have a guess first —
-`:first-child` is about position among siblings, not about the tag.
+:::quiz
+A `<p>` sits directly inside `.card`. A second `<p>` sits inside a
+`<blockquote>` inside `.card`. Which selector matches only the first one?
 
-```html index.html
-<style>
-  body { margin: 0; font-family: Arial, Helvetica, sans-serif; }
-  .card { padding: 14px; background-color: #f1f3f6; }
-  .card > * { margin: 0 0 8px; padding: 8px; background-color: #ffffff; }
-  .card > :first-child { color: rgb(0, 100, 0); }
-  .card > p:first-of-type { font-weight: 700; }
-</style>
-<div class="card">
-  <h3 data-label="the h3, first child" data-measure="color,font-weight">Title</h3>
-  <p data-label="the first p" data-measure="color,font-weight">First paragraph</p>
-  <p data-label="the second p" data-measure="color,font-weight">Second paragraph</p>
-</div>
-```
+- [ ] `.card p`
+- [x] `.card > p`
+- [ ] `.card + p`
+- [ ] `.card ~ p`
+> The space in `.card p` matches a paragraph at any depth, so it catches both. `>` restricts the match to a direct child. `+` and `~` look at siblings of `.card` itself, not at anything inside it.
+:::
 
-```output
-element             | property    | value
---------------------+-------------+---------------
-the h3, first child | color       | rgb(0, 100, 0)
-the h3, first child | font-weight | 700
-the first p         | color       | rgb(0, 0, 0)
-the first p         | font-weight | 700
-the second p        | color       | rgb(0, 0, 0)
-the second p        | font-weight | 400
-```
+:::quiz
+You want to colour a `<label>` that comes immediately **before** a required
+`<input>`. Which selector styles the label?
 
-`:first-child` matched the `<h3>`, because the heading is the first child, not
-the first paragraph.
+- [ ] `label + input:required`
+- [x] `label:has(+ input:required)`
+- [ ] `input:required ~ label`
+- [ ] `label ~ input:required`
+> Two of these select the input rather than the label, because the rightmost part names what gets styled. `input:required ~ label` does select a label, but only one that comes after the input. `:has()` is the one that can ask about a neighbour and still style the label.
+:::
 
-`:first-of-type` is the one that counts per tag, and it matched the first `<p>`.
-Writing `p:first-child` here would have matched nothing, which is the most common
-selector surprise in CSS.
+:::quiz
+An element has `class="btn primary"`. Which selector matches it without also
+matching an element that has only one of those two classes?
+
+- [ ] `.btn .primary`
+- [x] `.btn.primary`
+- [ ] `.btn, .primary`
+- [ ] `.btn > .primary`
+> A space means "inside", so `.btn .primary` looks for a `.primary` nested in a `.btn`. The comma version matches each class separately, so it hits elements with either one. Joined with no space, the selector means "has both classes at once".
+:::
 
 :::keypoints
-- Read a selector from the right. The last part names the element; everything left of it is a condition.
-- A space matches any descendant; `>` matches a direct child only. One character, and the loose one breaks first.
+- The selector comes before the braces and names what gets styled.
+- A tag name matches every element of that type, a dot matches a class, a hash matches one id.
+- A comma joins selectors into one rule; `*` matches everything.
+- A space matches any descendant; `>` matches a direct child only.
 - `+` and `~` only look forwards. There is no previous-sibling combinator.
 - `:has()` is the only way to style an element because of what it contains.
-- `:is()` takes the weight of its strongest argument; `:where()` always counts as zero.
-- Browsers match right to left, so the rightmost part is the one that does the rejecting.
+- Read from the right. The last part is the element; everything left of it is a condition.
 :::

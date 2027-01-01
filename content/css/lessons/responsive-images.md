@@ -3,8 +3,8 @@ title: Responsive images, and which file is chosen
 description: srcset and sizes let the browser pick a file, and the choice is measurable. What sizes really promises, and when picture is the right element instead.
 kind: lesson
 track: css
-block: F · Responsive
-order: 28
+block: H · Responsive
+order: 50
 runtime: css
 version: Chrome 159
 tested: yes

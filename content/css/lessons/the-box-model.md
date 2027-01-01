@@ -3,8 +3,8 @@ title: The box model, measured
 description: Content, padding, border and margin with the real numbers. Why percentage padding uses the width even vertically, and where a child's margin escapes to.
 kind: lesson
 track: css
-block: B · Boxes, units and values
-order: 7
+block: C · Boxes, units and values
+order: 16
 runtime: css
 version: Chrome 159
 tested: yes

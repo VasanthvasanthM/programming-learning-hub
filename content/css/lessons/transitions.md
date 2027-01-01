@@ -3,8 +3,8 @@ title: Transitions, and what they can animate
 description: A transition interpolates between two states when a property changes. Which properties can be interpolated, and why some transitions never run at all.
 kind: lesson
 track: css
-block: G · Visual
-order: 32
+block: I · Visual
+order: 55
 runtime: css
 version: Chrome 159
 tested: yes

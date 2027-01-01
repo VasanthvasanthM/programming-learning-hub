@@ -3,8 +3,8 @@ title: auto-fit, auto-fill and minmax
 description: The one grid declaration that replaces a set of media queries, and the measured difference between auto-fit and auto-fill that nobody describes reliably.
 kind: lesson
 track: css
-block: D · Grid
-order: 19
+block: F · Grid
+order: 41
 runtime: css
 version: Chrome 159
 tested: yes

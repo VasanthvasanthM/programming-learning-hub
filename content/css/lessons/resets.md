@@ -3,8 +3,8 @@ title: Resets, and what each line is for
 description: A modern reset is about ten declarations, and each one fixes a default you can measure. What to remove, what to leave alone, and where to put it.
 kind: lesson
 track: css
-block: A · Selectors and the cascade
-order: 6
+block: B · Selectors and the cascade
+order: 15
 runtime: css
 version: Chrome 159
 tested: yes

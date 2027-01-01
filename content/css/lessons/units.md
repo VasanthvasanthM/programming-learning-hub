@@ -3,8 +3,8 @@ title: Units, and what each one resolves to
 description: What 1em, 1rem, 50% and 1vw actually become in a given place, measured. Why em compounds, why percentages need to know of what, and when px is right.
 kind: lesson
 track: css
-block: B · Boxes, units and values
-order: 10
+block: C · Boxes, units and values
+order: 22
 runtime: css
 version: Chrome 159
 tested: yes

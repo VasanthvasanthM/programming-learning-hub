@@ -3,8 +3,8 @@ title: Fluid type with clamp
 description: One declaration replaces a type scale and its breakpoints. Which of clamp's three arguments wins is measured here, including the case that silently breaks zoom.
 kind: lesson
 track: css
-block: F · Responsive
-order: 27
+block: H · Responsive
+order: 49
 runtime: css
 version: Chrome 159
 tested: yes

@@ -3,8 +3,8 @@ title: Grid placement, lines and spans
 description: Items are placed between numbered lines, not into cells. What negative line numbers count from, what span really does, and when dense packing reorders a grid.
 kind: lesson
 track: css
-block: D · Grid
-order: 20
+block: F · Grid
+order: 42
 runtime: css
 version: Chrome 159
 tested: yes

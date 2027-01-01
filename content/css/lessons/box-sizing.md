@@ -3,8 +3,8 @@ title: box-sizing, and why border-box won
 description: With content-box, a 300px box with padding is not 300px wide. Both measured side by side, plus the case border-box cannot fix.
 kind: lesson
 track: css
-block: B · Boxes, units and values
-order: 8
+block: C · Boxes, units and values
+order: 20
 runtime: css
 version: Chrome 159
 tested: yes
@@ -71,7 +71,14 @@ Two lines in a reset, and `width` starts meaning the width you see.
 ```
 
 ```output
-filled by html-fill.js
+element     | property     | value
+------------+--------------+------
+content-box | width        | 300px
+content-box | client.width | 340px
+content-box | offset.width | 350px
+border-box  | width        | 300px
+border-box  | client.width | 290px
+border-box  | offset.width | 300px
 ```
 
 Same declarations, two different boxes on screen — the first one is visibly
@@ -110,7 +117,12 @@ shrunken content only shows up in `client.width`.
 ```
 
 ```output
-filled by html-fill.js
+element         | property     | value
+----------------+--------------+------
+50% content-box | offset.width | 336px
+50% content-box | offset.width | 336px
+50% border-box  | offset.width | 300px
+50% border-box  | offset.width | 300px
 ```
 
 Two halves of a 600px row, twice.
@@ -141,7 +153,11 @@ parent's pixel width to subtract from.
 ```
 
 ```output
-filled by html-fill.js
+element                      | property     | value
+-----------------------------+--------------+------
+600px row                    | rect.width   | 600px
+100% wide with a 10px margin | offset.width | 600px
+100% wide with a 10px margin | rect.right   | 610px
 ```
 
 The orange box is exactly 600px wide inside a 600px parent, and its right edge
@@ -175,7 +191,11 @@ child be `width: auto`, which is what normal flow does correctly by itself.
 ```
 
 ```output
-filled by html-fill.js
+element                           | property   | value
+----------------------------------+------------+------------
+ordinary element                  | box-sizing | border-box
+a component opting out            | box-sizing | content-box
+its child, inheriting the opt-out | box-sizing | content-box
 ```
 
 Everything that does not care gets `border-box`, and a component that sets
@@ -234,7 +254,11 @@ width it declared?** Have a guess.
 ```
 
 ```output
-filled by html-fill.js
+element                    | property     | value
+---------------------------+--------------+------
+50px wide, 80px of padding | width        | 90px
+50px wide, 80px of padding | client.width | 80px
+50px wide, 80px of padding | offset.width | 90px
 ```
 
 It is **90px** wide, not 50px: 80px of padding plus 10px of border, with the

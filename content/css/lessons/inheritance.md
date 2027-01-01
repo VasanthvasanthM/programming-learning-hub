@@ -3,8 +3,8 @@ title: Inheritance, and the properties that do not
 description: Text properties pass down to children, box properties do not. What inherit, initial, unset and revert each do, and why a border never inherits.
 kind: lesson
 track: css
-block: A · Selectors and the cascade
-order: 4
+block: B · Selectors and the cascade
+order: 13
 runtime: css
 version: Chrome 159
 tested: yes

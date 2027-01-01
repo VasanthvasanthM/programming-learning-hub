@@ -3,8 +3,8 @@ title: Container queries
 description: A component that adapts to the space it was given rather than to the window. What container-type costs, why a parent must opt in, and the units that come with it.
 kind: lesson
 track: css
-block: F · Responsive
-order: 26
+block: H · Responsive
+order: 48
 runtime: css
 version: Chrome 159
 tested: yes

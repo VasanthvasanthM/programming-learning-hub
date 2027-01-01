@@ -3,8 +3,8 @@ title: Testing responsive layouts without a device
 description: The checks that find real breakage — the narrowest width, long unbroken words, text zoom and reduced motion — and which of them a machine can run for you.
 kind: lesson
 track: css
-block: F · Responsive
-order: 30
+block: H · Responsive
+order: 52
 runtime: css
 version: Chrome 159
 tested: yes

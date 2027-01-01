@@ -3,8 +3,8 @@ title: What triggers layout, paint and composite
 description: Why animating transform is cheap and animating width is not, which properties fall into which bucket, and how to check rather than guess.
 kind: lesson
 track: css
-block: G · Visual
-order: 36
+block: I · Visual
+order: 61
 runtime: css
 version: Chrome 159
 tested: yes

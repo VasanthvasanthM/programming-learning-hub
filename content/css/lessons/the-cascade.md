@@ -3,8 +3,8 @@ title: The cascade, in the order it is applied
 description: Origin, then layer, then specificity, then order. See unlayered CSS beat a layer, and watch !important turn the layer order upside down.
 kind: lesson
 track: css
-block: A · Selectors and the cascade
-order: 3
+block: B · Selectors and the cascade
+order: 12
 runtime: css
 version: Chrome 159
 tested: yes

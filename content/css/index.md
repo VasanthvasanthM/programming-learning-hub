@@ -1,6 +1,6 @@
 ---
 title: Learn CSS, in order
-description: Learn CSS from zero in a fixed order — 36 lessons where every width, every track size and every winning rule was measured in a real browser, not asserted.
+description: Learn CSS from zero in a fixed order — 61 lessons where every width, every track size and every winning rule was measured in a real browser, not asserted.
 kind: track
 nav: CSS
 slug: index
@@ -53,9 +53,9 @@ installed font is a number this site will not publish.
 
 ## Start here
 
-If CSS is new, start at **Selectors** and work down. The blocks assume the
-ones before them, and the cascade block in particular is what makes everything
-after it predictable rather than mysterious.
+If CSS is new, start at **How CSS reaches the page** and work down. The blocks
+assume the ones before them, and the cascade block in particular is what makes
+everything after it predictable rather than mysterious.
 
 If you write CSS already, the pages worth jumping to are the ones with a
 number in them you have never actually checked: `flex-basis`, `minmax()`,

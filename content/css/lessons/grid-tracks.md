@@ -3,8 +3,8 @@ title: Grid tracks, and what fr resolves to
 description: A grid is columns and rows you declare in advance. What 1fr actually becomes in pixels, how gap is deducted first, and where implicit tracks come from.
 kind: lesson
 track: css
-block: D · Grid
-order: 18
+block: F · Grid
+order: 40
 runtime: css
 version: Chrome 159
 tested: yes

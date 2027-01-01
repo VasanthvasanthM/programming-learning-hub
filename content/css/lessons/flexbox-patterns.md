@@ -3,8 +3,8 @@ title: Flexbox patterns worth knowing
 description: Five layouts flexbox does better than anything else — the nav bar, the sticky footer, the media object, the sidebar that wraps, and the equal-width row.
 kind: lesson
 track: css
-block: C · Normal flow and flexbox
-order: 17
+block: E · Normal flow and flexbox
+order: 39
 runtime: css
 version: Chrome 159
 tested: yes

@@ -3,8 +3,8 @@ title: Flexbox axes, and why they swap
 description: Flexbox has a main axis and a cross axis, and flex-direction decides which is which. Every alignment property follows from that, including the confusing ones.
 kind: lesson
 track: css
-block: C · Normal flow and flexbox
-order: 14
+block: E · Normal flow and flexbox
+order: 36
 runtime: css
 version: Chrome 159
 tested: yes

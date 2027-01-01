@@ -3,8 +3,8 @@ title: Positioning, and what each value moves
 description: relative keeps its space, absolute looks for a positioned ancestor, and fixed stops following the viewport the moment anything above it has a transform.
 kind: lesson
 track: css
-block: E · Positioning, stacking and overflow
-order: 22
+block: G · Positioning, stacking and overflow
+order: 44
 runtime: css
 version: Chrome 159
 tested: yes

@@ -3,8 +3,8 @@ title: Media queries, and what they can ask
 description: A media query asks about the window, not the element. The range syntax, the features worth using, and why the viewport meta tag is required before any of it works.
 kind: lesson
 track: css
-block: F · Responsive
-order: 25
+block: H · Responsive
+order: 47
 runtime: css
 version: Chrome 159
 tested: yes

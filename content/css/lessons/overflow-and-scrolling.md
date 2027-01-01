@@ -3,8 +3,8 @@ title: Overflow, scrolling and sticky
 description: How to tell whether content really overflows, what each overflow value does to the box, and why position sticky needs a scroll container with room to move.
 kind: lesson
 track: css
-block: E · Positioning, stacking and overflow
-order: 24
+block: G · Positioning, stacking and overflow
+order: 46
 runtime: css
 version: Chrome 159
 tested: yes

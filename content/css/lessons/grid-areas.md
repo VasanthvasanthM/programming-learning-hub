@@ -3,8 +3,8 @@ title: Named grid areas
 description: grid-template-areas draws the layout in the stylesheet as text. What the dots mean, why every row must have the same number of columns, and the lines it creates.
 kind: lesson
 track: css
-block: D · Grid
-order: 21
+block: F · Grid
+order: 43
 runtime: css
 version: Chrome 159
 tested: yes

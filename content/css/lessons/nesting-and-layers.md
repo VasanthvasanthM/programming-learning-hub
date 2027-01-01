@@ -3,8 +3,8 @@ title: Native nesting and @layer
 description: Nesting works in every browser now, and it is not quite the preprocessor version. What & resolves to, the weight it carries, and how layers fit.
 kind: lesson
 track: css
-block: A · Selectors and the cascade
-order: 5
+block: B · Selectors and the cascade
+order: 14
 runtime: css
 version: Chrome 159
 tested: yes

@@ -3,8 +3,8 @@ title: Stacking contexts and z-index
 description: Why z-index 999 loses to z-index 2, measured by asking the browser which element is painted on top. The properties that trap a layer without mentioning z-index.
 kind: lesson
 track: css
-block: E · Positioning, stacking and overflow
-order: 23
+block: G · Positioning, stacking and overflow
+order: 45
 runtime: css
 version: Chrome 159
 tested: yes

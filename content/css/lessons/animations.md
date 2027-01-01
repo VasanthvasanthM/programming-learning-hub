@@ -3,8 +3,8 @@ title: Keyframe animations, measured mid-flight
 description: An animation paused at an exact millisecond, so the interpolated value can be checked rather than described. Fill modes, timing curves and reduced motion.
 kind: lesson
 track: css
-block: G · Visual
-order: 33
+block: I · Visual
+order: 56
 runtime: css
 version: Chrome 159
 tested: yes

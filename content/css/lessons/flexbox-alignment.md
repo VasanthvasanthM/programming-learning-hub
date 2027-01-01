@@ -3,8 +3,8 @@ title: Flexbox alignment and gap
 description: justify-content, align-items, align-content and gap, with the pixel positions each produces. Why align-content does nothing until the container wraps.
 kind: lesson
 track: css
-block: C · Normal flow and flexbox
-order: 16
+block: E · Normal flow and flexbox
+order: 38
 runtime: css
 version: Chrome 159
 tested: yes

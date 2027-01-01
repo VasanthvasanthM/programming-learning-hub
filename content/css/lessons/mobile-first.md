@@ -3,8 +3,8 @@ title: Mobile-first, and why the order matters
 description: Writing the narrow layout as the base and adding to it with min-width queries, rather than writing a desktop layout and taking it apart again.
 kind: lesson
 track: css
-block: F · Responsive
-order: 29
+block: H · Responsive
+order: 51
 runtime: css
 version: Chrome 159
 tested: yes

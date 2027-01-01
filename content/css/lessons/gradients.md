@@ -3,8 +3,8 @@ title: Gradients
 description: A gradient is a generated image, not a colour. Where the colour stops really sit, why a hard edge needs two stops at one position, and the banding fix.
 kind: lesson
 track: css
-block: G · Visual
-order: 35
+block: I · Visual
+order: 59
 runtime: css
 version: Chrome 159
 tested: yes

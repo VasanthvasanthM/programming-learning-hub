@@ -3,8 +3,8 @@ title: flex-grow, flex-shrink and flex-basis
 description: The three numbers in the flex shorthand, with the real pixel widths they produce. Why shrinking is weighted by basis, and why an item refuses to get smaller.
 kind: lesson
 track: css
-block: C · Normal flow and flexbox
-order: 15
+block: E · Normal flow and flexbox
+order: 37
 runtime: css
 version: Chrome 159
 tested: yes

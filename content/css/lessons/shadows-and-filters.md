@@ -3,8 +3,8 @@ title: Shadows and filters
 description: box-shadow draws around a box and drop-shadow follows the pixels. What the computed values reveal, why inset differs, and what a filter does to its descendants.
 kind: lesson
 track: css
-block: G · Visual
-order: 34
+block: I · Visual
+order: 58
 runtime: css
 version: Chrome 159
 tested: yes

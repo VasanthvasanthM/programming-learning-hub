@@ -3,8 +3,8 @@ title: Specificity, counted properly
 description: Specificity is three numbers compared in order, not one score. See which declaration won, including the case where a class beats an id.
 kind: lesson
 track: css
-block: A · Selectors and the cascade
-order: 2
+block: B · Selectors and the cascade
+order: 11
 runtime: css
 version: Chrome 159
 tested: yes

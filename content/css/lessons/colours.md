@@ -3,8 +3,8 @@ title: Colours, from hex to oklch
 description: What each colour notation computes to, why oklch is not just another syntax, how currentColor works and what color-mix resolves to. All measured.
 kind: lesson
 track: css
-block: B · Boxes, units and values
-order: 11
+block: C · Boxes, units and values
+order: 23
 runtime: css
 version: Chrome 159
 tested: yes

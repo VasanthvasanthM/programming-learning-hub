@@ -3,8 +3,8 @@ title: Normal flow, before any layout
 description: Before flexbox and grid there is flow, and it still lays out most of the web. What auto really means for width and height, and how centring works.
 kind: lesson
 track: css
-block: C · Normal flow and flexbox
-order: 13
+block: E · Normal flow and flexbox
+order: 33
 runtime: css
 version: Chrome 159
 tested: yes

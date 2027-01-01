@@ -3,8 +3,8 @@ title: Display types, inside and out
 description: display sets two things at once — how a box behaves outside and how it lays out inside. Why width does nothing on an inline box, and what none really removes.
 kind: lesson
 track: css
-block: B · Boxes, units and values
-order: 9
+block: C · Boxes, units and values
+order: 21
 runtime: css
 version: Chrome 159
 tested: yes

@@ -3,8 +3,8 @@ title: Custom properties, and how they fail
 description: Custom properties inherit, cascade and resolve at computed-value time. What a fallback does, and what an invalid value really leaves behind — measured.
 kind: lesson
 track: css
-block: B · Boxes, units and values
-order: 12
+block: C · Boxes, units and values
+order: 24
 runtime: css
 version: Chrome 159
 tested: yes
