@@ -23,9 +23,21 @@ import {
   GA4_ID,
   ADSENSE_ID,
   ADS_ENABLED,
+  HOUSE_ADS,
 } from './site.config.js';
 import { escapeHtml, BUILD_YEAR } from './render.js';
 import { asset } from './asset-url.js';
+
+/**
+ * The game the 404 embeds.
+ *
+ * Taken from HOUSE_ADS rather than hard-coded, so it follows TOOLS_BASE and
+ * cannot drift from the links on every other page. If the runner is ever
+ * dropped from that list the 404 simply stops offering a game, which is the
+ * right failure: a hard-coded URL would outlive the decision to remove it.
+ */
+const RUNNER = HOUSE_ADS.find((tool) => tool.slug === 'runner');
+const RUNNER_URL = RUNNER ? RUNNER.href : '';
 
 // ---------------------------------------------------------------- sitemap
 
@@ -228,8 +240,38 @@ function playgroundCsp() {
   return `${widened}; worker-src 'self'`;
 }
 
+/**
+ * The 404's own policy, widened by exactly one directive.
+ *
+ * The page embeds the runner game so somebody who hit a dead link has
+ * something to do. That needs `frame-src` to name the game's origin — and
+ * the site-wide policy sets `frame-src 'none'`, deliberately.
+ *
+ * Scoped to this one path rather than widened globally: letting 888 pages
+ * frame a third-party origin to serve one page's game is a bad trade. Same
+ * reasoning, and the same mechanism, as the playground's policy above.
+ */
+function notFoundCsp() {
+  const base = csp();
+  if (!base.includes("frame-src 'none'")) {
+    throw new Error(
+      "The 404 policy expected the base CSP to carry frame-src 'none' and it does not. " +
+        'Widening the wrong directive would leave the game blocked and the site less safe, ' +
+        'so this fails rather than guessing.',
+    );
+  }
+  return base.replace("frame-src 'none'", `frame-src ${new URL(RUNNER_URL).origin}`);
+}
+
 function headers() {
   return [
+    '/404.html',
+    `  Content-Security-Policy: ${notFoundCsp()}`,
+    '  X-Content-Type-Options: nosniff',
+    '  Referrer-Policy: strict-origin-when-cross-origin',
+    '  Permissions-Policy: geolocation=(), microphone=(), payment=(), usb=()',
+    '  Cross-Origin-Opener-Policy: same-origin',
+    '',
     '/sql/playground/*',
     `  Content-Security-Policy: ${playgroundCsp()}`,
     '  X-Content-Type-Options: nosniff',
@@ -286,6 +328,18 @@ function notFound() {
     '    <a class="pn pn--next" href="/python/"><span>Start here →</span><strong>Learn Python, in order</strong></a>',
     '    <a class="pn" href="/"><span>← Back</span><strong>Home</strong></a>',
     '  </nav>',
+    // The game goes HERE and on no other page. Somebody on a 404 is already
+    // stuck with nothing to do, so a game costs them nothing. On a lesson page
+    // it would compete with the thing they came to read, and a reader who
+    // plays instead of fixing their bug is a reader who does not come back.
+    '  <section class="lost-game">',
+    '    <h2>While you are here</h2>',
+    `    <iframe class="lost-game__frame" src="${escapeHtml(RUNNER_URL)}" title="Endless runner game" loading="lazy" referrerpolicy="no-referrer"></iframe>`,
+    // Visible, not a hidden fallback. The frame stays blank until the tools
+    // domain is live, and a dead grey box with no way out of it would be
+    // worse than the 404 the reader already hit.
+    `    <p class="lost-game__link"><a href="${escapeHtml(RUNNER_URL)}">Open the game in its own tab →</a></p>`,
+    '  </section>',
     '</main>',
     '</div>',
     '<footer class="site-foot">',

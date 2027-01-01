@@ -9,15 +9,39 @@
  *   SITE_URL=https://yourdomain.pages.dev npm run build
  */
 
-/** This project's own placeholder. Never the previous project's. */
-const PLACEHOLDER_URL = 'https://programming-learning-hub.pages.dev';
+/**
+ * The production origin.
+ *
+ * It used to default to a `.pages.dev` placeholder and warn loudly, because
+ * the domain was undecided. It is decided: `thebytebench.com` was bought on
+ * 2027-01-01 and its nameservers point at Cloudflare. So the real origin is
+ * the default, and a build with no environment set now produces correct
+ * canonicals instead of a warning.
+ *
+ * SITE_URL still overrides it, which is what a preview deploy wants — a
+ * Cloudflare Pages preview should name its own `.pages.dev` host rather than
+ * claim to be production, or every preview page would emit a canonical
+ * pointing at the live site.
+ */
+const DEFAULT_URL = 'https://thebytebench.com';
 
 const raw = (process.env.SITE_URL || '').trim();
 
-export const USING_PLACEHOLDER_URL = raw === '';
+/**
+ * Kept so `generate-sitemap.js` can still warn, but it now means "this build
+ * is not naming the production origin" rather than "the domain is unknown".
+ */
+export const USING_PLACEHOLDER_URL = raw !== '' && raw !== DEFAULT_URL;
 
 /** No trailing slash: every consumer appends its own. */
-export const SITE_URL = (raw || PLACEHOLDER_URL).replace(/\/+$/, '');
+export const SITE_URL = (raw || DEFAULT_URL).replace(/\/+$/, '');
+
+if (!/^https:\/\/[a-z0-9.-]+$/i.test(SITE_URL)) {
+  throw new Error(
+    `SITE_URL must be an https origin with no path, got "${SITE_URL}". ` +
+      'A malformed origin silently poisons every canonical tag and every sitemap entry.',
+  );
+}
 
 /**
  * Site identity. One place, because the entity graph, the page titles, the
@@ -128,13 +152,18 @@ export const ADS_ENABLED = ADSENSE_ID !== '';
 /**
  * Where the tool sites live.
  *
- * Each one is a subdomain of one apex, per toolcove-ops handbook 3. The base
- * is a variable rather than a literal because THE DOMAIN IS NOT BOUGHT YET —
- * on 2026-12-28 `thetoolcove.com` did not resolve and HTTP to it returned
- * nothing. So every link below is dead until that purchase happens, and this
- * one constant is the only thing that has to change when it does.
+ * Each one is a subdomain of one apex.
+ *
+ * It was `thetoolcove.com` until 2027-01-01, when a check found that domain
+ * registered to someone else and serving a live, unrelated product — "The
+ * Tool Cove", classroom timers and spinner wheels. The handbooks in
+ * `toolcove-ops` still name it and still need updating; this repo does not.
+ *
+ * The tools and the tutorials now share one apex: tutorials at the root,
+ * each tool on its own subdomain. One domain, one renewal, and a house ad
+ * that sends a reader from a lesson to a tool never leaves the brand.
  */
-export const TOOLS_BASE = (process.env.TOOLS_BASE || 'https://thetoolcove.com').replace(
+export const TOOLS_BASE = (process.env.TOOLS_BASE || 'https://thebytebench.com').replace(
   /\/+$/,
   '',
 );
@@ -161,10 +190,19 @@ function toolUrl(slug) {
  * earns on the ~72% of this audience running a blocker: a first-party link
  * cannot be blocked, because there is no third-party script in it.
  *
- * The list is the canonical 18 from `toolcove-ops/scripts/pdfkit.py` SITES,
- * with its subdomain slug. `face-blur-redaction-studio` and `pdf-editor` are
- * deliberately absent: neither has a repo or a reserved subdomain yet, so
- * there is nowhere to point at.
+ * Drawn from the canonical 18 in `toolcove-ops/scripts/pdfkit.py` SITES, with
+ * each one's subdomain slug. Four of the twenty are absent, for two reasons:
+ *
+ *   face-blur-redaction-studio, pdf-editor   no repo and no reserved
+ *                                            subdomain, so nowhere to point
+ *   price-guessr, higher-or-lower            removed 2027-01-01. A reader
+ *                                            debugging a borrow-checker error
+ *                                            does not click a guessing game,
+ *                                            and each slot one took was a slot
+ *                                            a useful tool did not get.
+ *
+ * `endless-runner-jump-game` stays for now, pending a decision on placing it
+ * as a deliberate break rather than as an ad.
  *
  * `label` is the square tile, kept to four characters or fewer so it does not
  * wrap. `title` is the promise and `blurb` is the detail — both are read by a
@@ -194,8 +232,6 @@ export const HOUSE_ADS = Object.freeze(
     ['waves', 'SVG', 'CSS wave and blob generator', 'Copy the SVG or the CSS. No account.'],
     ['walink', 'CHAT', 'WhatsApp link builder', 'A click-to-chat link with the message ready.'],
     ['runner', 'RUN', 'Endless runner', 'One button. Ten seconds. Back to work.'],
-    ['guess', 'PRICE', 'Price Guessr', 'Guess the price. Harder than it sounds.'],
-    ['higherlower', 'HI/LO', 'Higher or Lower', 'Two numbers. Pick the bigger one. Lose anyway.'],
   ].map(([slug, label, title, blurb]) =>
     Object.freeze({ slug, label, title, blurb, href: toolUrl(slug) }),
   ),

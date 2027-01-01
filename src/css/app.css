@@ -27,6 +27,9 @@
   --warn: #b4761b;
   --warn-soft: #fff9ef;
   --warn-line: #e8cf9a;
+  --bad: #c03434;
+  --bad-soft: #fef4f3;
+  --bad-line: #f0c2bc;
   --code-bg: #0f1419;
   --code-ink: #e6edf3;
   --code-bar: #1b222b;
@@ -54,6 +57,9 @@
     --warn: #e0b45e;
     --warn-soft: #241e12;
     --warn-line: #4a3c1d;
+    --bad: #ef8e85;
+    --bad-soft: #2a1715;
+    --bad-line: #5a2a25;
     --code-bg: #0a0d11;
     --code-bar: #141920;
     --ad-bg: #171c23;
@@ -77,6 +83,9 @@
   --warn: #e0b45e;
   --warn-soft: #241e12;
   --warn-line: #4a3c1d;
+  --bad: #ef8e85;
+  --bad-soft: #2a1715;
+  --bad-line: #5a2a25;
   --code-bg: #0a0d11;
   --code-bar: #141920;
   --ad-bg: #171c23;
@@ -152,6 +161,13 @@ img { max-width: 100%; }
   gap: 18px;
   overflow-x: auto;
   scrollbar-width: none;
+  /* `overflow-x: auto` above could never engage while this was `auto`: a flex
+     item will not shrink below its max-content width without it, so the nav
+     pushed the header wide instead of scrolling. `margin-right` then holds the
+     search box and the theme toggle against the right edge. */
+  min-width: 0;
+  flex: 1 1 auto;
+  margin-right: auto;
 }
 .nav::-webkit-scrollbar { display: none; }
 
@@ -169,8 +185,9 @@ img { max-width: 100%; }
   box-shadow: inset 0 -2px 0 var(--accent);
 }
 
+/* The nav's `margin-right: auto` does the pushing now, so that this and the
+   search box stay together on the right rather than being spread apart. */
 .theme-toggle {
-  margin-left: auto;
   width: 32px;
   height: 32px;
   border: 1px solid var(--line);
@@ -180,6 +197,162 @@ img { max-width: 100%; }
   font-size: 14px;
   cursor: pointer;
   flex: none;
+}
+
+/* ---------------------------------------------------------------- search */
+
+/*
+ * Hidden until JavaScript is proven present.
+ *
+ * `theme.js` puts `js` on <html> render-blocking, before first paint, so the
+ * header never reflows; `search.js` sets `hidden` back if the browser has no
+ * fetch. With no backend there is no honest /search/?q= to submit to, so a
+ * reader without JavaScript gets no box rather than a dead input.
+ *
+ * Order matters: `.search[hidden]` has the same specificity as `.js .search`
+ * and must come after it to win.
+ */
+.search {
+  display: none;
+  position: relative;
+  flex: 0 1 300px;
+  min-width: 0;
+}
+.js .search { display: block; }
+.search[hidden] { display: none; }
+
+/* Visible to a screen reader, not to the eye: the placeholder is not a label,
+   and a header this tight has no room for one. */
+.search__label {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.search__input {
+  width: 100%;
+  height: 34px;
+  padding: 0 11px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--paper-2);
+  color: var(--ink);
+  font: inherit;
+  font-size: 14px;
+  min-width: 0;
+}
+.search__input::placeholder { color: var(--muted); }
+.search__input:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+  border-color: var(--accent);
+  background: var(--paper);
+}
+/* Safari draws its own clear button inside a type="search" field, which lands
+   on top of the text at this height. */
+.search__input::-webkit-search-decoration,
+.search__input::-webkit-search-cancel-button {
+  -webkit-appearance: none;
+}
+
+/*
+ * The panel hangs off the right edge, not the left.
+ *
+ * On a phone the box is ~120px wide and sits near the right edge, so a panel
+ * anchored left would run off screen. Anchored right it cannot, at any width.
+ */
+.search__panel {
+  position: absolute;
+  top: calc(100% + 7px);
+  right: 0;
+  width: min(430px, calc(100vw - 24px));
+  max-height: min(70vh, 460px);
+  overflow-y: auto;
+  background: var(--paper);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  box-shadow: 0 10px 34px rgb(15 24 40 / 14%);
+  /* Above the sticky header's own stacking context. */
+  z-index: 10;
+  padding: 6px;
+}
+
+.search__list { display: flex; flex-direction: column; }
+
+.search__item {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 8px 10px;
+  border-radius: 8px;
+  text-decoration: none;
+  color: var(--ink);
+}
+.search__item-title {
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.35;
+}
+.search__item-meta {
+  font-size: 12px;
+  color: var(--muted);
+}
+
+/* One highlight for both ways of choosing a row, so the keyboard and the
+   pointer cannot disagree about which result is about to open. */
+.search__item:hover,
+.search__item.is-active {
+  background: var(--accent-soft);
+  box-shadow: inset 0 0 0 1px var(--accent-line);
+}
+.search__item.is-active .search__item-title { color: var(--accent); }
+
+.search__note {
+  margin: 0;
+  padding: 7px 10px;
+  font-size: 12px;
+  color: var(--muted);
+}
+
+@media (max-width: 860px) {
+  /* Buy the box its width back from the header's own gaps. At 390px the
+     original 24px gaps plus 20px of padding left the input 32 PIXELS wide —
+     present, focusable, and far too narrow to read a query in. */
+  .site-head {
+    gap: 12px;
+    padding: 0 12px;
+  }
+  /* `min-width` is the floor that matters: without it the nav's content width
+     wins the shrink and the input collapses. The nav is scrollable by design,
+     so it is the one that should give. */
+  .search {
+    flex: 0 1 180px;
+    min-width: 124px;
+  }
+
+  /*
+   * Anchor the panel to the VIEWPORT, not to the box.
+   *
+   * `right: 0` aligns it with the input's right edge, and on a phone the input
+   * is ~180px wide sitting left of the theme toggle — so a 366px panel hung
+   * off it started 52px off the left of the screen while leaving 76px of
+   * empty space on the right. Fixed positioning is the only anchor that cannot be
+   * wrong here, whatever the box's width turns out to be.
+   *
+   * `top` clears the 58px header, the same constant `.side` and `.rail` stick
+   * to; they must be changed together.
+   */
+  .search__panel {
+    position: fixed;
+    top: 62px;
+    left: 12px;
+    right: 12px;
+    width: auto;
+    max-height: calc(100vh - 74px);
+  }
 }
 
 /* ----------------------------------------------------------------- shell */
@@ -435,6 +608,87 @@ h1 {
 .callout--keypoints .callout__label { color: var(--ink); }
 .callout--keypoints li { margin: 5px 0; }
 
+/* ------------------------------------------------------------ self-check */
+
+/*
+ * Deliberately not the shape of a callout, and deliberately not the shape of a
+ * verified example.
+ *
+ * A reader skimming has to tell at a glance that this box wants something FROM
+ * them rather than telling them something, so it is a card with its own accent
+ * border rather than a fifth colour of aside. And it carries none of the code
+ * chrome - no dark ground, no filename bar, no Copy button - because a marked
+ * answer is an author's claim, and on this site the dark pane means "this was
+ * executed and the output captured". A quiz answer never was.
+ */
+.quiz {
+  margin: 18px 0;
+  padding: 14px 16px;
+  border: 1px solid var(--accent-line);
+  border-radius: var(--radius);
+  background: var(--paper);
+}
+.quiz__kicker {
+  margin: 0 0 8px;
+  font-size: 11.5px;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--accent);
+}
+/* The question is the subject here, so it takes --ink, not the --ink-2 that
+   marks ordinary prose as secondary to the headings around it. */
+.quiz__q p { color: var(--ink); }
+.quiz__q > :last-child { margin-bottom: 0; }
+.quiz__q .code { margin: 10px 0; }
+
+.quiz__opts { display: grid; gap: 6px; margin-top: 12px; }
+
+.quiz__opt {
+  display: flex;
+  gap: 10px;
+  align-items: flex-start;
+  padding: 8px 11px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--paper-2);
+  cursor: pointer;
+}
+.quiz__opt:hover { border-color: var(--accent-line); }
+/*
+ * The focus ring goes on the ROW, not on the 13px input inside it. The whole
+ * row is the target a mouse reader hits, so it is what a keyboard reader has
+ * to be shown as well.
+ */
+.quiz__opt:focus-within { outline: 2px solid var(--accent); outline-offset: 1px; }
+/* Nudged to the first line of the label rather than centred, because an option
+   that wraps to two lines would otherwise float its radio into the middle. */
+.quiz__radio { flex: none; margin: 4px 0 0; accent-color: var(--accent); }
+.quiz__text { color: var(--ink-2); }
+
+.quiz__opt.is-right { border-color: var(--ok); background: var(--ok-soft); }
+.quiz__opt.is-wrong { border-color: var(--bad); background: var(--bad-soft); }
+
+/*
+ * The verdict is a live region, so it is in the markup from first paint and is
+ * never display:none - a region revealed in the same tick as its text lands is
+ * announced by almost nothing. Empty, it has no line box and only its margin
+ * would show, so that is what gets zeroed.
+ *
+ * It also carries the result IN WORDS. The row tint above is the fast signal,
+ * but colour is the one channel some of this audience does not have.
+ */
+.quiz__result { margin: 10px 0 0; font-size: 14.5px; font-weight: 600; }
+.quiz__result:empty { margin: 0; }
+.quiz__result.is-right { color: var(--ok); }
+.quiz__result.is-wrong { color: var(--bad); }
+
+/* Inherits the site's <details> shape from .prose details; only the ground
+   changes, so the explanation does not read as a third nested panel. */
+.prose .quiz__why { margin: 12px 0 0; background: var(--paper); }
+.quiz__why summary { color: var(--accent); }
+.quiz__why > :last-child { margin-bottom: 0; }
+
 /* ------------------------------------------------------------------ code */
 
 .code {
@@ -569,6 +823,32 @@ h1 {
 .hljs-params { color: var(--code-ink); }
 .hljs-meta { color: #89ddff; }
 .hljs-deletion { color: #f7768e; }
+
+/* ---------------------------------------------------------- the 404 game */
+
+/*
+ * Only the 404 carries this. A reader who hit a dead link has nothing to do;
+ * a reader on a lesson came to fix something, and a game beside the fix is a
+ * reason to leave rather than a reason to stay.
+ */
+.lost-game { margin: 34px 0 0; }
+.lost-game h2 { font-size: 17px; margin: 0 0 10px; }
+.lost-game__frame {
+  display: block;
+  width: 100%;
+  /* Wide enough to play, short enough that the "start here" links above it
+     stay on screen. The 404 is still a navigation page first. */
+  height: 420px;
+  max-width: 100%;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--paper-2);
+}
+.lost-game__link { font-size: 14px; margin: 9px 0 0; }
+
+@media (max-width: 560px) {
+  .lost-game__frame { height: 320px; }
+}
 
 /* -------------------------------------------------------------- ad slots */
 
@@ -959,3 +1239,10 @@ h1 {
 .trust__date { font-size: 13.5px; margin-bottom: 7px; }
 .pn--prev { color: var(--muted); }
 .pn--prev strong { color: var(--ink); }
+
+/* The error pages' link back up to the track's error index. A lone card, so it
+   hugs its label instead of inheriting the `flex: 1 1 220px` that makes a
+   prev/next PAIR split the row evenly — stretched full width on its own it
+   reads as a sequence step, which is the one thing it is not. */
+.pn--back { flex: 0 1 auto; color: var(--muted); }
+.pn--back strong { color: var(--ink); }
