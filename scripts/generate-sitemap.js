@@ -260,6 +260,11 @@ function notFoundCsp() {
         'so this fails rather than guessing.',
     );
   }
+  // Nothing to frame when the tools are not deployed: RUNNER_URL is '' and
+  // new URL('') throws. Leave the policy at 'none' — the game section is
+  // omitted too, so there is nothing for a widened directive to allow.
+  if (!RUNNER_URL) return base;
+
   return base.replace("frame-src 'none'", `frame-src ${new URL(RUNNER_URL).origin}`);
 }
 
@@ -315,7 +320,7 @@ function notFound() {
     '</head>',
     '<body>',
     '<header class="site-head">',
-    '  <a class="brand" href="/">learn<span>hub</span></a>',
+    '  <a class="brand" href="/">byte<span>bench</span></a>',
     '  <nav class="nav" aria-label="Sections">',
     '    <a class="nav__link" href="/python/">Python</a>',
     '  </nav>',
@@ -332,14 +337,20 @@ function notFound() {
     // stuck with nothing to do, so a game costs them nothing. On a lesson page
     // it would compete with the thing they came to read, and a reader who
     // plays instead of fixing their bug is a reader who does not come back.
-    '  <section class="lost-game">',
-    '    <h2>While you are here</h2>',
-    `    <iframe class="lost-game__frame" src="${escapeHtml(RUNNER_URL)}" title="Endless runner game" loading="lazy" referrerpolicy="no-referrer"></iframe>`,
-    // Visible, not a hidden fallback. The frame stays blank until the tools
-    // domain is live, and a dead grey box with no way out of it would be
-    // worse than the 404 the reader already hit.
-    `    <p class="lost-game__link"><a href="${escapeHtml(RUNNER_URL)}">Open the game in its own tab →</a></p>`,
-    '  </section>',
+    // Omitted entirely until the runner is deployed. An iframe pointing at a
+    // host that does not resolve renders as a dead grey box with no way out
+    // of it, which is worse for the reader than the 404 they already hit —
+    // and the reason the earlier "stays blank until the domain is live" note
+    // here was wrong rather than merely optimistic.
+    ...(RUNNER_URL
+      ? [
+          '  <section class="lost-game">',
+          '    <h2>While you are here</h2>',
+          `    <iframe class="lost-game__frame" src="${escapeHtml(RUNNER_URL)}" title="Endless runner game" loading="lazy" referrerpolicy="no-referrer"></iframe>`,
+          `    <p class="lost-game__link"><a href="${escapeHtml(RUNNER_URL)}">Open the game in its own tab →</a></p>`,
+          '  </section>',
+        ]
+      : []),
     '</main>',
     '</div>',
     '<footer class="site-foot">',

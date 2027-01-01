@@ -902,7 +902,7 @@ export function shell({ page, trail, main, rail = '', sidebar = '', bodyClass = 
   const header = [
     '<a class="skip" href="#main">Skip to content</a>',
     '<header class="site-head">',
-    `  <a class="brand" href="/">${BRAND_MARK}<span class="brand__word">learn<span>hub</span></span></a>`,
+    `  <a class="brand" href="/">${BRAND_MARK}<span class="brand__word">byte<span>bench</span></span></a>`,
     `  <nav class="nav" aria-label="Sections">${navMarkup(page.url)}</nav>`,
     searchMarkup(),
     '  <button class="theme-toggle" type="button" data-theme-toggle aria-label="Switch theme">◐</button>',

@@ -185,7 +185,7 @@ function buildOgCard() {
 /** An SVG favicon: sharp at every size, and a text file rather than a blob. */
 function buildFaviconSvg() {
   return [
-    '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="learnhub">',
+    '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="The Byte Bench">',
     '<rect width="64" height="64" rx="12" fill="#0f1216"/>',
     '<path d="M16 20 L26 32 L16 44" fill="none" stroke="#ffffff" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>',
     '<rect x="32" y="38" width="18" height="6" rx="3" fill="#ffffff"/>',

@@ -47,10 +47,11 @@ if (!/^https:\/\/[a-z0-9.-]+$/i.test(SITE_URL)) {
  * Site identity. One place, because the entity graph, the page titles, the
  * footer and the legal prose must not be able to disagree.
  *
- * SITE_NAME is deliberately not a brand yet — the domain is undecided
- * (BUILD-PLAN.md §10.3). Changing it here changes it everywhere.
+ * SITE_NAME became a real brand on 2027-01-01, when thebytebench.com was
+ * bought and went live. It was 'Learn Hub' while the domain was undecided.
+ * Changing it here changes it everywhere: titles, footer, entity graph.
  */
-export const SITE_NAME = 'Learn Hub';
+export const SITE_NAME = 'The Byte Bench';
 export const SITE_TAGLINE = 'Learn it properly, and run it right here';
 export const SITE_DESCRIPTION =
   'Programming, SQL, system design, DevOps and interview practice. Every page explains why it works, runs in your browser, and shows when it was last checked.';
@@ -214,7 +215,21 @@ function toolUrl(slug) {
  * image pipeline. An entry MAY carry `image` instead, and the slot will use
  * it — that path is kept for when real artwork exists.
  */
-export const HOUSE_ADS = Object.freeze(
+/**
+ * Are the tool sites actually deployed?
+ *
+ * They are not, as of 2027-01-01: every subdomain below returns nothing,
+ * because each one still needs its own Pages project. Meanwhile the tutorial
+ * site IS live, so without this switch all 888 pages would carry a banner
+ * that leads to a dead host — which is worse than carrying no banner at all,
+ * and costs exactly the trust this site competes on.
+ *
+ * The list stays intact so nothing has to be rewritten. Set TOOLS_LIVE=1 at
+ * build time once the subdomains answer, or flip the default here.
+ */
+export const TOOLS_LIVE = (process.env.TOOLS_LIVE || '').trim() === '1';
+
+const ALL_TOOLS = Object.freeze(
   [
     ['qr', 'QR', 'QR and barcode generator', 'Links, Wi-Fi and contact cards. PNG or SVG out.'],
     ['pdf', 'PDF', 'Compress and merge PDFs', 'Runs in your browser. Nothing is uploaded.'],
@@ -236,6 +251,13 @@ export const HOUSE_ADS = Object.freeze(
     Object.freeze({ slug, label, title, blurb, href: toolUrl(slug) }),
   ),
 );
+
+/**
+ * What the ad slot actually offers. Empty until the tools are live, and the
+ * slot already renders nothing rather than an empty grey box for an empty
+ * list, so no other file needs to know about this.
+ */
+export const HOUSE_ADS = TOOLS_LIVE ? ALL_TOOLS : Object.freeze([]);
 
 /** Where generated pages are written, relative to the repo root. */
 export const OUT_DIR = '.';
