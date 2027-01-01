@@ -73,7 +73,22 @@ export const LOCALE = 'en';
  *
  *   GA4_ID=G-XXXXXXXXXX npm run build
  */
-export const GA4_ID = (process.env.GA4_ID || '').trim();
+/**
+ * The GA4 measurement id for thebytebench.com, created 2027-01-01.
+ *
+ * Baked in for the same reason as the publisher id and the Search Console
+ * token: it is public by construction — it ships in the <head> of every page
+ * as a data attribute — so a Cloudflare variable buys no secrecy while
+ * silently reverting on any deploy that runs without it.
+ *
+ * Google's own setup screen hands out a Tag Manager container (GTM-...) and
+ * marks pasting it "recommended". That snippet is half inline script, which
+ * this site's policy refuses, so it would sit in the markup collecting
+ * nothing. `src/js/analytics.js` does the same work from a file instead.
+ */
+const DEFAULT_GA4_ID = 'G-Q447HJXT6M';
+
+export const GA4_ID = (process.env.GA4_ID || DEFAULT_GA4_ID).trim();
 
 /**
  * Google Search Console ownership token — the `content` value of the
