@@ -127,6 +127,14 @@ const ADS_SCRIPT = [
   'https://partner.googleadservices.com',
   'https://tpc.googlesyndication.com',
   'https://fundingchoicesmessages.google.com',
+  // sodar2.js is fetched as a SCRIPT from these two. They were listed under
+  // frame-src, img-src and connect-src but not here, so the AdSense loader
+  // ran and its invalid-traffic check was blocked — found by driving a real
+  // browser at the live site, because a blocked subresource leaves the page
+  // looking perfectly normal. Invalid-traffic detection is what protects the
+  // account from being billed for fraudulent clicks, so this is not cosmetic.
+  'https://ep1.adtrafficquality.google',
+  'https://ep2.adtrafficquality.google',
 ];
 const ADS_FRAME = [
   'https://googleads.g.doubleclick.net',
@@ -150,10 +158,23 @@ const ADS_CONNECT = [
   'https://ep2.adtrafficquality.google',
 ];
 
+/**
+ * Cloudflare injects this beacon into every HTML response when Web Analytics
+ * is on for the zone. It is not optional from here — the script is added
+ * after this build, at the edge — so the only choice is to allow it or to
+ * have it blocked on every page.
+ *
+ * Allowed, because it measures what GA4 cannot. This audience is programmers
+ * and most of them run a blocker, which stops googletagmanager outright; the
+ * Cloudflare beacon is served from the same edge that already terminates TLS
+ * for this site, so it survives and the visitor count is closer to real.
+ */
+const CLOUDFLARE_BEACON = 'https://static.cloudflareinsights.com';
+
 function csp() {
-  const script = ["'self'"];
+  const script = ["'self'", CLOUDFLARE_BEACON];
   const img = ["'self'", 'data:'];
-  const connect = ["'self'"];
+  const connect = ["'self'", CLOUDFLARE_BEACON];
   const frame = [];
 
   if (GA4_ID) {
@@ -178,8 +199,13 @@ function csp() {
     // No 'unsafe-inline' and no hashes: there are no inline scripts at all, and
     // a hash covers bytes, so a CRLF checkout would silently block them.
     ["script-src", script],
-    // Also no 'unsafe-inline': the one inline style Google's ad snippet wants
-    // lives in app.css instead.
+    // Still no 'unsafe-inline'. Google's ad script applies one inline style
+    // attribute, which a browser check against the live site shows being
+    // blocked; a style attribute cannot be allowed by hash either, so the
+    // only remedy would be 'unsafe-inline' site-wide. Not taken: no ads are
+    // being served yet, so nothing is known to render wrongly, and trading
+    // the whole style policy away on a guess is the wrong order. Revisit
+    // once AdSense is approved and real ads can be looked at.
     ["style-src", ["'self'"]],
     ["img-src", img],
     ["font-src", ["'self'"]],
