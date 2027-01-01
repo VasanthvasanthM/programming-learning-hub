@@ -216,18 +216,19 @@ function toolUrl(slug) {
  * it — that path is kept for when real artwork exists.
  */
 /**
- * Are the tool sites actually deployed?
+ * Are the tool sites actually reachable?
  *
- * They are not, as of 2027-01-01: every subdomain below returns nothing,
- * because each one still needs its own Pages project. Meanwhile the tutorial
- * site IS live, so without this switch all 888 pages would carry a banner
- * that leads to a dead host — which is worse than carrying no banner at all,
- * and costs exactly the trust this site competes on.
+ * They are, as of 2027-01-01: all sixteen subdomains below were pointed at
+ * their Pages projects and every one answers 200. This switch defaulted off
+ * for a few hours before that, when the banners pointed at hosts that did
+ * not resolve — a dead banner on 888 pages is worse than no banner, and
+ * costs exactly the trust this site competes on.
  *
- * The list stays intact so nothing has to be rewritten. Set TOOLS_LIVE=1 at
- * build time once the subdomains answer, or flip the default here.
+ * Kept as a switch rather than deleted, because it is the thing to turn off
+ * if a tool is ever retired or a subdomain is released. Set TOOLS_LIVE=0 to
+ * empty the list again; the slot renders nothing rather than an empty box.
  */
-export const TOOLS_LIVE = (process.env.TOOLS_LIVE || '').trim() === '1';
+export const TOOLS_LIVE = (process.env.TOOLS_LIVE || '').trim() !== '0';
 
 const ALL_TOOLS = Object.freeze(
   [
