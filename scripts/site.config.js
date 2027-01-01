@@ -88,7 +88,11 @@ export const GA4_ID = (process.env.GA4_ID || '').trim();
  * on this site is the 404 — which is noindex, and therefore the one page
  * that cannot prove anything.
  */
-export const SEARCH_CONSOLE_TOKEN = (process.env.SEARCH_CONSOLE_TOKEN || '').trim();
+const DEFAULT_SEARCH_CONSOLE_TOKEN = 'zoMh-7VcU9LUZ7h-xQsIu5W2hUlZd3-MehC50qtCkQ8';
+
+export const SEARCH_CONSOLE_TOKEN = (
+  process.env.SEARCH_CONSOLE_TOKEN || DEFAULT_SEARCH_CONSOLE_TOKEN
+).trim();
 
 if (SEARCH_CONSOLE_TOKEN && !/^[A-Za-z0-9_-]{20,100}$/.test(SEARCH_CONSOLE_TOKEN)) {
   throw new Error(
