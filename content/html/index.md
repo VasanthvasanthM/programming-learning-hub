@@ -1,10 +1,10 @@
 ---
 title: Learn HTML, in order
-description: Learn HTML from zero in a fixed order — 15 lessons about the document a browser actually builds, with every structure measured in a real browser.
+description: Learn HTML from zero in a fixed order — 34 lessons from your first page to forms, with every structure and default measured in a real browser.
 kind: track
 nav: HTML
 slug: index
-reviewed: 2026-12-21
+reviewed: 2027-01-02
 ---
 
 HTML looks like the easiest thing on this site. It is a list of tags, the tags
@@ -45,8 +45,9 @@ code so you can see exactly what was asked.
 
 ## Start here
 
-If HTML is new to you, start at **What the browser does with a document** and
-work down. Each block assumes the one before it.
+If HTML is new to you, start at **Your first HTML page** and work down. It
+gets you from an empty file to a rendered page, and each block assumes the
+one before it.
 
 If you write HTML already and came for one thing — why your label is not
 clickable, what `alt=""` means, which elements the parser silently moves —
