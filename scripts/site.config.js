@@ -76,6 +76,28 @@ export const LOCALE = 'en';
 export const GA4_ID = (process.env.GA4_ID || '').trim();
 
 /**
+ * Google Search Console ownership token — the `content` value of the
+ * `google-site-verification` meta tag, NOT the whole tag.
+ *
+ * Empty means no tag is emitted. Once Search Console has verified the site
+ * the tag may be removed, but removing it lets verification lapse silently
+ * months later, so it stays.
+ *
+ * Stored here rather than pasted into a template because the tag has to sit
+ * in the <head> of a page Google will fetch, and the only hand-written HTML
+ * on this site is the 404 — which is noindex, and therefore the one page
+ * that cannot prove anything.
+ */
+export const SEARCH_CONSOLE_TOKEN = (process.env.SEARCH_CONSOLE_TOKEN || '').trim();
+
+if (SEARCH_CONSOLE_TOKEN && !/^[A-Za-z0-9_-]{20,100}$/.test(SEARCH_CONSOLE_TOKEN)) {
+  throw new Error(
+    `SEARCH_CONSOLE_TOKEN should be the content value alone, e.g. "xKv9...", got "${SEARCH_CONSOLE_TOKEN}". ` +
+      'Pasting the entire <meta> tag here emits nested markup that proves nothing and is invisible in a rendered page.',
+  );
+}
+
+/**
  * AdSense publisher id, e.g. `ca-pub-1234567890123456`.
  *
  * Unset is the default and means the built site carries no ad markup, no

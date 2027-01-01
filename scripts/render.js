@@ -21,6 +21,7 @@ import {
   SITE_DESCRIPTION,
   LOCALE,
   GA4_ID,
+  SEARCH_CONSOLE_TOKEN,
   ADSENSE_ID,
   ADSENSE_SLOTS,
   ADS_ENABLED,
@@ -892,6 +893,13 @@ export function shell({
     // or a dark-theme reader gets a white flash on every navigation. It is the
     // only render-blocking script on the site, which is why it is kept to a
     // few hundred bytes and does nothing but read one storage key.
+    // Search Console ownership. Emitted on every page rather than the home
+    // page alone: Google fetches whichever URL it already knows, and a token
+    // that exists on exactly one page fails verification whenever that is not
+    // the page it checks.
+    SEARCH_CONSOLE_TOKEN
+      ? `    <meta name="google-site-verification" content="${escapeHtml(SEARCH_CONSOLE_TOKEN)}" />`
+      : '',
     `    <script src="${asset('js/theme.js')}"></script>`,
     GA4_ID ? `    <script src="${asset('js/analytics.js')}" data-ga4-id="${GA4_ID}" defer></script>` : '',
     // Open the ad server's connection during head parsing rather than when the
