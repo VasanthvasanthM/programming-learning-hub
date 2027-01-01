@@ -82,7 +82,20 @@ export const GA4_ID = (process.env.GA4_ID || '').trim();
  * third-party ad script and no widened CSP. Set it and the content pages gain
  * their slots. Playground pages, legal pages and the author page never do.
  */
-export const ADSENSE_ID = (process.env.ADSENSE_ID || '').trim();
+/**
+ * The account, as AdSense reports it under Account > Settings.
+ *
+ * Baked in rather than read from a Cloudflare variable because the publisher
+ * id is public by construction — it ships in every page's source and in
+ * ads.txt, which exists precisely so anyone can read it. A dashboard variable
+ * would buy no secrecy and would silently revert the day a deploy ran without
+ * it, which is the failure the SITE_URL default was just changed to avoid.
+ *
+ * The environment still overrides, which a preview deploy wants.
+ */
+const DEFAULT_ADSENSE_ID = 'ca-pub-3557454567887291';
+
+export const ADSENSE_ID = (process.env.ADSENSE_ID || DEFAULT_ADSENSE_ID).trim();
 
 /**
  * One ad unit id per slot label the pages use.
@@ -114,13 +127,27 @@ if (ADSENSE_ID && !ADSENSE_ID_RE.test(ADSENSE_ID)) {
 
 const namedSlots = Object.entries(ADSENSE_SLOTS).filter(([, id]) => id !== '');
 
-if (ADSENSE_ID && namedSlots.length !== Object.keys(ADSENSE_SLOTS).length) {
+/**
+ * Zero slots alongside an account id is the REVIEW state, and is allowed.
+ *
+ * A new account cannot create ad units until the site is approved, but the
+ * review itself requires the loader and ads.txt to be live — so the build has
+ * to be able to emit an account with no units. It does: `adSlot()` renders an
+ * <ins> only when a unit id exists and otherwise falls through to the house
+ * ad, so this state produces no empty <ins> anywhere.
+ *
+ * A PARTIAL set is still refused. That is the real defect this guard was
+ * written for: an <ins> carrying a client id and no unit id is accepted by
+ * AdSense and then never filled, which looks identical to an approved account
+ * with nothing sold.
+ */
+if (ADSENSE_ID && namedSlots.length > 0 && namedSlots.length !== Object.keys(ADSENSE_SLOTS).length) {
   const missing = Object.entries(ADSENSE_SLOTS)
     .filter(([, id]) => id === '')
     .map(([name]) => `ADSENSE_SLOT_${name.toUpperCase()}`)
     .join(', ');
   throw new Error(
-    `ADSENSE_ID is set but ${missing} is not. An <ins> with a client id and no unit id is accepted by AdSense and then never filled, which is indistinguishable from an approved account with nothing sold.`,
+    `Some ad unit ids are set but ${missing} is not. Set all three or none: an <ins> with a client id and no unit id is accepted by AdSense and then never filled, which is indistinguishable from an approved account with nothing sold.`,
   );
 }
 

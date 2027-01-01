@@ -244,28 +244,43 @@ function playgroundCsp() {
  * The 404's own policy, widened by exactly one directive.
  *
  * The page embeds the runner game so somebody who hit a dead link has
- * something to do. That needs `frame-src` to name the game's origin — and
- * the site-wide policy sets `frame-src 'none'`, deliberately.
+ * something to do. That needs `frame-src` to name the game's origin.
  *
  * Scoped to this one path rather than widened globally: letting 888 pages
- * frame a third-party origin to serve one page's game is a bad trade. Same
+ * frame another origin to serve one page's game is a bad trade. Same
  * reasoning, and the same mechanism, as the playground's policy above.
+ *
+ * `frame-src` has two shapes, which is what makes this fiddlier than a string
+ * replace. With ads dormant it is `'none'`; with an AdSense account set it
+ * already lists the ad origins, and an earlier version of this function
+ * looked only for `'none'` and aborted the whole build the moment ads were
+ * switched on. So the origin is added to whatever is already there, and
+ * `'none'` — which is meaningless beside a real origin — is dropped.
  */
 function notFoundCsp() {
   const base = csp();
-  if (!base.includes("frame-src 'none'")) {
+
+  // Nothing to frame when the tools are not deployed: RUNNER_URL is '' and
+  // new URL('') throws. Leave the policy alone — the game section is omitted
+  // too, so there is nothing for a widened directive to allow.
+  if (!RUNNER_URL) return base;
+
+  const match = /frame-src ([^;]*)/.exec(base);
+  if (!match) {
     throw new Error(
-      "The 404 policy expected the base CSP to carry frame-src 'none' and it does not. " +
+      'The 404 policy expected the base CSP to carry a frame-src directive and it does not. ' +
         'Widening the wrong directive would leave the game blocked and the site less safe, ' +
         'so this fails rather than guessing.',
     );
   }
-  // Nothing to frame when the tools are not deployed: RUNNER_URL is '' and
-  // new URL('') throws. Leave the policy at 'none' — the game section is
-  // omitted too, so there is nothing for a widened directive to allow.
-  if (!RUNNER_URL) return base;
 
-  return base.replace("frame-src 'none'", `frame-src ${new URL(RUNNER_URL).origin}`);
+  const origin = new URL(RUNNER_URL).origin;
+  const sources = match[1]
+    .trim()
+    .split(/\s+/)
+    .filter((src) => src !== "'none'" && src !== origin);
+
+  return base.replace(match[0], `frame-src ${[...sources, origin].join(' ')}`);
 }
 
 function headers() {

@@ -95,6 +95,10 @@ function main() {
       ],
       main,
       bodyClass: 'page--legal',
+      // No slots and no loader. check.js asserts the absence, and the privacy
+      // page promising no third-party scripts while loading one is the exact
+      // contradiction that assertion exists to catch.
+      ads: false,
     });
 
     mkdirSync(slug, { recursive: true });

@@ -405,7 +405,14 @@ export function pageGraph({
  * slower. `gtag/js` is loaded as a plain script (no CORS), while the AdSense
  * loader carries `crossorigin="anonymous"` -- hence one of each below.
  */
-export function preconnectTags() {
+/**
+ * `ads` is false for pages that carry no advertising — the legal pages. A
+ * preconnect is not inert: it opens a real TCP and TLS connection to Google
+ * before anything on the page asks for one, so shipping these on the privacy
+ * policy would have that page contact an ad network while the reader is being
+ * told what it does and does not load.
+ */
+export function preconnectTags({ ads = true } = {}) {
   const lines = [];
 
   if (GA4_ID) {
@@ -416,7 +423,7 @@ export function preconnectTags() {
     lines.push('    <link rel="dns-prefetch" href="https://www.google-analytics.com" />');
   }
 
-  if (ADSENSE_ID) {
+  if (ADSENSE_ID && ads) {
     // Loaded with crossorigin="anonymous", so the hint must be CORS too.
     lines.push('    <link rel="preconnect" href="https://pagead2.googlesyndication.com" crossorigin />');
     lines.push('    <link rel="dns-prefetch" href="https://googleads.g.doubleclick.net" />');

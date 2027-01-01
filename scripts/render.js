@@ -839,9 +839,20 @@ function jsonLd(page, trail) {
  * same markup everywhere; only the main column differs. That sameness is what
  * keeps several hundred pages buildable and consistent.
  */
-export function shell({ page, trail, main, rail = '', sidebar = '', bodyClass = '' }) {
+export function shell({
+  page,
+  trail,
+  main,
+  rail = '',
+  sidebar = '',
+  bodyClass = '',
+  // Legal pages pass false. They carry no ad slots by design, and the loader
+  // is a third-party script: shipping it on the privacy policy itself would
+  // have the page contradict what it says while the reader is reading it.
+  ads = true,
+}) {
   const canonical = `${SITE_URL}${page.url}`;
-  const hints = preconnectTags();
+  const hints = preconnectTags({ ads });
 
   const head = [
     '<!doctype html>',
@@ -887,12 +898,14 @@ export function shell({ page, trail, main, rail = '', sidebar = '', bodyClass = 
     // first <ins> is reached. AdSense is by far the heaviest thing on a page
     // once it is switched on, and the TLS handshake is the part that can be
     // moved off the critical path for free.
-    ADS_ENABLED ? '    <link rel="preconnect" href="https://pagead2.googlesyndication.com" crossorigin />' : '',
-    ADS_ENABLED ? '    <link rel="dns-prefetch" href="https://googleads.g.doubleclick.net" />' : '',
-    ADS_ENABLED
+    // No preconnect or dns-prefetch here: preconnectTags() above already
+    // emits them, and emitting them here too put both hints on every content
+    // page twice. A duplicate preconnect is ignored by the browser, so
+    // nothing looked wrong -- it was only visible by counting.
+    ADS_ENABLED && ads
       ? `    <script src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=${ADSENSE_ID}" crossorigin="anonymous" async></script>`
       : '',
-    ADS_ENABLED ? `    <script src="${asset('js/ads.js')}" defer></script>` : '',
+    ADS_ENABLED && ads ? `    <script src="${asset('js/ads.js')}" defer></script>` : '',
     '</head>',
     `<body${bodyClass ? ` class="${bodyClass}"` : ''}>`,
   ]

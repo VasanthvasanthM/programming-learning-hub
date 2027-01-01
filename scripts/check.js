@@ -19,6 +19,7 @@ import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 
 import { loadPages, pagesOfKind } from './content.js';
+import { ADS_ENABLED } from './site.config.js';
 
 let checks = 0;
 const failures = [];
@@ -540,7 +541,11 @@ if (existsSync('sitemap.xml')) {
 
 // --------------------------------------------- ads: dormant means dormant
 
-const adsOn = process.env.ADSENSE_ID ? true : false;
+// Read the resolved config, not the raw environment. The publisher id has a
+// baked-in default, so an unset ADSENSE_ID no longer means ads are off — and
+// this check reporting "dormant" against a live build is how a broken ad
+// rollout would pass unnoticed.
+const adsOn = ADS_ENABLED;
 for (const path of pages) {
   const html = readFileSync(path, 'utf8');
   const hasAds = /adsbygoogle/.test(html);
